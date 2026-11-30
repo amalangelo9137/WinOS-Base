@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.7  
+**Specification version:** 0.8  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -175,6 +175,18 @@ Unloading a WDLL is a request-based, cooperative process.
 
 Ignoring or refusing an unload request means the module stays loaded; it does not authorize the runtime to invalidate its handles or interrupt its active execution.
 
+### 6.3 Other cooperative lifecycle requests
+
+The runtime may send lifecycle requests other than unload, including:
+
+- **Pause:** request that the module temporarily suspend some or all of its work.
+- **Resume:** request that a paused module continue its work.
+- **Restart:** request that the module perform a controlled restart through its lifecycle contract.
+
+These are distinct requests with distinct semantics; none is an alias for unloading. The module may handle, defer, or ignore a request according to its lifecycle contract. The runtime must not assume that a request has taken effect until the module reports an appropriate response or state transition.
+
+The exact callbacks/events, response states, guarantees, and restart semantics remain to be specified. In particular, restart must define how existing objects, handles, state, and dependents are treated before it can be implemented safely.
+
 ## 7. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -269,7 +281,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
