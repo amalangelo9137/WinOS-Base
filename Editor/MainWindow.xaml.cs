@@ -1,19 +1,19 @@
-﻿using Microsoft.Win32;
-using System.IO;
+﻿using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Editing;
+using ICSharpCode.AvalonEdit.Highlighting;
+using ICSharpCode.AvalonEdit.Highlighting.Xshd;
+using Microsoft.Win32;
 using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Text.Json;
 using System.Xml;
-using ICSharpCode.AvalonEdit;
-using ICSharpCode.AvalonEdit.Highlighting;
-using ICSharpCode.AvalonEdit.Highlighting.Xshd;
-using ICSharpCode.AvalonEdit.Editing;
-using WinOS_Editor.toolchains;
 using WinOS_Editor.Analysis;
 using WinOS_Editor.Build;
+using WinOS_Editor.toolchains;
 
 namespace WinOS_Editor
 {
@@ -36,8 +36,8 @@ namespace WinOS_Editor
 
         private double _editorFontSize = 14;
 
-        private static readonly IHighlightingDefinition VisualStudioCppHighlighting =
-            CreateVisualStudioCppHighlighting();
+        //private static readonly IHighlightingDefinition VisualStudioCppHighlighting =
+        //    CreateVisualStudioCppHighlighting();
 
         private static IHighlightingDefinition CreateVisualStudioCppHighlighting()
         {
@@ -450,10 +450,17 @@ namespace WinOS_Editor
                 BorderBrush = SystemColors.AccentColorDark2Brush,
                 Cursor = Cursors.IBeam,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("C++")
             };
 
-            editor.SyntaxHighlighting = VisualStudioCppHighlighting;
+            IHighlightingDefinition? cpp = HighlightingManager.Instance.GetDefinition("C++");
+
+            if (cpp != null)
+            {
+                ApplyVisualStudioCppPalette(cpp);
+                editor.SyntaxHighlighting = cpp;
+            }
 
             SolidColorBrush lineNumberBrush =
                 new(Color.FromRgb(133, 133, 133));
@@ -1593,6 +1600,71 @@ namespace WinOS_Editor
             editor.Focus();
             editor.TextArea.Caret.Offset = Math.Min(offset, editor.Text.Length);
             editor.ScrollToLine(line + 1);
+        }
+
+        private static void ApplyVisualStudioCppPalette(
+    IHighlightingDefinition cpp)
+        {
+            static SimpleHighlightingBrush Brush(byte r, byte g, byte b)
+                => new(Color.FromRgb(r, g, b));
+
+            // Visual Studio Dark palette
+            cpp.GetNamedColor("Comment").Foreground =
+                Brush(106, 153, 85);       // #6A9955
+
+            cpp.GetNamedColor("Character").Foreground =
+                Brush(206, 145, 120);      // #CE9178
+
+            cpp.GetNamedColor("String").Foreground =
+                Brush(206, 145, 120);      // #CE9178
+
+            cpp.GetNamedColor("Preprocessor").Foreground =
+                Brush(197, 134, 192);      // #C586C0
+
+            cpp.GetNamedColor("Punctuation").Foreground =
+                Brush(212, 212, 212);      // #D4D4D4
+
+            cpp.GetNamedColor("MethodName").Foreground =
+                Brush(220, 220, 170);      // #DCDCAA
+
+            cpp.GetNamedColor("Digits").Foreground =
+                Brush(181, 206, 168);      // #B5CEA8
+
+            cpp.GetNamedColor("Namespace").Foreground =
+                Brush(78, 201, 176);       // #4EC9B0
+
+            cpp.GetNamedColor("This").Foreground =
+                Brush(86, 156, 214);       // #569CD6
+
+            cpp.GetNamedColor("Operators").Foreground =
+                Brush(212, 212, 212);      // #D4D4D4
+
+            // Language keywords
+            string[] keywordGroups =
+            {
+        "CompoundKeywords",
+        "Friend",
+        "Modifiers",
+        "TypeKeywords",
+        "BooleanConstants",
+        "Keywords",
+        "LoopKeywords",
+        "JumpKeywords",
+        "ExceptionHandling",
+        "ControlFlow"
+    };
+
+            foreach (string name in keywordGroups)
+            {
+                cpp.GetNamedColor(name).Foreground =
+                    Brush(86, 156, 214);   // #569CD6
+            }
+
+            // Match Visual Studio's generally regular-weight syntax text
+            foreach (HighlightingColor color in cpp.NamedHighlightingColors)
+            {
+                color.FontWeight = null;
+            }
         }
     }
 }
