@@ -120,7 +120,6 @@ namespace WinOS_Editor
         {
             InitializeComponent();
             DiagnosticsGrid.ItemsSource = _diagnosticEntries;
-            InitializeComponent();
             LoadEditorSettings();
 
             _toolchainManager.DetectLLVM();
@@ -1471,6 +1470,7 @@ namespace WinOS_Editor
                 MessageBox.Show("Open a framework project first.");
                 return;
             }
+
             if (!_toolchainManager.IsAvailable)
             {
                 MessageBox.Show("LLVM/Clang was not found. Install LLVM and ensure clang++.exe is on PATH.");
@@ -1478,32 +1478,63 @@ namespace WinOS_Editor
             }
 
             _diagnosticEntries.Clear();
-                DiagnosticsStatusText.Text = "Diagnostics cleared.";
-            DiagnosticsOutput.AppendText("Checking project sources...\n");
+            _clangdDiagnostics.Clear();
+            DiagnosticsStatusText.Text = "Checking project sources...";
+
             string directory = Path.GetDirectoryName(CurrentProjectPath)!;
-            int failures = 0;
             foreach (string relative in CurrentProject.SourceFiles)
             {
-                string extension = Path.GetExtension(relative).ToLowerInvariant();
-                if (extension is not (".cpp" or ".cc" or ".cxx" or ".c")) continue;
+                if (!IsCppSource(relative))
+                    continue;
+
                 string source = Path.GetFullPath(Path.Combine(directory, relative));
-                if (!File.Exists(source)) continue;
+                if (!File.Exists(source))
+                    continue;
+
                 try
                 {
                     var (ExitCode, Output, Errors) = await _toolchainManager.RunClangAsync(source);
-                    string output = (Errors + Environment.NewLine + Output).Trim();
-                    if (!string.IsNullOrWhiteSpace(output)) DiagnosticsOutput.AppendText(output + Environment.NewLine);
-                    if (ExitCode != 0) failures++;
+                    string output = Errors + Environment.NewLine + Output;
+                    foreach (System.Text.RegularExpressions.Match match in
+                        System.Text.RegularExpressions.Regex.Matches(
+                            output,
+                            @"^(.*?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$",
+                            System.Text.RegularExpressions.RegexOptions.Multiline))
+                    {
+                        string type = match.Groups[4].Value switch
+                        {
+                            "fatal error" or "error" => "Error",
+                            "warning" => "Warning",
+                            _ => "Info"
+                        };
+
+                        _diagnosticEntries.Add(new DiagnosticEntry(
+                            type,
+                            match.Groups[1].Value,
+                            int.Parse(match.Groups[2].Value),
+                            int.Parse(match.Groups[3].Value),
+                            match.Groups[5].Value));
+                    }
+
+                    if (ExitCode != 0 && !_diagnosticEntries.Any(d =>
+                        string.Equals(d.FilePath, source, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        _diagnosticEntries.Add(new DiagnosticEntry(
+                            "Error", source, 1, 1,
+                            "Clang returned a non-zero exit code without a parsed diagnostic."));
+                    }
                 }
                 catch (Exception ex)
                 {
-                    failures++;
-                    DiagnosticsOutput.AppendText(source + ": " + ex.Message + "\n");
+                    _diagnosticEntries.Add(new DiagnosticEntry(
+                        "Error", source, 1, 1, ex.Message));
                 }
             }
-            DiagnosticsOutput.AppendText(failures == 0
-                ? "\nCheck complete: no compiler errors reported."
-                : "\nCheck complete: " + failures + " source file(s) reported errors.");
+
+            int errors = _diagnosticEntries.Count(d => d.Type == "Error");
+            int warnings = _diagnosticEntries.Count(d => d.Type == "Warning");
+            DiagnosticsStatusText.Text =
+                $"Check complete — {errors} error(s), {warnings} warning(s), {_diagnosticEntries.Count} total.";
         }
 
         private async void BuildProjectClick(object sender, RoutedEventArgs e)
@@ -1644,7 +1675,8 @@ namespace WinOS_Editor
                 }
 
                 _clangdDiagnostics.Clear();
-                DiagnosticsOutput.Clear();
+                _diagnosticEntries.Clear();
+                DiagnosticsStatusText.Text = "Connecting clangd...";
 
                 if (CurrentProject == null || string.IsNullOrEmpty(CurrentProjectPath) ||
                     string.IsNullOrEmpty(_toolchainManager.LLVMPath))
@@ -1654,7 +1686,7 @@ namespace WinOS_Editor
                 string clangdPath = Path.Combine(_toolchainManager.LLVMPath, "clangd.exe");
                 if (!File.Exists(clangdPath))
                 {
-                    DiagnosticsOutput.AppendText("clangd.exe was not found in the LLVM bin directory.\n");
+                    DiagnosticsStatusText.Text = "clangd.exe was not found in the LLVM bin directory.";
                     return;
                 }
 
@@ -1727,7 +1759,7 @@ namespace WinOS_Editor
                         await _clangdServer.OpenDocumentAsync(document.FilePath, document.Content);
                 }
 
-                DiagnosticsOutput.AppendText("clangd language server connected.\n");
+                DiagnosticsStatusText.Text = "clangd language server connected.";
             }
             catch (Exception ex)
             {
