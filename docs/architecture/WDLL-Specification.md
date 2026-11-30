@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.4  
+**Specification version:** 1.5  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -273,6 +273,20 @@ Primitive values crossing a WDLL boundary must use the following canonical repre
 
 These rules define data representation, not every aspect of floating-point execution. Rounding modes, exception handling, and cross-implementation numerical reproducibility are outside this primitive representation contract unless a particular interface specifies them.
 
+#### 7.5 Canonical bitfields
+
+WDLL interfaces may use bitfields to represent compact groups of boolean flags and small integer fields. Their layout must be explicit and must not depend on native C or C++ bitfield behavior.
+
+- A bitfield group uses an explicitly declared unsigned storage unit of 8, 16, 32, or 64 bits.
+- Each field declares its bit offset and width within that storage unit.
+- Bit offset zero identifies the least-significant bit. Fields occupy consecutive bits toward the most-significant bit according to their declared offset and width.
+- A boolean flag occupies one bit: `0` is false and `1` is true. Multi-bit fields use their declared unsigned integer representation.
+- Reserved bits must be declared and must be written as zero. Consumers must ignore reserved bits when reading a group unless a later interface contract assigns them meaning.
+- Fields must not overlap, and every field must fit entirely within its declared storage unit.
+- SDKs should expose named masks and shift operations or equivalent accessors. Implementations must not rely on compiler-native C/C++ bitfield layout.
+
+The storage unit's byte order follows the target ABI's byte-order rule in Section 7.4. Bit offsets are defined within the resulting unsigned integer value, independently of how the bytes are laid out in memory.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -371,6 +385,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
 | Cross-WDLL strings | UTF-8, pointer plus explicit byte length; null termination not required |
 | Boolean representation | 8-bit value: `0` false, `1` true; other values invalid |
+| Bitfields | Explicit unsigned storage units; declared bit offsets/widths; LSB-based numbering; no native compiler bitfields |
 | Floating-point representation | IEEE 754 binary32 and binary64 |
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical declared size, alignment, field offsets, and explicit padding; no implicit compiler-layout assumptions |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
@@ -389,7 +404,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** canonical boolean and floating-point representations are defined in Section 7.4; canonical structure alignment policy and extensibility mechanism remain open.
+2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure alignment policy and extensibility mechanism remain open.
 3. **Pointer and buffer contract:** length units, mutability, pointer validity, retention, and lifetime rules.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
