@@ -589,7 +589,7 @@ namespace WinOS_Editor
                     _ = ShowCompletionAsync(editor, automatic: true);
 
                 if (e.Text is "(" or ",")
-                    _ = ShowSignatureHelpAsync(editor, automatic: true);
+                    _ = ShowSignatureHelpAsync(editor, automatic: true, triggerCharacter: e.Text);
             };
 
             // Pair brackets and quotes, wrapping any selected text.
@@ -798,7 +798,8 @@ namespace WinOS_Editor
                 response = await _clangdServer.RequestCompletionAsync(
                     document.FilePath,
                     line.LineNumber - 1,
-                    character);
+                    character,
+                    triggerCharacter);
             }
             catch (Exception ex)
             {
@@ -887,7 +888,10 @@ namespace WinOS_Editor
             window.Show();
         }
 
-        private async Task ShowSignatureHelpAsync(TextEditor editor, bool automatic = false)
+        private async Task ShowSignatureHelpAsync(
+            TextEditor editor,
+            bool automatic = false,
+            string triggerCharacter = "")
         {
             if (_clangdServer == null ||
                 EditorTabs.SelectedItem is not TabItem selectedTab ||
