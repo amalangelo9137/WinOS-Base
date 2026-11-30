@@ -76,6 +76,9 @@ namespace WinOS_Editor
         private CompletionWindow? _completionWindow;
         private int _completionRequestVersion;
 
+        private InsightWindow? _signatureHelpWindow;
+        private int _signatureRequestVersion;
+
         private double _editorFontSize = 14;
 
         //private static readonly IHighlightingDefinition VisualStudioCppHighlighting =
@@ -580,10 +583,13 @@ namespace WinOS_Editor
 
                 bool identifierCharacter = e.Text.All(ch =>
                     char.IsLetterOrDigit(ch) || ch == '_');
-                bool triggerCharacter = e.Text is "." or ":" or ">";
+                bool completionTrigger = e.Text is "." or ":" or ">";
 
-                if (identifierCharacter || triggerCharacter)
+                if (identifierCharacter || completionTrigger)
                     _ = ShowCompletionAsync(editor, automatic: true);
+
+                if (e.Text is "(" or ",")
+                    _ = ShowSignatureHelpAsync(editor, automatic: true);
             };
 
             // Pair brackets and quotes, wrapping any selected text.
@@ -881,10 +887,242 @@ namespace WinOS_Editor
             window.Show();
         }
 
+        private async Task ShowSignatureHelpAsync(TextEditor editor, bool automatic = false)
+        {
+            if (_clangdServer == null ||
+                EditorTabs.SelectedItem is not TabItem selectedTab ||
+                selectedTab.Content != editor ||
+                selectedTab.Tag is not Document document ||
+                !IsCppSource(document.FilePath))
+                return;
+
+            int requestVersion = Interlocked.Increment(ref _signatureRequestVersion);
+
+            if (automatic)
+            {
+                await Task.Delay(80);
+                if (requestVersion != Volatile.Read(ref _signatureRequestVersion))
+                    return;
+            }
+
+            int caretOffset = editor.TextArea.Caret.Offset;
+            if (caretOffset < 0 || caretOffset > editor.Document.TextLength)
+                return;
+
+            var line = editor.Document.GetLineByOffset(caretOffset);
+            int character = caretOffset - line.Offset;
+
+            JsonElement response;
+            try
+            {
+                response = await _clangdServer.RequestSignatureHelpAsync(
+                    document.FilePath,
+                    line.LineNumber - 1,
+                    character);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("clangd signature help failed: " + ex.Message);
+                return;
+            }
+
+            if (requestVersion != Volatile.Read(ref _signatureRequestVersion) ||
+                !ReferenceEquals(ActiveEditor, editor) ||
+                editor.TextArea.Caret.Offset != caretOffset)
+                return;
+
+            if (response.ValueKind != JsonValueKind.Object ||
+                !response.TryGetProperty("signatures", out JsonElement signatures) ||
+                signatures.ValueKind != JsonValueKind.Array ||
+                signatures.GetArrayLength() == 0)
+            {
+                _signatureHelpWindow?.Close();
+                _signatureHelpWindow = null;
+                return;
+            }
+
+            int activeSignature = response.TryGetProperty("activeSignature", out JsonElement activeSignatureElement) &&
+                                  activeSignatureElement.TryGetInt32(out int signatureIndex)
+                ? Math.Clamp(signatureIndex, 0, signatures.GetArrayLength() - 1)
+                : 0;
+
+            JsonElement signature = signatures[activeSignature];
+            if (!signature.TryGetProperty("label", out JsonElement labelElement))
+                return;
+
+            string label = labelElement.GetString() ?? "";
+            if (string.IsNullOrWhiteSpace(label))
+                return;
+
+            int activeParameter = response.TryGetProperty("activeParameter", out JsonElement activeParameterElement) &&
+                                  activeParameterElement.TryGetInt32(out int responseParameter)
+                ? responseParameter
+                : signature.TryGetProperty("activeParameter", out JsonElement signatureParameterElement) &&
+                  signatureParameterElement.TryGetInt32(out int localParameter)
+                    ? localParameter
+                    : -1;
+
+            JsonElement parameters = signature.TryGetProperty("parameters", out JsonElement parameterArray)
+                ? parameterArray
+                : default;
+
+            string parameterName = "";
+            string parameterDocumentation = "";
+
+            if (parameters.ValueKind == JsonValueKind.Array &&
+                activeParameter >= 0 &&
+                activeParameter < parameters.GetArrayLength())
+            {
+                JsonElement parameter = parameters[activeParameter];
+
+                if (parameter.TryGetProperty("label", out JsonElement parameterLabel))
+                {
+                    if (parameterLabel.ValueKind == JsonValueKind.String)
+                    {
+                        parameterName = parameterLabel.GetString() ?? "";
+                    }
+                    else if (parameterLabel.ValueKind == JsonValueKind.Array &&
+                             parameterLabel.GetArrayLength() == 2)
+                    {
+                        int start = parameterLabel[0].GetInt32();
+                        int end = parameterLabel[1].GetInt32();
+                        if (start >= 0 && end >= start && end <= label.Length)
+                            parameterName = label[start..end];
+                    }
+                }
+
+                if (parameter.TryGetProperty("documentation", out JsonElement parameterDoc))
+                    parameterDocumentation = ReadLspDocumentation(parameterDoc);
+            }
+
+            string signatureDocumentation = signature.TryGetProperty("documentation", out JsonElement signatureDoc)
+                ? ReadLspDocumentation(signatureDoc)
+                : "";
+
+            StackPanel content = new()
+            {
+                Margin = new Thickness(10, 7, 10, 7),
+                MaxWidth = 620
+            };
+
+            TextBlock signatureText = new()
+            {
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13
+            };
+
+            AppendSignatureLabel(signatureText, label, parameterName);
+            content.Children.Add(signatureText);
+
+            if (!string.IsNullOrWhiteSpace(parameterName))
+            {
+                TextBlock parameterText = new()
+                {
+                    Margin = new Thickness(0, 5, 0, 0),
+                    TextWrapping = TextWrapping.Wrap,
+                    FontWeight = FontWeights.SemiBold,
+                    Text = "Parameter: " + parameterName
+                };
+                content.Children.Add(parameterText);
+            }
+
+            string documentation = !string.IsNullOrWhiteSpace(parameterDocumentation)
+                ? parameterDocumentation
+                : signatureDocumentation;
+
+            if (!string.IsNullOrWhiteSpace(documentation))
+            {
+                content.Children.Add(new TextBlock
+                {
+                    Margin = new Thickness(0, 5, 0, 0),
+                    Text = documentation,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 600
+                });
+            }
+
+            if (signatures.GetArrayLength() > 1)
+            {
+                content.Children.Add(new TextBlock
+                {
+                    Margin = new Thickness(0, 5, 0, 0),
+                    Opacity = 0.7,
+                    FontSize = 11,
+                    Text = $"Overload {activeSignature + 1} of {signatures.GetArrayLength()}"
+                });
+            }
+
+            _signatureHelpWindow?.Close();
+            InsightWindow window = new(editor.TextArea)
+            {
+                StartOffset = caretOffset,
+                Content = content,
+                CloseOnCursorPositionChanged = false
+            };
+
+            _signatureHelpWindow = window;
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_signatureHelpWindow, window))
+                    _signatureHelpWindow = null;
+            };
+            window.Show();
+        }
+
+        private static string ReadLspDocumentation(JsonElement documentation)
+        {
+            if (documentation.ValueKind == JsonValueKind.String)
+                return documentation.GetString() ?? "";
+
+            if (documentation.ValueKind == JsonValueKind.Object &&
+                documentation.TryGetProperty("value", out JsonElement value))
+                return value.GetString() ?? "";
+
+            return "";
+        }
+
+        private static void AppendSignatureLabel(
+            TextBlock target,
+            string label,
+            string activeParameter)
+        {
+            if (string.IsNullOrEmpty(activeParameter))
+            {
+                target.Text = label;
+                return;
+            }
+
+            int parameterStart = label.IndexOf(activeParameter, StringComparison.Ordinal);
+            if (parameterStart < 0)
+            {
+                target.Text = label;
+                return;
+            }
+
+            if (parameterStart > 0)
+                target.Inlines.Add(new System.Windows.Documents.Run(label[..parameterStart]));
+
+            target.Inlines.Add(new System.Windows.Documents.Bold(
+                new System.Windows.Documents.Run(activeParameter)));
+
+            int parameterEnd = parameterStart + activeParameter.Length;
+            if (parameterEnd < label.Length)
+                target.Inlines.Add(new System.Windows.Documents.Run(label[parameterEnd..]));
+        }
+
         private void MainWindowPreviewKeyDown(object sender, KeyEventArgs e)
         {
             bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
+            if (control && shift && e.Key == Key.Space)
+            {
+                if (ActiveEditor is TextEditor signatureEditor)
+                    _ = ShowSignatureHelpAsync(signatureEditor);
+                e.Handled = true;
+                return;
+            }
 
             if (control && e.Key == Key.Space)
             {
