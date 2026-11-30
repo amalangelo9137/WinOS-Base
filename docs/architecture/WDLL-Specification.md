@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.6  
+**Specification version:** 0.7  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -162,6 +162,19 @@ The WDLL that creates an object owns that object's allocation and destruction by
 
 This is the default object-ownership rule. Explicit ownership-transfer or shared-reference mechanisms, if needed, must be separately defined rather than assumed.
 
+### 6.2 Cooperative unload requests
+
+Unloading a WDLL is a request-based, cooperative process.
+
+- The runtime sends an unload request to the target WDLL.
+- The WDLL's code may acknowledge and act on the request, defer it, or ignore/refuse it.
+- The request does not itself force the WDLL to unload.
+- The WDLL may use the opportunity to stop accepting new work, release resources, and clean up its state.
+- The runtime remains responsible for ensuring that active calls, live objects, and dependent modules are not left referencing unloaded code or data.
+- The exact request callback/event, response states, retry policy, and final unload authorization remain to be specified.
+
+Ignoring or refusing an unload request means the module stays loaded; it does not authorize the runtime to invalidate its handles or interrupt its active execution.
+
 ## 7. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -256,7 +269,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
