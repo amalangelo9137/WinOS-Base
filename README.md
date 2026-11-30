@@ -1,193 +1,214 @@
+# WinOS-Base
 
-<p align="center">
-  <strong>WinOS-Base</strong>
-  <br>
-  An independent foundation for a new computing ecosystem.
-</p>
+### The foundation of the WINDROID ecosystem.
+
+**WinOS-Base 1.0.0a — Hydrogen**
+
+WinOS-Base is an open-source foundation project developing the core technologies intended to support the future WINDROID ecosystem.
+
+The repository brings together UEFI boot infrastructure, a freestanding kernel, public SDK headers, and a dedicated framework-authoring environment. These components have separate responsibilities and are developed together as the foundation for the broader WinOS platform.
+
+> **Build the foundation. Create the ecosystem.**
 
 ---
 
-**WinOS-Base** is an open-source foundation project focused on developing the core technologies behind the future WINDROID ecosystem.
+## Architecture
 
-It brings together a UEFI bootloader, a freestanding kernel, and a dedicated development environment into one interconnected development platform.
-
-The objective isn't simply to create another operating system. It's to establish a foundation upon which an entirely new software and hardware ecosystem can eventually be built.
-
-WinOS-Base is designed around modularity, independence, and long-term extensibility.
-
-## The Architecture
-
-WinOS-Base consists of three primary subprojects.
+WinOS-Base currently contains four solution projects.
 
 ### 1. WinOS-EFI
 
-**The boot infrastructure for UEFI based systems**
+**UEFI boot infrastructure**
 
-WinOS-EFI is the UEFI-based bootloader responsible for preparing the environment and transferring control to WinOS-Kernel. More bootloaders may be eventually added.
+WinOS-EFI is the UEFI application responsible for preparing the boot environment and transferring control to WinOS-Kernel.
 
-Its responsibilities include:
+Current implementation includes:
 
-- UEFI initialization and boot services interaction.
+- UEFI application entry point and firmware interaction.
 - Graphics Output Protocol (GOP) information retrieval.
 - Boot configuration preparation.
-- System information transfer to the kernel.
-- Kernel handoff infrastructure.
+- File-loading infrastructure.
+- Kernel handoff work.
 
-WinOS-EFI acts as the bridge between the machine's firmware and the WinOS kernel.
+The bootloader is the bridge between system firmware and the kernel.
 
 ### 2. WinOS-Kernel
 
-**The core system layer.**
+**The core system layer**
 
-WinOS-Kernel is the freestanding C++ kernel at the heart of WinOS-Base.
+WinOS-Kernel is a freestanding C++ kernel with supporting assembly.
 
-It is responsible for establishing the low-level functionality that higher-level software will eventually depend on.
+Its implementation and development areas include:
 
-Its development focuses on:
+- Physical and virtual memory management.
+- Graphics and framebuffer infrastructure.
+- CPU descriptor tables and interrupt handling.
+- Hardware and input infrastructure.
+- Foundational low-level system functionality.
 
-- Memory management.
-- Graphics infrastructure.
-- Hardware interaction.
-- Interrupt and exception handling.
-- Input infrastructure.
-- Core system interfaces.
+These subsystems are at different stages of development. The kernel's public and internal interfaces will evolve as the foundation is implemented and validated.
 
-The kernel is intended to provide foundational APIs that can be consumed by higher-level components.
+### 3. WinOS-SDK
 
-### 3. WinOS-Editor
+**Public interface headers**
 
-**The development environment.**
+WinOS-SDK is a separate project in the solution. Its current contents include public WinOS headers, including the graphics framebuffer definitions under `SDK/Include/WinOS/Graphics/`.
 
-WinOS-Editor is a dedicated C#-based development environment for authoring and working with WinOS frameworks.
+The SDK is an early scaffold. Its interface surface and role in the framework development workflow will expand as the kernel APIs mature.
 
-It is designed to provide the tooling necessary for developing software within the future WinOS development ecosystem.
+### 4. WinOS-Editor
 
-Current capabilities include:
+**The framework-authoring environment**
+
+WinOS-Editor is a C# and WPF development environment for authoring and working with WinOS frameworks.
+
+Current editor capabilities include:
 
 - C++ source editing.
 - Syntax highlighting.
 - Automatic indentation and bracket pairing.
 - Code completion through clangd.
 - Live diagnostics.
-- Warnings and errors navigation.
+- A warnings and errors panel with source navigation.
 - Project and source-file management.
 
-WinOS-Editor is not the application-building Studio. Its role is to provide the development environment and framework-authoring tools.
+WinOS-Editor is the framework-authoring environment. It is not WinOS-Studio, the separate proprietary application-building product planned for the full WinOS platform.
 
 ---
 
-## How the Components Work Together
+## How the components relate
 
-The three components have distinct responsibilities, but they are designed to operate as parts of one foundation.
+The boot path and development workflow are separate relationships:
 
 ```text
-             UEFI FIRMWARE
-                   v
-              WinOS-EFI
-                   |
-             BOOT_CONFIG
-                   v
-             WinOS-Kernel
-                   |
-          Foundational APIs
-                   v
-             WinOS-Editor
-          Framework Development
+BOOT PATH
+
+UEFI Firmware
+     |
+     v
+ WinOS-EFI
+     |
+     | BOOT_CONFIG / kernel handoff
+     v
+ WinOS-Kernel
+     |
+     v
+ Kernel subsystems and APIs
+
+
+DEVELOPMENT WORKFLOW
+
+ WinOS-Kernel APIs
+        |
+        v
+    WinOS-SDK
+        |
+        v
+   WinOS-Editor
+        |
+        v
+ Framework authoring
 ```
 
-The boot process begins with WinOS-EFI, which prepares the boot configuration and hands control to WinOS-Kernel.
+The diagram describes the intended relationship between the components; it does not imply that every API or workflow is complete in this alpha.
 
-WinOS-Kernel provides the underlying system functionality, while WinOS-Editor provides the environment for developing higher-level WinOS frameworks.
+## Technology
 
-## Languages used
-
-| Component | Languages |
+| Project | Primary technologies |
 |---|---|
-| WinOS-EFI | C (ionescu007/VisualUefi) |
-| WinOS-Kernel | C++, Assembly |
-| WinOS-Editor | C#, WPF |
+| WinOS-EFI | C, UEFI, VisualUefi / EDK II environment |
+| WinOS-Kernel | C++, x86-64 assembly |
+| WinOS-SDK | C++ public headers |
+| WinOS-Editor | C#, WPF, AvalonEdit, clangd |
 
-## Project Structure
+LLVM/clangd is used for C++ language analysis in the editor. Visual Studio is the primary solution and project environment.
+
+## Repository layout
 
 ```text
 WinOS-Base/
-│
-├── EFI/
-│   └── UEFI bootloader source
-│
-├── Kernel/
-│   └── Kernel source
-│
-├── Editor/
-│   └── WinOS Framework Studio
-│
-├── Build/
-│   └── Builds and virtual-machine resources
-│
-└── WinOS.sln
+|
+|-- EFI/
+|   |-- WinOS-EFI.vcxproj
+|   |-- main.c
+|   |-- main.h
+|   |-- Debug.h
+|
+|-- Kernel/
+|   |-- WinOS-Kernel.vcxproj
+|   |-- main.cpp
+|   |-- Graphics/
+|   |-- CrucialInternals/
+|   |-- AJXS/
+|   |-- HIDs/
+|   |-- Drivers/
+|
+|-- SDK/
+|   |-- WinOS-SDK.vcxproj
+|   |-- Include/
+|       |-- WinOS/
+|
+|-- Editor/
+|   |-- WinOS-Editor.csproj
+|   |-- Analysis/
+|   |-- Build/
+|   |-- Templates/
+|
+|-- Build/
+|   |-- VirtualDrive/
+|   |-- OVMF firmware resources
+|
+|-- Shared.h
+|-- WinOS.sln
 ```
 
-*The exact internal directory structure may evolve as development progresses.*
+This is a high-level view of the current repository. Individual source files and directories may change as development progresses.
 
-## Development Status
+## Development status
 
-<details>
-<summary><strong>WinOS-EFI</strong></summary>
+**WinOS-Base 1.0.0a — Hydrogen is an early alpha.**
 
-UEFI bootloader foundation established, development focused on refining the bootconfig, system handoff, and firmware interaction.
-</details>
+| Project | Current status |
+|---|---|
+| WinOS-EFI | Bootloader foundation implemented; boot flow continues to evolve |
+| WinOS-Kernel | Freestanding kernel foundation under active development |
+| WinOS-SDK | Initial public-header scaffold |
+| WinOS-Editor | Operational editing and language-tooling foundation |
 
-<details>
-<summary><strong>WinOS-Kernel</strong></summary>
-
-Kernel foundation under active development, Foundational APIs and core subsystems are the next major development milestones.
-</details>
-
-<details>
-<summary><strong>WinOS-Editor</strong></summary>
-
-Operational foundation with source editing, project navigation, code completion, and live diagnostics. Further development will expand its framework-authoring capabilities.
-</details>
+Subsystem presence does not mean production readiness. Interfaces, implementation details, and build procedures may change between releases.
 
 ## Roadmap
 
-The development of WinOS-Base follows a foundation-first approach.
+The project follows a foundation-first development approach.
 
-**Phase 1 — Foundation**
+### Core foundation
+- Refine the UEFI-to-kernel handoff.
+- Stabilize the kernel entry and initialization path.
+- Establish reliable virtual-machine boot testing.
 
-- Establish the UEFI bootloader.
-- Establish the freestanding kernel.
-- Develop the framework-authoring environment.
-
-**Phase 2 — Core APIs**
-
-- Develop memory-management APIs.
+### Kernel APIs
+- Develop and validate memory-management functionality.
 - Expand graphics functionality.
-- Implement interrupt and input infrastructure.
-- Establish foundational kernel interfaces.
+- Advance interrupt, exception, and input infrastructure.
+- Establish stable foundational interfaces.
 
-**Phase 3 — Development Infrastructure**
+### SDK and editor
+- Keep SDK declarations aligned with implemented kernel interfaces.
+- Expand framework-authoring capabilities in WinOS-Editor.
+- Develop the required framework build workflow.
 
-- Improve the editor's framework-authoring capabilities.
-- Develop the required SDK interfaces.
-- Establish the framework build pipeline.
-
-**Phase 4 — Stabilization**
-
-- Improve boot reliability.
+### Stabilization
 - Validate core subsystems.
-- Establish repeatable testing procedures.
-- Prepare the foundation for the next stage of development.
+- Improve boot reliability and diagnostics.
+- Document supported configurations and known limitations.
 
-The roadmap is evolutionary; priorities may change as the architecture matures.
+The roadmap is evolutionary. Priorities may change as the architecture matures.
 
 ## Relationship with WinOS
 
-WinOS-Base and WinOS are separate projects.
+**WinOS-Base and WinOS are distinct projects.**
 
-WinOS-Base provides the foundational technologies, while the future full WinOS platform will build upon this foundation and introduce additional proprietary components.
-
-The planned relationship is:
+WinOS-Base is the foundational layer. The future full WinOS product is planned to build upon WinOS-Base and add WinOS-Studio, a separate proprietary application-building component.
 
 ```text
               WinOS
@@ -196,52 +217,49 @@ The planned relationship is:
        |                 |
    WinOS-Base       WinOS-Studio
        |
-   +---+---+
-   |   |   |
-  EFI Kernel Editor
+   +---+---+---+---+
+   |   |   |   |
+  EFI Kernel SDK Editor
 ```
 
-WinOS-Studio is intentionally not part of WinOS-Base.
+WinOS-Studio is intentionally not included in WinOS-Base.
 
-This separation allows the foundational project to remain independent while the broader WinOS platform develops its own higher-level technologies.
+## Getting started
 
-## Getting Started
+### Development requirements
 
-### Requirements
+The current development setup targets Windows and uses:
 
-Development currently targets a Windows-based development environment.
+- Visual Studio with the C++ and .NET desktop development components required by the solution.
+- The [VisualUefi](https://github.com/ionescu007/VisualUefi) environment for UEFI development.
+- LLVM / clangd for C++ language analysis.
+- QEMU and OVMF for virtual-machine testing.
 
-You will need:
+Exact workload and toolchain requirements may vary with the selected project and configuration.
 
-- Visual Studio with C++ and .NET development workloads
-- VisualUefi by ionescu007
-- LLVM
-- QEMU 
+### Building
 
-### Building WinOS-Base
+1. Clone and configure the [VisualUefi](https://github.com/ionescu007/VisualUefi) environment according to its documentation.
+2. Clone WinOS-Base into the location expected by the repository's VisualUefi build configuration.
+3. Open `WinOS.sln` in Visual Studio.
+4. Select the appropriate configuration and platform.
+5. Build the required projects.
 
-1. Clone ionescu007/VisualUefi and build the EDKII environment. Steps for that are listed in the repo.
-2. Clone this repository under the VisualUefi clone
-3. Open `WinOS.sln` in Visual Studio after installing required workloads
-4. Build Solution
-
-The EFI and kernel components have different build requirements. Make sure their respective toolchains are configured before building.
+The EFI, kernel, SDK, and editor projects have different build requirements. A successful solution build should not be treated as proof that the resulting OS boots correctly.
 
 ### Testing
 
-WinOS-Base is intended to be tested in a virtualized UEFI environment.
+The intended OS test environment is a virtualized UEFI machine using QEMU and OVMF. This allows boot experiments without changing the host machine's boot configuration.
 
-QEMU with OVMF provides a way to test the bootloader and kernel without modifying the host machine's boot configuration.
-
-Detailed build and boot instructions will evolve alongside the project.
+The boot and testing instructions are still being developed. Consult the project configuration and release notes for the current state before attempting to boot a build.
 
 ## Contributing
 
 Contributions, technical discussions, and suggestions are welcome.
 
-Before proposing substantial architectural changes, please consider the separation of responsibilities between WinOS-EFI, WinOS-Kernel, and WinOS-Editor.
+Please preserve the separation of responsibilities between WinOS-EFI, WinOS-Kernel, WinOS-SDK, and WinOS-Editor when proposing changes. Keep public SDK declarations aligned with actual kernel implementations, and avoid documenting planned functionality as already implemented.
 
-The project is still in an early development stage, so interfaces and internal structures may change.
+The project is in an early development stage, so interfaces and internal structures may change.
 
 ## License
 
@@ -253,9 +271,9 @@ See [LICENSE](LICENSE) for the complete license text.
 
 ## The WINDROID Project
 
-WinOS-Base is one of the foundational steps toward a much larger vision: **The WINDROID Project**.
+WinOS-Base is one of the foundational steps toward a larger vision: **The WINDROID Project**.
 
-The long-term goal is to develop an interconnected ecosystem of software and hardware, built around technologies designed to work together.
+The long-term goal is to develop an interconnected ecosystem of software and hardware built around technologies designed to work together.
 
 WinOS-Base is where that foundation begins.
 
