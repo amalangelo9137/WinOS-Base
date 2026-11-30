@@ -67,6 +67,7 @@ namespace WinOS_Editor
         private readonly SemaphoreSlim _clangdLifecycleLock = new(1, 1);
 
         private readonly ObservableCollection<DiagnosticEntry> _diagnosticEntries = [];
+
         private readonly Dictionary<string, List<DiagnosticEntry>> _clangdDiagnostics =
             new(StringComparer.OrdinalIgnoreCase);
 
@@ -798,8 +799,8 @@ namespace WinOS_Editor
                 response = await _clangdServer.RequestCompletionAsync(
                     document.FilePath,
                     line.LineNumber - 1,
-                    character,
-                    triggerCharacter);
+                    character
+                    );
             }
             catch (Exception ex)
             {
@@ -1062,7 +1063,7 @@ namespace WinOS_Editor
             {
                 StartOffset = caretOffset,
                 Content = content,
-                CloseOnCursorPositionChanged = false
+                CloseAutomatically = false
             };
 
             _signatureHelpWindow = window;
