@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.3  
+**Specification version:** 2.4  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -276,7 +276,7 @@ Canonical alignment rules are:
 
 SDKs and build tools must generate or verify layouts and alignment. Receivers must validate externally supplied alignment before typed access and must not blindly dereference misaligned pointers. They may reject a misaligned argument or copy it into correctly aligned storage when the interface permits that behavior. Raw byte buffers require only one-byte alignment unless a stricter requirement is declared.
 
-The maximum supported alignment and the extensibility mechanism remain open; they must be standardized before the ABI is implemented.
+The maximum supported alignment remains open; structure extensibility is defined above.
 
 **String encoding:** All strings crossing a WDLL boundary use UTF-8. A string is represented as a pointer to its bytes plus an explicit byte length; consumers must not rely on null termination. The pointer's validity and lifetime follow the interface's documented pointer contract.
 
@@ -341,6 +341,13 @@ Callbacks do not transfer ownership of the callback function, user-data pointer,
 - A callback must not assume it can block, perform privileged operations, or call arbitrary APIs unless its execution-context contract permits those actions.
 - If an interface permits callbacks on multiple threads or concurrent invocations, its implementation and user-data handling must be safe under those conditions, or the interface must define serialization.
 - Thread identity, scheduling policy, synchronization primitives, and cancellation behavior are defined by the relevant runtime or subsystem contract, not by the generic callback ABI.
+
+**Callback reentrancy:**
+
+- Callbacks are non-reentrant by default. While a callback invocation is active, the runtime or invoking WDLL must not re-enter that same callback registration unless the interface explicitly permits it.
+- An interface that permits reentrancy must identify which callback or related API calls may be re-entered and under what conditions.
+- The interface must define which state may be accessed or modified during reentrant execution, including any required serialization or synchronization.
+- Implementations must not assume reentrancy is supported merely because callbacks may execute on multiple threads; concurrency and reentrancy are separate properties.
 
 ## 8. Member visibility
 
@@ -437,7 +444,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
 | Current x86-64 convention | System V AMD64 ABI |
-| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
+| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |
+| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
 | Cross-WDLL strings | UTF-8, pointer plus explicit byte length; null termination not required |
 | Pointer nullability | Non-null by default; nullable pointers must be explicitly declared |
 | Pointer/buffer mutability | Read-only by default; writable access must be explicitly declared |
@@ -447,7 +455,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Bitfields | Explicit unsigned storage units; declared bit offsets/widths; LSB-based numbering; no native compiler bitfields |
 | Floating-point representation | IEEE 754 binary32 and binary64 |
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
-| Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
+| Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -469,7 +478,7 @@ The following are deliberately not frozen by this draft:
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
-8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback execution context and concurrency are declared by each callback interface; subsystem-specific scheduling and synchronization guarantees remain to be defined.
+8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback execution context, concurrency, and reentrancy are declared by each callback interface; subsystem-specific scheduling and synchronization guarantees remain to be defined.
 9. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
