@@ -4,5 +4,7 @@
 -D_CONSOLE
 -fno-exceptions
 -fms-extensions
+-fms-compatibility
+-fdelayed-template-parsing
 -I..
 -I../SDK/Include
