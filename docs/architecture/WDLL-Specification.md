@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.3  
+**Specification version:** 1.4  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -229,7 +229,7 @@ C++ standard-library types, compiler-dependent enums, native C++ classes, and im
 
 Pointer-plus-length parameters must define the pointer's validity, buffer length units, mutability, and lifetime. The interface contract must also define whether the callee may retain a pointer after the call returns. These details cannot be inferred from the pointer and length alone.
 
-The exact canonical type definitions, boolean representation, and pointer/lifetime annotations remain to be specified.
+The pointer/lifetime annotations remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
 
 #### 7.3 Canonical structure layout
 
@@ -248,6 +248,30 @@ Structure evolution must preserve the layout expected by existing consumers. Inc
 The exact canonical alignment policy, maximum structure alignment, and extensibility mechanism remain open; they must be standardized before the ABI is implemented.
 
 **String encoding:** All strings crossing a WDLL boundary use UTF-8. A string is represented as a pointer to its bytes plus an explicit byte length; consumers must not rely on null termination. The pointer's validity and lifetime follow the interface's documented pointer contract.
+
+#### 7.4 Canonical primitive representations
+
+Primitive values crossing a WDLL boundary must use the following canonical representations:
+
+**Boolean**
+- A boolean occupies exactly 8 bits (one byte).
+- `0` represents false; `1` represents true.
+- All other bit patterns are invalid boolean values. Producers must emit only `0` or `1`; consumers must not silently interpret other values as true.
+- Native language `bool` types may be used internally, but their representation must not be assumed at the module boundary. SDK declarations and build tooling must enforce the canonical one-byte representation.
+
+**Floating-point**
+- `float32` uses the IEEE 754 binary32 interchange format.
+- `float64` uses the IEEE 754 binary64 interchange format.
+- The bit-level representation, including signed zero, infinities, and NaN encodings, follows the corresponding IEEE 754 format.
+- Native floating-point types may be used internally only when the compiler and target represent them compatibly with the specified format; otherwise, conversion is required at the boundary.
+- A WDLL interface must declare which floating-point width each parameter and field uses. A generic or compiler-dependent floating-point type is not permitted in the ABI.
+
+**Byte order**
+- Multi-byte primitive values and structure fields use the byte order defined by the target platform ABI.
+- Every supported target ABI must state its byte order explicitly. WDLLs must not independently choose or infer byte order.
+- The current `x86_64-unknown-none-elf` target uses little-endian representation.
+
+These rules define data representation, not every aspect of floating-point execution. Rounding modes, exception handling, and cross-implementation numerical reproducibility are outside this primitive representation contract unless a particular interface specifies them.
 
 ## 8. Member visibility
 
@@ -343,8 +367,12 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
+| Current x86-64 convention | System V AMD64 ABI |
+| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
 | Cross-WDLL strings | UTF-8, pointer plus explicit byte length; null termination not required |
+| Boolean representation | 8-bit value: `0` false, `1` true; other values invalid |
+| Floating-point representation | IEEE 754 binary32 and binary64 |
+| Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical declared size, alignment, field offsets, and explicit padding; no implicit compiler-layout assumptions |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
@@ -361,7 +389,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, canonical structure alignment policy, and extensibility mechanism.
+2. **Canonical interface type definitions:** canonical boolean and floating-point representations are defined in Section 7.4; canonical structure alignment policy and extensibility mechanism remain open.
 3. **Pointer and buffer contract:** length units, mutability, pointer validity, retention, and lifetime rules.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
