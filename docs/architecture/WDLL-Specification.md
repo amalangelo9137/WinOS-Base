@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.2  
+**Specification version:** 0.3  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -78,23 +78,39 @@ A change that intentionally introduces a different conceptual class should use a
 Implementation version and ABI version are separate concepts:
 
 - **Implementation version** identifies a particular release/revision of the implementation supplied by a WDLL.
-- **ABI version** identifies the externally observable binary contract that compiled consumers rely on, including relevant calling conventions, data layouts, symbol contracts, and ownership rules.
+- **ABI version** describes the externally observable binary contract that compiled consumers rely on, including relevant calling conventions, data layouts, symbol contracts, and ownership rules.
 
-A class keeps its fully qualified identity across compatible and incompatible implementation revisions. The ABI version is tracked separately so a consumer/runtime can determine whether a particular implementation is compatible with what the consumer was built against.
+A class keeps its fully qualified identity across implementation changes. Version labels do not independently decide whether a consumer can use an implementation.
 
-An implementation update that preserves the binary contract may retain the same ABI version. A change that breaks that contract requires an ABI version change. The precise compatibility policy (including whether versions are major/minor/patch or another scheme) is not yet finalized.
+**Compatibility is determined by actual interface availability and compatibility:**
+- If the required class, function, and data interfaces exist and work with the consumer's expectations, the consumer may run against that implementation regardless of the implementation or ABI version labels.
+- If required code or an interface is absent, the request cannot be fulfilled.
+- If an interface exists but its binary contract is incompatible with the consumer, it cannot safely be used.
+- Version numbers may describe releases or contracts, but must not be used as an automatic compatibility gate by themselves.
 
-## 4. Member visibility
+The loader can validate structural facts such as symbols, metadata, and declared ABI properties. It cannot prove arbitrary runtime behavior merely from a matching symbol; behavioral correctness remains the responsibility of the implementation and its testing.
+
+## 4. Target calling convention
+
+A WDLL target must use the one calling convention standardized for its target architecture/platform. Individual frameworks and modules do not choose arbitrary calling conventions for cross-WDLL interfaces.
+
+For the current WinOS-Base target, `x86_64-unknown-none-elf`, the selected convention is the **System V AMD64 ABI calling convention**.
+
+When WinOS-Base supports another target architecture/platform, that target must define its own single standard WDLL calling convention. The target convention is part of the platform ABI and is shared by the compiler/toolchain, SDK, WDLL builder, and runtime loader.
+
+This standardization defines how calls cross module boundaries. It does not, by itself, finalize all other parts of the function ABI, such as type layout, object representation, memory ownership, or error handling.
+
+## 5. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
 
-### 4.1 public
+### 5.1 public
 
 A public member is part of the class's externally accessible interface. A public function may be referenced by another module and may be selected as a WDEXE invocation target.
 
 Public visibility does not grant the caller additional runtime privileges.
 
-### 4.2 protected
+### 5.2 protected
 
 A protected member is accessible from the defining class and its derived classes, following class-level inheritance semantics.
 
@@ -102,13 +118,13 @@ This rule must continue to apply when the defining class and a derived class are
 
 Protected members are not valid direct WDEXE targets. A derived class may expose a public wrapper when external invocation is intended.
 
-### 4.3 private
+### 5.3 private
 
 A private member is accessible only within the defining class, subject to any future explicitly specified language features such as friendship or nested-class access. Derived classes and unrelated classes cannot access it.
 
 Private members are not valid WDEXE targets.
 
-### 4.4 Visibility is not a security boundary
+### 5.4 Visibility is not a security boundary
 
 Visibility controls language/module-level access and invocation eligibility. It does not replace runtime authorization.
 
@@ -117,7 +133,7 @@ In particular:
 - a WDEXE request must still be validated by the runtime;
 - driver permissions, capabilities, and resource access must be governed separately.
 
-## 5. WDEXE invocation model
+## 6. WDEXE invocation model
 
 A WDEXE identifies a target module, a class or symbol identity, and an explicitly public function to invoke.
 
@@ -138,14 +154,14 @@ The runtime is responsible for:
 4. confirming that the target is public and WDEXE-invokable;
 5. checking caller authorization and required capabilities;
 6. validating arguments according to the function ABI;
-7. checking that the provided ABI is compatible with the required ABI;
+7. checking that required interfaces are present and structurally compatible;
 8. invoking the function and handling its result/lifecycle contract.
 
 A WDEXE is a trigger/selector, not a general-purpose script and not a container for arbitrary code.
 
 A WDLL may expose multiple public functions and may be referenced by multiple WDEXE definitions.
 
-## 6. Drivers and other system modules
+## 7. Drivers and other system modules
 
 Drivers are intended to be installable WDLL modules rather than hardcoded device-driver implementations embedded in the kernel.
 
@@ -155,7 +171,7 @@ The fact that drivers and application code use the WDLL container does not mean 
 
 Kernel-provided hardware infrastructure may still exist where required (for example, memory mapping, interrupt routing, and bus/resource enumeration). This does not make individual device-driver implementations part of the kernel.
 
-## 7. Current repository state
+## 8. Current repository state
 
 The repository currently contains only preliminary WDLL-related work:
 
@@ -167,7 +183,7 @@ The repository currently contains only preliminary WDLL-related work:
 
 The existing preliminary header is not a finalized binary specification. The ELF build output is not yet a loadable WinOS module simply because it is a shared object.
 
-## 8. Decisions recorded in this draft
+## 9. Decisions recorded in this draft
 
 | Topic | Current direction |
 |---|---|
@@ -176,7 +192,9 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity | Namespace + fully qualified class name |
 | Namespace ownership | Independent of WDLL/module ownership |
 | Class identity stability | Stable across implementation changes |
-| Versioning | Implementation version and ABI version tracked separately |
+| Compatibility | Based on required interfaces being present and compatible, not version labels |
+| Calling convention | One standard per target architecture/platform |
+| Current x86-64 convention | System V AMD64 ABI |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -187,13 +205,13 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Driver launch | Driver manager lifecycle; WDEXE not required |
 | Security | Visibility is separate from runtime authorization/capabilities |
 
-## 9. Open design work
+## 10. Open design work
 
 The following are deliberately not frozen by this draft:
 
-1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side version resolution.
-2. **ABI compatibility policy:** exact ABI version scheme, compatibility rules, and how consumers declare required ABI contracts.
-3. **Function ABI:** calling convention, argument/return representation, error propagation, and ownership rules.
+1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
+2. **Cross-WDLL language ABI:** whether exported interfaces use a C-compatible ABI, a defined C++ ABI, or a WinOS-defined interface representation.
+3. **Function ABI details:** parameter/return representation, data layout, error propagation, and memory ownership rules.
 4. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 5. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 6. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
