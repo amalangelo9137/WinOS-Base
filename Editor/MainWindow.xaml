@@ -137,12 +137,54 @@
                                       SelectionMode="Single"
                                       SelectionUnit="FullRow"
                                       HeadersVisibility="Column"
+                                      AlternationCount="2"
                                       GridLinesVisibility="Horizontal"
                                       RowHeaderWidth="0"
                                       Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"
                                       Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"
                                       BorderThickness="0"
                                       MouseDoubleClick="DiagnosticsGridDoubleClick">
+                                <DataGrid.Resources>
+                                    <Style TargetType="{x:Type DataGridColumnHeader}">
+                                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
+                                        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                        <Setter Property="Padding" Value="8,6"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                    <Style TargetType="{x:Type DataGridRow}">
+                                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
+                                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="AlternationIndex" Value="1">
+                                                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                    <Style TargetType="{x:Type DataGridCell}">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="Padding" Value="6,4"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.Resources>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Type" Binding="{Binding Icon}" Width="58">
                                         <DataGridTextColumn.ElementStyle>
