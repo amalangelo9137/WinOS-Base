@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.8  
+**Specification version:** 0.9  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -111,7 +111,7 @@ Consequences:
 - Developers may use C++ namespaces, classes, inheritance, templates, and other C++ features internally.
 - C++ implementation details must not implicitly become part of the binary contract between WDLLs.
 - Cross-WDLL entry points must be exposed through explicitly defined C-compatible interfaces.
-- The exact representation of exported class access, object handles, structures, strings, callbacks, errors, and ownership is still open design work. The C-compatible boundary does not mean the entire framework must be written in C.
+- The exact representation of exported class access, object handles, structures, strings, callbacks, and ownership is still open design work. Error reporting is standardized in Section 7. The C-compatible boundary does not mean the entire framework must be written in C.
 
 For the current x86-64 ELF target, these C-compatible calls use the selected System V AMD64 calling convention.
 
@@ -187,7 +187,19 @@ These are distinct requests with distinct semantics; none is an alias for unload
 
 The exact callbacks/events, response states, guarantees, and restart semantics remain to be specified. In particular, restart must define how existing objects, handles, state, and dependents are treated before it can be implemented safely.
 
-## 7. Member visibility
+## 7. Cross-WDLL error reporting
+
+Cross-WDLL functions use a standardized status-code return model.
+
+- Each exported function returns a fixed-width WinOS status value indicating success or failure.
+- Functions that produce data return it through explicitly defined output parameters.
+- A function's status value and output parameters are part of its declared interface contract.
+- C++ exceptions must not cross a WDLL boundary. A WDLL implementation must handle exceptions internally and translate failures into the standardized status model.
+- The status model must distinguish general platform errors from documented subsystem- or module-specific errors without relying on compiler-specific exception types.
+
+The exact status-code registry, reserved ranges, output-parameter conventions, and rules for partial outputs on failure remain to be specified.
+
+## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
 
@@ -220,7 +232,7 @@ In particular:
 - a WDEXE request must still be validated by the runtime;
 - driver permissions, capabilities, and resource access must be governed separately.
 
-## 8. WDEXE invocation model
+## 9. WDEXE invocation model
 
 A WDEXE identifies a target module, a class or symbol identity, and an explicitly public function to invoke.
 
@@ -248,7 +260,7 @@ A WDEXE is a trigger/selector, not a general-purpose script and not a container 
 
 A WDLL may expose multiple public functions and may be referenced by multiple WDEXE definitions.
 
-## 9. Drivers and other system modules
+## 10. Drivers and other system modules
 
 Drivers are intended to be installable WDLL modules rather than hardcoded device-driver implementations embedded in the kernel.
 
@@ -258,7 +270,7 @@ The fact that drivers and application code use the WDLL container does not mean 
 
 Kernel-provided hardware infrastructure may still exist where required (for example, memory mapping, interrupt routing, and bus/resource enumeration). This does not make individual device-driver implementations part of the kernel.
 
-## 10. Current repository state
+## 11. Current repository state
 
 The repository currently contains only preliminary WDLL-related work:
 
@@ -270,7 +282,7 @@ The repository currently contains only preliminary WDLL-related work:
 
 The existing preliminary header is not a finalized binary specification. The ELF build output is not yet a loadable WinOS module simply because it is a shared object.
 
-## 11. Decisions recorded in this draft
+## 12. Decisions recorded in this draft
 
 | Topic | Current direction |
 |---|---|
@@ -281,7 +293,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -292,7 +304,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Driver launch | Driver manager lifecycle; WDEXE not required |
 | Security | Visibility is separate from runtime authorization/capabilities |
 
-## 12. Open design work
+## 13. Open design work
 
 The following are deliberately not frozen by this draft:
 
