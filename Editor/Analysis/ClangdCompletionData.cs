@@ -13,13 +13,17 @@ public sealed class ClangdCompletionData : ICSharpCode.AvalonEdit.CodeCompletion
     {
         Content = label;
         Text = insertText;
-        Description = string.IsNullOrWhiteSpace(description) ? label : description;
+        Summary = string.IsNullOrWhiteSpace(description)
+            ? "No documentation available for this symbol."
+            : description;
+        Description = Summary;
     }
 
     public ImageSource? Image => null;
     public string Text { get; }
     public object Content { get; }
     public object Description { get; }
+    public string Summary { get; }
     public double Priority => 0;
 
     public void Complete(TextArea textArea, ISegment segment, EventArgs e)
