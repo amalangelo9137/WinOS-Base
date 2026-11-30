@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.20  
+**Specification version:** 2.21  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -516,7 +516,162 @@ The repository currently contains only preliminary WDLL-related work:
 
 The existing preliminary header is not a finalized binary specification. The ELF build output is not yet a loadable WinOS module simply because it is a shared object.
 
-## 12. Decisions recorded in this draft
+## 12. Output buffer contract
+
+Variable-sized output data uses an explicit output-buffer pointer and a capacity measured in bytes. The interface must declare the output buffer's direction, mutability, nullability, alignment, and lifetime according to Section 7.2.
+
+### 12.1 Capacity and bounds
+
+- Every output buffer must have an explicit byte capacity supplied by the caller.
+- The callee must never write beyond that capacity.
+- The callee must validate the capacity and all relevant size calculations before writing.
+- The caller is responsible for supplying valid storage of at least the declared capacity and satisfying the required alignment.
+- The interface must define the output's required size and any maximum supported size.
+- A function must not assume that the buffer is large enough merely because its pointer is non-null.
+
+### 12.2 Insufficient capacity
+
+If the supplied capacity is insufficient:
+
+- The function returns the designated buffer-too-small failure status.
+- The function does not partially write the requested output buffer.
+- If the interface provides a required-size output, that output reports the total capacity needed in bytes.
+- The interface must explicitly guarantee that the required-size output is valid for this failure status. This is an exception to the general rule that output contents are undefined on failure.
+- If the required size cannot be determined, the interface must define the alternative failure behavior.
+
+The exact numeric value and encoding of the buffer-too-small status remain part of the status-code registry work.
+
+### 12.3 Size-query operation
+
+An interface may support querying the required output size before providing storage:
+
+- The caller passes a null output-buffer pointer and zero capacity.
+- This null/zero combination is valid only when the interface explicitly supports size queries.
+- The function calculates and reports the required byte capacity without writing output data.
+- On a successful size query, the required-size output is valid.
+- The caller can then allocate storage and call the function again.
+- The interface must define whether the required size can change between the query and the subsequent data-producing call; callers must still handle an insufficient-capacity result safely.
+
+The size-query operation does not make arbitrary pointers nullable. It is an explicitly documented exception for that output-buffer parameter.
+
+### 12.4 Zero-length buffers and overlap
+
+- A zero-capacity buffer is valid only where the interface permits it, including the documented size-query case.
+- A zero-capacity buffer must not be written.
+- A zero-length buffer is distinct from a null pointer unless the interface explicitly defines their relationship.
+- Input and output buffers must not overlap unless the interface explicitly permits overlap and defines the behavior.
+- When overlap is permitted, the interface must specify the supported overlap pattern and the result semantics.
+
+### 12.5 String output
+
+- String output uses UTF-8.
+- String lengths and capacities are measured in bytes.
+- Null termination is not required unless the interface explicitly declares it.
+- The interface must define whether the reported output length includes any terminator when one is required.
+
+## 13. WDLL binary container and executable representation
+
+For the current x86-64 ELF target, the proposed WDLL executable representation is an ELF64 shared object (ET_DYN) packaged and identified as a .wdll module.
+
+The .wdll extension identifies a WinOS module; it does not imply that the executable representation must be an entirely custom machine-code format.
+
+A WDLL package is expected to contain or reference:
+
+- The ELF executable representation and its loadable program segments.
+- WinOS-specific module metadata describing module identity, target, ABI declarations, dependencies, and framework-specific information.
+- Import and export information needed for linking and interface validation.
+- Relocation information required by the supported loading model.
+
+The precise placement and encoding of WinOS metadata within the ELF container, the exact ELF feature subset, and the package-validation rules remain implementation-format work.
+
+### 13.1 Required metadata
+
+The finalized metadata schema must provide, at minimum:
+
+- Module identity and name.
+- Target architecture and platform.
+- Required ABI and interface properties.
+- Exported symbols and their canonical identities.
+- Imported symbols and their required interface properties.
+- Module dependencies.
+- Public class identities and required inheritance metadata.
+- Module initialization and shutdown contract identifiers or entry points.
+
+### 13.2 Versioning and unknown metadata
+
+- Binary-format versioning is separate from module implementation and ABI versioning.
+- Compatibility is based on actual required interface availability and binary compatibility, not version labels alone.
+- Unknown optional metadata may be ignored.
+- Unknown metadata declared as required must cause safe rejection.
+- A module targeting an unsupported architecture or platform must be rejected.
+
+### 13.3 Validation and trust
+
+- The loader must validate file bounds, offsets, sizes, alignment, and segment descriptions before using them.
+- Malformed structures, invalid references, out-of-bounds ranges, and prohibited segment overlaps must be rejected.
+- Module contents must not be executed before the required structural validation and loading checks have succeeded.
+- Digital signatures, provenance, trust policy, and privilege assignment remain separate open design work.
+
+## 14. Linking and module loading architecture
+
+The module-loading implementation is shared work between the kernel's memory/hardware primitives and the WinOS runtime's module-management policy. The kernel provides the mechanisms needed to map and protect memory; the loader/runtime performs module-format validation, dependency management, symbol resolution, relocation orchestration, and lifecycle management. The exact boundary between privileged loader code and runtime services must be defined before implementation.
+
+### 14.1 Imports, exports, and dependencies
+
+- WDLLs explicitly declare the symbols they export and import.
+- Internal symbols are not externally resolvable unless explicitly exported.
+- Each import identifies the required symbol and its canonical interface properties.
+- Missing required imports cause loading to fail.
+- An optional import may be absent only when the importing interface explicitly declares it optional and defines behavior for its absence.
+- Dependencies are resolved before the dependent module is initialized.
+- Circular dependencies must be detected and handled by a defined policy; they must not cause uncontrolled or partially ordered initialization.
+- The runtime tracks active dependencies and references. A module must not be unloaded while another active module can still call or reference its code or data.
+
+### 14.2 Compatibility validation
+
+- The loader validates required symbols, metadata, and declared ABI properties.
+- Unsupported or structurally incompatible interfaces are rejected before invocation.
+- Version labels alone must not reject an otherwise structurally compatible interface.
+- Structural validation cannot prove arbitrary implementation behavior; behavioral correctness remains the responsibility of the module and its testing.
+
+### 14.3 Loading stages
+
+The initial loader is expected to perform these stages in order:
+
+1. Receive the WDLL and validate its container and metadata.
+2. Verify target architecture and supported executable-format features.
+3. Resolve and validate dependencies.
+4. Allocate and map required segments through kernel memory-management facilities.
+5. Apply supported relocations.
+6. Resolve required imports and validate exports.
+7. Establish required memory protections.
+8. Invoke the module initialization contract.
+9. Mark the module loaded and available only after successful initialization.
+
+Any failure must prevent the module from becoming available and must trigger safe rollback of resources and state acquired during loading.
+
+### 14.4 Memory protection and relocations
+
+- Executable segments must not remain writable by default.
+- Read-only segments must remain read-only.
+- Writable data segments must have only the permissions they require.
+- Enforce write-xor-execute (W^X) wherever the target's memory-management facilities support it.
+- Only explicitly supported relocation types may be applied.
+- Unsupported relocation types, invalid relocation targets, and out-of-bounds relocation writes must cause loading to fail.
+- Relocations must be applied before module initialization code executes.
+
+### 14.5 Initialization and unloading
+
+- A WDLL must expose or declare a defined initialization contract before it can be initialized.
+- Initialization receives any required runtime/module context through explicit, documented parameters.
+- Initialization failure prevents the module from becoming available.
+- Partial initialization must be rolled back safely according to the module lifecycle contract.
+- Unloading remains cooperative as defined in Section 6.2.
+- Module memory and resources must remain valid while active calls, objects, callbacks, or dependent modules can reference them.
+- The loader/runtime must not release module memory until safe unloading has been established.
+
+## 15. Decisions recorded in this draft
+
 
 | Topic | Current direction |
 |---|---|
@@ -548,6 +703,13 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
 | Caller initialization and output requirements | Caller initializes `inout`; pure `out` inputs are ignored; `out` is optional and nullable by default; null means not requested; `required out` must be non-null and written before success |
 | Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
+| Output parameters on failure | out and inout contents are undefined on failure unless the interface explicitly guarantees otherwise; insufficient-capacity may guarantee a required-size output |
+| Output buffers | Explicit byte capacity; no writes beyond capacity; no partial output on insufficient capacity |
+| Buffer size queries | Null pointer plus zero capacity only when explicitly supported; required byte size returned without output writes |
+| WDLL executable representation | ELF64 ET_DYN for the current x86-64 target, packaged as .wdll with WinOS metadata |
+| Module metadata | Identity, target, ABI, imports, exports, dependencies, public class and inheritance metadata, lifecycle contract |
+| Module loading | Validate, resolve dependencies, map, relocate, link, protect memory, initialize, then publish as loaded |
+| Loader responsibilities | Kernel supplies memory-management mechanisms; loader/runtime manages format validation, linking, dependencies, and lifecycle; exact privilege boundary remains open |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
@@ -568,20 +730,20 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Driver launch | Driver manager lifecycle; WDEXE not required |
 | Security | Visibility is separate from runtime authorization/capabilities |
 
-## 13. Open design work
+## 16. Open design work
 
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
-4. **Function ABI details:** remaining calling convention details and memory ownership rules; caller initialization and output validity follow Section 7.2.1.
-5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
-6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
+4. **Function ABI details:** remaining target calling-convention details, exact status-code registry, and advanced memory ownership/retained-pointer protocols. Output-buffer capacity, size queries, and insufficient-capacity behavior are defined in Section 12.
+5. **WDLL binary-format details:** exact WinOS metadata placement and encoding, supported ELF feature subset, package layout, and complete validation rules. The current direction is ELF64 ET_DYN for the x86-64 target with WinOS-specific metadata.
+6. **Object linking details:** exact supported relocation types, import/export encoding, symbol-resolution scope, circular-dependency policy, and the boundary between kernel loader mechanisms and runtime module-management policy.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
 8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback execution context, concurrency, and reentrancy are declared by each callback interface; subsystem-specific scheduling and synchronization guarantees remain to be defined.
 9. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
 
-These items should be designed before implementing the loader/runtime ABI. The editor package builder and kernel loader must implement the same finalized specification.
+These items should be designed before implementing the loader/runtime ABI. The editor package builder and loader/runtime must implement the same finalized specification. The current repository state remains preliminary; these architecture decisions do not imply that a functional WDLL builder or loader already exists.
