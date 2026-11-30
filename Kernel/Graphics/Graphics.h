@@ -1,10 +1,13 @@
 #pragma once
 
-#include <WinOS/Graphics/Graphics.h>
+#include <WinOS/Graphics/Framebuffer.h>
 #include <Shared.h>
 
 namespace WinOS::Graphics
 {
-    // Internal kernel initialization using the EFI-to-kernel boot contract.
-    bool Initialize(const BOOT_CONFIG* config);
+	bool Initialize(const BOOT_CONFIG* config);
+
+	const Framebuffer& GetFramebuffer();
+
+	bool WritePixel(uint32_t x, uint32_t y, Color color);
 }

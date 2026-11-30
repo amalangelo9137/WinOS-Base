@@ -82,8 +82,7 @@ namespace WinOS::Graphics
 			config->GOPExports.HorizontalResolution,
 			config->GOPExports.VerticalResolution,
 			config->GOPExports.PixelsPerScanLine,
-			format,
-			bitmask
+			format
 		};
 
 		// update def
