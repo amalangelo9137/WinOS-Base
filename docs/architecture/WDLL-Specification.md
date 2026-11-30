@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.9  
+**Specification version:** 2.0  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -237,7 +237,9 @@ Pointer-plus-length parameters must define the pointer's validity, buffer length
 
 **Pointer nullability:** Pointers are non-null by default. An interface must explicitly declare a pointer nullable before `null` is a valid argument or value. Passing `null` to a non-null pointer parameter violates the interface contract. Nullability is independent of length: a zero-length buffer may be valid, and each interface must specify whether its pointer may be null when its length is zero.
 
-Pointer nullability, mutability, default borrowing, and byte-based length units are defined in Section 7.2. More advanced retained-pointer lifetime protocols and the exact ownership-transfer mechanism remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
+**Pointer and buffer alignment:** Every ABI type has a defined alignment requirement. A pointer to a structure or typed value must satisfy that type's declared alignment before the receiving WDLL accesses it. Interfaces must declare any alignment requirement beyond the type's canonical requirement. Raw byte buffers have an alignment requirement of one byte unless the interface declares a stricter requirement. A receiver must not blindly dereference a misaligned pointer: it must reject the argument or use a safe, correctly aligned copy where the interface permits copying. SDKs and build tools should enforce or verify alignment automatically wherever possible.
+
+Pointer nullability, mutability, default borrowing, byte-based length units, and alignment requirements are defined in Section 7.2. More advanced retained-pointer lifetime protocols and the exact ownership-transfer mechanism remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
 
 #### 7.3 Canonical structure layout
 
@@ -253,7 +255,17 @@ Padding must be explicit in the canonical definition rather than left to compile
 
 Structure evolution must preserve the layout expected by existing consumers. Incompatible changes require a distinct interface contract rather than silently changing existing field offsets or representations. Any future extensible-structure mechanism must define how the structure's declared size/version is communicated and how older consumers safely ignore unknown trailing fields.
 
-The exact canonical alignment policy, maximum structure alignment, and extensibility mechanism remain open; they must be standardized before the ABI is implemented.
+Canonical alignment rules are:
+- Every primitive and explicitly defined ABI type has a specified alignment.
+- A structure declares its required alignment, which must be at least the alignment of each of its fields.
+- Each field offset must satisfy that field's alignment requirement.
+- The total structure size must be a multiple of the structure's declared alignment.
+- Any padding needed to satisfy these rules is explicit in the canonical layout; it is not compiler-inserted ABI state.
+- A pointer to a structure must satisfy the structure's declared alignment. A typed buffer must satisfy the alignment of its element type unless the interface explicitly defines a different safe representation.
+
+SDKs and build tools must generate or verify layouts and alignment. Receivers must validate externally supplied alignment before typed access and must not blindly dereference misaligned pointers. They may reject a misaligned argument or copy it into correctly aligned storage when the interface permits that behavior. Raw byte buffers require only one-byte alignment unless a stricter requirement is declared.
+
+The maximum supported alignment and the extensibility mechanism remain open; they must be standardized before the ABI is implemented.
 
 **String encoding:** All strings crossing a WDLL boundary use UTF-8. A string is represented as a pointer to its bytes plus an explicit byte length; consumers must not rely on null termination. The pointer's validity and lifetime follow the interface's documented pointer contract.
 
@@ -416,8 +428,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure alignment policy and extensibility mechanism remain open.
-3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
+2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment and the extensibility mechanism remain open.
+3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
