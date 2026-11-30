@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.2  
+**Specification version:** 1.3  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -229,7 +229,23 @@ C++ standard-library types, compiler-dependent enums, native C++ classes, and im
 
 Pointer-plus-length parameters must define the pointer's validity, buffer length units, mutability, and lifetime. The interface contract must also define whether the callee may retain a pointer after the call returns. These details cannot be inferred from the pointer and length alone.
 
-The exact canonical type definitions, structure-layout rules, boolean representation, and pointer/lifetime annotations remain to be specified.
+The exact canonical type definitions, boolean representation, and pointer/lifetime annotations remain to be specified.
+
+#### 7.3 Canonical structure layout
+
+A structure exposed across a WDLL boundary must have a canonical layout that does not depend on a compiler's implicit padding or default packing choices.
+
+Its interface definition must specify:
+- the total structure size;
+- the byte offset and representation of every field;
+- the required alignment of the structure and its fields;
+- any padding or reserved bytes, including their required values where applicable.
+
+Padding must be explicit in the canonical definition rather than left to compiler-dependent insertion. Implementations must not assume that a compiler's native C or C++ structure layout automatically matches the WDLL ABI. SDK definitions and build tooling must enforce or verify the declared layout.
+
+Structure evolution must preserve the layout expected by existing consumers. Incompatible changes require a distinct interface contract rather than silently changing existing field offsets or representations. Any future extensible-structure mechanism must define how the structure's declared size/version is communicated and how older consumers safely ignore unknown trailing fields.
+
+The exact canonical alignment policy, maximum structure alignment, and extensibility mechanism remain open; they must be standardized before the ABI is implemented.
 
 **String encoding:** All strings crossing a WDLL boundary use UTF-8. A string is represented as a pointer to its bytes plus an explicit byte length; consumers must not rely on null termination. The pointer's validity and lifetime follow the interface's documented pointer contract.
 
@@ -327,7 +343,9 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
+| Cross-WDLL strings | UTF-8, pointer plus explicit byte length; null termination not required |
+| Cross-WDLL structures | Canonical declared size, alignment, field offsets, and explicit padding; no implicit compiler-layout assumptions |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -343,7 +361,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, and structure layout.
+2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, canonical structure alignment policy, and extensibility mechanism.
 3. **Pointer and buffer contract:** length units, mutability, pointer validity, retention, and lifetime rules.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
