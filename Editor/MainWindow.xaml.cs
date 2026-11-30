@@ -782,7 +782,13 @@ namespace WinOS_Editor
             }
 
             if (CurrentProject != null && !SaveProject())
+            {
                 e.Cancel = true;
+                return;
+            }
+
+            if (_clangdServer != null)
+                _ = _clangdServer.StopAsync();
         }
 
         private void OpenDocumentInEditor(string filePath)
@@ -880,7 +886,12 @@ namespace WinOS_Editor
             foreach (TabItem tab in tabs)
             {
                 if (tab.Tag is Document document)
+                {
+                    if (_clangdServer != null && IsCppSource(document.FilePath))
+                        _ = _clangdServer.CloseDocumentAsync(document.FilePath);
+
                     _documentManager.CloseDocument(document);
+                }
 
                 EditorTabs.Items.Remove(tab);
             }
