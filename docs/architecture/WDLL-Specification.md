@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.15  
+**Specification version:** 2.16  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -279,6 +279,8 @@ Every cross-WDLL parameter must have an explicitly declared direction:
 
 Direction must be part of the canonical interface declaration. It must not be inferred from parameter names, pointer types, or implementation language conventions. Direction is independent of pointer nullability, alignment, byte length, ownership, and lifetime; all applicable pointer rules continue to apply. Scalar input parameters may be passed by value, while output or inout data must use the canonical representation and explicit output storage rules.
 
+**Caller initialization:** The caller must initialize `inout` parameters with valid initial values before the call because the callee may read them. A pure `out` parameter does not require caller initialization; its incoming contents are ignored unless the interface explicitly specifies otherwise. On success, the callee must produce every output that the interface defines as required.
+
 **Output parameters on failure:** Unless a function's interface explicitly guarantees otherwise, the contents of its `out` and `inout` parameters are undefined when it returns a failure status. Callers must not rely on partial results or modified values after failure. An interface that guarantees valid output on particular failure statuses must document exactly which outputs are valid and under what conditions.
 
 #### 7.3 Canonical structure layout
@@ -527,7 +529,9 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Calling convention | One standard per target architecture/platform |
 | Current x86-64 convention | System V AMD64 ABI |
 | Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |
-| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
+| Cross-WDLL object exposure | Opaque handles by default |
+| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |
+| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |
 | Cross-WDLL strings | UTF-8, pointer plus explicit byte length; null termination not required |
 | Pointer nullability | Non-null by default; nullable pointers must be explicitly declared |
 | Pointer/buffer mutability | Read-only by default; writable access must be explicitly declared |
@@ -541,14 +545,19 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
-| Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |\n| Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
+| Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
+| Caller initialization | Caller initializes `inout`; pure `out` inputs are ignored unless explicitly specified; callee produces required outputs on success |
+| Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
 | Callback registration ownership | Registering WDLL owns callback code and user-data lifetime; accepting WDLL owns the registration record and its internal resources |
 | Callback registration failure | Atomic registration; failure leaves no active registration and the accepting WDLL cleans up partial resources |
 | Callback replacement | Explicit operation; atomic success replaces the old registration, while failure leaves it unchanged |
-| Callbacks during shutdown | Stop new registrations, cancel existing registrations, and wait for in-progress callbacks before releasing referenced resources |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Callbacks during shutdown | Stop new registrations, cancel existing registrations, and wait for in-progress callbacks before releasing referenced resources |
+| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |
+| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |
+| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -566,7 +575,7 @@ The following are deliberately not frozen by this draft:
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
-4. **Function ABI details:** remaining calling convention details and memory ownership rules; output-parameter validity on failure follows Section 7.2.1.
+4. **Function ABI details:** remaining calling convention details and memory ownership rules; caller initialization and output validity follow Section 7.2.1.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
