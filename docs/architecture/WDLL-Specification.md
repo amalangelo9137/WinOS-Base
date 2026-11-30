@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.0  
+**Specification version:** 1.1  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -212,17 +212,36 @@ A WDLL may define additional status codes for errors specific to its own module 
 The precise encoding and allocation mechanism for module-defined status codes remains open.
 
 
+### 7.2 Cross-WDLL parameter and data types
+
+Cross-WDLL function parameters and results must use types with explicitly defined, compiler-independent representations.
+
+The baseline interface types are:
+
+- Fixed-width signed and unsigned integers.
+- Floating-point values with explicitly specified representation.
+- Boolean values with a defined ABI representation.
+- Opaque handles for implementation-owned objects.
+- Explicitly laid-out structures whose size, alignment, field offsets, and field representations are part of the interface contract.
+- Pointers paired with explicit lengths for strings, byte buffers, and other variable-sized data.
+
+C++ standard-library types, compiler-dependent enums, native C++ classes, and implicit object layouts must not be passed directly across a WDLL boundary.
+
+Pointer-plus-length parameters must define the pointer's validity, buffer length units, mutability, and lifetime. The interface contract must also define whether the callee may retain a pointer after the call returns. These details cannot be inferred from the pointer and length alone.
+
+The exact canonical type definitions, structure-layout rules, string encoding, boolean representation, and pointer/lifetime annotations remain to be specified.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
 
-### 5.1 public
+### 8.1 public
 
 A public member is part of the class's externally accessible interface. A public function may be referenced by another module and may be selected as a WDEXE invocation target.
 
 Public visibility does not grant the caller additional runtime privileges.
 
-### 5.2 protected
+### 8.2 protected
 
 A protected member is accessible from the defining class and its derived classes, following class-level inheritance semantics.
 
@@ -230,13 +249,13 @@ This rule must continue to apply when the defining class and a derived class are
 
 Protected members are not valid direct WDEXE targets. A derived class may expose a public wrapper when external invocation is intended.
 
-### 5.3 private
+### 8.3 private
 
 A private member is accessible only within the defining class, subject to any future explicitly specified language features such as friendship or nested-class access. Derived classes and unrelated classes cannot access it.
 
 Private members are not valid WDEXE targets.
 
-### 5.4 Visibility is not a security boundary
+### 8.4 Visibility is not a security boundary
 
 Visibility controls language/module-level access and invocation eligibility. It does not replace runtime authorization.
 
@@ -322,14 +341,15 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Cross-WDLL language ABI:** whether exported interfaces use a C-compatible ABI, a defined C++ ABI, or a WinOS-defined interface representation.
-3. **Function ABI details:** parameter/return representation, data layout, error propagation, and memory ownership rules.
-4. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
-5. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
-6. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
-7. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation.
-8. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
-9. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
-10. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
+2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, structure layout, and string encoding.
+3. **Pointer and buffer contract:** length units, mutability, pointer validity, retention, and lifetime rules.
+4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
+5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
+6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
+7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
+8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation.
+9. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
+10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
+11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
 
 These items should be designed before implementing the loader/runtime ABI. The editor package builder and kernel loader must implement the same finalized specification.
