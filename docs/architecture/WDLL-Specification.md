@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.5  
+**Specification version:** 0.6  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -150,6 +150,18 @@ In this model:
 
 Opaque handles are the default cross-WDLL object interface. The exact handle representation, validation strategy, reference/ownership model, and rules for passing handles between modules remain to be specified.
 
+### 6.1 Object ownership
+
+The WDLL that creates an object owns that object's allocation and destruction by default.
+
+- The owning WDLL allocates and initializes the object.
+- Other WDLLs interact with it through the opaque handle and the owning interface's exported functions.
+- The owning WDLL provides the destruction operation for its objects.
+- Consumers must not directly free or deallocate memory owned by another WDLL.
+- The owning WDLL is responsible for ensuring its destruction operation uses the allocator and implementation appropriate to that object.
+
+This is the default object-ownership rule. Explicit ownership-transfer or shared-reference mechanisms, if needed, must be separately defined rather than assumed.
+
 ## 7. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -244,7 +256,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
