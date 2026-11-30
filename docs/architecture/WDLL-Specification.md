@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.4  
+**Specification version:** 2.5  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -349,6 +349,14 @@ Callbacks do not transfer ownership of the callback function, user-data pointer,
 - The interface must define which state may be accessed or modified during reentrant execution, including any required serialization or synchronization.
 - Implementations must not assume reentrancy is supported merely because callbacks may execute on multiple threads; concurrency and reentrancy are separate properties.
 
+**Callback cancellation:**
+
+- A callback interface must define how callback registration is cancelled or invalidated.
+- Successful cancellation prevents any new invocation from beginning under that registration.
+- A callback that has already begun executing is allowed to finish. Cancellation does not implicitly terminate or interrupt an in-progress callback.
+- The cancellation contract must define how the caller determines that no callback is still in progress and when callback code, user data, and related resources may safely be released.
+- An interface may define an additional cooperative cancellation mechanism for in-progress callbacks, but it must specify its signaling, observation, completion, and state-safety rules. It must not assume that arbitrary callback execution can be forcibly interrupted.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -456,7 +464,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Floating-point representation | IEEE 754 binary32 and binary64 |
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
-| Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
+| Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
