@@ -169,17 +169,26 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
     public async Task<JsonElement> RequestCompletionAsync(
         string filePath,
         int line,
-        int character)
+        int character,
+        string triggerCharacter = "")
     {
         if (!_initialized || _disposed)
             return JsonDocument.Parse("null").RootElement.Clone();
 
         string uri = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+        Dictionary<string, object> context = new()
+        {
+            ["triggerKind"] = string.IsNullOrEmpty(triggerCharacter) ? 1 : 2
+        };
+
+        if (!string.IsNullOrEmpty(triggerCharacter))
+            context["triggerCharacter"] = triggerCharacter;
+
         return await SendRequestAsync("textDocument/completion", new
         {
             textDocument = new { uri },
             position = new { line, character },
-            context = new { triggerKind = 1 }
+            context
         });
     }
 
