@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.13  
+**Specification version:** 2.14  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -269,6 +269,16 @@ This rule avoids making interoperability depend on compiler-specific aggregate p
 - Any additional result data must be written through explicitly declared output parameters that follow the canonical parameter-passing and pointer rules.
 - Callback functions follow the same return-value rule.
 
+**Parameter direction:**
+
+Every cross-WDLL parameter must have an explicitly declared direction:
+
+- `in`: caller supplies input; the callee may read it but must not modify it through that parameter.
+- `out`: callee produces output; the caller must not rely on its incoming contents unless the interface explicitly defines them as initialized input.
+- `inout`: caller supplies an initial value that the callee may read and modify.
+
+Direction must be part of the canonical interface declaration. It must not be inferred from parameter names, pointer types, or implementation language conventions. Direction is independent of pointer nullability, alignment, byte length, ownership, and lifetime; all applicable pointer rules continue to apply. Scalar input parameters may be passed by value, while output or inout data must use the canonical representation and explicit output storage rules.
+
 #### 7.3 Canonical structure layout
 
 A structure exposed across a WDLL boundary must have a canonical layout that does not depend on a compiler's implicit padding or default packing choices.
@@ -529,6 +539,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
+| Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
