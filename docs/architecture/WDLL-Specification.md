@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.8  
+**Specification version:** 1.9  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -229,13 +229,15 @@ C++ standard-library types, compiler-dependent enums, native C++ classes, and im
 
 Pointer-plus-length parameters must define the pointer's validity, buffer length units, mutability, and lifetime. The interface contract must also define whether the callee may retain a pointer after the call returns. These details cannot be inferred from the pointer and length alone.
 
+**Length units:** Every pointer-plus-length pair uses a length measured in bytes, regardless of the pointed-to data type. This applies to strings, structures, arrays, and raw buffers. For typed arrays, the interface separately defines the element type and element count; the pointer's declared length remains a byte count. For example, an array of ten 32-bit integers occupies 40 bytes. Implementations must validate that the declared byte length is sufficient for the operation and must not reinterpret it as a character count or element count.
+
 **Pointer lifetime and ownership:** A pointer passed across a WDLL boundary is borrowed for the duration of the call by default. The receiving WDLL must not retain or use that pointer after the call returns unless the interface explicitly permits retention and defines how long the pointer remains valid and how that validity is ended. Ownership transfer is a separate, explicit contract: it must identify the transfer point, the new owner, and the permitted destruction/deallocation operation. A receiving WDLL must never assume that receiving a pointer automatically transfers ownership. These rules apply independently of whether the pointer is read-only or writable.
 
 **Pointer and buffer mutability:** Cross-WDLL pointer parameters are read-only by default. An interface must explicitly declare a pointer or buffer writable before the receiving function may modify the referenced memory. The contract must distinguish read-only input from writable input/output or output buffers, and must specify the affected byte range. A read-only declaration is an ABI contract; implementations and SDKs must prevent or avoid writes through that interface.
 
 **Pointer nullability:** Pointers are non-null by default. An interface must explicitly declare a pointer nullable before `null` is a valid argument or value. Passing `null` to a non-null pointer parameter violates the interface contract. Nullability is independent of length: a zero-length buffer may be valid, and each interface must specify whether its pointer may be null when its length is zero.
 
-Pointer nullability, mutability, and default borrowing are defined in Section 7.2. More advanced retained-pointer lifetime protocols and the exact ownership-transfer mechanism remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
+Pointer nullability, mutability, default borrowing, and byte-based length units are defined in Section 7.2. More advanced retained-pointer lifetime protocols and the exact ownership-transfer mechanism remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
 
 #### 7.3 Canonical structure layout
 
@@ -393,6 +395,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Pointer nullability | Non-null by default; nullable pointers must be explicitly declared |
 | Pointer/buffer mutability | Read-only by default; writable access must be explicitly declared |
 | Pointer lifetime | Borrowed for the call by default; retention and ownership transfer require explicit contracts |
+| Pointer length units | Always bytes; typed-array element type/count are declared separately |
 | Boolean representation | 8-bit value: `0` false, `1` true; other values invalid |
 | Bitfields | Explicit unsigned storage units; declared bit offsets/widths; LSB-based numbering; no native compiler bitfields |
 | Floating-point representation | IEEE 754 binary32 and binary64 |
@@ -414,7 +417,7 @@ The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure alignment policy and extensibility mechanism remain open.
-3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; length units and remaining validity rules must be specified.
+3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
