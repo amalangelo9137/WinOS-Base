@@ -137,8 +137,9 @@ WinOS-Base/
 |-- Kernel/
 |   |-- WinOS-Kernel.vcxproj
 |   |-- main.cpp
-|   |-- Graphics/
+|   |-- main.h
 |   |-- CrucialInternals/
+|   |-- Graphics/
 |   |-- AJXS/
 |   |-- HIDs/
 |   |-- Drivers/
@@ -150,19 +151,16 @@ WinOS-Base/
 |
 |-- Editor/
 |   |-- WinOS-Editor.csproj
-|   |-- Analysis/
-|   |-- Build/
 |   |-- Templates/
 |
 |-- Build/
 |   |-- VirtualDrive/
-|   |-- OVMF firmware resources
 |
 |-- Shared.h
 |-- WinOS.sln
 ```
 
-This is a high-level view of the current repository. Individual source files and directories may change as development progresses.
+This is a high-level view based on the current solution and project configuration. It is not an exhaustive file listing; individual source files and directories may change as development progresses.
 
 ## Development status
 
