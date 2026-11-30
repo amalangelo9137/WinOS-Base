@@ -1,6 +1,22 @@
-/.vs/*
-WinOS.zip
+# Visual Studio user state and caches
+.vs/
+*.suo
+*.user
+*.VC.db
+*.VC.VC.opendb
 
-# Generated build outputs
+# Build outputs and intermediate files
 **/bin/
 **/obj/
+**/x64/
+**/Debug/
+**/Release/
+*.obj
+*.iobj
+*.pdb
+*.recipe
+*.tlog/
+*.log
+
+# Archives
+WinOS.zip
