@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.10  
+**Specification version:** 2.11  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -240,6 +240,19 @@ Pointer-plus-length parameters must define the pointer's validity, buffer length
 **Pointer and buffer alignment:** Every ABI type has a defined alignment requirement. A pointer to a structure or typed value must satisfy that type's declared alignment before the receiving WDLL accesses it. Interfaces must declare any alignment requirement beyond the type's canonical requirement. Raw byte buffers have an alignment requirement of one byte unless the interface declares a stricter requirement. A receiver must not blindly dereference a misaligned pointer: it must reject the argument or use a safe, correctly aligned copy where the interface permits copying. SDKs and build tools should enforce or verify alignment automatically wherever possible.
 
 Pointer nullability, mutability, default borrowing, byte-based length units, and alignment requirements are defined in Section 7.2. More advanced retained-pointer lifetime protocols and the exact ownership-transfer mechanism remain to be specified. The canonical boolean and floating-point representations are defined in Section 7.4.
+
+#### 7.2.1 Canonical parameter-passing model
+
+Cross-WDLL function signatures must use a canonical parameter-passing model that does not depend on compiler-specific C or C++ decisions.
+
+- Fixed-width integer values, canonical boolean values, canonical floating-point values, and opaque handles are passed by value when the interface declares them as scalar parameters.
+- Structures are passed by pointer, not by value. The interface must declare whether each structure pointer is read-only input or writable input/output, and must follow the pointer nullability, alignment, length, and lifetime rules in Section 7.2.
+- Variable-sized data is passed using a pointer and an explicit byte length. Typed arrays must additionally declare their element type and element count.
+- Function results are reported through the standardized status-code return value. Additional result data is provided through explicitly declared output parameters.
+- Variadic cross-WDLL functions are not permitted. Every function must declare its complete parameter list and types.
+- The compiler, SDK, and WDLL build tools must generate and verify calls according to this canonical model and the target's standardized calling convention.
+
+This rule avoids making interoperability depend on compiler-specific aggregate passing, implicit conversions, or variadic-call behavior. It does not prescribe the internal calling convention used within a WDLL.
 
 #### 7.3 Canonical structure layout
 
@@ -498,6 +511,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Floating-point representation | IEEE 754 binary32 and binary64 |
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
+| Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
