@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.22  
+**Specification version:** 2.23  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -579,7 +579,7 @@ A WDLL package is expected to contain or reference:
 - Import and export information needed for linking and interface validation.
 - Relocation information required by the supported loading model.
 
-The initial binary-format direction is an embedded WinOS ELF note, discoverable through program headers so it remains available when section headers are absent. The exact note name/type, encoding, ELF feature subset, and package-validation rules remain implementation-format work.
+The initial binary-format direction is an embedded WinOS ELF note, discoverable through program headers so it remains available when section headers are absent. For this initial format, the `.wdll` file is the ELF file itself; no separate outer wrapper is used. The exact note name/type, encoding, ELF feature subset, and package-validation rules remain implementation-format work.
 
 ### 13.1 Required metadata
 
@@ -755,7 +755,7 @@ The WinOS implementation may be configured for the resources and facilities of e
 | Output parameters on failure | out and inout contents are undefined on failure unless the interface explicitly guarantees otherwise; insufficient-capacity may guarantee a required-size output |
 | Output buffers | Explicit byte capacity; no writes beyond capacity; no partial output on insufficient capacity |
 | Buffer size queries | Null pointer plus zero capacity only when explicitly supported; required byte size returned without output writes |
-| WDLL executable representation | Architecture-specific ELF64 ET_DYN binaries for the initial x86-64 and AArch64 targets, identified as .wdll modules; initial metadata direction is an embedded ELF note |
+| WDLL executable representation | Architecture-specific ELF64 ET_DYN binaries for the initial x86-64 and AArch64 targets; the `.wdll` file is the ELF file itself, with WinOS metadata embedded in a program-header-discoverable ELF note and no outer wrapper |
 | Module metadata | Identity, target, ABI, imports, exports, dependencies, public class and inheritance metadata, lifecycle contract |
 | Module loading | Validate, resolve dependencies, map, relocate, link, protect memory, initialize, then publish as loaded |
 | Loader responsibilities | Kernel supplies memory-management mechanisms; loader/runtime manages format validation, linking, dependencies, and lifecycle; exact privilege boundary remains open |
