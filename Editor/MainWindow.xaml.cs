@@ -1,4 +1,5 @@
 ﻿using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
@@ -71,6 +72,9 @@ namespace WinOS_Editor
 
         private readonly Dictionary<string, List<Symbol>> _fileSymbols =
             new(StringComparer.OrdinalIgnoreCase);
+
+        private CompletionWindow? _completionWindow;
+        private int _completionRequestVersion;
 
         private double _editorFontSize = 14;
 
@@ -569,6 +573,19 @@ namespace WinOS_Editor
 
             editor.TextArea.SelectionChanged += (_, _) => UpdateEditorStatus();
 
+            editor.TextArea.TextEntered += (_, e) =>
+            {
+                if (e.Text.Length == 0)
+                    return;
+
+                bool identifierCharacter = e.Text.All(ch =>
+                    char.IsLetterOrDigit(ch) || ch == '_');
+                bool triggerCharacter = e.Text is "." or ":" or ">";
+
+                if (identifierCharacter || triggerCharacter)
+                    _ = ShowCompletionAsync(editor, automatic: true);
+            };
+
             // Pair brackets and quotes, wrapping any selected text.
             editor.PreviewTextInput += (_, e) =>
             {
@@ -743,10 +760,139 @@ namespace WinOS_Editor
             UpdateEditorStatus();
         }
 
+        private async Task ShowCompletionAsync(TextEditor editor, bool automatic = false)
+        {
+            if (_clangdServer == null ||
+                EditorTabs.SelectedItem is not TabItem selectedTab ||
+                selectedTab.Content != editor ||
+                selectedTab.Tag is not Document document ||
+                !IsCppSource(document.FilePath))
+                return;
+
+            int requestVersion = Interlocked.Increment(ref _completionRequestVersion);
+
+            if (automatic)
+            {
+                // Avoid sending a request for every keystroke while the user is typing quickly.
+                await Task.Delay(220);
+                if (requestVersion != Volatile.Read(ref _completionRequestVersion))
+                    return;
+            }
+
+            int caretOffset = editor.TextArea.Caret.Offset;
+            if (caretOffset < 0 || caretOffset > editor.Document.TextLength)
+                return;
+
+            var line = editor.Document.GetLineByOffset(caretOffset);
+            int character = caretOffset - line.Offset;
+
+            JsonElement response;
+            try
+            {
+                response = await _clangdServer.RequestCompletionAsync(
+                    document.FilePath,
+                    line.LineNumber - 1,
+                    character);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("clangd completion failed: " + ex.Message);
+                return;
+            }
+
+            if (requestVersion != Volatile.Read(ref _completionRequestVersion) ||
+                !ReferenceEquals(ActiveEditor, editor) ||
+                editor.TextArea.Caret.Offset != caretOffset)
+                return;
+
+            JsonElement items = response;
+            if (response.ValueKind == JsonValueKind.Object &&
+                response.TryGetProperty("items", out JsonElement completionItems))
+                items = completionItems;
+
+            if (items.ValueKind != JsonValueKind.Array || items.GetArrayLength() == 0)
+                return;
+
+            List<ClangdCompletionData> suggestions = [];
+            foreach (JsonElement item in items.EnumerateArray())
+            {
+                if (!item.TryGetProperty("label", out JsonElement labelElement))
+                    continue;
+
+                string label = labelElement.GetString() ?? "";
+                if (string.IsNullOrWhiteSpace(label))
+                    continue;
+
+                string insertText = item.TryGetProperty("insertText", out JsonElement insertElement)
+                    ? insertElement.GetString() ?? label
+                    : label;
+
+                string detail = item.TryGetProperty("detail", out JsonElement detailElement)
+                    ? detailElement.GetString() ?? ""
+                    : "";
+
+                string documentation = "";
+                if (item.TryGetProperty("documentation", out JsonElement documentationElement))
+                {
+                    if (documentationElement.ValueKind == JsonValueKind.String)
+                        documentation = documentationElement.GetString() ?? "";
+                    else if (documentationElement.ValueKind == JsonValueKind.Object &&
+                             documentationElement.TryGetProperty("value", out JsonElement valueElement))
+                        documentation = valueElement.GetString() ?? "";
+                }
+
+                string description = string.Join(
+                    Environment.NewLine + Environment.NewLine,
+                    new[] { detail, documentation }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+                suggestions.Add(new ClangdCompletionData(label, insertText, description));
+                if (suggestions.Count >= 100)
+                    break;
+            }
+
+            if (suggestions.Count == 0)
+                return;
+
+            int startOffset = caretOffset;
+            while (startOffset > 0)
+            {
+                char previous = editor.Document.GetCharAt(startOffset - 1);
+                if (!char.IsLetterOrDigit(previous) && previous != '_')
+                    break;
+                startOffset--;
+            }
+
+            _completionWindow?.Close();
+            CompletionWindow window = new(editor.TextArea)
+            {
+                StartOffset = startOffset
+            };
+
+            foreach (ClangdCompletionData suggestion in suggestions)
+                window.CompletionList.CompletionData.Add(suggestion);
+
+            _completionWindow = window;
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_completionWindow, window))
+                    _completionWindow = null;
+            };
+
+            window.Show();
+        }
+
         private void MainWindowPreviewKeyDown(object sender, KeyEventArgs e)
         {
             bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
+            if (control && e.Key == Key.Space)
+            {
+                if (ActiveEditor is TextEditor completionEditor)
+                    _ = ShowCompletionAsync(completionEditor);
+                e.Handled = true;
+                return;
+            }
 
             if (!control)
                 return;
