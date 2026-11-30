@@ -123,7 +123,41 @@
                 </Grid>
                 <TabControl Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
                     <TabItem Header="Warnings and Errors" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
-                        <TextBox x:Name="DiagnosticsOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0"/>
+                        <DockPanel Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}">
+                            <TextBlock x:Name="DiagnosticsStatusText" DockPanel.Dock="Bottom"
+                                       Margin="6,3" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"
+                                       Text="No diagnostics."/>
+                            <DataGrid x:Name="DiagnosticsGrid"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserReorderColumns="True"
+                                      CanUserResizeRows="False"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      HeadersVisibility="Column"
+                                      GridLinesVisibility="Horizontal"
+                                      RowHeaderWidth="0"
+                                      Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"
+                                      Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"
+                                      BorderThickness="0"
+                                      MouseDoubleClick="DiagnosticsGridDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Icon}" Width="58">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                <Setter Property="FontSize" Value="15"/>
+                                                <Setter Property="Foreground" Value="{Binding IconBrush}"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Line" Binding="{Binding Location}" Width="170"/>
+                                    <DataGridTextColumn Header="Issue" Binding="{Binding Issue}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
                     </TabItem>
                     <TabItem Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" Header="Build">
                         <TextBox x:Name="BuildOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0"/>
