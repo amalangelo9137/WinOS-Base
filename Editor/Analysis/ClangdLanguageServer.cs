@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Text.Json;
 
@@ -22,8 +23,10 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
     private int _documentVersion;
     private bool _initialized;
     private bool _disposed;
+    private static readonly string[] stringArray = ["markdown", "plaintext"];
 
     public event Action<string, JsonElement>? DiagnosticsReceived;
+
     public event Action<string>? ServerOutput;
 
     private ClangdLanguageServer(Process process)
@@ -95,7 +98,7 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
                 {
                     synchronization = new { dynamicRegistration = false, didSave = true },
                     completion = new { completionItem = new { snippetSupport = false } },
-                    hover = new { contentFormat = new[] { "markdown", "plaintext" } },
+                    hover = new { contentFormat = stringArray },
                     definition = new { },
                     signatureHelp = new { }
                 }
@@ -305,7 +308,7 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
                 throw new InvalidDataException("clangd sent an oversized LSP header.");
         }
 
-        string headerText = Encoding.ASCII.GetString(header.ToArray());
+        string headerText = Encoding.ASCII.GetString([.. header]);
         foreach (string line in headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
         {
             if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&

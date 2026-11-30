@@ -34,6 +34,7 @@ namespace WinOS_Editor
         private ICodeAnalyzer? _codeAnalyzer;
         private ClangdLanguageServer? _clangdServer;
         private readonly SemaphoreSlim _clangdLifecycleLock = new(1, 1);
+
         private readonly Dictionary<string, List<string>> _clangdDiagnostics =
             new(StringComparer.OrdinalIgnoreCase);
 
@@ -101,20 +102,17 @@ namespace WinOS_Editor
         // Props set;
         public void FrameworkNameSet(string content)
         {
-            if (CurrentProject != null)
-                CurrentProject.Name = content;
+            CurrentProject?.Name = content;
         }
 
         public void FrameworkVersionSet(string content)
         {
-            if (CurrentProject != null)
-                CurrentProject.Version = content;
+            CurrentProject?.Version = content;
         }
 
         public void FrameworkDescriptionSet(string content)
         {
-            if (CurrentProject != null)
-                CurrentProject.Description = content;
+            CurrentProject?.Description = content;
         }
 
         /// <summary>
@@ -418,7 +416,7 @@ namespace WinOS_Editor
                 NavigateToSymbol(symbol);
         }
 
-        private void UpdateTabHeader(TabItem tab, Document document)
+        private static void UpdateTabHeader(TabItem tab, Document document)
         {
             if (tab.Header is DockPanel header &&
                 header.Children.OfType<TextBlock>().FirstOrDefault() is TextBlock title)
@@ -589,7 +587,7 @@ namespace WinOS_Editor
                     string currentLine = textBeforeCaret[lineStart..];
 
                     string indentation = new(
-                        currentLine.TakeWhile(c => c is ' ' or '\t').ToArray());
+                        [.. currentLine.TakeWhile(c => c is ' ' or '\t')]);
 
                     bool afterOpeningBrace = currentLine.TrimEnd().EndsWith('{');
                     bool beforeClosingBrace =
@@ -874,7 +872,7 @@ namespace WinOS_Editor
 
         private void CloseAllTabsToolbarClick(object sender, RoutedEventArgs e)
         {
-            List<TabItem> tabs = EditorTabs.Items.Cast<TabItem>().ToList();
+            List<TabItem> tabs = [.. EditorTabs.Items.Cast<TabItem>()];
 
             // Ask about every modified document before removing any tabs.
             foreach (TabItem tab in tabs)
@@ -1151,17 +1149,13 @@ namespace WinOS_Editor
                 existing.IsDefinition = true;
             }
 
-            if (existing.ClangId == null)
-                existing.ClangId = incoming.ClangId;
+            existing.ClangId ??= incoming.ClangId;
 
-            if (existing.PreviousDeclId == null)
-                existing.PreviousDeclId = incoming.PreviousDeclId;
+            existing.PreviousDeclId ??= incoming.PreviousDeclId;
 
-            if (existing.MangledName == null)
-                existing.MangledName = incoming.MangledName;
+            existing.MangledName ??= incoming.MangledName;
 
-            if (existing.Signature == null)
-                existing.Signature = incoming.Signature;
+            existing.Signature ??= incoming.Signature;
 
             foreach (string id in incoming.ClangIds)
             {
@@ -1187,14 +1181,13 @@ namespace WinOS_Editor
                 PreviousDeclId = source.PreviousDeclId,
                 MangledName = source.MangledName,
                 Signature = source.Signature,
-                Parameters = source.Parameters
+                Parameters = [.. source.Parameters
                     .Select(p => new SymbolParameter
                     {
                         Name = p.Name,
                         Type = p.Type,
                         DefaultValue = p.DefaultValue
-                    })
-                    .ToList(),
+                    })],
                 ClangIds = [.. source.ClangIds]
             };
 
@@ -1206,7 +1199,7 @@ namespace WinOS_Editor
             return clone;
         }
 
-        private TreeViewItem CreateSymbolTreeItem(Symbol symbol)
+        private static TreeViewItem CreateSymbolTreeItem(Symbol symbol)
         {
             TreeViewItem item = new()
             {
@@ -1463,10 +1456,10 @@ namespace WinOS_Editor
                 if (!File.Exists(source)) continue;
                 try
                 {
-                    var result = await _toolchainManager.RunClangAsync(source);
-                    string output = (result.Errors + Environment.NewLine + result.Output).Trim();
+                    var (ExitCode, Output, Errors) = await _toolchainManager.RunClangAsync(source);
+                    string output = (Errors + Environment.NewLine + Output).Trim();
                     if (!string.IsNullOrWhiteSpace(output)) DiagnosticsOutput.AppendText(output + Environment.NewLine);
-                    if (result.ExitCode != 0) failures++;
+                    if (ExitCode != 0) failures++;
                 }
                 catch (Exception ex)
                 {
@@ -1545,12 +1538,12 @@ namespace WinOS_Editor
                 return;
             }
 
-            var result = await _toolchainManager.RunClangAsync(sourceFile);
+            var (ExitCode, Output, Errors) = await _toolchainManager.RunClangAsync(sourceFile);
 
             MessageBox.Show(
-                $"Exit code: {result.ExitCode}\n\n" +
-                $"Output:\n{result.Output}\n\n" +
-                $"Errors:\n{result.Errors}"
+                $"Exit code: {ExitCode}\n\n" +
+                $"Output:\n{Output}\n\n" +
+                $"Errors:\n{Errors}"
             );
         }
 
@@ -1851,7 +1844,7 @@ namespace WinOS_Editor
 
             // Language keywords
             string[] keywordGroups =
-            {
+            [
         "CompoundKeywords",
         "Friend",
         "Modifiers",
@@ -1862,7 +1855,7 @@ namespace WinOS_Editor
         "JumpKeywords",
         "ExceptionHandling",
         "ControlFlow"
-    };
+    ];
 
             foreach (string name in keywordGroups)
             {

@@ -51,6 +51,9 @@
     <MASM Include="CrucialInternals\GDT-assembly.asm" />
     <MASM Include="CrucialInternals\IDT-assembly.asm" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="compile_flags.txt" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

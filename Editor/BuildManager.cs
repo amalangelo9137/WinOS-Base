@@ -3,14 +3,9 @@ using System.IO;
 
 namespace WinOS_Editor.Build;
 
-public sealed class BuildManager
+public sealed class BuildManager(string llvmPath)
 {
-    private readonly string _llvmPath;
-
-    public BuildManager(string llvmPath)
-    {
-        _llvmPath = llvmPath;
-    }
+    private readonly string _llvmPath = llvmPath;
 
     public async Task<bool> BuildAsync(
         FrameworkProject project,
