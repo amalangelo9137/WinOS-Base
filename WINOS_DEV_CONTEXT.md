@@ -1,117 +1,132 @@
-# WinOS Development Context
+# WinOS-Base Development Context
 
-Last updated: 2026-11-15
+Last updated: 2026-11-30
 
-This file is the handoff for continuing WinOS development across chats. Keep it concise and update it whenever a meaningful implementation milestone or architectural decision changes.
+This document records the current architecture, implementation boundaries, and development workflow. Repository code remains the source of truth for what is implemented.
 
-## Sources of truth
+## Project identity and boundaries
 
-- Repository code is authoritative for what is implemented.
-- This file is authoritative for current development direction, decisions, and next steps.
-- Do not assume code is tested just because it exists in the repository.
-- User works locally and will explicitly say when the repository has been pushed/updated. Do not overwrite remote files based on assumed local state.
+- **WinOS-Base** and **WinOS** are distinct projects.
+- WinOS-Base is the foundational layer for the future WINDROID ecosystem; it is not the complete end-user OS.
+- The full proprietary WinOS product is planned as WinOS-Base plus **WinOS-Studio**.
+- **WinOS-Studio** is the future Application Studio. It is not part of this repository.
+- **WinOS-Editor** is the Framework Studio: a development environment for authoring WinOS frameworks. It is not the Application Studio.
 
-## Project overview
+The conceptual analogy:
+- WinOS-Kernel provides low-level system capabilities, comparable to an engine.
+- WinOS-Editor provides IDE and framework-authoring tools.
+- WinOS-Studio will eventually use proprietary frameworks to create applications.
 
-WinOS means **WinOS: The OS for Winners**. WinOS-Editor is the WPF-based Framework Studio used to create WinOS frameworks; it is not intended to be a universal IDE.
+## Current solution projects
 
-### Solution / subprojects
+The current `WinOS.sln` contains four projects:
 
-- **WinOS-EFI** — UEFI boot application.
-- **WinOS-Kernel** — C++ kernel and assembly.
-- **WinOS-Editor** — WPF C# framework IDE.
-- **WinOS main** — solution/application-level project.
-- A separate **WinOS-Studio** project currently exists under `Studio/`; it is distinct from WinOS-Editor.
+| Project | Responsibility | Current implementation |
+|---|---|---|
+| `WinOS-EFI` | UEFI bootloader and firmware-to-kernel handoff | C / UEFI; built through the VisualUefi and EDK II environment |
+| `WinOS-Kernel` | Freestanding system kernel | C++20 and x86-64 assembly |
+| `WinOS-SDK` | Public header surface | Early header-only project; currently includes graphics framebuffer definitions |
+| `WinOS-Editor` | Framework-authoring development environment | C# / WPF on .NET 10 Windows |
 
-When giving implementation instructions, always identify the subproject and exact file path.
+WinOS-SDK is a supporting solution project, not a replacement for the kernel and not proof that a complete public API is already available.
 
-## WinOS-Editor direction
+When giving implementation instructions, always identify the exact subproject and file path. Do not invent directories or assume that a file exists; inspect the current repository first.
 
-- Target: WinOS frameworks.
-- Primary language: C++; C for interoperability when needed; assembly for low-level operations.
-- Initial CPU target: x86-64. Architecture expansion can come later.
-- Clang/LLVM is the C/C++ compiler candidate and is user-installed (do not bundle it).
-- Build engine is intended to be custom C#.
-- Avoid adding unnecessary frameworks, toolchains, or configuration layers.
-- Preserve the current editor tab styling unless explicitly asked to change it.
-- User has asked the assistant to take ownership of implementation-heavy WinOS-Editor workspace changes and provide concise summaries; don't force them through every implementation detail.
+## Important architecture rules
 
-## Code hierarchy requirements
+- Keep WinOS-EFI, WinOS-Kernel, WinOS-SDK, and WinOS-Editor responsibilities separate.
+- `Shared.h` is the EFI-to-kernel boot contract. Keep it focused on boot-time structures and cross-toolchain-compatible definitions.
+- Do not put framework APIs, editor-specific types, or future .wdll packaging details into the boot contract.
+- The current `Shared.h` still contains legacy WDLL header definitions. Treat these as a known cleanup item; do not move or redesign them without checking the current architecture and asking the user when the change affects the format.
+- Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
+- The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
+- Do not add WinOS-Studio to WinOS-Base.
+- Avoid broad rewrites and unnecessary infrastructure. Preserve working behavior and make narrow, verifiable changes.
 
-Both hierarchy panels should be code-structure browsers:
+## Current repository layout
 
-- **Framework Hierarchy** — aggregate symbols across all project source files.
-- **Project Hierarchy** — symbols grouped under each individual source file.
-- Include namespaces, classes, structs, unions, functions, methods, constructors, destructors, variables, fields, enums, aliases, and relevant declarations.
-- Symbol details should include developer-authored documentation, parameter names/types/defaults, return/type information, file path, line, and column where available.
-- Documentation must come only from explicit developer-authored comments. Do not generate or infer summaries; leave missing documentation blank.
-- Double-clicking a symbol should navigate to its source location in the editor.
-
-## Current WinOS-Editor implementation
-
-Project uses .NET 10 Windows and WPF. Relevant files:
-
-- `Editor/MainWindow.xaml` — existing UI. Contains `FWTree`, `ProjectTree`, `FWSearch`, and `ProjectSearch`.
-- `Editor/MainWindow.xaml.cs` — main window logic.
-- `Editor/Analysis/Symbol.cs` — symbol model.
-- `Editor/Analysis/ICodeAnalyzer.cs` — analyzer interface.
-- `Editor/Analysis/ClangCodeAnalyzer.cs` — Clang JSON AST analyzer.
-- `Editor/toolchains/ToolchainMgr.cs` — LLVM detection/toolchain support.
-- `Editor/wdfp.cs` — framework project model.
-- `Editor/Document.cs` and `Editor/DocMgr.cs` — document management.
-
-Current analyzer interface:
-
-```csharp
-Task<List<Symbol>> AnalyzeFileAsync(string filePath);
+```text
+WinOS-Base/
+|-- EFI/       UEFI loader
+|-- Kernel/    freestanding kernel and low-level subsystems
+|-- SDK/       public headers
+|-- Editor/    framework-authoring IDE
+|-- Build/     OVMF and virtual-drive test resources
+|-- Shared.h   EFI-to-kernel boot contract
+|-- WinOS.sln
 ```
 
-The Clang analyzer currently:
-- Invokes `clang++.exe` with JSON AST output, comment parsing, and syntax-only mode.
-- Extracts supported declarations, parameters, types, source positions, and explicit Clang comment documentation.
-- Merges some redeclarations and distinguishes overloads using signature/mangled-name information.
-- Has not yet been fully validated against a representative C++ test suite or a successful local build. Treat edge cases (header/macro source attribution, templates, source ranges, definition detection, return-type parsing) as needing validation.
+The repository currently tracks a prepared virtual-drive fixture under `Build/VirtualDrive/`. EFI and kernel post-build events copy build outputs into this directory. Treat these files as test-fixture artifacts until the boot workflow is deliberately changed.
 
-## Latest WinOS-Editor workspace updates (2026-11-15)
+## WinOS-Editor status
 
-The assistant has updated the remote repository directly. The user has since pulled the fixes, built WinOS-Editor locally, and confirmed that it is working. This is a user-confirmed local build/runtime check; the assistant did not run the build itself.
+WinOS-Editor is a C# WPF application targeting `net10.0-windows`. It uses AvalonEdit and clangd-based C++ language services.
 
-Workspace commits:
-- `f80c6cca644df0f5651cc422a7871a7d082c4372` — editor workspace interactions and event wiring.
-- `7b02ee5caf85795f28bb98a61c853b291d418cf8` — status bar and window keyboard/closing events.
-- `b1180b2365868f2e8cfd081d7557b1f4d7f4286b` — Find/Replace/Go To Line/zoom and diagnostics/build output UI.
-- `17c1f5dc20194abcd628b9991f9e30c1a6929d52` — implement editor search, navigation, zoom, compiler diagnostics, and compile-to-object.
-- `ae42b35cb5ebeb55a9facafb067277feb20793ab` — wire Build menu commands.
-- `a31f00a129f8212e62a562db9faef1b02bbc3b5f` — persist zoom across tabs and avoid object output filename collisions.
-- `340bfd940ec99c103b69a847df3aa830842b5124` — ignore future generated bin/obj directories.
-- `60c83a4aed48c629ab9de4e4f31c69ca87efc10e` — update this development handoff.
+Implemented editor areas include:
+- Framework project metadata and project/source-file navigation.
+- C++ source editing and syntax highlighting.
+- Automatic indentation and bracket/quote pairing.
+- Code completion through clangd.
+- Live diagnostics and a warnings/errors panel with source navigation.
+- Signature-help request integration.
+- Framework and project hierarchy views.
+- Build/toolchain scaffolding.
 
-## Repository-first coding workflow
+The editor's build pipeline is still evolving. Do not claim complete framework linking, WDLL packaging, or a finished end-to-end framework toolchain unless the current code and tests demonstrate it.
 
-- Before changing WinOS code, fetch the current complete contents of the target file from GitHub, plus its directly related XAML/code-behind, project file, and any referenced model/toolchain files.
-- Do not patch from remembered snippets or old chat summaries. Re-read the current remote file before each update and use its latest blob SHA.
-- After a change, fetch the committed files again and run static cross-checks: XAML event handlers must exist in code-behind; XAML names must be unique; method declarations must not be accidentally duplicated; nullable/invalid syntax patterns must be checked.
-- Never claim a successful build unless a real build was run. If local Windows/.NET build tools are unavailable, say so and separate verified static checks from unverified compilation.
-- Keep implementation changes narrow. Fix reported compile/runtime errors before adding more features.
+Relevant paths include:
+- `Editor/MainWindow.xaml` and `Editor/MainWindow.xaml.cs` — main UI and behavior.
+- `Editor/Analysis/` — clangd and code-analysis integration.
+- `Editor/BuildManager.cs` and `Editor/ToolchainConfig.cs` — current framework build implementation/configuration.
+- `Editor/wdfp.cs` — framework project model.
+- `Editor/Templates/` — starter source templates.
+- `Editor/toolchains/` — toolchain discovery/support.
 
-## Current WinOS-Editor workspace status
+The user has confirmed earlier editor functionality (including completion and diagnostics) working locally. Do not claim that newly changed code has been built or tested unless the user confirms it or a real build is performed.
 
-- The analyzer is connected to both hierarchy panels. Project Hierarchy groups symbols by source file; Framework Hierarchy merges symbols across files.
-- Both hierarchy search boxes filter their trees while preserving source-file grouping and parent paths.
-- Symbol tree items expose available authored documentation, types, parameters, and source locations in tooltips. Double-click navigation is wired in both trees.
-- The editor remains a WPF TextBox per document tab.
-- Workspace features: bracket/quote pairing, paired Backspace, smart Enter indentation, Tab/Shift+Tab indentation, per-tab close buttons, modified-document prompts, save/close shortcuts, tab navigation shortcuts, caret line/column status, and project open-document restoration.
-- Latest additions: Find, Replace All, Go To Line, editor zoom, Ctrl+F/Ctrl+H/Ctrl+G, Ctrl+Plus/Ctrl+Minus, compiler diagnostics, and compile-to-object build.
-- Build currently compiles each C/C++ source independently to Build/obj/*.obj. It does not link or package .wdll files yet.
-- LLVM is user-installed and detected through ToolchainManager; it is not bundled.
-- .gitignore now ignores future bin/ and obj/ output. Previously committed generated artifacts remain tracked until explicitly removed from Git.
-- The user confirmed on 2026-11-15 that the fixes compile and WinOS-Editor is working locally. Treat the current editor workspace as the stable baseline; do not describe these fixes as build-unverified anymore.
-- 2026-11-15 audit found three invalid null-conditional assignments in `MainWindow.xaml.cs` (`CurrentProject?.Property = ...`) and two XAML search event handlers with no code-behind methods. Commit `c060fc1892dc4526763a9fc056559a302b9f090b` fixes the assignments, implements both missing handlers, and restores hierarchy filtering. Static cross-check found no missing MainWindow XAML handlers, no duplicate XAML names, and no invalid null-conditional assignments. The user subsequently confirmed a successful local build and working editor.
+## Kernel and boot status
 
-## Next workspace priorities
+- WinOS-EFI loads the kernel and prepares a `BOOT_CONFIG` containing GOP/framebuffer and memory-map information.
+- WinOS-Kernel currently initializes early memory-management and graphics code and draws the WinOS logo.
+- The kernel is still an early foundation, not a complete operating system.
+- QEMU with OVMF is the intended safe boot-test environment. A successful Visual Studio build does not prove the image boots.
+- Before expanding APIs, establish a reproducible baseline boot and inspect the actual current PMM/VMM and graphics implementation.
 
-1. Verify the new commands and editor interactions with a local build.
-2. Replace the plain WPF TextBox with a suitable editor surface before attempting robust line numbers and C++ syntax highlighting.
-3. Improve compiler diagnostics by parsing Clang file/line/column output into clickable diagnostics.
-4. Extend the custom build stage into deterministic object naming, linking, and eventual .wdll packaging, with framework metadata and target architecture settings.
-5. Validate the analyzer against a representative C++ test suite, especially headers, templates, macros, overloads, and source attribution.
+Known implementation areas include:
+- `Kernel/CrucialInternals/PMM.h`
+- `Kernel/CrucialInternals/VMM.h`
+- `Kernel/Graphics/Graphics.h`
+- `Kernel/Graphics/Graphics.cpp`
+- `Kernel/main.cpp`
+
+Do not assume these systems are production-ready. Validate them before designing higher-level interfaces.
+
+## Toolchain and build notes
+
+- Visual Studio is the primary solution/project environment.
+- WinOS-EFI relies on the external VisualUefi / EDK II setup.
+- WinOS-Kernel is built as a freestanding native binary in the Release x64 configuration.
+- WinOS-SDK is header-only and should remain a utility project until it has actual buildable source or generated artifacts.
+- WinOS-Editor uses .NET 10 Windows and user-installed LLVM/clangd. Do not bundle LLVM.
+- The repository's `.gitignore` excludes Visual Studio state, user settings, and generated build/intermediate output.
+- The prepared `Build/VirtualDrive/` fixture is currently retained in version control.
+
+## Repository maintenance and workflow
+
+- Fetch the latest remote file contents and blob SHA before every edit.
+- Inspect directly related project files, headers, XAML/code-behind, and build configuration before changing code.
+- After edits, re-fetch the changed files and perform static consistency checks: solution paths, project references, included source files, XAML event handlers, and stale references.
+- Never claim a successful build or boot unless it was actually run.
+- Avoid large multi-file rewrites when a targeted correction is sufficient.
+- Keep documentation synchronized with implemented behavior; label plans and scaffolding as such.
+- The user will perform a human review after the current repository-consistency pass.
+
+## Current priorities
+
+1. Keep repository structure, solution/project files, ignore rules, and documentation consistent.
+2. Establish and verify the current QEMU/OVMF boot path.
+3. Stabilize the existing kernel foundation.
+4. Implement foundational kernel APIs incrementally.
+5. Expand the SDK only as real kernel interfaces become available.
+6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
+
