@@ -515,8 +515,8 @@ namespace WinOS_Editor
 
             editor.Options.IndentationSize = 4;
             editor.Options.ConvertTabsToSpaces = true;
-            editor.TextArea.IndentationStrategy =
-                new CSharpIndentationStrategy(editor.Options);
+            // C++ indentation is handled explicitly in the editor key handler.
+            // The C# strategy mis-indents paired-brace Enter operations.
 
             IHighlightingDefinition? cpp = HighlightingManager.Instance.GetDefinition("C++");
 
@@ -661,13 +661,15 @@ namespace WinOS_Editor
 
             editor.PreviewKeyDown += (_, e) =>
             {
-                // Route completion navigation before the editor consumes Tab for indentation.
+                // Completion navigation must win over editor indentation and newline handling.
                 if (_completionWindow is { IsVisible: true } completion &&
                     ReferenceEquals(completion.TextArea, editor.TextArea) &&
-                    e.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or
-                             Key.Home or Key.End or Key.Tab or Key.Enter)
+                    HandleCompletionKey(completion, e))
+                    return;
+
+                if (e.Key == Key.Enter)
                 {
-                    completion.CompletionList.HandleKey(e);
+                    HandleEditorEnter(editor, e);
                     return;
                 }
 
@@ -709,6 +711,98 @@ namespace WinOS_Editor
             EditorTabs.SelectedItem = tab;
             editor.Focus();
             UpdateEditorStatus();
+        }
+
+        private static bool HandleCompletionKey(CompletionWindow completion, KeyEventArgs e)
+        {
+            ListBox list = completion.CompletionList.ListBox;
+            int count = list.Items.Count;
+            if (count == 0)
+                return false;
+
+            int index = list.SelectedIndex < 0 ? 0 : list.SelectedIndex;
+            switch (e.Key)
+            {
+                case Key.Up:
+                    index = Math.Max(0, index - 1);
+                    break;
+                case Key.Down:
+                    index = Math.Min(count - 1, index + 1);
+                    break;
+                case Key.PageUp:
+                    index = Math.Max(0, index - Math.Max(1, (int)(list.ActualHeight / 44)));
+                    break;
+                case Key.PageDown:
+                    index = Math.Min(count - 1, index + Math.Max(1, (int)(list.ActualHeight / 44)));
+                    break;
+                case Key.Home:
+                    index = 0;
+                    break;
+                case Key.End:
+                    index = count - 1;
+                    break;
+                case Key.Tab:
+                case Key.Enter:
+                    if (completion.CompletionList.SelectedItem != null)
+                        completion.CompletionList.RequestInsertion(e);
+                    e.Handled = true;
+                    return true;
+                case Key.Escape:
+                    completion.Close();
+                    e.Handled = true;
+                    return true;
+                default:
+                    return false;
+            }
+
+            list.SelectedIndex = index;
+            if (list.SelectedItem is ClangdCompletionData selected)
+                completion.CompletionList.SelectedItem = selected;
+            list.ScrollIntoView(list.SelectedItem);
+            e.Handled = true;
+            return true;
+        }
+
+        private static void HandleEditorEnter(TextEditor editor, KeyEventArgs e)
+        {
+            var document = editor.Document;
+            int selectionStart = editor.SelectionStart;
+            int selectionLength = editor.SelectionLength;
+            int caretOffset = editor.TextArea.Caret.Offset;
+            var line = document.GetLineByOffset(selectionStart);
+            string lineText = document.GetText(line);
+            int indentLength = 0;
+
+            while (indentLength < lineText.Length &&
+                   lineText[indentLength] is ' ' or '\t')
+                indentLength++;
+
+            string indent = lineText[..indentLength];
+            string newline = line.DelimiterLength > 0
+                ? document.GetText(line.EndOffset, line.DelimiterLength)
+                : Environment.NewLine;
+
+            bool betweenBraces = selectionLength == 0 &&
+                caretOffset > 0 &&
+                caretOffset < document.TextLength &&
+                document.GetCharAt(caretOffset - 1) == '{' &&
+                document.GetCharAt(caretOffset) == '}';
+
+            bool afterOpeningBrace = selectionLength == 0 &&
+                caretOffset > 0 &&
+                document.GetCharAt(caretOffset - 1) == '{';
+
+            string innerIndent = indent + new string(' ', editor.Options.IndentationSize);
+            string insertion = betweenBraces
+                ? newline + innerIndent + newline + indent
+                : newline + (afterOpeningBrace ? innerIndent : indent);
+
+            document.Replace(selectionStart, selectionLength, insertion);
+            int newCaretOffset = selectionStart + newline.Length +
+                (betweenBraces || afterOpeningBrace ? innerIndent.Length : indent.Length);
+            editor.TextArea.ClearSelection();
+            editor.TextArea.Caret.Offset = Math.Clamp(newCaretOffset, 0, document.TextLength);
+            e.Handled = true;
         }
 
         private static void HandleEditorTab(TextEditor editor, KeyEventArgs e)
@@ -939,14 +1033,26 @@ namespace WinOS_Editor
             foreach (ClangdCompletionData suggestion in suggestions)
                 window.CompletionList.CompletionData.Add(suggestion);
 
-            window.Width = 580;
-            window.MinWidth = 460;
-            window.MaxHeight = 360;
-            window.CompletionList.MinWidth = 220;
-            window.CompletionList.ListBox.MinHeight = 200;
-            window.CompletionList.ListBox.IsManipulationEnabled = true;
-            ScrollViewer.SetPanningMode(
-                window.CompletionList.ListBox, PanningMode.VerticalOnly);
+            window.Width = 760;
+            window.MinWidth = 640;
+            window.MaxHeight = 460;
+            window.CompletionList.MinWidth = 320;
+
+            ListBox completionListBox = window.CompletionList.ListBox;
+            completionListBox.MinHeight = 260;
+            completionListBox.MinWidth = 300;
+            completionListBox.IsManipulationEnabled = true;
+            completionListBox.Focusable = true;
+            ScrollViewer.SetPanningMode(completionListBox, PanningMode.Both);
+
+            // Larger hit targets make suggestions practical on touch screens.
+            completionListBox.ItemContainerStyle = new Style(typeof(ListBoxItem));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(FrameworkElement.MinHeightProperty, 44.0));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
 
             TextBlock summaryTitle = new()
             {
@@ -1010,17 +1116,10 @@ namespace WinOS_Editor
             completionLayout.Children.Add(summaryBorder);
             window.Content = completionLayout;
 
-            // CompletionWindow is a separate popup; route keys from its own
-            // list as well as from the editor's text area.
-            window.CompletionList.ListBox.PreviewKeyDown += (_, keyEvent) =>
-            {
-                if (keyEvent.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or
-                    Key.Home or Key.End or Key.Tab or Key.Enter or Key.Escape)
-                {
-                    window.CompletionList.HandleKey(keyEvent);
-                    keyEvent.Handled = true;
-                }
-            };
+            // The popup may own keyboard focus, while in other cases the editor
+            // retains it. Both routes use the same explicit selection logic.
+            completionListBox.PreviewKeyDown += (_, keyEvent) =>
+                HandleCompletionKey(window, keyEvent);
 
             window.CompletionList.SelectionChanged += (_, _) =>
             {
@@ -1039,28 +1138,36 @@ namespace WinOS_Editor
             };
             insertButton.Click += (_, args) =>
                 window.CompletionList.RequestInsertion(args);
-            window.CompletionList.ListBox.PreviewTouchDown += (_, touchArgs) =>
+            completionListBox.PreviewTouchDown += (_, touchArgs) =>
             {
                 if (touchArgs.OriginalSource is DependencyObject source &&
-                    ItemsControl.ContainerFromElement(
-                        window.CompletionList.ListBox, source) is ListBoxItem item &&
+                    ItemsControl.ContainerFromElement(completionListBox, source) is ListBoxItem item &&
                     item.DataContext is ClangdCompletionData selected)
                 {
                     window.CompletionList.SelectedItem = selected;
+                    completionListBox.SelectedItem = selected;
                 }
             };
-            window.CompletionList.ListBox.PreviewTouchUp += (_, touchArgs) =>
+            completionListBox.PreviewTouchUp += (_, touchArgs) =>
             {
                 if (touchArgs.OriginalSource is DependencyObject source &&
-                    ItemsControl.ContainerFromElement(
-                        window.CompletionList.ListBox, source) is ListBoxItem item &&
+                    ItemsControl.ContainerFromElement(completionListBox, source) is ListBoxItem item &&
                     item.DataContext is ClangdCompletionData selected)
                 {
                     window.CompletionList.SelectedItem = selected;
-                    touchArgs.Handled = true;
+                    completionListBox.SelectedItem = selected;
+                    completionListBox.ScrollIntoView(item);
                 }
             };
             window.CompletionList.SelectedItem = suggestions[0];
+            completionListBox.SelectedIndex = 0;
+            completionListBox.ScrollIntoView(completionListBox.SelectedItem);
+
+            // Initialize the summary immediately; selection may have occurred
+            // before the SelectionChanged handler was attached.
+            summaryName.Text = suggestions[0].Content?.ToString() ?? suggestions[0].Text;
+            summaryText.Text = suggestions[0].Summary;
+            insertButton.IsEnabled = true;
 
             _completionWindow = window;
             window.Closed += (_, _) =>
