@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.1  
+**Specification version:** 2.2  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -111,7 +111,7 @@ Consequences:
 - Developers may use C++ namespaces, classes, inheritance, templates, and other C++ features internally.
 - C++ implementation details must not implicitly become part of the binary contract between WDLLs.
 - Cross-WDLL entry points must be exposed through explicitly defined C-compatible interfaces.
-- The exact representation of exported class access, object handles, structures, strings, callbacks, and ownership is still open design work. Error reporting is standardized in Section 7. The C-compatible boundary does not mean the entire framework must be written in C.
+- The exact representation of exported class access, object handles, structures, strings, and ownership is still open design work; callback ABI and lifetime rules are defined in Section 7.6. Error reporting is standardized in Section 7. The C-compatible boundary does not mean the entire framework must be written in C.
 
 For the current x86-64 ELF target, these C-compatible calls use the selected System V AMD64 calling convention.
 
@@ -318,6 +318,20 @@ WDLL interfaces may use bitfields to represent compact groups of boolean flags a
 
 The storage unit's byte order follows the target ABI's byte-order rule in Section 7.4. Bit offsets are defined within the resulting unsigned integer value, independently of how the bytes are laid out in memory.
 
+#### 7.6 Cross-WDLL callbacks
+
+Callbacks that cross a WDLL boundary must use the target's standardized calling convention and a C-compatible function-pointer ABI. Their signatures must use only the canonical parameter, return, and data representations defined by this specification.
+
+- A callback contract must declare its complete function signature, including parameter types, return/status representation, pointer rules, and any applicable structure layouts.
+- Callback registration or transfer must include an explicit user-data/context pointer when caller context is needed. The callback contract must define its nullability, mutability, ownership, and lifetime; it is opaque to the receiving WDLL unless the interface explicitly defines its representation.
+- The callback contract must define when the callback may be invoked and how long the function pointer and user-data pointer remain valid.
+- A callback must not be invoked after its documented registration or validity period ends. The registration contract must define how callbacks are unregistered or otherwise invalidated.
+- The WDLL containing callback code must remain loaded and callable for the entire period in which the callback may be invoked. Unregistration or lifetime termination must ensure that no new invocation can begin; any required handling of callbacks already in progress must be specified by the interface.
+- Callback functions must follow the ordinary cross-WDLL error-reporting rules. C++ exceptions must not cross the callback boundary.
+- A callback implementation must obey the declared pointer alignment, nullability, mutability, length, and lifetime rules just like any other cross-WDLL function.
+
+Callbacks do not transfer ownership of the callback function, user-data pointer, or any referenced objects by themselves. Any ownership transfer must be separately and explicitly defined by the interface.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -441,11 +455,11 @@ The following are deliberately not frozen by this draft:
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
-4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
+4. **Function ABI details:** remaining parameter/return conventions, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
-8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation.
+8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback scheduling/threading guarantees beyond the callback ABI remain to be defined.
 9. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
