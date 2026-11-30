@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.14  
+**Specification version:** 2.15  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -197,7 +197,7 @@ Cross-WDLL functions use a standardized status-code return model.
 - C++ exceptions must not cross a WDLL boundary. A WDLL implementation must handle exceptions internally and translate failures into the standardized status model.
 - The status model must distinguish general platform errors from documented subsystem- or module-specific errors without relying on compiler-specific exception types.
 
-The exact status-code registry, reserved ranges, output-parameter conventions, and rules for partial outputs on failure remain to be specified.
+The exact status-code registry, reserved ranges, and output-parameter conventions remain to be specified. Output-parameter behavior on failure is defined in Section 7.2.1.
 
 ### 7.1 Module-defined status codes
 
@@ -278,6 +278,8 @@ Every cross-WDLL parameter must have an explicitly declared direction:
 - `inout`: caller supplies an initial value that the callee may read and modify.
 
 Direction must be part of the canonical interface declaration. It must not be inferred from parameter names, pointer types, or implementation language conventions. Direction is independent of pointer nullability, alignment, byte length, ownership, and lifetime; all applicable pointer rules continue to apply. Scalar input parameters may be passed by value, while output or inout data must use the canonical representation and explicit output storage rules.
+
+**Output parameters on failure:** Unless a function's interface explicitly guarantees otherwise, the contents of its `out` and `inout` parameters are undefined when it returns a failure status. Callers must not rely on partial results or modified values after failure. An interface that guarantees valid output on particular failure statuses must document exactly which outputs are valid and under what conditions.
 
 #### 7.3 Canonical structure layout
 
@@ -539,7 +541,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
-| Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
+| Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |\n| Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
@@ -564,7 +566,7 @@ The following are deliberately not frozen by this draft:
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
-4. **Function ABI details:** remaining parameter/return conventions, calling convention details, and memory ownership rules.
+4. **Function ABI details:** remaining calling convention details and memory ownership rules; output-parameter validity on failure follows Section 7.2.1.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
