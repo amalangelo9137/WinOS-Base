@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.18  
+**Specification version:** 2.19  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -279,7 +279,7 @@ Every cross-WDLL parameter must have an explicitly declared direction:
 
 Direction must be part of the canonical interface declaration. It must not be inferred from parameter names, pointer types, or implementation language conventions. Direction is independent of pointer nullability, alignment, byte length, ownership, and lifetime; all applicable pointer rules continue to apply. Scalar input parameters may be passed by value, while output or inout data must use the canonical representation and explicit output storage rules.
 
-**Caller initialization:** The caller must initialize `inout` parameters with valid initial values before the call because the callee may read them. A pure `out` parameter does not require caller initialization; its incoming contents are ignored unless the interface explicitly specifies otherwise. An `out` parameter is optional by default. If the caller must receive a valid value on success, the interface must explicitly declare that parameter as `required`; the callee must then write it before returning success. For an optional `out` parameter, the interface must define when the output is provided and when its contents are valid. Optionality does not imply nullability; pointer nullability remains governed independently by Section 7.2.
+**Caller initialization:** The caller must initialize `inout` parameters with valid initial values before the call because the callee may read them. A pure `out` parameter does not require caller initialization; its incoming contents are ignored unless the interface explicitly specifies otherwise. An `out` parameter is optional by default. If the caller must receive a valid value on success, the interface must explicitly declare that parameter as `required`; the callee must then write it before returning success. **Optional `out` parameters are nullable by default:** the caller may pass a null output pointer to indicate that it does not request that output, and the callee must accept this and must not write through the null pointer. This is a specific exception to the general non-null-by-default pointer rule and applies only to optional `out` parameter storage; it does not make other pointers nullable. When a non-null output pointer is supplied, the interface must define when the output is provided and when its contents are valid.
 
 **Output parameters on failure:** Unless a function's interface explicitly guarantees otherwise, the contents of its `out` and `inout` parameters are undefined when it returns a failure status. Callers must not rely on partial results or modified values after failure. An interface that guarantees valid output on particular failure statuses must document exactly which outputs are valid and under what conditions.
 
@@ -546,7 +546,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
 | Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
-| Caller initialization and output requirements | Caller initializes `inout`; pure `out` inputs are ignored; `out` is optional by default and must be explicitly marked `required` for a guaranteed value on success |
+| Caller initialization and output requirements | Caller initializes `inout`; pure `out` inputs are ignored; `out` is optional by default, nullable by default (null output pointer means caller does not request it), and must be marked `required` for a guaranteed value on success |
 | Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
