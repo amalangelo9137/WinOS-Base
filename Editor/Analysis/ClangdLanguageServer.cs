@@ -97,7 +97,15 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
                 textDocument = new
                 {
                     synchronization = new { dynamicRegistration = false, didSave = true },
-                    completion = new { completionItem = new { snippetSupport = false } },
+                    completion = new
+                    {
+                        completionItem = new
+                        {
+                            snippetSupport = false,
+                            documentationFormat = stringArray
+                        },
+                        contextSupport = true
+                    },
                     hover = new { contentFormat = stringArray },
                     definition = new { },
                     signatureHelp = new { }
@@ -155,6 +163,23 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
         await SendNotificationAsync("textDocument/didClose", new
         {
             textDocument = new { uri = new Uri(Path.GetFullPath(filePath)).AbsoluteUri }
+        });
+    }
+
+    public async Task<JsonElement> RequestCompletionAsync(
+        string filePath,
+        int line,
+        int character)
+    {
+        if (!_initialized || _disposed)
+            return JsonDocument.Parse("null").RootElement.Clone();
+
+        string uri = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+        return await SendRequestAsync("textDocument/completion", new
+        {
+            textDocument = new { uri },
+            position = new { line, character },
+            context = new { triggerKind = 1 }
         });
     }
 
