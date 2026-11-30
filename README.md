@@ -54,7 +54,7 @@ These subsystems are at different stages of development. The kernel's public and
 
 WinOS-SDK is a separate project in the solution. Its current contents include public WinOS headers, including the graphics framebuffer definitions under `SDK/Include/WinOS/Graphics/`.
 
-The SDK is an early scaffold. Its interface surface and role in the framework development workflow will expand as the kernel APIs mature.
+The SDK is currently a header-only Visual C++ utility project, not a standalone executable or a complete binary SDK. Its interface surface will expand as the kernel APIs mature.
 
 ### 4. WinOS-Editor
 
@@ -131,13 +131,11 @@ WinOS-Base/
 |-- EFI/
 |   |-- WinOS-EFI.vcxproj
 |   |-- main.c
-|   |-- main.h
 |   |-- Debug.h
 |
 |-- Kernel/
 |   |-- WinOS-Kernel.vcxproj
 |   |-- main.cpp
-|   |-- main.h
 |   |-- CrucialInternals/
 |   |-- Graphics/
 |   |-- AJXS/
@@ -151,7 +149,9 @@ WinOS-Base/
 |
 |-- Editor/
 |   |-- WinOS-Editor.csproj
+|   |-- Analysis/
 |   |-- Templates/
+|   |-- toolchains/
 |
 |-- Build/
 |   |-- VirtualDrive/
@@ -160,7 +160,7 @@ WinOS-Base/
 |-- WinOS.sln
 ```
 
-This is a high-level view based on the current solution and project configuration. It is not an exhaustive file listing; individual source files and directories may change as development progresses.
+The SDK project is header-only at this stage. Visual Studio user settings, IDE caches, and compiler intermediate/output directories are intentionally excluded from version control. This is a high-level view, not an exhaustive file listing.
 
 ## Development status
 
