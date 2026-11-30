@@ -115,21 +115,44 @@ public sealed class BuildManager(string llvmPath)
         }
 
         string frameworkName = SanitizeFileName(project.Name);
-        string outputPath = Path.Combine(
-            buildDirectory,
-            frameworkName + ".elf");
+        string outputFileName = frameworkName + ".elf";
+        string outputPath = Path.Combine(buildDirectory, outputFileName);
+
+        var dependencyPaths = new List<string>();
+        foreach (string dependency in project.LinkDependencies)
+        {
+            string dependencyPath = Path.GetFullPath(
+                Path.Combine(projectDirectory, dependency));
+
+            if (!File.Exists(dependencyPath))
+            {
+                log($"[ERROR] Link dependency was not found: {dependency}");
+                return false;
+            }
+
+            dependencyPaths.Add(dependencyPath);
+        }
 
         var linkArguments = new List<string>
-{
-    "-shared",
-    "--build-id=none",
-    "-z",
-    "noexecstack",
-    "-o",
-    outputPath
-};
+        {
+            "-shared",
+            "--build-id=none",
+            "-z",
+            "noexecstack",
+            "-soname",
+            outputFileName,
+            "-o",
+            outputPath
+        };
 
         linkArguments.AddRange(objectFiles);
+
+        if (dependencyPaths.Count > 0)
+        {
+            linkArguments.Add("--no-as-needed");
+            linkArguments.AddRange(dependencyPaths);
+            linkArguments.Add("--as-needed");
+        }
 
         log("");
         log("[LINK] Creating ELF64 shared object...");
