@@ -4,7 +4,7 @@
 
 **WinOS-Base 1.0.0a — Hydrogen**
 
-WinOS-Base is an open-source foundation project developing the core technologies intended to support the future WINDROID ecosystem.
+WinOS-Base is an open-source foundation project developing the core operating system foundation intended to support the future WINDROID ecosystem.
 
 The repository brings together UEFI boot infrastructure, a freestanding kernel, public SDK headers, and a dedicated framework-authoring environment. These components have separate responsibilities and are developed together as the foundation for the broader WinOS platform.
 
@@ -14,7 +14,7 @@ The repository brings together UEFI boot infrastructure, a freestanding kernel, 
 
 ## Architecture
 
-WinOS-Base currently contains four solution projects.
+WinOS-Base currently contains four subprojects.
 
 ### 1. WinOS-EFI
 
@@ -81,6 +81,7 @@ WinOS-Editor is the framework-authoring environment. It is not WinOS-Studio, the
 The boot path and development workflow are separate relationships:
 
 ```text
+
 BOOT PATH
 
 UEFI Firmware
@@ -108,6 +109,7 @@ DEVELOPMENT WORKFLOW
         |
         v
  Framework authoring
+
 ```
 
 The diagram describes the intended relationship between the components; it does not imply that every API or workflow is complete in this alpha.
@@ -121,11 +123,12 @@ The diagram describes the intended relationship between the components; it does 
 | WinOS-SDK | C++ public headers |
 | WinOS-Editor | C#, WPF, AvalonEdit, clangd |
 
-LLVM/clangd is used for C++ language analysis in the editor. Visual Studio is the primary solution and project environment.
+LLVM/clangd is used for C++ language analysis and .wdll building in the editor. Visual Studio is the primary solution and project environment.
 
 ## Repository layout
 
 ```text
+
 WinOS-Base/
 |
 |-- EFI/
@@ -158,6 +161,7 @@ WinOS-Base/
 |
 |-- Shared.h
 |-- WinOS.sln
+
 ```
 
 The SDK project is header-only at this stage. Visual Studio user settings, IDE caches, and compiler intermediate/output directories are intentionally excluded from version control. This is a high-level view, not an exhaustive file listing.
@@ -230,7 +234,7 @@ The current development setup targets Windows and uses:
 
 - Visual Studio with the C++ and .NET desktop development components required by the solution.
 - The [VisualUefi](https://github.com/ionescu007/VisualUefi) environment for UEFI development.
-- LLVM / clangd for C++ language analysis.
+- LLVM / clangd for C++ language analysis and .wdll building.
 - QEMU and OVMF for virtual-machine testing.
 
 Exact workload and toolchain requirements may vary with the selected project and configuration.
