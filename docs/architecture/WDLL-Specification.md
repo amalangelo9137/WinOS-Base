@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.9  
+**Specification version:** 1.0  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -199,6 +199,19 @@ Cross-WDLL functions use a standardized status-code return model.
 
 The exact status-code registry, reserved ranges, output-parameter conventions, and rules for partial outputs on failure remain to be specified.
 
+### 7.1 Module-defined status codes
+
+A WDLL may define additional status codes for errors specific to its own module or subsystem.
+
+- WinOS reserves and owns its platform-wide status-code ranges.
+- A module must declare and identify its custom status-code namespace/range in its metadata or interface contract.
+- Module-defined codes must not collide with reserved WinOS codes or with another module's codes within the applicable identity scope.
+- Consumers that do not understand a module-specific code must still be able to recognize the general status category (for example, success versus failure) and handle it safely.
+- Numeric values alone must not be treated as globally meaningful without their owning status-code namespace.
+
+The precise encoding and allocation mechanism for module-defined status codes remains open.
+
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -293,7 +306,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |\n| Cross-WDLL error reporting | Fixed-width status return; output parameters for results; no exceptions across boundary |\n| Custom status codes | Allowed per module/subsystem, with collision-free declared identity and reserved WinOS ranges |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
