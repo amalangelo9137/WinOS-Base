@@ -3,6 +3,7 @@ using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
+using ICSharpCode.AvalonEdit.Indentation.CSharp;
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
@@ -39,7 +40,11 @@ namespace WinOS_Editor
             Line = line;
             Column = column;
             Issue = issue;
-            Location = $"{Path.GetFileName(filePath)}:{line}";
+            Location = string.IsNullOrWhiteSpace(filePath)
+                ? "Build"
+                : line > 0
+                    ? $"{Path.GetFileName(filePath)}:{line}:{Math.Max(column, 1)}"
+                    : Path.GetFileName(filePath);
             (Icon, IconBrush) = type switch
             {
                 "Error" => ("●", Brushes.IndianRed),
@@ -67,6 +72,9 @@ namespace WinOS_Editor
         private readonly SemaphoreSlim _clangdLifecycleLock = new(1, 1);
 
         private readonly ObservableCollection<DiagnosticEntry> _diagnosticEntries = [];
+        private readonly List<DiagnosticEntry> _compilerDiagnostics = [];
+        private readonly SemaphoreSlim _analysisLock = new(1, 1);
+        private bool _hierarchyRefreshPending;
         private readonly Dictionary<string, List<DiagnosticEntry>> _clangdDiagnostics =
             new(StringComparer.OrdinalIgnoreCase);
 
@@ -475,11 +483,13 @@ namespace WinOS_Editor
                 return;
             }
 
-            int line = editor.Document.GetLineByOffset(editor.TextArea.Caret.Offset).LineNumber - 1;
-            int lineStart = editor.Document.GetLineByNumber(line + 1).Offset;
-            int column = editor.TextArea.Caret.Offset - lineStart;
+            int offset = Math.Clamp(
+                editor.TextArea.Caret.Offset, 0, editor.Document.TextLength);
+            var documentLine = editor.Document.GetLineByOffset(offset);
+            int column = offset - documentLine.Offset + 1;
 
-            CaretStatusText.Text = $"Ln {line + 1}, Col {column + 1}";
+            CaretStatusText.Text =
+                $"Ln {documentLine.LineNumber}, Col {column}";
         }
 
         private void CreateEditorTab(Document document)
@@ -500,6 +510,11 @@ namespace WinOS_Editor
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("C++")
             };
+
+            editor.Options.IndentationSize = 4;
+            editor.Options.ConvertTabsToSpaces = true;
+            editor.TextArea.IndentationStrategy =
+                new CSharpIndentationStrategy(editor.Options);
 
             IHighlightingDefinition? cpp = HighlightingManager.Instance.GetDefinition("C++");
 
@@ -567,14 +582,18 @@ namespace WinOS_Editor
             editor.Document.TextChanged += (_, _) =>
             {
                 document.Content = editor.Text;
+                _hierarchyRefreshPending = true;
                 if (_clangdServer != null)
                     _ = _clangdServer.ChangeDocumentAsync(document.FilePath, editor.Text);
+                else
+                    _ = AnalyzeProjectAsync();
                 document.IsModified = true;
                 UpdateTabHeader(tab, document);
                 UpdateEditorStatus();
             };
 
             editor.TextArea.SelectionChanged += (_, _) => UpdateEditorStatus();
+            editor.TextArea.Caret.PositionChanged += (_, _) => UpdateEditorStatus();
 
             editor.TextArea.TextEntered += (_, e) =>
             {
@@ -586,7 +605,10 @@ namespace WinOS_Editor
                 bool completionTrigger = e.Text is "." or ":" or ">";
 
                 if (identifierCharacter || completionTrigger)
-                    _ = ShowCompletionAsync(editor, automatic: true);
+                    _ = ShowCompletionAsync(
+                        editor,
+                        automatic: true,
+                        triggerCharacter: completionTrigger ? e.Text : "");
 
                 if (e.Text is "(" or ",")
                     _ = ShowSignatureHelpAsync(editor, automatic: true, triggerCharacter: e.Text);
@@ -634,86 +656,19 @@ namespace WinOS_Editor
 
             editor.PreviewKeyDown += (_, e) =>
             {
-                if (e.Key == Key.Enter)
+                // Route completion navigation before the editor consumes Tab for indentation.
+                if (_completionWindow is { IsVisible: true } completion &&
+                    ReferenceEquals(completion.TextArea, editor.TextArea) &&
+                    e.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or
+                             Key.Home or Key.End or Key.Tab or Key.Enter)
                 {
-                    int caret = editor.SelectionStart;
-                    string textBeforeCaret = editor.Text[..caret];
-                    int lineStart = textBeforeCaret.LastIndexOf('\n') + 1;
-                    string currentLine = textBeforeCaret[lineStart..];
-
-                    string indentation = new(
-                        [.. currentLine.TakeWhile(c => c is ' ' or '\t')]);
-
-                    bool afterOpeningBrace = currentLine.TrimEnd().EndsWith('{');
-                    bool beforeClosingBrace =
-                        editor.SelectionLength == 0 &&
-                        caret < editor.Text.Length &&
-                        editor.Text[caret] == '}';
-
-                    const string indentUnit = "    ";
-
-                    if (afterOpeningBrace && beforeClosingBrace)
-                    {
-                        string newline = Environment.NewLine;
-                        editor.SelectedText =
-                            newline + indentation + indentUnit +
-                            newline + indentation;
-
-                        editor.TextArea.Caret.Offset =
-                            caret + newline.Length +
-                            indentation.Length + indentUnit.Length;
-
-                        e.Handled = true;
-                        return;
-                    }
-
-                    string nextIndentation = afterOpeningBrace
-                        ? indentation + indentUnit
-                        : indentation;
-
-                    string lineBreak = Environment.NewLine;
-                    editor.SelectedText = lineBreak + nextIndentation;
-                    editor.TextArea.Caret.Offset = caret + lineBreak.Length + nextIndentation.Length;
-                    e.Handled = true;
+                    completion.CompletionList.HandleKey(e);
                     return;
                 }
 
                 if (e.Key == Key.Tab)
                 {
-                    if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
-                    {
-                        int caret = editor.TextArea.Caret.Offset;
-                        int line = editor.Document.GetLineByOffset(caret).LineNumber - 1;
-                        int lineStart = editor.Document.GetLineByNumber(line + 1).Offset;
-                        int removeCount = 0;
-
-                        while (removeCount < 4 &&
-                               lineStart + removeCount < editor.Text.Length &&
-                               editor.Text[lineStart + removeCount] == ' ')
-                        {
-                            removeCount++;
-                        }
-
-                        if (removeCount == 0 &&
-                            lineStart < editor.Text.Length &&
-                            editor.Text[lineStart] == '\t')
-                        {
-                            removeCount = 1;
-                        }
-
-                        if (removeCount > 0)
-                        {
-                            editor.Select(lineStart, removeCount);
-                            editor.SelectedText = "";
-                            editor.TextArea.Caret.Offset = Math.Max(lineStart, caret - removeCount);
-                        }
-                    }
-                    else
-                    {
-                        editor.SelectedText = "    ";
-                    }
-
-                    e.Handled = true;
+                    HandleEditorTab(editor, e);
                     return;
                 }
 
@@ -736,8 +691,9 @@ namespace WinOS_Editor
 
                 if (matchingPair)
                 {
-                    editor.Select(backspaceCaret - 1, 2);
-                    editor.SelectedText = "";
+                    editor.Document.Remove(backspaceCaret - 1, 2);
+                    editor.TextArea.ClearSelection();
+                    editor.TextArea.Caret.Offset = backspaceCaret - 1;
                     e.Handled = true;
                 }
             };
@@ -748,6 +704,103 @@ namespace WinOS_Editor
             EditorTabs.SelectedItem = tab;
             editor.Focus();
             UpdateEditorStatus();
+        }
+
+        private static void HandleEditorTab(TextEditor editor, KeyEventArgs e)
+        {
+            bool outdent = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            int caretOffset = editor.TextArea.Caret.Offset;
+            int selectionStart = editor.SelectionStart;
+            int selectionLength = editor.SelectionLength;
+            var document = editor.Document;
+
+            if (selectionLength == 0)
+            {
+                if (outdent)
+                {
+                    var line = document.GetLineByOffset(caretOffset);
+                    int removeCount = 0;
+
+                    while (removeCount < 4 &&
+                           line.Offset + removeCount < line.EndOffset &&
+                           document.GetCharAt(line.Offset + removeCount) == ' ')
+                        removeCount++;
+
+                    if (removeCount == 0 &&
+                        line.Offset < line.EndOffset &&
+                        document.GetCharAt(line.Offset) == '\t')
+                        removeCount = 1;
+
+                    if (removeCount > 0)
+                    {
+                        document.Remove(line.Offset, removeCount);
+                        caretOffset = Math.Max(line.Offset, caretOffset - removeCount);
+                    }
+                }
+                else
+                {
+                    document.Insert(caretOffset, "    ");
+                    caretOffset += 4;
+                }
+            }
+            else
+            {
+                int selectionEnd = selectionStart + selectionLength;
+                var firstLine = document.GetLineByOffset(selectionStart);
+                var lastLine = document.GetLineByOffset(selectionEnd);
+
+                if (lastLine.LineNumber > firstLine.LineNumber &&
+                    selectionEnd == lastLine.Offset)
+                    lastLine = document.GetLineByNumber(lastLine.LineNumber - 1);
+
+                List<(int Offset, int RemoveCount)> edits = [];
+                for (int lineNumber = firstLine.LineNumber;
+                     lineNumber <= lastLine.LineNumber;
+                     lineNumber++)
+                {
+                    var line = document.GetLineByNumber(lineNumber);
+                    int removeCount = 0;
+
+                    if (outdent)
+                    {
+                        while (removeCount < 4 &&
+                               line.Offset + removeCount < line.EndOffset &&
+                               document.GetCharAt(line.Offset + removeCount) == ' ')
+                            removeCount++;
+
+                        if (removeCount == 0 &&
+                            line.Offset < line.EndOffset &&
+                            document.GetCharAt(line.Offset) == '\t')
+                            removeCount = 1;
+                    }
+
+                    edits.Add((line.Offset, removeCount));
+                }
+
+                foreach (var edit in edits)
+                {
+                    if (edit.Offset <= caretOffset)
+                        caretOffset += outdent ? -edit.RemoveCount : 4;
+                }
+
+                foreach (var edit in edits.AsEnumerable().Reverse())
+                {
+                    if (outdent)
+                    {
+                        if (edit.RemoveCount > 0)
+                            document.Remove(edit.Offset, edit.RemoveCount);
+                    }
+                    else
+                    {
+                        document.Insert(edit.Offset, "    ");
+                    }
+                }
+            }
+
+            editor.TextArea.ClearSelection();
+            editor.TextArea.Caret.Offset =
+                Math.Clamp(caretOffset, 0, document.TextLength);
+            e.Handled = true;
         }
 
         private void CloseTab(TabItem tab)
@@ -766,7 +819,10 @@ namespace WinOS_Editor
             UpdateEditorStatus();
         }
 
-        private async Task ShowCompletionAsync(TextEditor editor, bool automatic = false)
+        private async Task ShowCompletionAsync(
+            TextEditor editor,
+            bool automatic = false,
+            string triggerCharacter = "")
         {
             if (_clangdServer == null ||
                 EditorTabs.SelectedItem is not TabItem selectedTab ||
@@ -877,6 +933,104 @@ namespace WinOS_Editor
 
             foreach (ClangdCompletionData suggestion in suggestions)
                 window.CompletionList.CompletionData.Add(suggestion);
+
+            window.Width = 580;
+            window.MinWidth = 460;
+            window.MaxHeight = 360;
+            window.CompletionList.MinWidth = 220;
+            window.CompletionList.ListBox.MinHeight = 200;
+
+            TextBlock summaryTitle = new()
+            {
+                Text = "Suggestion details",
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = SystemColors.AccentColorLight3Brush,
+                TextWrapping = TextWrapping.Wrap
+            };
+            TextBlock summaryName = new()
+            {
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Foreground = SystemColors.AccentColorLight3Brush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 6)
+            };
+            TextBlock summaryText = new()
+            {
+                Foreground = SystemColors.AccentColorLight3Brush,
+                TextWrapping = TextWrapping.Wrap,
+                Text = "Select a suggestion to view its details."
+            };
+            Button insertButton = new()
+            {
+                Content = "Insert selected",
+                MinHeight = 44,
+                Padding = new Thickness(12, 8, 12, 8),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Background = SystemColors.AccentColorBrush,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 12, 0, 0)
+            };
+
+            StackPanel summaryPanel = new();
+            summaryPanel.Children.Add(summaryTitle);
+            summaryPanel.Children.Add(summaryName);
+            summaryPanel.Children.Add(summaryText);
+            summaryPanel.Children.Add(insertButton);
+
+            Border summaryBorder = new()
+            {
+                Background = SystemColors.AccentColorDark1Brush,
+                BorderBrush = SystemColors.AccentColorDark2Brush,
+                BorderThickness = new Thickness(1, 0, 0, 0),
+                Padding = new Thickness(12),
+                Child = summaryPanel
+            };
+
+            Grid completionLayout = new()
+            {
+                Background = SystemColors.AccentColorDark2Brush
+            };
+            completionLayout.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = new GridLength(1.05, GridUnitType.Star) });
+            completionLayout.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            completionLayout.Children.Add(window.CompletionList);
+            Grid.SetColumn(summaryBorder, 1);
+            completionLayout.Children.Add(summaryBorder);
+            window.Content = completionLayout;
+
+            window.CompletionList.SelectionChanged += (_, _) =>
+            {
+                if (window.CompletionList.SelectedItem is ClangdCompletionData selected)
+                {
+                    summaryName.Text = selected.Content?.ToString() ?? selected.Text;
+                    summaryText.Text = selected.Summary;
+                    insertButton.IsEnabled = true;
+                }
+                else
+                {
+                    summaryName.Text = "";
+                    summaryText.Text = "Select a suggestion to view its details.";
+                    insertButton.IsEnabled = false;
+                }
+            };
+            insertButton.Click += (_, args) =>
+                window.CompletionList.RequestInsertion(args);
+            window.CompletionList.ListBox.PreviewTouchUp += (_, touchArgs) =>
+            {
+                if (touchArgs.OriginalSource is DependencyObject source &&
+                    ItemsControl.ContainerFromElement(
+                        window.CompletionList.ListBox, source) is ListBoxItem item &&
+                    item.DataContext is ClangdCompletionData selected)
+                {
+                    window.CompletionList.SelectedItem = selected;
+                    touchArgs.Handled = true;
+                }
+            };
+            window.CompletionList.SelectedItem = suggestions[0];
 
             _completionWindow = window;
             window.Closed += (_, _) =>
@@ -1867,6 +2021,7 @@ namespace WinOS_Editor
 
             _diagnosticEntries.Clear();
             _clangdDiagnostics.Clear();
+            _compilerDiagnostics.Clear();
             DiagnosticsStatusText.Text = "Checking project sources...";
 
             string directory = Path.GetDirectoryName(CurrentProjectPath)!;
@@ -1896,7 +2051,7 @@ namespace WinOS_Editor
                             _ => "Info"
                         };
 
-                        _diagnosticEntries.Add(new DiagnosticEntry(
+                        _compilerDiagnostics.Add(new DiagnosticEntry(
                             type,
                             match.Groups[1].Value,
                             int.Parse(match.Groups[2].Value),
@@ -1904,25 +2059,31 @@ namespace WinOS_Editor
                             match.Groups[5].Value));
                     }
 
-                    if (ExitCode != 0 && !_diagnosticEntries.Any(d =>
+                    if (ExitCode != 0 && !_compilerDiagnostics.Any(d =>
                         string.Equals(d.FilePath, source, StringComparison.OrdinalIgnoreCase)))
                     {
-                        _diagnosticEntries.Add(new DiagnosticEntry(
+                        _compilerDiagnostics.Add(new DiagnosticEntry(
                             "Error", source, 1, 1,
                             "Clang returned a non-zero exit code without a parsed diagnostic."));
                     }
                 }
                 catch (Exception ex)
                 {
-                    _diagnosticEntries.Add(new DiagnosticEntry(
+                    _compilerDiagnostics.Add(new DiagnosticEntry(
                         "Error", source, 1, 1, ex.Message));
                 }
             }
 
-            int errors = _diagnosticEntries.Count(d => d.Type == "Error");
-            int warnings = _diagnosticEntries.Count(d => d.Type == "Warning");
-            DiagnosticsStatusText.Text =
-                $"Check complete — {errors} error(s), {warnings} warning(s), {_diagnosticEntries.Count} total.";
+            RebuildDiagnosticsList();
+            if (HasBlockingDiagnostics())
+            {
+                _hierarchyRefreshPending = true;
+            }
+            else
+            {
+                _hierarchyRefreshPending = false;
+                await AnalyzeProjectAsync();
+            }
         }
 
         private async void BuildProjectClick(object sender, RoutedEventArgs e)
@@ -1943,6 +2104,8 @@ namespace WinOS_Editor
             }
 
             BuildOutput.Clear();
+            _compilerDiagnostics.Clear();
+            RebuildDiagnosticsList();
 
             string projectDirectory =
                 Path.GetDirectoryName(CurrentProjectPath)!;
@@ -1955,12 +2118,22 @@ namespace WinOS_Editor
                 bool success = await buildManager.BuildAsync(
                     CurrentProject,
                     projectDirectory,
-                    message => BuildOutput.AppendText(message + Environment.NewLine));
+                    message => Dispatcher.Invoke(() => AppendBuildOutput(message)));
 
                 BuildOutput.AppendText(
                     success
                         ? Environment.NewLine + "Build completed successfully."
                         : Environment.NewLine + "Build failed.");
+
+                if (!success &&
+                    !_compilerDiagnostics.Any(d => d.Type == "Error"))
+                {
+                    _compilerDiagnostics.Add(new DiagnosticEntry(
+                        "Error", "", 0, 0,
+                        "Build failed. See the Build output for details."));
+                }
+
+                RebuildDiagnosticsList();
             }
             catch (Exception ex)
             {
@@ -2006,43 +2179,70 @@ namespace WinOS_Editor
                 string.IsNullOrEmpty(CurrentProjectPath))
                 return;
 
-            _fileSymbols.Clear();
-
-            string? projectDirectory = Path.GetDirectoryName(CurrentProjectPath);
-
-            if (projectDirectory == null)
-                return;
-
-            foreach (string source in CurrentProject.SourceFiles)
+            if (HasBlockingDiagnostics())
             {
-                string extension = Path.GetExtension(source).ToLowerInvariant();
-
-                // ClangCodeAnalyzer currently analyzes C++ files.
-                if (extension is not (".cpp" or ".cc" or ".cxx"))
-                    continue;
-
-                string fullPath = Path.GetFullPath(
-                    Path.Combine(projectDirectory, source));
-
-                if (!File.Exists(fullPath))
-                    continue;
-
-                try
-                {
-                    List<Symbol> symbols =
-                        await _codeAnalyzer.AnalyzeFileAsync(fullPath);
-
-                    _fileSymbols[fullPath] = symbols;
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Analysis failed for {fullPath}: {ex.Message}");
-                }
+                _hierarchyRefreshPending = true;
+                return;
             }
 
-            RefreshProjectTree();
-            RefreshFrameworkTree();
+            await _analysisLock.WaitAsync();
+            try
+            {
+                if (HasBlockingDiagnostics())
+                {
+                    _hierarchyRefreshPending = true;
+                    return;
+                }
+
+                string? projectDirectory = Path.GetDirectoryName(CurrentProjectPath);
+                if (projectDirectory == null)
+                    return;
+
+                Dictionary<string, List<Symbol>> analyzedSymbols =
+                    new(StringComparer.OrdinalIgnoreCase);
+
+                foreach (string source in CurrentProject.SourceFiles)
+                {
+                    string extension = Path.GetExtension(source).ToLowerInvariant();
+                    if (extension is not (".cpp" or ".cc" or ".cxx"))
+                        continue;
+
+                    string fullPath = Path.GetFullPath(
+                        Path.Combine(projectDirectory, source));
+                    if (!File.Exists(fullPath))
+                        continue;
+
+                    try
+                    {
+                        List<Symbol> symbols =
+                            await _codeAnalyzer.AnalyzeFileAsync(fullPath);
+                        analyzedSymbols[fullPath] = symbols;
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Analysis failed for {fullPath}: {ex.Message}");
+                    }
+                }
+
+                if (HasBlockingDiagnostics())
+                {
+                    _hierarchyRefreshPending = true;
+                    return;
+                }
+
+                _fileSymbols.Clear();
+                foreach (var entry in analyzedSymbols)
+                    _fileSymbols[entry.Key] = entry.Value;
+
+                RefreshProjectTree();
+                RefreshFrameworkTree();
+                _hierarchyRefreshPending = false;
+            }
+            finally
+            {
+                _analysisLock.Release();
+            }
         }
 
         private static bool IsCppSource(string filePath)
@@ -2164,6 +2364,71 @@ namespace WinOS_Editor
             }
         }
 
+        private bool HasBlockingDiagnostics()
+        {
+            return _diagnosticEntries.Any(d => d.Type is "Error" or "Warning");
+        }
+
+        private void RebuildDiagnosticsList()
+        {
+            _diagnosticEntries.Clear();
+            foreach (List<DiagnosticEntry> fileEntries in _clangdDiagnostics.Values)
+                foreach (DiagnosticEntry entry in fileEntries)
+                    _diagnosticEntries.Add(entry);
+
+            foreach (DiagnosticEntry entry in _compilerDiagnostics)
+                _diagnosticEntries.Add(entry);
+
+            int errors = _diagnosticEntries.Count(d => d.Type == "Error");
+            int warnings = _diagnosticEntries.Count(d => d.Type == "Warning");
+            DiagnosticsStatusText.Text =
+                $"{errors} error(s), {warnings} warning(s), {_diagnosticEntries.Count} total diagnostic(s).";
+        }
+
+        private void AppendBuildOutput(string message)
+        {
+            BuildOutput.AppendText(message + Environment.NewLine);
+
+            string projectDirectory = !string.IsNullOrEmpty(CurrentProjectPath)
+                ? Path.GetDirectoryName(CurrentProjectPath) ?? Environment.CurrentDirectory
+                : Environment.CurrentDirectory;
+
+            const string pattern =
+                @"^(.*?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$";
+            var matches = System.Text.RegularExpressions.Regex.Matches(
+                message, pattern,
+                System.Text.RegularExpressions.RegexOptions.Multiline);
+
+            foreach (System.Text.RegularExpressions.Match match in matches)
+            {
+                string path = match.Groups[1].Value.Trim();
+                if (!Path.IsPathRooted(path))
+                    path = Path.GetFullPath(Path.Combine(projectDirectory, path));
+
+                string type = match.Groups[4].Value switch
+                {
+                    "fatal error" or "error" => "Error",
+                    "warning" => "Warning",
+                    _ => "Info"
+                };
+
+                _compilerDiagnostics.Add(new DiagnosticEntry(
+                    type, path,
+                    int.Parse(match.Groups[2].Value),
+                    int.Parse(match.Groups[3].Value),
+                    match.Groups[5].Value));
+            }
+
+            if (message.Contains(": error:", StringComparison.OrdinalIgnoreCase) &&
+                matches.Count == 0)
+            {
+                _compilerDiagnostics.Add(new DiagnosticEntry(
+                    "Error", "", 0, 0, message.Trim()));
+            }
+
+            RebuildDiagnosticsList();
+        }
+
         private void HandleClangdDiagnostics(string uri, JsonElement diagnostics)
         {
             Dispatcher.Invoke(() =>
@@ -2220,17 +2485,17 @@ namespace WinOS_Editor
                 else
                     _clangdDiagnostics[filePath] = entries;
 
-                _diagnosticEntries.Clear();
-                foreach (List<DiagnosticEntry> fileEntries in _clangdDiagnostics.Values)
-                {
-                    foreach (DiagnosticEntry entry in fileEntries)
-                        _diagnosticEntries.Add(entry);
-                }
+                RebuildDiagnosticsList();
 
-                int errors = _diagnosticEntries.Count(d => d.Type == "Error");
-                int warnings = _diagnosticEntries.Count(d => d.Type == "Warning");
-                DiagnosticsStatusText.Text =
-                    $"{errors} error(s), {warnings} warning(s), {_diagnosticEntries.Count} total diagnostic(s).";
+                if (HasBlockingDiagnostics())
+                {
+                    _hierarchyRefreshPending = true;
+                }
+                else if (_hierarchyRefreshPending)
+                {
+                    _hierarchyRefreshPending = false;
+                    _ = AnalyzeProjectAsync();
+                }
             });
         }
 
