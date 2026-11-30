@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 1.1  
+**Specification version:** 1.2  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -229,7 +229,9 @@ C++ standard-library types, compiler-dependent enums, native C++ classes, and im
 
 Pointer-plus-length parameters must define the pointer's validity, buffer length units, mutability, and lifetime. The interface contract must also define whether the callee may retain a pointer after the call returns. These details cannot be inferred from the pointer and length alone.
 
-The exact canonical type definitions, structure-layout rules, string encoding, boolean representation, and pointer/lifetime annotations remain to be specified.
+The exact canonical type definitions, structure-layout rules, boolean representation, and pointer/lifetime annotations remain to be specified.
+
+**String encoding:** All strings crossing a WDLL boundary use UTF-8. A string is represented as a pointer to its bytes plus an explicit byte length; consumers must not rely on null termination. The pointer's validity and lifetime follow the interface's documented pointer contract.
 
 ## 8. Member visibility
 
@@ -341,7 +343,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, structure layout, and string encoding.
+2. **Canonical interface type definitions:** exact fixed-width types, boolean/floating-point representation, and structure layout.
 3. **Pointer and buffer contract:** length units, mutability, pointer validity, retention, and lifetime rules.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
