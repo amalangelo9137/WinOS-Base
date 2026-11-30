@@ -205,6 +205,11 @@ namespace WinOS_Editor
             ProjectTree.Items.Clear();
             FWTree.Items.Clear();
             _fileSymbols.Clear();
+            _clangdDiagnostics.Clear();
+            _compilerDiagnostics.Clear();
+            _diagnosticEntries.Clear();
+            _hierarchyRefreshPending = false;
+            RebuildDiagnosticsList();
 
             return true;
         }
@@ -485,7 +490,7 @@ namespace WinOS_Editor
 
             // Use AvalonEdit's logical caret location so CRLF and document edits
             // cannot leave the status display using a stale offset calculation.
-            TextLocation location = editor.TextArea.Caret.Location;
+            var location = editor.TextArea.Caret.Location;
             CaretStatusText.Text = $"Ln {location.Line}, Col {location.Column}";
         }
 
