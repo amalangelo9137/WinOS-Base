@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.0  
+**Specification version:** 2.1  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -253,7 +253,18 @@ Its interface definition must specify:
 
 Padding must be explicit in the canonical definition rather than left to compiler-dependent insertion. Implementations must not assume that a compiler's native C or C++ structure layout automatically matches the WDLL ABI. SDK definitions and build tooling must enforce or verify the declared layout.
 
-Structure evolution must preserve the layout expected by existing consumers. Incompatible changes require a distinct interface contract rather than silently changing existing field offsets or representations. Any future extensible-structure mechanism must define how the structure's declared size/version is communicated and how older consumers safely ignore unknown trailing fields.
+#### Structure extensibility
+
+Extensible WDLL structures use a mandatory `struct_size` field as their first field. It is an unsigned 32-bit integer containing the total size of the structure, in bytes, as supplied by the caller or producer. Its offset, representation, and alignment are fixed by the canonical structure definition.
+
+- New fields may be added only at the end of the structure. Existing fields must not be reordered, removed, or have their meanings or representations changed.
+- A consumer must read `struct_size` before accessing any other field and must access a field only when the declared size includes that field's complete byte range.
+- Older consumers must ignore unknown trailing fields and must not reject a structure solely because its declared size is larger than the size they know.
+- Newer consumers must safely handle older, smaller structures. A field absent from the supplied size may be treated as a default only when that default is explicitly defined by the interface; otherwise, the consumer must report that the required field is unavailable.
+- Producers must set `struct_size` to the actual structure size they provide. Consumers must reject sizes smaller than the minimum size required to read the mandatory base fields, and must validate all field ranges against the supplied size before access.
+- Appended fields must follow the canonical alignment and padding rules. The structure's total size and declared alignment must remain valid under Section 7.3.
+
+This mechanism supports compatible append-only extension. Changes that alter existing field semantics, offsets, or representations require a distinct interface contract rather than an in-place structure revision.
 
 Canonical alignment rules are:
 - Every primitive and explicitly defined ABI type has a specified alignment.
@@ -412,7 +423,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Bitfields | Explicit unsigned storage units; declared bit offsets/widths; LSB-based numbering; no native compiler bitfields |
 | Floating-point representation | IEEE 754 binary32 and binary64 |
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
-| Cross-WDLL structures | Canonical declared size, alignment, field offsets, and explicit padding; no implicit compiler-layout assumptions |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -428,7 +439,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 The following are deliberately not frozen by this draft:
 
 1. **Class identity encoding and scope:** canonical name encoding/normalization, duplicate identity handling, and side-by-side identity resolution.
-2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment and the extensibility mechanism remain open.
+2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
 4. **Function ABI details:** parameter/return representation, calling convention details, and memory ownership rules.
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
