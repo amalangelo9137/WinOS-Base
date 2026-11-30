@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.8  
+**Specification version:** 2.9  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -376,6 +376,14 @@ Callbacks do not transfer ownership of the callback function, user-data pointer,
 - Ownership of the registration record does not imply ownership of the callback function, user-data, or other objects referenced by the callback.
 - An interface may define a different ownership arrangement, but it must state the responsible parties and lifetime rules explicitly.
 
+**Callback behavior during module shutdown:**
+
+- Before a WDLL completes shutdown, it must stop accepting new callback registrations for registrations it owns or manages.
+- It must cancel or invalidate its existing callback registrations according to each interface's cancellation contract.
+- Any callback already in progress must be allowed to finish before the WDLL releases callback code, user-data, or other resources that invocation may access.
+- Shutdown must not be considered complete while callbacks can still begin or while in-progress callbacks may access resources being released.
+- If callback cancellation or completion cannot be established, the runtime must keep the relevant code and resources valid; it must not force their release merely to complete shutdown.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -487,7 +495,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
 | Callback registration ownership | Registering WDLL owns callback code and user-data lifetime; accepting WDLL owns the registration record and its internal resources |
-| Callback registration failure | Atomic registration; failure leaves no active registration and the accepting WDLL cleans up partial resources |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Callback registration failure | Atomic registration; failure leaves no active registration and the accepting WDLL cleans up partial resources |
+| Callbacks during shutdown | Stop new registrations, cancel existing registrations, and wait for in-progress callbacks before releasing referenced resources |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
