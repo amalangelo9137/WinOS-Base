@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.16  
+**Specification version:** 2.17  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -279,7 +279,7 @@ Every cross-WDLL parameter must have an explicitly declared direction:
 
 Direction must be part of the canonical interface declaration. It must not be inferred from parameter names, pointer types, or implementation language conventions. Direction is independent of pointer nullability, alignment, byte length, ownership, and lifetime; all applicable pointer rules continue to apply. Scalar input parameters may be passed by value, while output or inout data must use the canonical representation and explicit output storage rules.
 
-**Caller initialization:** The caller must initialize `inout` parameters with valid initial values before the call because the callee may read them. A pure `out` parameter does not require caller initialization; its incoming contents are ignored unless the interface explicitly specifies otherwise. On success, the callee must produce every output that the interface defines as required.
+**Caller initialization:** The caller must initialize `inout` parameters with valid initial values before the call because the callee may read them. A pure `out` parameter does not require caller initialization; its incoming contents are ignored unless the interface explicitly specifies otherwise. On success, the callee must write every `out` parameter that the interface declares as required. An `out` parameter not declared as required is not covered by this guarantee; its optionality and validity conditions must be defined by the interface.
 
 **Output parameters on failure:** Unless a function's interface explicitly guarantees otherwise, the contents of its `out` and `inout` parameters are undefined when it returns a failure status. Callers must not rely on partial results or modified values after failure. An interface that guarantees valid output on particular failure statuses must document exactly which outputs are valid and under what conditions.
 
@@ -546,7 +546,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
 | Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
-| Caller initialization | Caller initializes `inout`; pure `out` inputs are ignored unless explicitly specified; callee produces required outputs on success |
+| Caller initialization and required outputs | Caller initializes `inout`; pure `out` inputs are ignored unless explicitly specified; every required `out` is written on success |
 | Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
