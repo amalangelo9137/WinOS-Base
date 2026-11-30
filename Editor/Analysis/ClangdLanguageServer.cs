@@ -186,21 +186,23 @@ public sealed class ClangdLanguageServer : IAsyncDisposable
     public async Task<JsonElement> RequestSignatureHelpAsync(
         string filePath,
         int line,
-        int character)
+        int character,
+        string triggerCharacter = "")
     {
         if (!_initialized || _disposed)
             return JsonDocument.Parse("null").RootElement.Clone();
 
         string uri = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+        bool hasTriggerCharacter = !string.IsNullOrEmpty(triggerCharacter);
         return await SendRequestAsync("textDocument/signatureHelp", new
         {
             textDocument = new { uri },
             position = new { line, character },
             context = new
             {
-                triggerKind = 1,
-                isRetrigger = true,
-                triggerCharacter = ""
+                triggerKind = hasTriggerCharacter ? 2 : 1,
+                isRetrigger = hasTriggerCharacter,
+                triggerCharacter
             }
         });
     }
