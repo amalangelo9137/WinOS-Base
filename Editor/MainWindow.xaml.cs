@@ -6,6 +6,8 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -30,6 +32,10 @@ namespace WinOS_Editor
         private readonly ToolchainManager _toolchainManager = new();
 
         private ICodeAnalyzer? _codeAnalyzer;
+        private ClangdLanguageServer? _clangdServer;
+        private readonly SemaphoreSlim _clangdLifecycleLock = new(1, 1);
+        private readonly Dictionary<string, List<string>> _clangdDiagnostics =
+            new(StringComparer.OrdinalIgnoreCase);
 
         private readonly Dictionary<string, List<Symbol>> _fileSymbols =
             new(StringComparer.OrdinalIgnoreCase);
@@ -211,6 +217,7 @@ namespace WinOS_Editor
                     MessageBoxImage.Error);
             }
 
+            _ = RestartClangdForProjectAsync();
             ShowFrameworkMetadata(this, null);
         }
 
@@ -276,6 +283,9 @@ namespace WinOS_Editor
                     if (File.Exists(fullPath))
                         OpenDocumentInEditor(fullPath);
                 }
+
+                // Start clangd after restoring the project's open documents.
+                _ = RestartClangdForProjectAsync();
 
                 // restore previously active document
                 if (!string.IsNullOrEmpty(CurrentProject.ActiveDocumentPath))
@@ -520,6 +530,8 @@ namespace WinOS_Editor
             editor.Document.TextChanged += (_, _) =>
             {
                 document.Content = editor.Text;
+                if (_clangdServer != null)
+                    _ = _clangdServer.ChangeDocumentAsync(document.FilePath, editor.Text);
                 document.IsModified = true;
                 UpdateTabHeader(tab, document);
                 UpdateEditorStatus();
@@ -678,6 +690,8 @@ namespace WinOS_Editor
             };
 
             EditorTabs.Items.Add(tab);
+            if (_clangdServer != null && IsCppSource(document.FilePath))
+                _ = _clangdServer.OpenDocumentAsync(document.FilePath, editor.Text);
             EditorTabs.SelectedItem = tab;
             editor.Focus();
             UpdateEditorStatus();
@@ -690,6 +704,8 @@ namespace WinOS_Editor
                 if (!ConfirmDocumentClose(document))
                     return;
 
+                if (_clangdServer != null && IsCppSource(document.FilePath))
+                    _ = _clangdServer.CloseDocumentAsync(document.FilePath);
                 _documentManager.CloseDocument(document);
             }
 
@@ -1570,6 +1586,189 @@ namespace WinOS_Editor
 
             RefreshProjectTree();
             RefreshFrameworkTree();
+        }
+
+        private static bool IsCppSource(string filePath)
+        {
+            return Path.GetExtension(filePath).ToLowerInvariant() is
+                ".cpp" or ".cc" or ".cxx" or ".c";
+        }
+
+        private async Task RestartClangdForProjectAsync()
+        {
+            await _clangdLifecycleLock.WaitAsync();
+            try
+            {
+                if (_clangdServer != null)
+                {
+                    await _clangdServer.StopAsync();
+                    _clangdServer = null;
+                }
+
+                _clangdDiagnostics.Clear();
+                DiagnosticsOutput.Clear();
+
+                if (CurrentProject == null || string.IsNullOrEmpty(CurrentProjectPath) ||
+                    string.IsNullOrEmpty(_toolchainManager.LLVMPath))
+                    return;
+
+                string projectDirectory = Path.GetDirectoryName(CurrentProjectPath)!;
+                string clangdPath = Path.Combine(_toolchainManager.LLVMPath, "clangd.exe");
+                if (!File.Exists(clangdPath))
+                {
+                    DiagnosticsOutput.AppendText("clangd.exe was not found in the LLVM bin directory.\n");
+                    return;
+                }
+
+                // Keep generated editor configuration outside the project directory.
+                string projectKey = Convert.ToHexString(
+                    SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(projectDirectory))));
+                string compileDirectory = Path.Combine(SettingsDirectory, "clangd", projectKey);
+                Directory.CreateDirectory(compileDirectory);
+
+                List<object> compileCommands = [];
+                foreach (string relativePath in CurrentProject.SourceFiles)
+                {
+                    if (!IsCppSource(relativePath))
+                        continue;
+
+                    string sourcePath = Path.GetFullPath(
+                        Path.Combine(projectDirectory, relativePath));
+
+                    if (!File.Exists(sourcePath))
+                        continue;
+
+                    List<string> arguments =
+                    [
+                        Path.Combine(_toolchainManager.LLVMPath, "clang++.exe"),
+                        "--target=x86_64-unknown-none-elf",
+                        "-std=c++20",
+                        "-ffreestanding",
+                        "-fPIC",
+                        "-fno-builtin",
+                        "-fno-stack-protector",
+                        "-fno-exceptions",
+                        "-fno-rtti",
+                        "-fno-threadsafe-statics",
+                        "-fno-use-cxa-atexit",
+                        "-fno-unwind-tables",
+                        "-fno-asynchronous-unwind-tables",
+                        "-fvisibility=hidden",
+                        "-mno-red-zone",
+                        "-Wall",
+                        "-Wextra",
+                        "-I",
+                        projectDirectory,
+                        "-fsyntax-only",
+                        sourcePath
+                    ];
+
+                    compileCommands.Add(new
+                    {
+                        directory = projectDirectory,
+                        file = sourcePath,
+                        arguments
+                    });
+                }
+
+                string databasePath = Path.Combine(compileDirectory, "compile_commands.json");
+                await File.WriteAllTextAsync(databasePath,
+                    JsonSerializer.Serialize(compileCommands,
+                        new JsonSerializerOptions { WriteIndented = true }));
+
+                _clangdServer = await ClangdLanguageServer.StartAsync(
+                    clangdPath, projectDirectory, compileDirectory);
+
+                _clangdServer.DiagnosticsReceived += HandleClangdDiagnostics;
+                _clangdServer.ServerOutput += message =>
+                    Dispatcher.Invoke(() => DiagnosticsOutput.AppendText("[clangd] " + message + Environment.NewLine));
+
+                foreach (Document document in _documentManager.Documents)
+                {
+                    if (IsCppSource(document.FilePath))
+                        await _clangdServer.OpenDocumentAsync(document.FilePath, document.Content);
+                }
+
+                DiagnosticsOutput.AppendText("clangd language server connected.\n");
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsOutput.AppendText("clangd could not start: " + ex.Message + Environment.NewLine);
+                if (_clangdServer != null)
+                {
+                    await _clangdServer.DisposeAsync();
+                    _clangdServer = null;
+                }
+            }
+            finally
+            {
+                _clangdLifecycleLock.Release();
+            }
+        }
+
+        private void HandleClangdDiagnostics(string uri, JsonElement diagnostics)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                string filePath;
+                try
+                {
+                    filePath = Path.GetFullPath(new Uri(uri).LocalPath);
+                }
+                catch
+                {
+                    filePath = uri;
+                }
+
+                List<string> messages = [];
+                if (diagnostics.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (JsonElement diagnostic in diagnostics.EnumerateArray())
+                    {
+                        string severity = "Info";
+                        if (diagnostic.TryGetProperty("severity", out JsonElement severityValue))
+                        {
+                            severity = severityValue.GetInt32() switch
+                            {
+                                1 => "Error",
+                                2 => "Warning",
+                                3 => "Info",
+                                4 => "Hint",
+                                _ => "Info"
+                            };
+                        }
+
+                        int line = 1;
+                        int column = 1;
+                        if (diagnostic.TryGetProperty("range", out JsonElement range) &&
+                            range.TryGetProperty("start", out JsonElement start))
+                        {
+                            if (start.TryGetProperty("line", out JsonElement lineValue))
+                                line = lineValue.GetInt32() + 1;
+                            if (start.TryGetProperty("character", out JsonElement columnValue))
+                                column = columnValue.GetInt32() + 1;
+                        }
+
+                        string message = diagnostic.TryGetProperty("message", out JsonElement messageValue)
+                            ? messageValue.GetString() ?? "Unspecified diagnostic."
+                            : "Unspecified diagnostic.";
+
+                        messages.Add($"{severity}: {Path.GetFileName(filePath)}({line},{column}): {message}");
+                    }
+                }
+
+                if (messages.Count == 0)
+                    _clangdDiagnostics.Remove(filePath);
+                else
+                    _clangdDiagnostics[filePath] = messages;
+
+                DiagnosticsOutput.Clear();
+                foreach (List<string> fileMessages in _clangdDiagnostics.Values)
+                {
+                    foreach (string message in fileMessages)
+                        DiagnosticsOutput.AppendText(message + Environment.NewLine);
+                }
+            });
         }
 
         private void NavigateToSymbol(Symbol symbol)
