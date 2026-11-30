@@ -8,6 +8,7 @@ using System.IO;
 using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -19,6 +20,35 @@ using WinOS_Editor.toolchains;
 
 namespace WinOS_Editor
 {
+    public sealed class DiagnosticEntry
+    {
+        public string Type { get; }
+        public string Icon { get; }
+        public Brush IconBrush { get; }
+        public string Location { get; }
+        public string Issue { get; }
+        public string FilePath { get; }
+        public int Line { get; }
+        public int Column { get; }
+
+        public DiagnosticEntry(string type, string filePath, int line, int column, string issue)
+        {
+            Type = type;
+            FilePath = filePath;
+            Line = line;
+            Column = column;
+            Issue = issue;
+            Location = $"{Path.GetFileName(filePath)}:{line}";
+            (Icon, IconBrush) = type switch
+            {
+                "Error" => ("●", Brushes.IndianRed),
+                "Warning" => ("▲", Brushes.Goldenrod),
+                "Hint" => ("◇", Brushes.LightGray),
+                _ => ("ℹ", Brushes.DeepSkyBlue)
+            };
+        }
+    }
+
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
@@ -35,7 +65,8 @@ namespace WinOS_Editor
         private ClangdLanguageServer? _clangdServer;
         private readonly SemaphoreSlim _clangdLifecycleLock = new(1, 1);
 
-        private readonly Dictionary<string, List<string>> _clangdDiagnostics =
+        private readonly ObservableCollection<DiagnosticEntry> _diagnosticEntries = [];
+        private readonly Dictionary<string, List<DiagnosticEntry>> _clangdDiagnostics =
             new(StringComparer.OrdinalIgnoreCase);
 
         private readonly Dictionary<string, List<Symbol>> _fileSymbols =
@@ -87,6 +118,8 @@ namespace WinOS_Editor
 
         public MainWindow()
         {
+            InitializeComponent();
+            DiagnosticsGrid.ItemsSource = _diagnosticEntries;
             InitializeComponent();
             LoadEditorSettings();
 
@@ -1444,7 +1477,8 @@ namespace WinOS_Editor
                 return;
             }
 
-            DiagnosticsOutput.Clear();
+            _diagnosticEntries.Clear();
+                DiagnosticsStatusText.Text = "Diagnostics cleared.";
             DiagnosticsOutput.AppendText("Checking project sources...\n");
             string directory = Path.GetDirectoryName(CurrentProjectPath)!;
             int failures = 0;
@@ -1685,7 +1719,7 @@ namespace WinOS_Editor
 
                 _clangdServer.DiagnosticsReceived += HandleClangdDiagnostics;
                 _clangdServer.ServerOutput += message =>
-                    Dispatcher.Invoke(() => DiagnosticsOutput.AppendText("[clangd] " + message + Environment.NewLine));
+                    Dispatcher.Invoke(() => DiagnosticsStatusText.Text = "clangd: " + message);
 
                 foreach (Document document in _documentManager.Documents)
                 {
@@ -1697,7 +1731,7 @@ namespace WinOS_Editor
             }
             catch (Exception ex)
             {
-                DiagnosticsOutput.AppendText("clangd could not start: " + ex.Message + Environment.NewLine);
+                DiagnosticsStatusText.Text = "clangd could not start: " + ex.Message;
                 if (_clangdServer != null)
                 {
                     await _clangdServer.DisposeAsync();
@@ -1724,23 +1758,23 @@ namespace WinOS_Editor
                     filePath = uri;
                 }
 
-                List<string> messages = [];
+                List<DiagnosticEntry> entries = [];
                 if (diagnostics.ValueKind == JsonValueKind.Array)
                 {
                     foreach (JsonElement diagnostic in diagnostics.EnumerateArray())
                     {
-                        string severity = "Info";
-                        if (diagnostic.TryGetProperty("severity", out JsonElement severityValue))
+                        int severity = diagnostic.TryGetProperty("severity", out JsonElement severityValue)
+                            ? severityValue.GetInt32()
+                            : 3;
+
+                        string type = severity switch
                         {
-                            severity = severityValue.GetInt32() switch
-                            {
-                                1 => "Error",
-                                2 => "Warning",
-                                3 => "Info",
-                                4 => "Hint",
-                                _ => "Info"
-                            };
-                        }
+                            1 => "Error",
+                            2 => "Warning",
+                            3 => "Info",
+                            4 => "Hint",
+                            _ => "Info"
+                        };
 
                         int line = 1;
                         int column = 1;
@@ -1757,22 +1791,48 @@ namespace WinOS_Editor
                             ? messageValue.GetString() ?? "Unspecified diagnostic."
                             : "Unspecified diagnostic.";
 
-                        messages.Add($"{severity}: {Path.GetFileName(filePath)}({line},{column}): {message}");
+                        entries.Add(new DiagnosticEntry(type, filePath, line, column, message));
                     }
                 }
 
-                if (messages.Count == 0)
+                if (entries.Count == 0)
                     _clangdDiagnostics.Remove(filePath);
                 else
-                    _clangdDiagnostics[filePath] = messages;
+                    _clangdDiagnostics[filePath] = entries;
 
-                DiagnosticsOutput.Clear();
-                foreach (List<string> fileMessages in _clangdDiagnostics.Values)
+                _diagnosticEntries.Clear();
+                foreach (List<DiagnosticEntry> fileEntries in _clangdDiagnostics.Values)
                 {
-                    foreach (string message in fileMessages)
-                        DiagnosticsOutput.AppendText(message + Environment.NewLine);
+                    foreach (DiagnosticEntry entry in fileEntries)
+                        _diagnosticEntries.Add(entry);
                 }
+
+                int errors = _diagnosticEntries.Count(d => d.Type == "Error");
+                int warnings = _diagnosticEntries.Count(d => d.Type == "Warning");
+                DiagnosticsStatusText.Text =
+                    $"{errors} error(s), {warnings} warning(s), {_diagnosticEntries.Count} total diagnostic(s).";
             });
+        }
+
+        private void DiagnosticsGridDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (DiagnosticsGrid.SelectedItem is not DiagnosticEntry diagnostic ||
+                string.IsNullOrWhiteSpace(diagnostic.FilePath) ||
+                !File.Exists(diagnostic.FilePath))
+                return;
+
+            OpenDocumentInEditor(diagnostic.FilePath);
+            if (EditorTabs.SelectedItem is not TabItem tab ||
+                tab.Content is not TextEditor editor)
+                return;
+
+            int line = Math.Clamp(diagnostic.Line, 1, editor.Document.LineCount);
+            int column = Math.Max(1, diagnostic.Column);
+            int lineStart = editor.Document.GetLineByNumber(line).Offset;
+            int lineLength = editor.Document.GetLineByNumber(line).Length;
+            editor.Focus();
+            editor.TextArea.Caret.Offset = lineStart + Math.Min(column - 1, lineLength);
+            editor.ScrollToLine(line);
         }
 
         private void NavigateToSymbol(Symbol symbol)
