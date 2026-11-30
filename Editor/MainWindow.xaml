@@ -139,16 +139,14 @@
                                       HeadersVisibility="Column"
                                       AlternationCount="2"
                                       GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#3E3E42"
+                                      VerticalGridLinesBrush="#3E3E42"
                                       RowHeaderWidth="0"
                                       Background="#252526"
                                       Foreground="#D4D4D4"
                                       BorderThickness="0"
                                       MouseDoubleClick="DiagnosticsGridDoubleClick">
                                 <DataGrid.Resources>
-                                    <Style TargetType="{x:Type DataGrid}" BasedOn="{x:Null}">
-                                        <Setter Property="Background" Value="#252526"/>
-                                        <Setter Property="Foreground" Value="#D4D4D4"/>
-                                    </Style>
                                     <Style TargetType="{x:Type DataGridColumnHeader}">
                                         <Setter Property="Background" Value="#1E1E1E"/>
                                         <Setter Property="Foreground" Value="#D4D4D4"/>
