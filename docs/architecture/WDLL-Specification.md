@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.11  
+**Specification version:** 2.12  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -253,6 +253,13 @@ Cross-WDLL function signatures must use a canonical parameter-passing model that
 - The compiler, SDK, and WDLL build tools must generate and verify calls according to this canonical model and the target's standardized calling convention.
 
 This rule avoids making interoperability depend on compiler-specific aggregate passing, implicit conversions, or variadic-call behavior. It does not prescribe the internal calling convention used within a WDLL.
+
+**Parameter ordering and explicit context:**
+
+- Cross-WDLL parameters are passed in exactly the order declared by the function's canonical signature.
+- The ABI must not introduce compiler-dependent parameter reordering or implicit parameters.
+- Any runtime, module, instance, or caller context required by a function must be represented by an explicitly declared parameter with a canonical type and documented pointer rules.
+- The target calling convention may assign declared parameters to registers or stack locations according to its standardized rules; this does not change their logical signature order.
 
 #### 7.3 Canonical structure layout
 
@@ -512,6 +519,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
 | Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
+| Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
