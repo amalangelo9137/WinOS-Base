@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.12  
+**Specification version:** 2.13  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -260,6 +260,14 @@ This rule avoids making interoperability depend on compiler-specific aggregate p
 - The ABI must not introduce compiler-dependent parameter reordering or implicit parameters.
 - Any runtime, module, instance, or caller context required by a function must be represented by an explicitly declared parameter with a canonical type and documented pointer rules.
 - The target calling convention may assign declared parameters to registers or stack locations according to its standardized rules; this does not change their logical signature order.
+
+**Function return values:**
+
+- Every cross-WDLL function returns the fixed-width `WINOS_STATUS` type, including functions that conceptually produce no result data.
+- The status value communicates success or failure according to the standardized status-code contract in Section 7.
+- Functions must not return additional scalar values, structures, pointers, or handles directly through the machine-level return value.
+- Any additional result data must be written through explicitly declared output parameters that follow the canonical parameter-passing and pointer rules.
+- Callback functions follow the same return-value rule.
 
 #### 7.3 Canonical structure layout
 
@@ -520,6 +528,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
 | Parameter passing | Canonical scalar/handle by-value; structures and variable-sized data by explicit pointers; no variadic cross-WDLL functions |
 | Parameter ordering | Declared signature order is preserved; any required context is an explicit parameter; no implicit ABI parameters |
+| Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
 | Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
 | Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |
