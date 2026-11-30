@@ -483,13 +483,10 @@ namespace WinOS_Editor
                 return;
             }
 
-            int offset = Math.Clamp(
-                editor.TextArea.Caret.Offset, 0, editor.Document.TextLength);
-            var documentLine = editor.Document.GetLineByOffset(offset);
-            int column = offset - documentLine.Offset + 1;
-
-            CaretStatusText.Text =
-                $"Ln {documentLine.LineNumber}, Col {column}";
+            // Use AvalonEdit's logical caret location so CRLF and document edits
+            // cannot leave the status display using a stale offset calculation.
+            TextLocation location = editor.TextArea.Caret.Location;
+            CaretStatusText.Text = $"Ln {location.Line}, Col {location.Column}";
         }
 
         private void CreateEditorTab(Document document)
@@ -594,6 +591,9 @@ namespace WinOS_Editor
 
             editor.TextArea.SelectionChanged += (_, _) => UpdateEditorStatus();
             editor.TextArea.Caret.PositionChanged += (_, _) => UpdateEditorStatus();
+            editor.GotKeyboardFocus += (_, _) => UpdateEditorStatus();
+            editor.PreviewMouseUp += (_, _) => UpdateEditorStatus();
+            editor.PreviewTouchUp += (_, _) => UpdateEditorStatus();
 
             editor.TextArea.TextEntered += (_, e) =>
             {
@@ -939,6 +939,9 @@ namespace WinOS_Editor
             window.MaxHeight = 360;
             window.CompletionList.MinWidth = 220;
             window.CompletionList.ListBox.MinHeight = 200;
+            window.CompletionList.ListBox.IsManipulationEnabled = true;
+            ScrollViewer.SetPanningMode(
+                window.CompletionList.ListBox, PanningMode.VerticalOnly);
 
             TextBlock summaryTitle = new()
             {
@@ -1002,6 +1005,18 @@ namespace WinOS_Editor
             completionLayout.Children.Add(summaryBorder);
             window.Content = completionLayout;
 
+            // CompletionWindow is a separate popup; route keys from its own
+            // list as well as from the editor's text area.
+            window.CompletionList.ListBox.PreviewKeyDown += (_, keyEvent) =>
+            {
+                if (keyEvent.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or
+                    Key.Home or Key.End or Key.Tab or Key.Enter or Key.Escape)
+                {
+                    window.CompletionList.HandleKey(keyEvent);
+                    keyEvent.Handled = true;
+                }
+            };
+
             window.CompletionList.SelectionChanged += (_, _) =>
             {
                 if (window.CompletionList.SelectedItem is ClangdCompletionData selected)
@@ -1019,6 +1034,16 @@ namespace WinOS_Editor
             };
             insertButton.Click += (_, args) =>
                 window.CompletionList.RequestInsertion(args);
+            window.CompletionList.ListBox.PreviewTouchDown += (_, touchArgs) =>
+            {
+                if (touchArgs.OriginalSource is DependencyObject source &&
+                    ItemsControl.ContainerFromElement(
+                        window.CompletionList.ListBox, source) is ListBoxItem item &&
+                    item.DataContext is ClangdCompletionData selected)
+                {
+                    window.CompletionList.SelectedItem = selected;
+                }
+            };
             window.CompletionList.ListBox.PreviewTouchUp += (_, touchArgs) =>
             {
                 if (touchArgs.OriginalSource is DependencyObject source &&
@@ -2137,8 +2162,11 @@ namespace WinOS_Editor
             }
             catch (Exception ex)
             {
-                BuildOutput.AppendText(
-                    Environment.NewLine + "[BUILD ERROR] " + ex.Message);
+                string message = "[BUILD ERROR] " + ex.Message;
+                BuildOutput.AppendText(Environment.NewLine + message);
+                _compilerDiagnostics.Add(new DiagnosticEntry(
+                    "Error", "", 0, 0, message));
+                RebuildDiagnosticsList();
             }
         }
 
