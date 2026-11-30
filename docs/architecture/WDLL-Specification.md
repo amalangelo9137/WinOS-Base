@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.2  
+**Specification version:** 2.3  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -332,6 +332,16 @@ Callbacks that cross a WDLL boundary must use the target's standardized calling 
 
 Callbacks do not transfer ownership of the callback function, user-data pointer, or any referenced objects by themselves. Any ownership transfer must be separately and explicitly defined by the interface.
 
+**Callback execution context and threading:**
+
+- The WDLL ABI does not impose one universal thread or execution context for all callbacks.
+- Each callback interface must declare the execution context in which the callback may run. This may identify a specific runtime-managed thread, the thread that registered the callback, the thread that triggered the event, or another explicitly defined context.
+- The contract must state whether callbacks may run concurrently, whether multiple invocations may overlap, and whether callback ordering is guaranteed.
+- The runtime and the WDLL invoking a callback must honor the declared execution-context and concurrency guarantees.
+- A callback must not assume it can block, perform privileged operations, or call arbitrary APIs unless its execution-context contract permits those actions.
+- If an interface permits callbacks on multiple threads or concurrent invocations, its implementation and user-data handling must be safe under those conditions, or the interface must define serialization.
+- Thread identity, scheduling policy, synchronization primitives, and cancellation behavior are defined by the relevant runtime or subsystem contract, not by the generic callback ABI.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -459,7 +469,7 @@ The following are deliberately not frozen by this draft:
 5. **WDLL binary format:** header fields, alignment, sections, manifest encoding, architecture, versioning, signatures, and bounds validation.
 6. **Object format and linking:** ELF policy, relocation types, imports/exports, symbol resolution, and dependency loading.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
-8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback scheduling/threading guarantees beyond the callback ABI remain to be defined.
+8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback execution context and concurrency are declared by each callback interface; subsystem-specific scheduling and synchronization guarantees remain to be defined.
 9. **Module lifecycle:** initialization, shutdown, failure rollback, reference counting, unloading, and hot-reload policy.
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
