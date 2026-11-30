@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 2.5  
+**Specification version:** 2.6  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -357,6 +357,14 @@ Callbacks do not transfer ownership of the callback function, user-data pointer,
 - The cancellation contract must define how the caller determines that no callback is still in progress and when callback code, user data, and related resources may safely be released.
 - An interface may define an additional cooperative cancellation mechanism for in-progress callbacks, but it must specify its signaling, observation, completion, and state-safety rules. It must not assume that arbitrary callback execution can be forcibly interrupted.
 
+**Callback registration limits:**
+
+- The generic WDLL callback ABI imposes no universal maximum number of registrations.
+- Each callback interface must state whether it permits one registration, a bounded number, or multiple registrations subject to available resources.
+- If an interface defines a registration limit, it must specify how attempts beyond that limit are reported.
+- Runtime resource exhaustion may prevent a registration even when the interface does not declare a fixed limit; the registration operation must report failure through the standard status-code contract.
+- Registration limits and resource availability must not weaken the callback lifetime, cancellation, or execution-context guarantees.
+
 ## 8. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
@@ -465,7 +473,8 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Byte order | Defined per target ABI; current x86-64 target is little-endian |
 | Cross-WDLL structures | Canonical size/alignment/offsets; mandatory byte-sized `struct_size`; append-only extension; unknown trailing fields ignored |
 | Callback reentrancy | Non-reentrant by default; explicit interface opt-in must define permitted re-entry and safe state access |
-| Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
+| Callback cancellation | Successful cancellation prevents new invocations; in-progress callbacks finish unless a separate cooperative mechanism is defined |
+| Callback registration limits | No universal ABI limit; each interface defines its registration policy and reports limit/resource failures |\n| Object allocation/destruction | Creating WDLL owns allocation and destruction by default |\n| Unloading | Cooperative request; WDLL may accept, defer, or ignore/refuse |\n| Other lifecycle controls | Separate cooperative pause, resume, and restart requests |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
