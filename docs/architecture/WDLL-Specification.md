@@ -1,7 +1,7 @@
 # WDLL and WDEXE Architecture
 
 **Status:** Draft proposal  
-**Specification version:** 0.4  
+**Specification version:** 0.5  
 **Target:** WinOS-Base  
 **Implementation status:** Not implemented
 
@@ -115,7 +115,42 @@ Consequences:
 
 For the current x86-64 ELF target, these C-compatible calls use the selected System V AMD64 calling convention.
 
-## 6. Member visibility
+## 6. Cross-WDLL object representation
+
+The standard way to expose objects across WDLL boundaries is through **opaque handles**.
+
+A WDLL must not require consumers to know or directly construct the private C++ object layout of an implementation-owned class. Instead, the owning WDLL exposes C-compatible functions that create, operate on, and destroy an object through an opaque handle.
+
+Conceptual example:
+
+```cpp
+extern "C"
+{
+    RendererHandle* Renderer_Create();
+
+    void Renderer_DrawRect(
+        RendererHandle* renderer,
+        int32_t x,
+        int32_t y,
+        int32_t width,
+        int32_t height
+    );
+
+    void Renderer_Destroy(RendererHandle* renderer);
+}
+```
+
+In this model:
+
+- The handle identifies an object managed by its owning WDLL.
+- The handle's internal representation is private and is not part of the consumer's ABI contract.
+- Consumers interact with the object only through the owning WDLL's exported functions.
+- Creation, destruction, validity, and ownership rules must be defined by the interface contract.
+- A handle must not be assumed to remain valid after its documented lifetime ends.
+
+Opaque handles are the default cross-WDLL object interface. The exact handle representation, validation strategy, reference/ownership model, and rules for passing handles between modules remain to be specified.
+
+## 7. Member visibility
 
 Visibility is declared on class members and is evaluated at the defining-class level. It must not be inferred merely from two classes residing in the same WDLL.
 
@@ -148,7 +183,7 @@ In particular:
 - a WDEXE request must still be validated by the runtime;
 - driver permissions, capabilities, and resource access must be governed separately.
 
-## 7. WDEXE invocation model
+## 8. WDEXE invocation model
 
 A WDEXE identifies a target module, a class or symbol identity, and an explicitly public function to invoke.
 
@@ -176,7 +211,7 @@ A WDEXE is a trigger/selector, not a general-purpose script and not a container 
 
 A WDLL may expose multiple public functions and may be referenced by multiple WDEXE definitions.
 
-## 8. Drivers and other system modules
+## 9. Drivers and other system modules
 
 Drivers are intended to be installable WDLL modules rather than hardcoded device-driver implementations embedded in the kernel.
 
@@ -186,7 +221,7 @@ The fact that drivers and application code use the WDLL container does not mean 
 
 Kernel-provided hardware infrastructure may still exist where required (for example, memory mapping, interrupt routing, and bus/resource enumeration). This does not make individual device-driver implementations part of the kernel.
 
-## 9. Current repository state
+## 10. Current repository state
 
 The repository currently contains only preliminary WDLL-related work:
 
@@ -198,7 +233,7 @@ The repository currently contains only preliminary WDLL-related work:
 
 The existing preliminary header is not a finalized binary specification. The ELF build output is not yet a loadable WinOS module simply because it is a shared object.
 
-## 10. Decisions recorded in this draft
+## 11. Decisions recorded in this draft
 
 | Topic | Current direction |
 |---|---|
@@ -209,7 +244,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Class identity stability | Stable across implementation changes |
 | Compatibility | Based on required interfaces being present and compatible, not version labels |
 | Calling convention | One standard per target architecture/platform |
-| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |
+| Current x86-64 convention | System V AMD64 ABI |\n| Cross-WDLL language ABI | C-compatible ABI; C++ may be used internally |\n| Cross-WDLL object exposure | Opaque handles by default |
 | WDEXE purpose | Metadata trigger selecting a function to invoke |
 | WDEXE code | No executable payload |
 | WDEXE target | Explicitly public function |
@@ -220,7 +255,7 @@ The existing preliminary header is not a finalized binary specification. The ELF
 | Driver launch | Driver manager lifecycle; WDEXE not required |
 | Security | Visibility is separate from runtime authorization/capabilities |
 
-## 11. Open design work
+## 12. Open design work
 
 The following are deliberately not frozen by this draft:
 
