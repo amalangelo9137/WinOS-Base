@@ -16,7 +16,9 @@ public sealed class ClangdCompletionData : ICSharpCode.AvalonEdit.CodeCompletion
         Summary = string.IsNullOrWhiteSpace(description)
             ? "No documentation available for this symbol."
             : description;
-        Description = Summary;
+        // Avoid AvalonEdit's animated floating tooltip; the editor provides
+        // an integrated documentation pane beside the completion list.
+        Description = null!;
     }
 
     public ImageSource? Image => null;
