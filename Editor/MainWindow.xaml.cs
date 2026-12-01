@@ -552,6 +552,18 @@ namespace WinOS_Editor
                 e.Handled = true;
             };
 
+            // Two-finger pinch zoom; one-finger touch remains available for caret placement.
+            editor.IsManipulationEnabled = true;
+            editor.ManipulationDelta += (_, e) =>
+            {
+                double scale = (e.DeltaManipulation.Scale.X + e.DeltaManipulation.Scale.Y) / 2.0;
+                if (Math.Abs(scale - 1.0) < 0.015) return;
+                _editorFontSize = Math.Clamp(_editorFontSize * scale, 8, 32);
+                ApplyEditorZoom();
+                e.Handled = true;
+            };
+            editor.ManipulationCompleted += (_, _) => SaveEditorSettings();
+
             TextBlock title = new()
             {
                 Text = document.FileName,
@@ -1069,121 +1081,32 @@ namespace WinOS_Editor
             completionListBox.ItemContainerStyle.Setters.Add(
                 new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
 
-            TextBlock summaryTitle = new()
-            {
-                Text = "Suggestion details",
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = SystemColors.AccentColorLight3Brush,
-                TextWrapping = TextWrapping.Wrap
-            };
-            TextBlock summaryName = new()
-            {
-                FontSize = 13,
-                FontWeight = FontWeights.Bold,
-                Foreground = SystemColors.AccentColorLight3Brush,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 10, 0, 6)
-            };
-            TextBlock summaryText = new()
-            {
-                Foreground = SystemColors.AccentColorLight3Brush,
-                TextWrapping = TextWrapping.Wrap,
-                Text = "Select a suggestion to view its details."
-            };
-            Button insertButton = new()
-            {
-                Content = "Insert selected",
-                MinHeight = 44,
-                Padding = new Thickness(12, 8, 12, 8),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                Background = SystemColors.AccentColorBrush,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
-                Margin = new Thickness(0, 12, 0, 0)
-            };
-
-            StackPanel summaryPanel = new();
-            summaryPanel.Children.Add(summaryTitle);
-            summaryPanel.Children.Add(summaryName);
-            summaryPanel.Children.Add(summaryText);
-            summaryPanel.Children.Add(insertButton);
-
-            Border summaryBorder = new()
-            {
-                Background = SystemColors.AccentColorDark1Brush,
-                BorderBrush = SystemColors.AccentColorDark2Brush,
-                BorderThickness = new Thickness(1, 0, 0, 0),
-                Padding = new Thickness(12),
-                Child = summaryPanel
-            };
-
-            Grid completionLayout = new()
-            {
-                Background = SystemColors.AccentColorDark2Brush
-            };
-            completionLayout.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(1.05, GridUnitType.Star) });
-            completionLayout.ColumnDefinitions.Add(
-                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            completionLayout.Children.Add(window.CompletionList);
-            Grid.SetColumn(summaryBorder, 1);
-            completionLayout.Children.Add(summaryBorder);
-            window.Content = completionLayout;
+            // Preserve CompletionWindow's native content host. Replacing it with
+            // a custom Grid can detach AvalonEdit's internal completion list.
+            completionListBox.ItemContainerStyle = new Style(typeof(ListBoxItem));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(FrameworkElement.MinHeightProperty, 44.0));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(FrameworkElement.ToolTipProperty,
+                    new System.Windows.Data.Binding(nameof(ClangdCompletionData.Summary))));
+            completionListBox.ItemContainerStyle.Setters.Add(
+                new Setter(FrameworkElement.ToolTipServiceShowDurationProperty, 30000));
 
             // The popup may own keyboard focus, while in other cases the editor
             // retains it. Both routes use the same explicit selection logic.
             completionListBox.PreviewKeyDown += (_, keyEvent) =>
                 HandleCompletionKey(window, keyEvent);
 
-            window.CompletionList.SelectionChanged += (_, _) =>
-            {
-                if (window.CompletionList.SelectedItem is ClangdCompletionData selected)
-                {
-                    summaryName.Text = selected.Content?.ToString() ?? selected.Text;
-                    summaryText.Text = selected.Summary;
-                    insertButton.IsEnabled = true;
-                }
-                else
-                {
-                    summaryName.Text = "";
-                    summaryText.Text = "Select a suggestion to view its details.";
-                    insertButton.IsEnabled = false;
-                }
-            };
-            insertButton.Click += (_, args) =>
-                window.CompletionList.RequestInsertion(args);
-            completionListBox.PreviewTouchDown += (_, touchArgs) =>
-            {
-                if (touchArgs.OriginalSource is DependencyObject source &&
-                    ItemsControl.ContainerFromElement(completionListBox, source) is ListBoxItem item &&
-                    item.DataContext is ClangdCompletionData selected)
-                {
-                    window.CompletionList.SelectedItem = selected;
-                    completionListBox.SelectedItem = selected;
-                }
-            };
-            completionListBox.PreviewTouchUp += (_, touchArgs) =>
-            {
-                if (touchArgs.OriginalSource is DependencyObject source &&
-                    ItemsControl.ContainerFromElement(completionListBox, source) is ListBoxItem item &&
-                    item.DataContext is ClangdCompletionData selected)
-                {
-                    window.CompletionList.SelectedItem = selected;
-                    completionListBox.SelectedItem = selected;
-                    completionListBox.ScrollIntoView(item);
-                }
-            };
             window.CompletionList.SelectedItem = suggestions[0];
             completionListBox.SelectedIndex = 0;
             completionListBox.ScrollIntoView(completionListBox.SelectedItem);
 
             // Initialize the summary immediately; selection may have occurred
             // before the SelectionChanged handler was attached.
-            summaryName.Text = suggestions[0].Content?.ToString() ?? suggestions[0].Text;
-            summaryText.Text = suggestions[0].Summary;
-            insertButton.IsEnabled = true;
-
             _completionWindow = window;
             window.Closed += (_, _) =>
             {
@@ -1191,7 +1114,16 @@ namespace WinOS_Editor
                     _completionWindow = null;
             };
 
-            window.Show();
+            try
+            {
+                window.Show();
+                window.Activate();
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine("Could not open IntelliSense: " + ex.Message);
+                window.Close();
+            }
         }
 
         private async Task ShowSignatureHelpAsync(
@@ -1667,6 +1599,11 @@ namespace WinOS_Editor
             RefreshFrameworkTree();
         }
 
+        private void CloseFWHierarchy(object sender, RoutedEventArgs e) => FWHierarchyPanel.Visibility = Visibility.Collapsed;
+        private void CloseProjectHierarchy(object sender, RoutedEventArgs e) => ProjectHierarchyPanel.Visibility = Visibility.Collapsed;
+        private void ShowFWHierarchy(object sender, RoutedEventArgs e) => FWHierarchyPanel.Visibility = Visibility.Visible;
+        private void ShowProjectHierarchy(object sender, RoutedEventArgs e) => ProjectHierarchyPanel.Visibility = Visibility.Visible;
+
         private void ProjectSearchTextChanged(object sender, TextChangedEventArgs e)
         {
             RefreshProjectTree();
@@ -1679,7 +1616,8 @@ namespace WinOS_Editor
             {
                 Foreground = SystemColors.AccentColorLight3Brush,
                 Header = $"{symbol.Kind}: {symbol.Name}",
-                Tag = symbol
+                Tag = symbol,
+                ToolTip = string.IsNullOrWhiteSpace(symbol.Summary) ? $"{symbol.Kind}: {symbol.Name}" : symbol.Summary
             };
 
             bool selfMatches = string.IsNullOrWhiteSpace(filter) ||
@@ -1931,7 +1869,8 @@ namespace WinOS_Editor
             {
                 Foreground = SystemColors.AccentColorLight3Brush,
                 Header = $"{symbol.Kind}: {symbol.Name}",
-                Tag = symbol
+                Tag = symbol,
+                ToolTip = string.IsNullOrWhiteSpace(symbol.Summary) ? $"{symbol.Kind}: {symbol.Name}" : symbol.Summary
             };
 
             foreach (Symbol child in symbol.Children)
@@ -2255,6 +2194,7 @@ namespace WinOS_Editor
                 return;
             }
 
+            BottomTabs.SelectedItem = BuildTab;
             BuildOutput.Clear();
             _compilerDiagnostics.Clear();
             RebuildDiagnosticsList();
@@ -2286,6 +2226,8 @@ namespace WinOS_Editor
                 }
 
                 RebuildDiagnosticsList();
+                if (!success)
+                    BottomTabs.SelectedItem = DiagnosticsTab;
             }
             catch (Exception ex)
             {
@@ -2294,6 +2236,7 @@ namespace WinOS_Editor
                 _compilerDiagnostics.Add(new DiagnosticEntry(
                     "Error", "", 0, 0, message));
                 RebuildDiagnosticsList();
+                BottomTabs.SelectedItem = DiagnosticsTab;
             }
         }
 
