@@ -202,6 +202,9 @@ namespace WinOS_Editor
             if (!SaveProject())
                 return false;
 
+            // Return to the welcome screen when no project is open.
+            Intro.Visibility = Visibility.Visible;
+
             // Clear the previous project's workspace
             EditorTabs.Items.Clear();
             _documentManager.Clear();
@@ -256,7 +259,7 @@ namespace WinOS_Editor
 
                 CurrentProject.SourceFiles.Add("demo.cpp");
 
-                Intro.IsEnabled = false;
+                Intro.Visibility = Visibility.Collapsed;
 
                 RefreshProjectTree();
                 OpenDocumentInEditor(demoPath);
@@ -318,7 +321,7 @@ namespace WinOS_Editor
             FrameworkProject? tmp = ProjectManager.Load(path);
             if (tmp != null)
             {
-                Intro.IsEnabled = false;
+                Intro.Visibility = Visibility.Collapsed;
 
                 // write current project and its path
                 CurrentProjectPath = path;
@@ -656,15 +659,11 @@ namespace WinOS_Editor
                 if (e.Text.Length == 0)
                     return;
 
-                bool identifierCharacter = e.Text.All(ch =>
-                    char.IsLetterOrDigit(ch) || ch == '_');
+                // Do not spawn a completion window for every typed character.
+                // On Windows this repeatedly disrupts the touch keyboard's input
+                // session. Completion remains available on demand with Ctrl+Space.
+                // Signature help is still requested for its explicit trigger chars.
                 bool completionTrigger = e.Text is "." or ":" or ">";
-
-                if (identifierCharacter || completionTrigger)
-                    _ = ShowCompletionAsync(
-                        editor,
-                        automatic: true,
-                        triggerCharacter: completionTrigger ? e.Text : "");
 
                 if (e.Text is "(" or ",")
                     _ = ShowSignatureHelpAsync(editor, automatic: true, triggerCharacter: e.Text);
