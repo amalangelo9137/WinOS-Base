@@ -1178,6 +1178,10 @@ namespace WinOS_Editor
             };
             completionLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
             completionLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // Detach the native completion control from Window.Content before
+            // reparenting it into the two-column layout.
+            window.Content = null;
             Grid.SetColumn(window.CompletionList, 0);
             Grid.SetColumn(summaryBorder, 1);
             completionLayout.Children.Add(window.CompletionList);
