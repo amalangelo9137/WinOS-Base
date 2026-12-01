@@ -84,11 +84,7 @@
                                          Fill="#1D6570" Opacity="0.18"/>
                                 <StackPanel Width="620" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Margin="28">
-                                    <Border Width="116" Height="116" CornerRadius="28"
-                                            Background="#FFFFFF" Padding="12"
-                                            HorizontalAlignment="Center" Margin="0,0,0,28">
-                                        <Image Source="/WinOS-Logo.bmp" Stretch="Uniform"/>
-                                    </Border>
+                                    <Image Source="/WinOS-Logo.bmp" Stretch="Uniform" Height="92" Width="92"/>
                                     <TextBlock Text="WINOS" Foreground="#F2F5FA"
                                                FontSize="15" FontWeight="Bold"
                                                HorizontalAlignment="Center"/>
