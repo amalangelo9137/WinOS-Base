@@ -4,9 +4,64 @@
              xmlns:local="clr-namespace:WinOS_Editor"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <SolidColorBrush x:Key="EditorWindowBrush" Color="#1E1E1E"/>
+        <SolidColorBrush x:Key="EditorChromeBrush" Color="#252526"/>
+        <SolidColorBrush x:Key="EditorPanelBrush" Color="#2D2D30"/>
+        <SolidColorBrush x:Key="EditorSurfaceBrush" Color="#1E1E1E"/>
+        <SolidColorBrush x:Key="EditorBorderBrush" Color="#3F3F46"/>
+        <SolidColorBrush x:Key="EditorTextBrush" Color="#D4D4D4"/>
+        <SolidColorBrush x:Key="EditorMutedTextBrush" Color="#9D9D9D"/>
+        <SolidColorBrush x:Key="EditorAccentBrush" Color="#007ACC"/>
+        <SolidColorBrush x:Key="EditorHoverBrush" Color="#37373D"/>
+
+        <Style TargetType="{x:Type Window}">
+            <Setter Property="Background" Value="{StaticResource EditorWindowBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+        </Style>
+        <Style TargetType="{x:Type Menu}">
+            <Setter Property="Background" Value="{StaticResource EditorChromeBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+        </Style>
+        <Style TargetType="{x:Type MenuItem}">
+            <Setter Property="Background" Value="{StaticResource EditorChromeBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="Padding" Value="9,5"/>
+        </Style>
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource EditorPanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource EditorBorderBrush}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style TargetType="{x:Type TextBox}">
+            <Setter Property="Background" Value="{StaticResource EditorSurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource EditorBorderBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="SelectionBrush" Value="#264F78"/>
+            <Setter Property="Padding" Value="5,3"/>
+        </Style>
+        <Style TargetType="{x:Type TreeView}">
+            <Setter Property="Background" Value="{StaticResource EditorSurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource EditorBorderBrush}"/>
+        </Style>
+        <Style TargetType="{x:Type TabControl}">
+            <Setter Property="Background" Value="{StaticResource EditorChromeBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource EditorBorderBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+        </Style>
+        <Style TargetType="{x:Type TabItem}">
+            <Setter Property="Background" Value="{StaticResource EditorPanelBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
+            <Setter Property="Padding" Value="12,6"/>
+        </Style>
+
         <!-- Larger completion targets make IntelliSense usable with touch. -->
         <Style TargetType="{x:Type ListBoxItem}">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+            <Setter Property="Foreground" Value="{StaticResource EditorTextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="MinHeight" Value="40"/>
@@ -21,10 +76,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource EditorHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"/>
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource EditorAccentBrush}"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
