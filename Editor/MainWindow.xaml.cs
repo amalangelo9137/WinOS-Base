@@ -88,6 +88,9 @@ namespace WinOS_Editor
         private int _signatureRequestVersion;
 
         private double _editorFontSize = 14;
+        private readonly Dictionary<int, Point> _editorTouchPoints = [];
+        private double _pinchStartDistance;
+        private double _pinchStartFontSize;
 
         //private static readonly IHighlightingDefinition VisualStudioCppHighlighting =
         //    CreateVisualStudioCppHighlighting();
@@ -552,17 +555,46 @@ namespace WinOS_Editor
                 e.Handled = true;
             };
 
-            // Two-finger pinch zoom; one-finger touch remains available for caret placement.
-            editor.IsManipulationEnabled = true;
-            editor.ManipulationDelta += (_, e) =>
+            // Track raw touch points rather than enabling WPF manipulation on
+            // the editor: this leaves ordinary one-finger taps free to position
+            // the caret while two fingers perform pinch-to-zoom.
+            editor.PreviewTouchDown += (_, e) =>
             {
-                double scale = (e.DeltaManipulation.Scale.X + e.DeltaManipulation.Scale.Y) / 2.0;
-                if (Math.Abs(scale - 1.0) < 0.015) return;
-                _editorFontSize = Math.Clamp(_editorFontSize * scale, 8, 32);
+                _editorTouchPoints[e.TouchDevice.Id] = e.GetTouchPoint(editor).Position;
+                if (_editorTouchPoints.Count == 2)
+                {
+                    Point[] points = _editorTouchPoints.Values.ToArray();
+                    _pinchStartDistance = TouchDistance(points[0], points[1]);
+                    _pinchStartFontSize = _editorFontSize;
+                }
+            };
+            editor.PreviewTouchMove += (_, e) =>
+            {
+                if (!_editorTouchPoints.ContainsKey(e.TouchDevice.Id))
+                    return;
+
+                _editorTouchPoints[e.TouchDevice.Id] = e.GetTouchPoint(editor).Position;
+                if (_editorTouchPoints.Count != 2 || _pinchStartDistance <= 0)
+                    return;
+
+                Point[] points = _editorTouchPoints.Values.ToArray();
+                double distance = TouchDistance(points[0], points[1]);
+                _editorFontSize = Math.Clamp(
+                    _pinchStartFontSize * distance / _pinchStartDistance, 8, 32);
                 ApplyEditorZoom();
                 e.Handled = true;
             };
-            editor.ManipulationCompleted += (_, _) => SaveEditorSettings();
+            editor.PreviewTouchUp += (_, e) =>
+            {
+                bool wasPinching = _editorTouchPoints.Count == 2;
+                _editorTouchPoints.Remove(e.TouchDevice.Id);
+                if (wasPinching)
+                {
+                    SaveEditorSettings();
+                    _pinchStartDistance = 0;
+                    e.Handled = true;
+                }
+            };
 
             TextBlock title = new()
             {
@@ -730,6 +762,13 @@ namespace WinOS_Editor
             EditorTabs.SelectedItem = tab;
             editor.Focus();
             UpdateEditorStatus();
+        }
+
+        private static double TouchDistance(Point a, Point b)
+        {
+            double dx = a.X - b.X;
+            double dy = a.Y - b.Y;
+            return Math.Sqrt(dx * dx + dy * dy);
         }
 
         private static bool HandleCompletionKey(CompletionWindow completion, KeyEventArgs e)
