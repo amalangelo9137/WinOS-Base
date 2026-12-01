@@ -13,28 +13,28 @@
         </Grid.RowDefinitions>
         <Grid Margin="0,0,0,0">
             <Menu VerticalAlignment="Top" Height="18">
-                <MenuItem Header="_File">
-                    <MenuItem Header="_New" Click="NewProject"/>
-                    <MenuItem Header="_Open" Click="OpenProject"/>
-                    <MenuItem Header="_Save" Click="SaveProject"/>
-                    <MenuItem Header="_Exit" Click="Exit"/>
-                    <MenuItem Header="Save + Ex_it" Click="SaveplusExit"/>
+                <MenuItem Header="_File" Foreground="Black">
+                    <MenuItem Header="_New" Click="NewProject" Foreground="Black"/>
+                    <MenuItem Header="_Open" Click="OpenProject" Foreground="Black"/>
+                    <MenuItem Header="_Save" Click="SaveProject" Foreground="Black"/>
+                    <MenuItem Header="_Exit" Click="Exit" Foreground="Black"/>
+                    <MenuItem Header="Save + Ex_it" Click="SaveplusExit" Foreground="Black"/>
                 </MenuItem>
-                <MenuItem Header="_Edit">
-                    <MenuItem Header="_Find" Click="ShowFindDialog"/>
-                    <MenuItem Header="_Replace" Click="ShowReplaceDialog"/>
-                    <MenuItem Header="_Go To Line..." Click="ShowGoToLineDialog"/>
+                <MenuItem Header="_Edit" Foreground="Black">
+                    <MenuItem Header="_Find" Click="ShowFindDialog" Foreground="Black"/>
+                    <MenuItem Header="_Replace" Click="ShowReplaceDialog" Foreground="Black"/>
+                    <MenuItem Header="_Go To Line..." Click="ShowGoToLineDialog" Foreground="Black"/>
                     <Separator/>
-                    <MenuItem Header="Fra_mework metadata..." Click="ShowFrameworkMetadata"/>
+                    <MenuItem Header="Fra_mework metadata..." Click="ShowFrameworkMetadata" Foreground="Black"/>
                 </MenuItem>
-                <MenuItem Header="_View">
-                    <MenuItem Header="Zoom _In" Click="ZoomIn"/>
-                    <MenuItem Header="Zoom _Out" Click="ZoomOut"/>
-                    <MenuItem Header="_Reset Zoom" Click="ResetZoom"/>
+                <MenuItem Header="_View" Foreground="Black">
+                    <MenuItem Header="Zoom _In" Click="ZoomIn" Foreground="Black"/>
+                    <MenuItem Header="Zoom _Out" Click="ZoomOut" Foreground="Black"/>
+                    <MenuItem Header="_Reset Zoom" Click="ResetZoom" Foreground="Black"/>
                 </MenuItem>
-                <MenuItem Header="_Build">
-                    <MenuItem Header="_Check for Errors" Click="CheckForErrorsClick"/>
-                    <MenuItem Header="_Build" Click="BuildProjectClick"/>
+                <MenuItem Header="_Build" Foreground="Black">
+                    <MenuItem Header="_Check for Errors" Click="CheckForErrorsClick" Foreground="Black"/>
+                    <MenuItem Header="_Build" Click="BuildProjectClick" Foreground="Black"/>
                 </MenuItem>
             </Menu>
             <Grid Margin="0,18,0,0">
@@ -48,17 +48,34 @@
                         <ColumnDefinition Width="0.3*"/>
                     </Grid.ColumnDefinitions>
                     <Grid>
-                        <TabControl x:Name="EditorTabs" Background="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" Margin="0,0,2,0" SelectionChanged="EditorTabsSelectionChanged">
+                        <TabControl x:Name="EditorTabs" Background="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" Margin="2,2,2,2" SelectionChanged="EditorTabsSelectionChanged">
                         </TabControl>
-                        <Menu Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
-                            <MenuItem Header="⋮" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="20" Width="20" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
-                                <MenuItem Header="Save" Click="SaveActiveDocumentToolbarClick"/>
-                                <MenuItem Header="Save All" Click="SaveAllDocumentsToolbarClick"/>
+                        <Menu Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" Margin="0,5,3,0">
+                            <MenuItem Header="⋮" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="20" Width="20" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}">
+                                <MenuItem Header="Save" Click="SaveActiveDocumentToolbarClick" Foreground="Black"/>
+                                <MenuItem Header="Save All" Click="SaveAllDocumentsToolbarClick" Foreground="Black"/>
                                 <Separator/>
-                                <MenuItem Header="Close Tab" Click="CloseActiveTabToolbarClick"/>
-                                <MenuItem Header="Close All Tabs" Click="CloseAllTabsToolbarClick"/>
+                                <MenuItem Header="Close Tab" Click="CloseActiveTabToolbarClick" Foreground="Black"/>
+                                <MenuItem Header="Close All Tabs" Click="CloseAllTabsToolbarClick" Foreground="Black"/>
                             </MenuItem>
                         </Menu>
+                        <Grid x:Name="Intro" HorizontalAlignment="Center" VerticalAlignment="Center" Width="400" Height="275">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="200"/>
+                                <RowDefinition Height="32"/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <Image Source="/WinOS-Logo.bmp" Stretch="Fill" Width="200" Margin="100,0,100,0"/>
+                            <Label Content="WinOS Framework Studio (WinOS-Editor)" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" Grid.Row="1" VerticalAlignment="Center" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" Height="32"/>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200*"/>
+                                    <ColumnDefinition Width="201*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="New Project" Grid.Column="0" Margin="8,8,8,8" Click="NewProject"/>
+                                <Button Content="Open Project" Grid.Column="1" Margin="8,8,8,8" Click="OpenProject"/>
+                            </Grid>
+                        </Grid>
                     </Grid>
                     <Grid Grid.Column="1">
                         <Grid.RowDefinitions>
@@ -80,13 +97,13 @@
                                 </Menu.Background>
                                 <MenuItem Header="X" Width="20" Height="20" FontWeight="Bold" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
-                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                                        <MenuItem Header="Folder"/>
-                                        <MenuItem Header="Source File"/>
+                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
+                                        <MenuItem Header="Folder" Foreground="Black"/>
+                                        <MenuItem Header="Source File" Foreground="Black"/>
                                     </MenuItem>
-                                    <MenuItem Header="Add...">
-                                        <MenuItem Header="Folder"/>
-                                        <MenuItem Header="Source File"/>
+                                    <MenuItem Header="Add..." Foreground="Black">
+                                        <MenuItem Header="Folder" Foreground="Black"/>
+                                        <MenuItem Header="Source File" Foreground="Black"/>
                                     </MenuItem>
                                 </MenuItem>
                             </Menu>
@@ -106,20 +123,20 @@
                                 </Menu.Background>
                                 <MenuItem Height="20" Header="X" Width="20" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" FontWeight="Bold"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
-                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                                        <MenuItem Header="Folder"/>
-                                        <MenuItem Header="Source File"/>
+                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
+                                        <MenuItem Header="Folder" Foreground="Black"/>
+                                        <MenuItem Header="Source File" Foreground="Black"/>
                                     </MenuItem>
-                                    <MenuItem Header="Add...">
-                                        <MenuItem Header="Folder"/>
-                                        <MenuItem Header="Source File" Click="AddExistingSource"/>
+                                    <MenuItem Header="Add..." Foreground="Black">
+                                        <MenuItem Header="Folder" Foreground="Black"/>
+                                        <MenuItem Header="Source File" Click="AddExistingSource" Foreground="Black"/>
                                     </MenuItem>
                                 </MenuItem>
                             </Menu>
                         </Grid>
                         <GridSplitter Height="5" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Margin="2.5,0,0,-2.5"/>
                     </Grid>
-                    <GridSplitter Width="5" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Margin="0,0,-2.5,0"/>
+                    <GridSplitter Width="3" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Margin="0,0,-3,0" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0.5,0,0.5,0"/>
                 </Grid>
                 <TabControl Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
                     <TabItem Header="Warnings and Errors" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
@@ -148,16 +165,16 @@
                                       MouseDoubleClick="DiagnosticsGridDoubleClick">
                                 <DataGrid.Resources>
                                     <Style TargetType="{x:Type DataGridColumnHeader}">
-                                        <Setter Property="Background" Value="#1E1E1E"/>
-                                        <Setter Property="Foreground" Value="#D4D4D4"/>
-                                        <Setter Property="BorderBrush" Value="#252526"/>
+                                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+                                        <Setter Property="BorderBrush" Value="#FF828790"/>
                                         <Setter Property="BorderThickness" Value="0,0,1,1"/>
                                         <Setter Property="Padding" Value="8,6"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </Style>
                                     <Style TargetType="{x:Type DataGridRow}">
-                                        <Setter Property="Background" Value="#252526"/>
-                                        <Setter Property="Foreground" Value="#D4D4D4"/>
+                                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
                                         <Setter Property="BorderBrush" Value="#1E1E1E"/>
                                         <Setter Property="BorderThickness" Value="0,0,0,1"/>
                                         <Style.Triggers>
@@ -204,15 +221,15 @@
                         </DockPanel>
                     </TabItem>
                     <TabItem Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" Header="Build">
-                        <TextBox x:Name="BuildOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0"/>
+                        <TextBox x:Name="BuildOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#FF252526" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="1,1,1,1" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
                     </TabItem>
                 </TabControl>
-                <GridSplitter HorizontalAlignment="Stretch" Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" VerticalAlignment="Top" Height="5" Margin="0,-2.5,0,0"/>
+                <GridSplitter HorizontalAlignment="Stretch" Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" VerticalAlignment="Top" Height="3" Margin="0,-2.5,0,0" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0,0.5,0,0.5"/>
             </Grid>
         </Grid>
         <StatusBar Grid.Row="1" VerticalAlignment="Bottom" Height="22"
-               Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"
-               Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
+               Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
+               Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="1,1,1,1">
             <StatusBarItem>
                 <TextBlock x:Name="WorkspaceStatusText" Text="No project"/>
             </StatusBarItem>

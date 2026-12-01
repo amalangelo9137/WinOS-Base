@@ -3,7 +3,6 @@ using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
-using ICSharpCode.AvalonEdit.Indentation.CSharp;
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
@@ -47,10 +46,10 @@ namespace WinOS_Editor
                     : Path.GetFileName(filePath);
             (Icon, IconBrush) = type switch
             {
-                "Error" => ("●", Brushes.IndianRed),
-                "Warning" => ("▲", Brushes.Goldenrod),
-                "Hint" => ("◇", Brushes.LightGray),
-                _ => ("ℹ", Brushes.DeepSkyBlue)
+                "Error" => ("X", Brushes.IndianRed),
+                "Warning" => ("!", Brushes.Goldenrod),
+                "Hint" => ("?", Brushes.LightGray),
+                _ => ("i", Brushes.DeepSkyBlue)
             };
         }
     }
@@ -75,6 +74,7 @@ namespace WinOS_Editor
         private readonly List<DiagnosticEntry> _compilerDiagnostics = [];
         private readonly SemaphoreSlim _analysisLock = new(1, 1);
         private bool _hierarchyRefreshPending;
+
         private readonly Dictionary<string, List<DiagnosticEntry>> _clangdDiagnostics =
             new(StringComparer.OrdinalIgnoreCase);
 
@@ -253,6 +253,8 @@ namespace WinOS_Editor
 
                 CurrentProject.SourceFiles.Add("demo.cpp");
 
+                Intro.IsEnabled = false;
+
                 RefreshProjectTree();
                 OpenDocumentInEditor(demoPath);
 
@@ -313,6 +315,8 @@ namespace WinOS_Editor
             FrameworkProject? tmp = ProjectManager.Load(path);
             if (tmp != null)
             {
+                Intro.IsEnabled = false;
+
                 // write current project and its path
                 CurrentProjectPath = path;
                 CurrentProject = tmp;
@@ -399,6 +403,9 @@ namespace WinOS_Editor
                     }
 
                     UpdateWorkspaceState();
+
+                    if (CurrentProject == null) return false;
+
                     if (ProjectManager.Save(CurrentProject, saveFileDialog.FileName))
                     {
                         CurrentProjectPath = saveFileDialog.FileName;
@@ -726,31 +733,39 @@ namespace WinOS_Editor
                 case Key.Up:
                     index = Math.Max(0, index - 1);
                     break;
+
                 case Key.Down:
                     index = Math.Min(count - 1, index + 1);
                     break;
+
                 case Key.PageUp:
                     index = Math.Max(0, index - Math.Max(1, (int)(list.ActualHeight / 44)));
                     break;
+
                 case Key.PageDown:
                     index = Math.Min(count - 1, index + Math.Max(1, (int)(list.ActualHeight / 44)));
                     break;
+
                 case Key.Home:
                     index = 0;
                     break;
+
                 case Key.End:
                     index = count - 1;
                     break;
+
                 case Key.Tab:
                 case Key.Enter:
                     if (completion.CompletionList.SelectedItem != null)
                         completion.CompletionList.RequestInsertion(e);
                     e.Handled = true;
                     return true;
+
                 case Key.Escape:
                     completion.Close();
                     e.Handled = true;
                     return true;
+
                 default:
                     return false;
             }
@@ -876,22 +891,22 @@ namespace WinOS_Editor
                     edits.Add((line.Offset, removeCount));
                 }
 
-                foreach (var edit in edits)
+                foreach (var (Offset, RemoveCount) in edits)
                 {
-                    if (edit.Offset <= caretOffset)
-                        caretOffset += outdent ? -edit.RemoveCount : 4;
+                    if (Offset <= caretOffset)
+                        caretOffset += outdent ? -RemoveCount : 4;
                 }
 
-                foreach (var edit in edits.AsEnumerable().Reverse())
+                foreach (var (Offset, RemoveCount) in edits.AsEnumerable().Reverse())
                 {
                     if (outdent)
                     {
-                        if (edit.RemoveCount > 0)
-                            document.Remove(edit.Offset, edit.RemoveCount);
+                        if (RemoveCount > 0)
+                            document.Remove(Offset, RemoveCount);
                     }
                     else
                     {
-                        document.Insert(edit.Offset, "    ");
+                        document.Insert(Offset, "    ");
                     }
                 }
             }
