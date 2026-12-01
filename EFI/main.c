@@ -952,7 +952,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		{
 			if (CurrentMapSize > (UINTN)-1 - 4096)
 			{
-				DEBUG_PRINT(ERROR, L"Memory map capacity overflow\\n");
+				DEBUG_PRINT(ERROR, L"Memory map capacity overflow\n");
 				while (TRUE) __halt();
 			}
 
@@ -967,14 +967,14 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer: %r\\n", Status);
+				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer: %r\n", Status);
 				while (TRUE) __halt();
 			}
 
 			Status = gBS->FreePool(MMap);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer: %r\\n", Status);
+				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer: %r\n", Status);
 				while (TRUE) __halt();
 			}
 
@@ -985,7 +985,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (EFI_ERROR(Status))
 		{
-			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry: %r\\n", Status);
+			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry: %r\n", Status);
 			while (TRUE) __halt();
 		}
 
@@ -1007,14 +1007,14 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (Status != EFI_INVALID_PARAMETER)
 		{
-			DEBUG_PRINT(ERROR, L"ExitBootServices failed: %r\\n", Status);
+			DEBUG_PRINT(ERROR, L"ExitBootServices failed: %r\n", Status);
 			while (TRUE) __halt();
 		}
 	}
 
 	if (!BootServicesExited)
 	{
-		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit\\n");
+		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit\n");
 		while (TRUE) __halt();
 	}
 
