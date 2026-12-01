@@ -62,21 +62,63 @@
                                 <MenuItem Header="Close All Tabs" Click="CloseAllTabsToolbarClick" Foreground="Black"/>
                             </MenuItem>
                         </Menu>
-                        <Grid x:Name="Intro" HorizontalAlignment="Center" VerticalAlignment="Center" Width="400" Height="275">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="200"/>
-                                <RowDefinition Height="32"/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <Image Source="/WinOS-Logo.bmp" Stretch="Fill" Width="200" Margin="100,0,100,0"/>
-                            <Label Content="WinOS Framework Studio (WinOS-Editor)" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" Grid.Row="1" VerticalAlignment="Center" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" Height="32"/>
-                            <Grid Grid.Row="2">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="200*"/>
-                                    <ColumnDefinition Width="201*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Content="New Project" Grid.Column="0" Margin="8,8,8,8" Click="NewProject"/>
-                                <Button Content="Open Project" Grid.Column="1" Margin="8,8,8,8" Click="OpenProject"/>
+                        <Grid x:Name="Intro"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Stretch"
+                              Background="#17191F"
+                              Panel.ZIndex="20">
+                            <Grid>
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#17191F" Offset="0"/>
+                                        <GradientStop Color="#202A3A" Offset="0.58"/>
+                                        <GradientStop Color="#172D36" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Ellipse Width="560" Height="560" HorizontalAlignment="Right"
+                                         VerticalAlignment="Top" Margin="0,-300,-160,0"
+                                         Fill="#243B66" Opacity="0.22"/>
+                                <Ellipse Width="420" Height="420" HorizontalAlignment="Left"
+                                         VerticalAlignment="Bottom" Margin="-220,0,0,-230"
+                                         Fill="#1D6570" Opacity="0.18"/>
+                                <StackPanel Width="620" HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" Margin="28">
+                                    <Border Width="116" Height="116" CornerRadius="28"
+                                            Background="#FFFFFF" Padding="12"
+                                            HorizontalAlignment="Center" Margin="0,0,0,28">
+                                        <Image Source="/WinOS-Logo.bmp" Stretch="Uniform"/>
+                                    </Border>
+                                    <TextBlock Text="WINOS" Foreground="#F2F5FA"
+                                               FontSize="15" FontWeight="Bold"
+                                               CharacterSpacing="280" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Framework Studio" Foreground="#FFFFFF"
+                                               FontSize="38" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                    <TextBlock Text="Build the foundations. Create what comes next."
+                                               Foreground="#B8C5D5" FontSize="15"
+                                               HorizontalAlignment="Center" TextAlignment="Center"
+                                               Margin="0,12,0,34"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="16"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0" Content="＋   New project"
+                                                Click="NewProject" Height="58" FontSize="15"
+                                                FontWeight="SemiBold" Background="#176B87"
+                                                Foreground="White" BorderBrush="#318BA5"
+                                                Cursor="Hand"/>
+                                        <Button Grid.Column="2" Content="↗   Open project"
+                                                Click="OpenProject" Height="58" FontSize="15"
+                                                FontWeight="SemiBold" Background="#303B4B"
+                                                Foreground="#F2F5FA" BorderBrush="#526176"
+                                                Cursor="Hand"/>
+                                    </Grid>
+                                    <TextBlock Text="WinOS Framework Studio  •  WinOS-Base"
+                                               Foreground="#8292A7" FontSize="11"
+                                               HorizontalAlignment="Center" Margin="0,34,0,0"/>
+                                </StackPanel>
                             </Grid>
                         </Grid>
                     </Grid>
