@@ -663,8 +663,6 @@ namespace WinOS_Editor
                 // On Windows this repeatedly disrupts the touch keyboard's input
                 // session. Completion remains available on demand with Ctrl+Space.
                 // Signature help is still requested for its explicit trigger chars.
-                bool completionTrigger = e.Text is "." or ":" or ">";
-
                 if (e.Text is "(" or ",")
                     _ = ShowSignatureHelpAsync(editor, automatic: true, triggerCharacter: e.Text);
             };
@@ -1448,6 +1446,12 @@ namespace WinOS_Editor
             int parameterEnd = parameterStart + activeParameter.Length;
             if (parameterEnd < label.Length)
                 target.Inlines.Add(new System.Windows.Documents.Run(label[parameterEnd..]));
+        }
+
+        private void ShowIntelliSenseClick(object sender, RoutedEventArgs e)
+        {
+            if (ActiveEditor is TextEditor editor)
+                _ = ShowCompletionAsync(editor);
         }
 
         private void MainWindowPreviewKeyDown(object sender, KeyEventArgs e)
