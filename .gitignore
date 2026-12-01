@@ -4,3 +4,8 @@ WinOS.zip
 # Generated build outputs
 **/bin/
 **/obj/
+**/x64/
+**/Win32/
+
+# User-specific Visual Studio settings
+*.user
