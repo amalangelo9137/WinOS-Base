@@ -941,7 +941,12 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		DEBUG_PRINT(ERROR, L"Invalid EFI memory descriptor size\n");
 		while (TRUE) __halt();
 	}
-	UINTN WinOSRegionCapacity = MMapCapacity / DSize;
+	UINTN WinOSRegionCapacity = MMapCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
+	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+	{
+		DEBUG_PRINT(ERROR, L\"WinOS memory-region capacity overflow\\n\");
+		while (TRUE) __halt();
+	}
 	WINOS_BOOT_INFO* WinOSBootInfo = NULL;
 	WINOS_MEMORY_REGION* WinOSMemoryRegions = NULL;
 	Status = gBS->AllocatePool(EfiLoaderData, sizeof(WINOS_BOOT_INFO),
@@ -1062,12 +1067,12 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 			UINTN NewCapacity = CurrentMapSize + 4096;
 			if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
-				NewCapacity / DSize > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+				NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR) > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 			{
 				DEBUG_PRINT(ERROR, L"Invalid memory-map growth requirements\n");
 				while (TRUE) __halt();
 			}
-			UINTN NewRegionCapacity = NewCapacity / DSize;
+			UINTN NewRegionCapacity = NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
 			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
 			WINOS_MEMORY_REGION* NewRegions = NULL;
 
