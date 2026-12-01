@@ -33,6 +33,64 @@ CHAR8* gEfiCallerBaseName = "WinOS";
 BOOT_CONFIG BootConfig;
 
 
+typedef struct WINOS_PE_BASE_RELOCATION
+{
+	UINT32 VirtualAddress;
+	UINT32 SizeOfBlock;
+} WINOS_PE_BASE_RELOCATION;
+
+static BOOLEAN ApplyKernelBaseRelocations(
+	UINT8* ImageBase, UINTN ImageSize,
+	UINT64 PreferredBase, UINT64 ActualBase,
+	UINT32 RelocationRva, UINT32 RelocationSize)
+{
+	const UINT64 Delta = ActualBase - PreferredBase;
+	if (Delta == 0) return TRUE;
+	if (RelocationRva == 0 ||
+		RelocationSize < sizeof(WINOS_PE_BASE_RELOCATION) ||
+		RelocationRva > ImageSize ||
+		RelocationSize > ImageSize - RelocationRva)
+		return FALSE;
+
+	UINTN Offset = 0;
+	while (Offset < RelocationSize)
+	{
+		if (RelocationSize - Offset < sizeof(WINOS_PE_BASE_RELOCATION))
+			return FALSE;
+
+		WINOS_PE_BASE_RELOCATION* Block =
+			(WINOS_PE_BASE_RELOCATION*)(ImageBase + RelocationRva + Offset);
+		if (Block->SizeOfBlock < sizeof(WINOS_PE_BASE_RELOCATION) ||
+			Block->SizeOfBlock > RelocationSize - Offset ||
+			(Block->SizeOfBlock - sizeof(WINOS_PE_BASE_RELOCATION)) % sizeof(UINT16) != 0)
+			return FALSE;
+
+		const UINTN EntryCount =
+			(Block->SizeOfBlock - sizeof(WINOS_PE_BASE_RELOCATION)) / sizeof(UINT16);
+		UINT16* Entries = (UINT16*)(Block + 1);
+		for (UINTN Index = 0; Index < EntryCount; ++Index)
+		{
+			const UINT16 Entry = Entries[Index];
+			const UINT16 Type = Entry >> 12;
+			const UINT16 PageOffset = Entry & 0x0FFF;
+			if (Type == 0) continue; /* IMAGE_REL_BASED_ABSOLUTE */
+			if (Type != 10) return FALSE; /* IMAGE_REL_BASED_DIR64 */
+
+			if (Block->VirtualAddress > ImageSize ||
+				PageOffset > ImageSize - Block->VirtualAddress ||
+				sizeof(UINT64) > ImageSize - Block->VirtualAddress - PageOffset)
+				return FALSE;
+
+			UINT64* Target =
+				(UINT64*)(ImageBase + Block->VirtualAddress + PageOffset);
+			*Target += Delta;
+		}
+		Offset += Block->SizeOfBlock;
+	}
+	return Offset == RelocationSize;
+}
+
+
 static uint32_t TranslateEfiMemoryType(UINT32 Type)
 {
 	switch (Type)
@@ -740,14 +798,22 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	UINTN KernelImageSize =
 		NTHeaders->OptionalHeader.SizeOfImage;
 
-	UINTN KernelPages =
-		(KernelImageSize + 4095) / 4096;
+	if (KernelImageSize == 0 || KernelImageSize > (UINTN)-1 - 4095)
+	{
+		DEBUG_PRINT(ERROR, L"Invalid kernel image size\n");
+		while (TRUE) __halt();
+	}
+	UINTN KernelPages = (KernelImageSize + 4095) / 4096;
 
 	UINTN NumberOfSections =
 		NTHeaders->FileHeader.NumberOfSections;
 
-	UINTN EntryPointOffset =
-		NTHeaders->OptionalHeader.AddressOfEntryPoint;
+	UINTN EntryPointOffset = NTHeaders->OptionalHeader.AddressOfEntryPoint;
+	if (EntryPointOffset >= KernelImageSize)
+	{
+		DEBUG_PRINT(ERROR, L"Kernel entry point is outside the image\n");
+		while (TRUE) __halt();
+	}
 
 	DEBUG_PRINT(INFO, L"Kernel memory requirements\n");
 	DEBUG_PRINT(INFO, L"    Preferred ImageBase: %p\n",
@@ -821,35 +887,65 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
+	UINTN SectionTableOffset =
+		NTHeaderOffset + sizeof(EFI_IMAGE_NT_HEADERS64);
+	UINTN SectionTableSize =
+		NumberOfSections * sizeof(EFI_IMAGE_SECTION_HEADER);
+	if (NumberOfSections > (UINTN)-1 / sizeof(EFI_IMAGE_SECTION_HEADER) ||
+		SectionTableOffset > KernelFileSize ||
+		SectionTableSize > KernelFileSize - SectionTableOffset)
+	{
+		DEBUG_PRINT(ERROR, L"Kernel section table exceeds file bounds\n");
+		while (TRUE) __halt();
+	}
+
 	EFI_IMAGE_SECTION_HEADER* Section =
-		(EFI_IMAGE_SECTION_HEADER*)
-		((UINT8*)NTHeaders +
-			sizeof(EFI_IMAGE_NT_HEADERS64));
+		(EFI_IMAGE_SECTION_HEADER*)((UINT8*)KernelRaw + SectionTableOffset);
+	for (UINTN i = 0; i < NumberOfSections; ++i)
+	{
+		UINTN SectionSpan = Section[i].VirtualSize;
+		if (Section[i].SizeOfRawData > SectionSpan)
+			SectionSpan = Section[i].SizeOfRawData;
+		if (Section[i].PointerToRawData > KernelFileSize ||
+			Section[i].SizeOfRawData > KernelFileSize - Section[i].PointerToRawData ||
+			Section[i].VirtualAddress > KernelImageSize ||
+			SectionSpan > KernelImageSize - Section[i].VirtualAddress)
+		{
+			DEBUG_PRINT(ERROR, L"Kernel section %u exceeds image/file bounds\n", i);
+			while (TRUE) __halt();
+		}
+	}
 
 	DEBUG_PRINT(INFO, L"Copying kernel sections\n");
-
-	for (UINTN i = 0; i < NumberOfSections; i++)
+	for (UINTN i = 0; i < NumberOfSections; ++i)
 	{
 		DEBUG_PRINT(INFO, L"    Section %u\n", i);
-		DEBUG_PRINT(INFO, L"        VirtualAddress: 0x%x\n",
-			Section[i].VirtualAddress);
-		DEBUG_PRINT(INFO, L"        RawOffset: 0x%x\n",
-			Section[i].PointerToRawData);
-		DEBUG_PRINT(INFO, L"        RawSize: %u bytes\n",
+		DEBUG_PRINT(INFO, L"        VirtualAddress: 0x%x\n", Section[i].VirtualAddress);
+		DEBUG_PRINT(INFO, L"        RawOffset: 0x%x\n", Section[i].PointerToRawData);
+		DEBUG_PRINT(INFO, L"        RawSize: %u bytes\n", Section[i].SizeOfRawData);
+
+		UINT8* Destination = (UINT8*)KernelBase + Section[i].VirtualAddress;
+		gBS->CopyMem(Destination,
+			(UINT8*)KernelRaw + Section[i].PointerToRawData,
 			Section[i].SizeOfRawData);
-
-		gBS->CopyMem(
-			(UINT8*)KernelBase +
-			Section[i].VirtualAddress,
-
-			(UINT8*)KernelRaw +
-			Section[i].PointerToRawData,
-
-			Section[i].SizeOfRawData
-		);
+		if (Section[i].VirtualSize > Section[i].SizeOfRawData)
+			SetMem(Destination + Section[i].SizeOfRawData,
+				Section[i].VirtualSize - Section[i].SizeOfRawData, 0);
 	}
 
 	DEBUG_PRINT(INFO, L"Kernel sections copied\n");
+	const UINT32 RelocationRva =
+		NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
+	const UINT32 RelocationSize =
+		NTHeaders->OptionalHeader.DataDirectory[5].Size;
+	if (!ApplyKernelBaseRelocations((UINT8*)KernelBase, KernelImageSize,
+		NTHeaders->OptionalHeader.ImageBase, KernelBase,
+		RelocationRva, RelocationSize))
+	{
+		DEBUG_PRINT(ERROR, L"Kernel base relocations are missing or invalid\n");
+		while (TRUE) __halt();
+	}
+	DEBUG_PRINT(INFO, L"Kernel relocations applied\n");
 
 	//
 	// ------------------------------------------------------------
