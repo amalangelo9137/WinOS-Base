@@ -12,6 +12,7 @@
 #include <intrin.h>
 
 #include "Shared.h"
+#include "Boot/WinOSBootProtocol.h"
 #include <Base.h>
 #include <Library/BaseLib.h>
 #include <ProcessorBind.h>
@@ -30,6 +31,84 @@ CHAR8* gEfiCallerBaseName = "WinOS";
 #define ERROR L"X"
 
 BOOT_CONFIG BootConfig;
+
+
+static uint32_t TranslateEfiMemoryType(UINT32 Type)
+{
+	switch (Type)
+	{
+	case EfiConventionalMemory: return WINOS_MEMORY_USABLE;
+	case EfiBootServicesCode:
+	case EfiBootServicesData: return WINOS_MEMORY_BOOTLOADER_RECLAIMABLE;
+	case EfiACPIReclaimMemory: return WINOS_MEMORY_ACPI_RECLAIMABLE;
+	case EfiMemoryMappedIO:
+	case EfiMemoryMappedIOPortSpace: return WINOS_MEMORY_MMIO;
+	case EfiUnusableMemory: return WINOS_MEMORY_BAD;
+	default: return WINOS_MEMORY_RESERVED;
+	}
+}
+
+static BOOLEAN TranslateEfiMemoryMap(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN EfiMapSize,
+	UINTN DescriptorSize, WINOS_MEMORY_REGION* Regions,
+	UINTN RegionCapacity, UINTN* RegionCount)
+{
+	if (EfiMap == NULL || Regions == NULL || RegionCount == NULL ||
+		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0)
+		return FALSE;
+
+	const UINTN Count = EfiMapSize / DescriptorSize;
+	if (Count > RegionCapacity) return FALSE;
+
+	for (UINTN Index = 0; Index < Count; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap + Index * DescriptorSize);
+		if (Descriptor->NumberOfPages >
+			((UINT64)-1 - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
+			return FALSE;
+
+		Regions[Index].Base = Descriptor->PhysicalStart;
+		Regions[Index].Length = Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+		Regions[Index].Type = TranslateEfiMemoryType(Descriptor->Type);
+		Regions[Index].Reserved = 0;
+		Regions[Index].Attributes = 0;
+	}
+	*RegionCount = Count;
+	return TRUE;
+}
+
+static void InitializeWinOSFramebuffer(
+	WINOS_FRAMEBUFFER* Framebuffer, EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP)
+{
+	SetMem(Framebuffer, sizeof(*Framebuffer), 0);
+	if (GOP == NULL || GOP->Mode == NULL || GOP->Mode->Info == NULL) return;
+
+	Framebuffer->PhysicalAddress = GOP->Mode->FrameBufferBase;
+	Framebuffer->Size = GOP->Mode->FrameBufferSize;
+	Framebuffer->Width = GOP->Mode->Info->HorizontalResolution;
+	Framebuffer->Height = GOP->Mode->Info->VerticalResolution;
+	Framebuffer->PixelsPerScanLine = GOP->Mode->Info->PixelsPerScanLine;
+	Framebuffer->Flags = WINOS_FRAMEBUFFER_PRESENT;
+
+	switch (GOP->Mode->Info->PixelFormat)
+	{
+	case PixelRedGreenBlueReserved8BitPerColor:
+		Framebuffer->PixelFormat = WINOS_PIXEL_FORMAT_RGB_RESERVED_8; break;
+	case PixelBlueGreenRedReserved8BitPerColor:
+		Framebuffer->PixelFormat = WINOS_PIXEL_FORMAT_BGR_RESERVED_8; break;
+	case PixelBitMask:
+		Framebuffer->PixelFormat = WINOS_PIXEL_FORMAT_BIT_MASK; break;
+	default:
+		Framebuffer->Flags = 0; return;
+	}
+	Framebuffer->RedMask = GOP->Mode->Info->PixelInformation.RedMask;
+	Framebuffer->GreenMask = GOP->Mode->Info->PixelInformation.GreenMask;
+	Framebuffer->BlueMask = GOP->Mode->Info->PixelInformation.BlueMask;
+	Framebuffer->ReservedMask = GOP->Mode->Info->PixelInformation.ReservedMask;
+}
+
 
 /// <summary>
 /// Get a file from the loaded file system.
@@ -856,6 +935,31 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	UINTN MMapCapacity = MMapSize;
 
+	/* Allocate protocol storage before the final memory-map query. */
+	if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) || MMapCapacity / DSize == 0)
+	{
+		DEBUG_PRINT(ERROR, L"Invalid EFI memory descriptor size\n");
+		while (TRUE) __halt();
+	}
+	UINTN WinOSRegionCapacity = MMapCapacity / DSize;
+	WINOS_BOOT_INFO* WinOSBootInfo = NULL;
+	WINOS_MEMORY_REGION* WinOSMemoryRegions = NULL;
+	Status = gBS->AllocatePool(EfiLoaderData, sizeof(WINOS_BOOT_INFO),
+		(void**)&WinOSBootInfo);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS boot information: %r\n", Status);
+		while (TRUE) __halt();
+	}
+	Status = gBS->AllocatePool(EfiLoaderData,
+		WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
+		(void**)&WinOSMemoryRegions);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS memory-region array: %r\n", Status);
+		while (TRUE) __halt();
+	}
+
 	if (EFI_ERROR(Status))
 	{
 		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer\n");
@@ -957,7 +1061,15 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			}
 
 			UINTN NewCapacity = CurrentMapSize + 4096;
+			if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+				NewCapacity / DSize > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+			{
+				DEBUG_PRINT(ERROR, L"Invalid memory-map growth requirements\n");
+				while (TRUE) __halt();
+			}
+			UINTN NewRegionCapacity = NewCapacity / DSize;
 			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
+			WINOS_MEMORY_REGION* NewRegions = NULL;
 
 			Status = gBS->AllocatePool(
 				EfiLoaderData,
@@ -971,6 +1083,21 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				while (TRUE) __halt();
 			}
 
+			Status = gBS->AllocatePool(EfiLoaderData,
+				NewRegionCapacity * sizeof(WINOS_MEMORY_REGION),
+				(void**)&NewRegions);
+			if (EFI_ERROR(Status))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to grow WinOS memory-region array: %r\n", Status);
+				while (TRUE) __halt();
+			}
+			Status = gBS->FreePool(WinOSMemoryRegions);
+			if (EFI_ERROR(Status))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to release old WinOS memory-region array: %r\n", Status);
+				while (TRUE) __halt();
+			}
+
 			Status = gBS->FreePool(MMap);
 			if (EFI_ERROR(Status))
 			{
@@ -979,6 +1106,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			}
 
 			MMap = NewMap;
+			WinOSMemoryRegions = NewRegions;
+			WinOSRegionCapacity = NewRegionCapacity;
 			MMapCapacity = NewCapacity;
 			continue;
 		}
@@ -996,6 +1125,23 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		BootConfig.MemMap = (void*)MMap;
 		BootConfig.MemMapSize = (uint64_t)CurrentMapSize;
 		BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
+
+		UINTN WinOSRegionCount = 0;
+		if (!TranslateEfiMemoryMap(MMap, CurrentMapSize, DSize,
+			WinOSMemoryRegions, WinOSRegionCapacity, &WinOSRegionCount))
+		{
+			DEBUG_PRINT(ERROR, L"Failed to translate EFI memory map to WinOS regions\n");
+			while (TRUE) __halt();
+		}
+		SetMem(WinOSBootInfo, sizeof(*WinOSBootInfo), 0);
+		WinOSBootInfo->Magic = WINOS_BOOT_PROTOCOL_MAGIC;
+		WinOSBootInfo->Version = WINOS_BOOT_PROTOCOL_VERSION;
+		WinOSBootInfo->HeaderSize = sizeof(WINOS_BOOT_INFO);
+		WinOSBootInfo->Architecture = WINOS_BOOT_ARCH_X86_64;
+		WinOSBootInfo->MemoryMapAddress = (uint64_t)(UINTN)WinOSMemoryRegions;
+		WinOSBootInfo->MemoryMapCount = WinOSRegionCount;
+		WinOSBootInfo->MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
+		InitializeWinOSFramebuffer(&WinOSBootInfo->Framebuffer, GOP);
 
 		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
 
