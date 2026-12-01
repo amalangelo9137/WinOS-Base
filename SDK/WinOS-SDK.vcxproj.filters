@@ -18,5 +18,8 @@
     <ClInclude Include="Include\WinOS\Graphics\Framebuffer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Include\WinOS\Graphics\Graphics.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
