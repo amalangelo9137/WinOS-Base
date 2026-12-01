@@ -854,6 +854,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		(void**)&MMap
 	);
 
+	UINTN MMapCapacity = MMapSize;
+
 	if (EFI_ERROR(Status))
 	{
 		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer\n");
@@ -927,146 +929,93 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	DEBUG_PRINT(INFO, L"Preparing to exit Boot Services...\n");
 
-	//
-	// IMPORTANT:
-	// From the final GetMemoryMap() until ExitBootServices(),
-	// avoid Boot Services calls or anything that could change
-	// the memory map.
-	//
-	Status = gBS->ExitBootServices(
-		ImageHandle,
-		MMapKey
-	);
+	/*
+	 * Retry with a fresh map key when ExitBootServices reports that the
+	 * memory map changed. The map buffer is reused; no allocation or logging
+	 * occurs between a successful GetMemoryMap and ExitBootServices.
+	 */
+	BOOLEAN BootServicesExited = FALSE;
 
-	if (EFI_ERROR(Status))
+	for (UINTN Attempt = 0; Attempt < 16; ++Attempt)
 	{
-		//
-		// ExitBootServices() failed.
-		//
-		// The most important case is EFI_INVALID_PARAMETER,
-		// which normally means the memory-map key became stale.
-		//
-
-		DEBUG_PRINT(WARN, L"First ExitBootServices() failed\n");
-		DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-
-		//
-		// Refresh the memory map.
-		//
-		UINTN NewMMapSize = 0;
+		UINTN CurrentMapSize = MMapCapacity;
 
 		Status = gBS->GetMemoryMap(
-			&NewMMapSize,
-			NULL,
-			&MMapKey,
-			&DSize,
-			&DVer
-		);
-
-		if (Status != EFI_BUFFER_TOO_SMALL)
-		{
-			DEBUG_PRINT(ERROR, L"Failed to query refreshed memory map size\n");
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
-
-			while (TRUE)
-				__halt();
-		}
-
-		//
-		// Give the new map some extra room.
-		//
-		MMapSize = NewMMapSize + 4096;
-
-		DEBUG_PRINT(INFO, L"Allocating refreshed memory map buffer\n");
-		DEBUG_PRINT(INFO, L"    Required size: %u bytes\n", NewMMapSize);
-		DEBUG_PRINT(INFO, L"    Buffer size: %u bytes\n", MMapSize);
-
-		//
-		// We no longer need the old map buffer.
-		//
-		Status = gBS->FreePool(MMap);
-
-		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(ERROR, L"Failed to free old memory map buffer\n");
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
-
-			while (TRUE)
-				__halt();
-		}
-
-		//
-		// Allocate the new buffer.
-		//
-		Status = gBS->AllocatePool(
-			EfiLoaderData,
-			MMapSize,
-			(void**)&MMap
-		);
-
-		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(ERROR, L"Failed to allocate refreshed memory map buffer\n");
-			DEBUG_PRINT(ERROR, L"    Requested size: %u bytes\n", MMapSize);
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
-
-			while (TRUE)
-				__halt();
-		}
-
-		//
-		// Get the current memory map.
-		//
-		Status = gBS->GetMemoryMap(
-			&MMapSize,
+			&CurrentMapSize,
 			MMap,
 			&MMapKey,
 			&DSize,
 			&DVer
 		);
 
-		if (EFI_ERROR(Status))
+		if (Status == EFI_BUFFER_TOO_SMALL)
 		{
-			DEBUG_PRINT(ERROR, L"Failed to retrieve refreshed memory map\n");
-			DEBUG_PRINT(ERROR, L"    Buffer: %p\n", MMap);
-			DEBUG_PRINT(ERROR, L"    Buffer capacity: %u bytes\n", MMapSize);
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+			if (CurrentMapSize > (UINTN)-1 - 4096)
+			{
+				DEBUG_PRINT(ERROR, L"Memory map capacity overflow\\n");
+				while (TRUE) __halt();
+			}
 
-			while (TRUE)
-				__halt();
+			UINTN NewCapacity = CurrentMapSize + 4096;
+			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
+
+			Status = gBS->AllocatePool(
+				EfiLoaderData,
+				NewCapacity,
+				(void**)&NewMap
+			);
+
+			if (EFI_ERROR(Status))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer: %r\\n", Status);
+				while (TRUE) __halt();
+			}
+
+			Status = gBS->FreePool(MMap);
+			if (EFI_ERROR(Status))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer: %r\\n", Status);
+				while (TRUE) __halt();
+			}
+
+			MMap = NewMap;
+			MMapCapacity = NewCapacity;
+			continue;
 		}
 
-		//
-		// Update BootConfig.
-		//
+		if (EFI_ERROR(Status))
+		{
+			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry: %r\\n", Status);
+			while (TRUE) __halt();
+		}
+
+		/*
+		 * Only plain assignments occur after GetMemoryMap. In particular,
+		 * do not print diagnostics or call any other Boot Service here.
+		 */
 		BootConfig.MemMap = (void*)MMap;
-		BootConfig.MemMapSize = (uint64_t)MMapSize;
+		BootConfig.MemMapSize = (uint64_t)CurrentMapSize;
 		BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
 
-		//
-		// IMPORTANT:
-		// Do not call DEBUG_PRINT() here.
-		//
-		// GetMemoryMap() gave us the current MapKey.
-		// ExitBootServices() must happen immediately.
-		//
-		Status = gBS->ExitBootServices(
-			ImageHandle,
-			MMapKey
-		);
+		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
 
-		if (EFI_ERROR(Status))
+		if (!EFI_ERROR(Status))
 		{
-			//
-			// If this happens, the map changed again.
-			// We will deal with repeated retries properly later.
-			//
-			DEBUG_PRINT(ERROR, L"ExitBootServices() retry failed\n");
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
-
-			while (TRUE)
-				__halt();
+			BootServicesExited = TRUE;
+			break;
 		}
+
+		if (Status != EFI_INVALID_PARAMETER)
+		{
+			DEBUG_PRINT(ERROR, L"ExitBootServices failed: %r\\n", Status);
+			while (TRUE) __halt();
+		}
+	}
+
+	if (!BootServicesExited)
+	{
+		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit\\n");
+		while (TRUE) __halt();
 	}
 
 	//
