@@ -280,7 +280,7 @@
                         Foreground="{StaticResource EditorTextBrush}"
                         BorderBrush="{StaticResource EditorBorderBrush}"/>
                 </Grid>
-                <GridSplitter HorizontalAlignment="Stretch" Grid.Row="1" Background="{StaticResource EditorSurfaceBrush}" VerticalAlignment="Top" Height="3" Margin="0,-2.5,0,0" BorderBrush="{StaticResource EditorTextBrush}" BorderThickness="0,0.5,0,0.5"/>
+                <GridSplitter x:Name="BottomToolWindowSplitter" HorizontalAlignment="Stretch" Grid.Row="1" Background="{StaticResource EditorSurfaceBrush}" VerticalAlignment="Top" Height="3" Margin="0,-2.5,0,0" BorderBrush="{StaticResource EditorTextBrush}" BorderThickness="0,0.5,0,0.5"/>
             </Grid>
         </Grid>
         <StatusBar Grid.Row="1" VerticalAlignment="Bottom" Height="22"
