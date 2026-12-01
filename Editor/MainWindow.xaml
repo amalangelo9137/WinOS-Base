@@ -13,7 +13,7 @@
         </Grid.RowDefinitions>
         <Grid Margin="0,0,0,0">
             <Menu VerticalAlignment="Top" Height="18">
-                <MenuItem Header="_File" Foreground="Black">
+                <MenuItem Header="_File" >
                     <MenuItem Header="_New" Click="NewProject" Foreground="Black"/>
                     <MenuItem Header="_Open" Click="OpenProject" Foreground="Black"/>
                     <MenuItem Header="_Save" Click="SaveProject" Foreground="Black"/>
@@ -58,7 +58,7 @@
                         <ColumnDefinition Width="0.3*"/>
                     </Grid.ColumnDefinitions>
                     <Grid>
-                        <TabControl x:Name="EditorTabs" Background="{StaticResource EditorTextBrush}" BorderBrush="{StaticResource EditorPanelBrush}" Foreground="{StaticResource EditorChromeBrush}" Margin="2,2,2,2" SelectionChanged="EditorTabsSelectionChanged">
+                        <TabControl x:Name="EditorTabs" Background="{StaticResource EditorSurfaceBrush}" BorderBrush="{StaticResource EditorBorderBrush}" Foreground="{StaticResource EditorTextBrush}" Margin="2,2,2,2" SelectionChanged="EditorTabsSelectionChanged">
                         </TabControl>
                         <Menu Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource EditorChromeBrush}" Foreground="{StaticResource EditorTextBrush}" Margin="0,5,3,0">
                             <MenuItem Header="⋮" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="20" Width="20" Foreground="{StaticResource EditorTextBrush}" BorderBrush="{StaticResource EditorPanelBrush}">
@@ -137,7 +137,7 @@
                                 <RowDefinition Height="20"/>
                             </Grid.RowDefinitions>
                             <TextBlock TextWrapping="Wrap" TextDecorations="Underline" FontWeight="Bold" Margin="0,4,0,0" Foreground="{StaticResource EditorTextBrush}"><Run Text="&#x9;" TextDecorations="Underline"/><Run Text="FW Hierarchy"/></TextBlock>
-                            <TreeView x:Name="FWTree" Grid.Row="1" BorderBrush="#FF828790" Background="{StaticResource EditorSurfaceBrush}" MouseDoubleClick="FWTreeDoubleClick" Foreground="{StaticResource EditorTextBrush}"/>
+                            <TreeView x:Name="FWTree" Grid.Row="1" BorderBrush="{StaticResource EditorBorderBrush}" Background="{StaticResource EditorSurfaceBrush}" MouseDoubleClick="FWTreeDoubleClick" Foreground="{StaticResource EditorTextBrush}"/>
                             <TextBox x:Name="FWSearch" Grid.Row="2" TextChanged="FWSearchTextChanged" Background="{StaticResource EditorPanelBrush}" BorderBrush="{StaticResource EditorSurfaceBrush}" Foreground="{StaticResource EditorTextBrush}"/>
                             <Menu Width="40" Height="20" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Menu.Background>
@@ -163,7 +163,7 @@
                                 <RowDefinition Height="20"/>
                             </Grid.RowDefinitions>
                             <TextBlock TextWrapping="Wrap" Text="&#x9;Project Hierarchy" FontWeight="Bold" TextDecorations="Underline" Margin="0,4,0,0" Foreground="{StaticResource EditorTextBrush}"/>
-                            <TreeView x:Name="ProjectTree" Grid.Row="1" BorderBrush="#FF828790" Background="{StaticResource EditorSurfaceBrush}" MouseDoubleClick="ProjectTreeDoubleClick" Foreground="{StaticResource EditorTextBrush}"/>
+                            <TreeView x:Name="ProjectTree" Grid.Row="1" BorderBrush="{StaticResource EditorBorderBrush}" Background="{StaticResource EditorSurfaceBrush}" MouseDoubleClick="ProjectTreeDoubleClick" Foreground="{StaticResource EditorTextBrush}"/>
                             <TextBox x:Name="ProjectSearch" Grid.Row="2" TextChanged="ProjectSearchTextChanged" Background="{StaticResource EditorPanelBrush}" BorderBrush="{StaticResource EditorSurfaceBrush}" Foreground="{StaticResource EditorTextBrush}"/>
                             <Menu Width="40" Height="20" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Menu.Background>
@@ -273,6 +273,13 @@
                         <TextBox x:Name="BuildOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#FF252526" Foreground="{StaticResource EditorTextBrush}" BorderThickness="1,1,1,1" BorderBrush="{StaticResource EditorSurfaceBrush}"/>
                     </TabItem>
                 </TabControl>
+                <Button Content="×" Width="26" Height="24" HorizontalAlignment="Right"
+                        VerticalAlignment="Top" Margin="0,1,8,0" Panel.ZIndex="5"
+                        Click="CloseBottomToolWindow" ToolTip="Close tool window"
+                        Background="{StaticResource EditorPanelBrush}"
+                        Foreground="{StaticResource EditorTextBrush}"
+                        BorderBrush="{StaticResource EditorBorderBrush}"/>
+                </Grid>
                 <GridSplitter HorizontalAlignment="Stretch" Grid.Row="1" Background="{StaticResource EditorSurfaceBrush}" VerticalAlignment="Top" Height="3" Margin="0,-2.5,0,0" BorderBrush="{StaticResource EditorTextBrush}" BorderThickness="0,0.5,0,0.5"/>
             </Grid>
         </Grid>
