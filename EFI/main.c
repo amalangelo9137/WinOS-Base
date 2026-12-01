@@ -784,6 +784,23 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
+	if (NTHeaders->FileHeader.Machine != 0x8664 ||
+		NTHeaders->FileHeader.SizeOfOptionalHeader < sizeof(NTHeaders->OptionalHeader) ||
+		NTHeaders->OptionalHeader.Magic != 0x20B)
+	{
+		DEBUG_PRINT(ERROR, L"Kernel is not a valid PE32+ x86-64 image\n");
+		while (TRUE) __halt();
+	}
+
+	UINTN OptionalHeaderOffset =
+		NTHeaderOffset + sizeof(UINT32) + sizeof(NTHeaders->FileHeader);
+	if (OptionalHeaderOffset > KernelFileSize ||
+		NTHeaders->FileHeader.SizeOfOptionalHeader > KernelFileSize - OptionalHeaderOffset)
+	{
+		DEBUG_PRINT(ERROR, L"Kernel optional header exceeds file bounds\n");
+		while (TRUE) __halt();
+	}
+
 	DEBUG_PRINT(INFO, L"PE headers look valid\n");
 
 	//
@@ -888,7 +905,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	//
 
 	UINTN SectionTableOffset =
-		NTHeaderOffset + sizeof(EFI_IMAGE_NT_HEADERS64);
+		OptionalHeaderOffset + NTHeaders->FileHeader.SizeOfOptionalHeader;
 	UINTN SectionTableSize =
 		NumberOfSections * sizeof(EFI_IMAGE_SECTION_HEADER);
 	if (NumberOfSections > (UINTN)-1 / sizeof(EFI_IMAGE_SECTION_HEADER) ||
@@ -934,10 +951,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	}
 
 	DEBUG_PRINT(INFO, L"Kernel sections copied\n");
-	const UINT32 RelocationRva =
-		NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
-	const UINT32 RelocationSize =
-		NTHeaders->OptionalHeader.DataDirectory[5].Size;
+	UINT32 RelocationRva = 0;
+	UINT32 RelocationSize = 0;
+	if (NTHeaders->OptionalHeader.NumberOfRvaAndSizes > 5)
+	{
+		RelocationRva = NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
+		RelocationSize = NTHeaders->OptionalHeader.DataDirectory[5].Size;
+	}
 	if (!ApplyKernelBaseRelocations((UINT8*)KernelBase, KernelImageSize,
 		NTHeaders->OptionalHeader.ImageBase, KernelBase,
 		RelocationRva, RelocationSize))
