@@ -14,37 +14,41 @@
         <Grid Margin="0,0,0,0">
             <Menu VerticalAlignment="Top" Height="18">
                 <MenuItem Header="_File" >
-                    <MenuItem Header="_New" Click="NewProject" Foreground="Black"/>
-                    <MenuItem Header="_Open" Click="OpenProject" Foreground="Black"/>
-                    <MenuItem Header="_Save" Click="SaveProject" Foreground="Black"/>
-                    <MenuItem Header="_Exit" Click="Exit" Foreground="Black"/>
-                    <MenuItem Header="Save + Ex_it" Click="SaveplusExit" Foreground="Black"/>
+                    <MenuItem Header="_New" Click="NewProject" />
+                    <MenuItem Header="_Open" Click="OpenProject" />
+                    <MenuItem Header="_Save" Click="SaveProject" />
+                    <MenuItem Header="_Exit" Click="Exit" />
+                    <MenuItem Header="Save + Ex_it" Click="SaveplusExit" />
                 </MenuItem>
-                <MenuItem Header="_Edit" Foreground="Black">
-                    <MenuItem Header="_Find" Click="ShowFindDialog" Foreground="Black"/>
-                    <MenuItem Header="_Replace" Click="ShowReplaceDialog" Foreground="Black"/>
-                    <MenuItem Header="_Go To Line..." Click="ShowGoToLineDialog" Foreground="Black"/>
-                    <MenuItem Header="Show IntelliSense" Click="ShowIntelliSenseClick" Foreground="Black"/>
+                <MenuItem Header="_Edit" >
+                    <MenuItem Header="_Find" Click="ShowFindDialog" />
+                    <MenuItem Header="_Replace" Click="ShowReplaceDialog" />
+                    <MenuItem Header="_Go To Line..." Click="ShowGoToLineDialog" />
+                    <MenuItem Header="Show IntelliSense" Click="ShowIntelliSenseClick" />
                     <Separator/>
-                    <MenuItem Header="Fra_mework metadata..." Click="ShowFrameworkMetadata" Foreground="Black"/>
+                    <MenuItem Header="Fra_mework metadata..." Click="ShowFrameworkMetadata" />
                 </MenuItem>
-                <MenuItem Header="_View" Foreground="Black">
-                    <MenuItem Header="Zoom _In" Click="ZoomIn" Foreground="Black"/>
-                    <MenuItem Header="Zoom _Out" Click="ZoomOut" Foreground="Black"/>
-                    <MenuItem Header="_Reset Zoom" Click="ResetZoom" Foreground="Black"/>
+                <MenuItem Header="_View" >
+                    <MenuItem Header="Zoom _In" Click="ZoomIn" />
+                    <MenuItem Header="Zoom _Out" Click="ZoomOut" />
+                    <MenuItem Header="_Reset Zoom" Click="ResetZoom" />
                     <Separator/>
-                    <MenuItem Header="FW Hierarchy" Click="ShowFWHierarchy" Foreground="Black"/>
-                    <MenuItem Header="Project Hierarchy" Click="ShowProjectHierarchy" Foreground="Black"/>
+                    <MenuItem Header="FW Hierarchy" Click="ShowFWHierarchy" />
+                    <MenuItem Header="Project Hierarchy" Click="ShowProjectHierarchy" />
                     <Separator/>
                     <MenuItem Header="Tool Windows">
+                        <MenuItem Header="Framework Hierarchy" Click="ShowFWHierarchy"/>
+                        <MenuItem Header="Project Hierarchy" Click="ShowProjectHierarchy"/>
+                        <MenuItem Header="Close Side Panels" Click="CloseSidePanels"/>
+                        <Separator/>
                         <MenuItem Header="Warnings and Errors" Click="ShowDiagnosticsToolWindow"/>
                         <MenuItem Header="Build Output" Click="ShowBuildToolWindow"/>
                         <MenuItem Header="Close Bottom Tool Window" Click="CloseBottomToolWindow"/>
                     </MenuItem>
                 </MenuItem>
-                <MenuItem Header="_Build" Foreground="Black">
-                    <MenuItem Header="_Check for Errors" Click="CheckForErrorsClick" Foreground="Black"/>
-                    <MenuItem Header="_Build" Click="BuildProjectClick" Foreground="Black"/>
+                <MenuItem Header="_Build" >
+                    <MenuItem Header="_Check for Errors" Click="CheckForErrorsClick" />
+                    <MenuItem Header="_Build" Click="BuildProjectClick" />
                 </MenuItem>
             </Menu>
             <Grid x:Name="WorkspaceGrid" Margin="0,18,0,0">
@@ -62,11 +66,11 @@
                         </TabControl>
                         <Menu Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource EditorChromeBrush}" Foreground="{StaticResource EditorTextBrush}" Margin="0,5,3,0">
                             <MenuItem Header="⋮" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="20" Width="20" Foreground="{StaticResource EditorTextBrush}" BorderBrush="{StaticResource EditorPanelBrush}">
-                                <MenuItem Header="Save" Click="SaveActiveDocumentToolbarClick" Foreground="Black"/>
-                                <MenuItem Header="Save All" Click="SaveAllDocumentsToolbarClick" Foreground="Black"/>
+                                <MenuItem Header="Save" Click="SaveActiveDocumentToolbarClick" />
+                                <MenuItem Header="Save All" Click="SaveAllDocumentsToolbarClick" />
                                 <Separator/>
-                                <MenuItem Header="Close Tab" Click="CloseActiveTabToolbarClick" Foreground="Black"/>
-                                <MenuItem Header="Close All Tabs" Click="CloseAllTabsToolbarClick" Foreground="Black"/>
+                                <MenuItem Header="Close Tab" Click="CloseActiveTabToolbarClick" />
+                                <MenuItem Header="Close All Tabs" Click="CloseAllTabsToolbarClick" />
                             </MenuItem>
                         </Menu>
                         <Grid x:Name="Intro"
@@ -145,13 +149,13 @@
                                 </Menu.Background>
                                 <MenuItem Header="X" Width="20" Height="20" FontWeight="Bold" Click="CloseFWHierarchy" ToolTip="Close FW Hierarchy" Foreground="{StaticResource EditorTextBrush}"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource EditorTextBrush}">
-                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
-                                        <MenuItem Header="Folder" Foreground="Black"/>
-                                        <MenuItem Header="Source File" Foreground="Black"/>
+                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" >
+                                        <MenuItem Header="Folder" />
+                                        <MenuItem Header="Source File" />
                                     </MenuItem>
-                                    <MenuItem Header="Add..." Foreground="Black">
-                                        <MenuItem Header="Folder" Foreground="Black"/>
-                                        <MenuItem Header="Source File" Foreground="Black"/>
+                                    <MenuItem Header="Add..." >
+                                        <MenuItem Header="Folder" />
+                                        <MenuItem Header="Source File" />
                                     </MenuItem>
                                 </MenuItem>
                             </Menu>
@@ -171,13 +175,13 @@
                                 </Menu.Background>
                                 <MenuItem Height="20" Header="X" Width="20" Click="CloseProjectHierarchy" ToolTip="Close Project Hierarchy" Foreground="{StaticResource EditorTextBrush}" FontWeight="Bold"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource EditorTextBrush}">
-                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
-                                        <MenuItem Header="Folder" Foreground="Black"/>
-                                        <MenuItem Header="Source File" Foreground="Black"/>
+                                    <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" >
+                                        <MenuItem Header="Folder" />
+                                        <MenuItem Header="Source File" />
                                     </MenuItem>
-                                    <MenuItem Header="Add..." Foreground="Black">
-                                        <MenuItem Header="Folder" Foreground="Black"/>
-                                        <MenuItem Header="Source File" Click="AddExistingSource" Foreground="Black"/>
+                                    <MenuItem Header="Add..." >
+                                        <MenuItem Header="Folder" />
+                                        <MenuItem Header="Source File" Click="AddExistingSource" />
                                     </MenuItem>
                                 </MenuItem>
                             </Menu>
