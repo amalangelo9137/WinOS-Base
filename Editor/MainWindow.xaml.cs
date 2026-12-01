@@ -1099,54 +1099,106 @@ namespace WinOS_Editor
             foreach (ClangdCompletionData suggestion in suggestions)
                 window.CompletionList.CompletionData.Add(suggestion);
 
-            window.Width = 760;
-            window.MinWidth = 640;
-            window.MaxHeight = 460;
-            window.CompletionList.MinWidth = 320;
+            // Visual Studio-inspired completion surface. Keep the editor as the
+            // keyboard-focus owner; AvalonEdit's completion window is non-activating.
+            window.Width = 700;
+            window.MinWidth = 560;
+            window.MaxHeight = 440;
+            window.MinHeight = 190;
+            window.Background = new SolidColorBrush(Color.FromRgb(37, 37, 38));
 
             ListBox completionListBox = window.CompletionList.ListBox;
-            completionListBox.MinHeight = 260;
-            completionListBox.MinWidth = 300;
-            completionListBox.IsManipulationEnabled = true;
-            completionListBox.Focusable = true;
+            completionListBox.MinHeight = 180;
+            completionListBox.MinWidth = 320;
+            completionListBox.Focusable = false;
+            completionListBox.Background = new SolidColorBrush(Color.FromRgb(37, 37, 38));
+            completionListBox.Foreground = new SolidColorBrush(Color.FromRgb(212, 212, 212));
             ScrollViewer.SetPanningMode(completionListBox, PanningMode.Both);
 
-            // Larger hit targets make suggestions practical on touch screens.
-            completionListBox.ItemContainerStyle = new Style(typeof(ListBoxItem));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(FrameworkElement.MinHeightProperty, 44.0));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+            // Touch-sized rows and VS-like selection/hover colors.
+            Style itemStyle = new(typeof(ListBoxItem));
+            itemStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 42.0));
+            itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 7, 10, 7)));
+            itemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(37, 37, 38))));
+            itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(212, 212, 212))));
+            itemStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+            itemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
 
-            // Preserve CompletionWindow's native content host. Replacing it with
-            // a custom Grid can detach AvalonEdit's internal completion list.
-            completionListBox.ItemContainerStyle = new Style(typeof(ListBoxItem));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(FrameworkElement.MinHeightProperty, 44.0));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(FrameworkElement.ToolTipProperty,
-                    new System.Windows.Data.Binding(nameof(ClangdCompletionData.Summary))));
-            completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(FrameworkElement.ToolTipProperty,
-                    new System.Windows.Data.Binding(nameof(ClangdCompletionData.Summary))));
+            Trigger hoverTrigger = new() { Property = ListBoxItem.IsMouseOverProperty, Value = true };
+            hoverTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(45, 45, 48))));
+            itemStyle.Triggers.Add(hoverTrigger);
 
-            // The popup may own keyboard focus, while in other cases the editor
-            // retains it. Both routes use the same explicit selection logic.
-            completionListBox.PreviewKeyDown += (_, keyEvent) =>
-                HandleCompletionKey(window, keyEvent);
+            Trigger selectedTrigger = new() { Property = ListBoxItem.IsSelectedProperty, Value = true };
+            selectedTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(9, 71, 113))));
+            selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
+            itemStyle.Triggers.Add(selectedTrigger);
+            completionListBox.ItemContainerStyle = itemStyle;
 
+            TextBlock summaryHeading = new()
+            {
+                Text = "QUICK INFO",
+                FontSize = 10,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(156, 156, 156)),
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            TextBlock summaryText = new()
+            {
+                Text = "Select a suggestion to view its documentation.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(212, 212, 212)),
+                FontSize = 12,
+                LineHeight = 18
+            };
+            ScrollViewer summaryScroll = new()
+            {
+                Content = summaryText,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            DockPanel summaryPanel = new()
+            {
+                LastChildFill = true,
+                Margin = new Thickness(14),
+                Children = { summaryHeading, summaryScroll }
+            };
+            DockPanel.SetDock(summaryHeading, Dock.Top);
+
+            Border summaryBorder = new()
+            {
+                Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(69, 69, 69)),
+                BorderThickness = new Thickness(1, 0, 0, 0),
+                Child = summaryPanel
+            };
+
+            Grid completionLayout = new()
+            {
+                Background = new SolidColorBrush(Color.FromRgb(37, 37, 38))
+            };
+            completionLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+            completionLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(window.CompletionList, 0);
+            Grid.SetColumn(summaryBorder, 1);
+            completionLayout.Children.Add(window.CompletionList);
+            completionLayout.Children.Add(summaryBorder);
+            window.Content = completionLayout;
+
+            void UpdateCompletionSummary()
+            {
+                summaryText.Text = window.CompletionList.SelectedItem is ClangdCompletionData selected
+                    ? selected.Summary
+                    : "Select a suggestion to view its documentation.";
+            }
+            window.CompletionList.SelectionChanged += (_, _) => UpdateCompletionSummary();
+
+            // The editor keeps keyboard focus. Its PreviewKeyDown handler routes
+            // navigation keys into this list, matching Visual Studio's behavior.
             window.CompletionList.SelectedItem = suggestions[0];
             completionListBox.SelectedIndex = 0;
             completionListBox.ScrollIntoView(completionListBox.SelectedItem);
 
-            // Initialize the summary immediately; selection may have occurred
-            // before the SelectionChanged handler was attached.
+            UpdateCompletionSummary();
             _completionWindow = window;
             window.Closed += (_, _) =>
             {
@@ -1156,8 +1208,10 @@ namespace WinOS_Editor
 
             try
             {
+                // CompletionWindowBase is deliberately non-activating. Do not call
+                // Activate(): it steals focus from the editor and dismisses the
+                // Windows touch keyboard.
                 window.Show();
-                window.Activate();
             }
             catch (InvalidOperationException ex)
             {
