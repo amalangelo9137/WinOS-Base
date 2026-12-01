@@ -1726,28 +1726,56 @@ namespace WinOS_Editor
             BottomTabs.SelectedItem = BuildTab;
         }
 
+        private void UpdateSidePanelsLayout()
+        {
+            bool anyVisible =
+                FWHierarchyPanel.Visibility == Visibility.Visible ||
+                ProjectHierarchyPanel.Visibility == Visibility.Visible;
+
+            HierarchyPanelsGrid.Visibility = anyVisible
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            EditorAreaGrid.ColumnDefinitions[1].Width = anyVisible
+                ? new GridLength(0.3, GridUnitType.Star)
+                : new GridLength(0);
+        }
+
         private void CloseFWHierarchy(object sender, RoutedEventArgs e)
         {
             FWHierarchyPanel.Visibility = Visibility.Collapsed;
             HierarchyPanelsGrid.RowDefinitions[0].Height = new GridLength(0);
+            UpdateSidePanelsLayout();
         }
 
         private void CloseProjectHierarchy(object sender, RoutedEventArgs e)
         {
             ProjectHierarchyPanel.Visibility = Visibility.Collapsed;
             HierarchyPanelsGrid.RowDefinitions[1].Height = new GridLength(0);
+            UpdateSidePanelsLayout();
+        }
+
+        private void CloseSidePanels(object sender, RoutedEventArgs e)
+        {
+            FWHierarchyPanel.Visibility = Visibility.Collapsed;
+            ProjectHierarchyPanel.Visibility = Visibility.Collapsed;
+            HierarchyPanelsGrid.RowDefinitions[0].Height = new GridLength(0);
+            HierarchyPanelsGrid.RowDefinitions[1].Height = new GridLength(0);
+            UpdateSidePanelsLayout();
         }
 
         private void ShowFWHierarchy(object sender, RoutedEventArgs e)
         {
             FWHierarchyPanel.Visibility = Visibility.Visible;
             HierarchyPanelsGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+            UpdateSidePanelsLayout();
         }
 
         private void ShowProjectHierarchy(object sender, RoutedEventArgs e)
         {
             ProjectHierarchyPanel.Visibility = Visibility.Visible;
             HierarchyPanelsGrid.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star);
+            UpdateSidePanelsLayout();
         }
 
         private void ProjectSearchTextChanged(object sender, TextChangedEventArgs e)
