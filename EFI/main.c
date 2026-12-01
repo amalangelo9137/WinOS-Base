@@ -944,7 +944,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	UINTN WinOSRegionCapacity = MMapCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
 	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 	{
-		DEBUG_PRINT(ERROR, L\"WinOS memory-region capacity overflow\\n\");
+		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow\n");
 		while (TRUE) __halt();
 	}
 	WINOS_BOOT_INFO* WinOSBootInfo = NULL;
