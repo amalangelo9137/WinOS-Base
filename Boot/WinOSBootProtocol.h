@@ -67,7 +67,7 @@ typedef enum WINOS_PIXEL_FORMAT {
 typedef struct WINOS_FRAMEBUFFER {
     uint64_t PhysicalAddress;
     uint64_t VirtualAddress;
-    uint64_t Size;                 /* Mapped framebuffer span in bytes. */
+    uint64_t Size;                 /* Framebuffer span in bytes. */
     uint32_t Width;
     uint32_t Height;
     uint32_t PixelsPerScanLine;    /* Pixel stride, not byte stride. */
