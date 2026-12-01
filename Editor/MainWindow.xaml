@@ -52,7 +52,7 @@
                     <RowDefinition Height="1.5*"/>
                     <RowDefinition Height="0.5*"/>
                 </Grid.RowDefinitions>
-                <Grid Margin="0,0,0,2.5">
+                <Grid x:Name="EditorAreaGrid" Margin="0,0,0,2.5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.7*"/>
                         <ColumnDefinition Width="0.3*"/>
