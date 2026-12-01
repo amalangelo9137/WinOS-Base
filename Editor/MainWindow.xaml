@@ -31,6 +31,9 @@
                     <MenuItem Header="Zoom _In" Click="ZoomIn" Foreground="Black"/>
                     <MenuItem Header="Zoom _Out" Click="ZoomOut" Foreground="Black"/>
                     <MenuItem Header="_Reset Zoom" Click="ResetZoom" Foreground="Black"/>
+                    <Separator/>
+                    <MenuItem Header="FW Hierarchy" Click="ShowFWHierarchy" Foreground="Black"/>
+                    <MenuItem Header="Project Hierarchy" Click="ShowProjectHierarchy" Foreground="Black"/>
                 </MenuItem>
                 <MenuItem Header="_Build" Foreground="Black">
                     <MenuItem Header="_Check for Errors" Click="CheckForErrorsClick" Foreground="Black"/>
@@ -82,7 +85,7 @@
                             <RowDefinition/>
                             <RowDefinition/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.IsSharedSizeScope="True" Margin="2.5,0,0,2.5">
+                        <Grid x:Name="FWHierarchyPanel" Grid.IsSharedSizeScope="True" Margin="2.5,0,0,2.5">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="24"/>
                                 <RowDefinition/>
@@ -95,7 +98,7 @@
                                 <Menu.Background>
                                     <SolidColorBrush Color="#FFF0F0F0" Opacity="0"/>
                                 </Menu.Background>
-                                <MenuItem Header="X" Width="20" Height="20" FontWeight="Bold" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
+                                <MenuItem Header="X" Width="20" Height="20" FontWeight="Bold" Click="CloseFWHierarchy" ToolTip="Close FW Hierarchy" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
                                     <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
                                         <MenuItem Header="Folder" Foreground="Black"/>
@@ -108,7 +111,7 @@
                                 </MenuItem>
                             </Menu>
                         </Grid>
-                        <Grid Grid.Row="1" Margin="2.5,2.5,0,0">
+                        <Grid x:Name="ProjectHierarchyPanel" Grid.Row="1" Margin="2.5,2.5,0,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="24"/>
                                 <RowDefinition/>
@@ -121,7 +124,7 @@
                                 <Menu.Background>
                                     <SolidColorBrush Color="#FFF0F0F0" Opacity="0"/>
                                 </Menu.Background>
-                                <MenuItem Height="20" Header="X" Width="20" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" FontWeight="Bold"/>
+                                <MenuItem Height="20" Header="X" Width="20" Click="CloseProjectHierarchy" ToolTip="Close Project Hierarchy" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" FontWeight="Bold"/>
                                 <MenuItem Height="20" Header="⋮" Width="20" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}">
                                     <MenuItem Header="New..." HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="Black">
                                         <MenuItem Header="Folder" Foreground="Black"/>
@@ -138,8 +141,8 @@
                     </Grid>
                     <GridSplitter Width="3" Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Margin="0,0,-3,0" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="0.5,0,0.5,0"/>
                 </Grid>
-                <TabControl Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
-                    <TabItem Header="Warnings and Errors" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
+                <TabControl x:Name="BottomTabs" Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
+                    <TabItem x:Name="DiagnosticsTab" Header="Warnings and Errors" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}">
                         <DockPanel Background="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}">
                             <TextBlock x:Name="DiagnosticsStatusText" DockPanel.Dock="Bottom"
                                        Margin="6,3" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}"
@@ -220,7 +223,7 @@
                             </DataGrid>
                         </DockPanel>
                     </TabItem>
-                    <TabItem Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" Header="Build">
+                    <TabItem x:Name="BuildTab" Background="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.AccentColorDark3BrushKey}}" Header="Build">
                         <TextBox x:Name="BuildOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="#FF252526" Foreground="{DynamicResource {x:Static SystemColors.AccentColorLight3BrushKey}}" BorderThickness="1,1,1,1" BorderBrush="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}"/>
                     </TabItem>
                 </TabControl>
