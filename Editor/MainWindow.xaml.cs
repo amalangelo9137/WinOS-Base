@@ -1700,6 +1700,32 @@ namespace WinOS_Editor
             RefreshFrameworkTree();
         }
 
+        private void CloseBottomToolWindow(object sender, RoutedEventArgs e)
+        {
+            BottomToolWindowHost.Visibility = Visibility.Collapsed;
+            BottomToolWindowSplitter.Visibility = Visibility.Collapsed;
+            WorkspaceGrid.RowDefinitions[1].Height = new GridLength(0);
+        }
+
+        private void ShowBottomToolWindow()
+        {
+            BottomToolWindowHost.Visibility = Visibility.Visible;
+            BottomToolWindowSplitter.Visibility = Visibility.Visible;
+            WorkspaceGrid.RowDefinitions[1].Height = new GridLength(0.5, GridUnitType.Star);
+        }
+
+        private void ShowDiagnosticsToolWindow(object sender, RoutedEventArgs e)
+        {
+            ShowBottomToolWindow();
+            BottomTabs.SelectedItem = DiagnosticsTab;
+        }
+
+        private void ShowBuildToolWindow(object sender, RoutedEventArgs e)
+        {
+            ShowBottomToolWindow();
+            BottomTabs.SelectedItem = BuildTab;
+        }
+
         private void CloseFWHierarchy(object sender, RoutedEventArgs e)
         {
             FWHierarchyPanel.Visibility = Visibility.Collapsed;
