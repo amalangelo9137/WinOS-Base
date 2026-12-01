@@ -1094,7 +1094,8 @@ namespace WinOS_Editor
                 new Setter(FrameworkElement.ToolTipProperty,
                     new System.Windows.Data.Binding(nameof(ClangdCompletionData.Summary))));
             completionListBox.ItemContainerStyle.Setters.Add(
-                new Setter(FrameworkElement.ToolTipServiceShowDurationProperty, 30000));
+                new Setter(FrameworkElement.ToolTipProperty,
+                    new System.Windows.Data.Binding(nameof(ClangdCompletionData.Summary))));
 
             // The popup may own keyboard focus, while in other cases the editor
             // retains it. Both routes use the same explicit selection logic.
@@ -1599,10 +1600,29 @@ namespace WinOS_Editor
             RefreshFrameworkTree();
         }
 
-        private void CloseFWHierarchy(object sender, RoutedEventArgs e) => FWHierarchyPanel.Visibility = Visibility.Collapsed;
-        private void CloseProjectHierarchy(object sender, RoutedEventArgs e) => ProjectHierarchyPanel.Visibility = Visibility.Collapsed;
-        private void ShowFWHierarchy(object sender, RoutedEventArgs e) => FWHierarchyPanel.Visibility = Visibility.Visible;
-        private void ShowProjectHierarchy(object sender, RoutedEventArgs e) => ProjectHierarchyPanel.Visibility = Visibility.Visible;
+        private void CloseFWHierarchy(object sender, RoutedEventArgs e)
+        {
+            FWHierarchyPanel.Visibility = Visibility.Collapsed;
+            HierarchyPanelsGrid.RowDefinitions[0].Height = new GridLength(0);
+        }
+
+        private void CloseProjectHierarchy(object sender, RoutedEventArgs e)
+        {
+            ProjectHierarchyPanel.Visibility = Visibility.Collapsed;
+            HierarchyPanelsGrid.RowDefinitions[1].Height = new GridLength(0);
+        }
+
+        private void ShowFWHierarchy(object sender, RoutedEventArgs e)
+        {
+            FWHierarchyPanel.Visibility = Visibility.Visible;
+            HierarchyPanelsGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+        }
+
+        private void ShowProjectHierarchy(object sender, RoutedEventArgs e)
+        {
+            ProjectHierarchyPanel.Visibility = Visibility.Visible;
+            HierarchyPanelsGrid.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star);
+        }
 
         private void ProjectSearchTextChanged(object sender, TextChangedEventArgs e)
         {
