@@ -186,7 +186,8 @@
                     </Grid>
                     <GridSplitter Width="3" Background="{StaticResource EditorSurfaceBrush}" Margin="0,0,-3,0" BorderBrush="{StaticResource EditorTextBrush}" BorderThickness="0.5,0,0.5,0"/>
                 </Grid>
-                <Grid x:Name="BottomToolWindowHost" Grid.Row="1">\n                <TabControl x:Name="BottomTabs" Background="{StaticResource EditorPanelBrush}" BorderBrush="{StaticResource EditorSurfaceBrush}" Foreground="{StaticResource EditorTextBrush}">
+                <Grid x:Name="BottomToolWindowHost" Grid.Row="1">
+                <TabControl x:Name="BottomTabs" Background="{StaticResource EditorPanelBrush}" BorderBrush="{StaticResource EditorSurfaceBrush}" Foreground="{StaticResource EditorTextBrush}">
                     <TabItem x:Name="DiagnosticsTab" Header="Warnings and Errors" Background="{StaticResource EditorPanelBrush}" BorderBrush="{StaticResource EditorSurfaceBrush}" Foreground="{StaticResource EditorTextBrush}">
                         <DockPanel Background="{StaticResource EditorSurfaceBrush}">
                             <TextBlock x:Name="DiagnosticsStatusText" DockPanel.Dock="Bottom"
