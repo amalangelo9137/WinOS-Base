@@ -80,8 +80,11 @@ static void EnableWriteCombining(uint64_t phys_addr, uint64_t size) {
 extern "C" __declspec(dllexport) void KernelMain(BOOT_CONFIG* config) {
 	GlobalConfig = config;
 
-	// Initialize core memory managers
-	PMM.Initialize(config->MemMap, config->MemMapSize, config->MemMapDescriptorSize);
+	// Initialize core memory managers. Do not continue with an invalid
+	// physical-memory map: every later allocation depends on this state.
+	if (!PMM.Initialize(config->MemMap, config->MemMapSize, config->MemMapDescriptorSize)) {
+		for (;;) __halt();
+	}
 	VMM.Initialize();
 
 	WinOS::Graphics::Initialize(config);
