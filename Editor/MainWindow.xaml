@@ -24,6 +24,7 @@
                     <MenuItem Header="_Find" Click="ShowFindDialog" Foreground="Black"/>
                     <MenuItem Header="_Replace" Click="ShowReplaceDialog" Foreground="Black"/>
                     <MenuItem Header="_Go To Line..." Click="ShowGoToLineDialog" Foreground="Black"/>
+                    <MenuItem Header="Show IntelliSense" Click="ShowIntelliSenseClick" Foreground="Black"/>
                     <Separator/>
                     <MenuItem Header="Fra_mework metadata..." Click="ShowFrameworkMetadata" Foreground="Black"/>
                 </MenuItem>
@@ -90,7 +91,7 @@
                                     </Border>
                                     <TextBlock Text="WINOS" Foreground="#F2F5FA"
                                                FontSize="15" FontWeight="Bold"
-                                               CharacterSpacing="280" HorizontalAlignment="Center"/>
+                                               HorizontalAlignment="Center"/>
                                     <TextBlock Text="Framework Studio" Foreground="#FFFFFF"
                                                FontSize="38" FontWeight="SemiBold"
                                                HorizontalAlignment="Center" Margin="0,8,0,0"/>
