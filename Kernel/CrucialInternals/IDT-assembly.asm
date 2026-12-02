@@ -257,6 +257,10 @@ ExceptionCommonEntry proc
     ; Keep the frame pointer in a nonvolatile register saved in the frame.
     mov r12, rsp
 
+    ; The x64 ABI requires DF clear on function entry. The original
+    ; RFLAGS remains preserved in the hardware exception frame.
+    cld
+
     ; Align the call stack and reserve the Windows x64 shadow space.
     and rsp, -16
     sub rsp, 32
