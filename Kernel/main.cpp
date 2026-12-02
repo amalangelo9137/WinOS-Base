@@ -98,7 +98,10 @@ extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
 		WINOS_BOOT_PROTOCOL_MAGIC) {
 		const auto* boot_info =
 			reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument);
-		if (boot_info->ArchitectureDataAddress == 0 ||
+		if (boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+			boot_info->ArchitectureDataAddress == 0 ||
 			boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE)) {
 			for (;;) __halt();
 		}
