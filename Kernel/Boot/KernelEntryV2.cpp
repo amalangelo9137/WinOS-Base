@@ -197,7 +197,8 @@ namespace
 		constexpr uint64_t TestFlags =
 			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
 
-		if (VirtualMemory.Translate(TestVirtualAddress, nullptr))
+		uint64_t translated_address = 0;
+		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
 			return false;
 
 		const uint64_t physical_address = PhysicalMemory.AllocatePage();
@@ -205,7 +206,6 @@ namespace
 			return false;
 
 		bool success = true;
-		uint64_t translated_address = 0;
 
 		if (VirtualMemory.MapPage(TestVirtualAddress + 1, physical_address, TestFlags))
 			success = false;
