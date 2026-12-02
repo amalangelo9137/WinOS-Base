@@ -149,7 +149,7 @@ typedef struct WINOS_BOOT_INFO {
     uint32_t Version;
     uint32_t HeaderSize;             /* sizeof(WINOS_BOOT_INFO) for protocol v3. */
     uint32_t Architecture;           /* WINOS_BOOT_ARCHITECTURE. */
-    uint32_t Flags;                  /* Must be zero in v2. */
+    uint32_t Flags;                  /* Must be zero in protocol v3. */
     uint64_t MemoryMapAddress;       /* Virtual address of region array. */
     uint64_t MemoryMapCount;
     uint32_t MemoryMapEntrySize;
