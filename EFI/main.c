@@ -278,6 +278,10 @@ static BOOLEAN PrepareWinOSX64Handoff(
 		RegionCapacity == 0 || KernelImageSize == 0)
 		return FALSE;
 
+	/* The current x86-64 VMM uses four-level paging, not LA57. */
+	if ((__readcr4() & (1ULL << 12)) != 0)
+		return FALSE;
+
 	if (!WinOSX64InitializePageTables(Tables, Arena))
 		return FALSE;
 
