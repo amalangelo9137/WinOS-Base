@@ -744,8 +744,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	UINTN NTHeaderOffset =
 		(UINTN)DOSHeader->e_lfanew;
 
-	if (NTHeaderOffset >
-		KernelFileSize - sizeof(EFI_IMAGE_NT_HEADERS64))
+	if (KernelFileSize < sizeof(EFI_IMAGE_NT_HEADERS64) ||
+		NTHeaderOffset > KernelFileSize - sizeof(EFI_IMAGE_NT_HEADERS64))
 	{
 		DEBUG_PRINT(ERROR, L"NT header exceeds kernel file bounds\n");
 		DEBUG_PRINT(ERROR, L"    Kernel size: %u bytes\n", KernelFileSize);
@@ -906,10 +906,14 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	UINTN SectionTableOffset =
 		OptionalHeaderOffset + NTHeaders->FileHeader.SizeOfOptionalHeader;
+	if (NumberOfSections > (UINTN)-1 / sizeof(EFI_IMAGE_SECTION_HEADER))
+	{
+		DEBUG_PRINT(ERROR, L"Kernel section count overflows section table size\n");
+		while (TRUE) __halt();
+	}
 	UINTN SectionTableSize =
 		NumberOfSections * sizeof(EFI_IMAGE_SECTION_HEADER);
-	if (NumberOfSections > (UINTN)-1 / sizeof(EFI_IMAGE_SECTION_HEADER) ||
-		SectionTableOffset > KernelFileSize ||
+	if (SectionTableOffset > KernelFileSize ||
 		SectionTableSize > KernelFileSize - SectionTableOffset)
 	{
 		DEBUG_PRINT(ERROR, L"Kernel section table exceeds file bounds\n");
@@ -920,7 +924,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		(EFI_IMAGE_SECTION_HEADER*)((UINT8*)KernelRaw + SectionTableOffset);
 	for (UINTN i = 0; i < NumberOfSections; ++i)
 	{
-		UINTN SectionSpan = Section[i].VirtualSize;
+		UINTN SectionVirtualSize = Section[i].Misc.VirtualSize;
+		UINTN SectionSpan = SectionVirtualSize;
 		if (Section[i].SizeOfRawData > SectionSpan)
 			SectionSpan = Section[i].SizeOfRawData;
 		if (Section[i].PointerToRawData > KernelFileSize ||
@@ -945,9 +950,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		gBS->CopyMem(Destination,
 			(UINT8*)KernelRaw + Section[i].PointerToRawData,
 			Section[i].SizeOfRawData);
-		if (Section[i].VirtualSize > Section[i].SizeOfRawData)
+		if (SectionVirtualSize > Section[i].SizeOfRawData)
 			SetMem(Destination + Section[i].SizeOfRawData,
-				Section[i].VirtualSize - Section[i].SizeOfRawData, 0);
+				SectionVirtualSize - Section[i].SizeOfRawData, 0);
 	}
 
 	DEBUG_PRINT(INFO, L"Kernel sections copied\n");
