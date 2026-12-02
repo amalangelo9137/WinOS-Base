@@ -1314,7 +1314,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	DEBUG_PRINT(INFO, L"Memory map retrieved @ %p, %u bytes used, descriptor size %u bytes, descriptor version 0x%x and map key %u.",
 		MMap, MMapSize, DSize, DVer, MMapKey);
 
-	/* Reserve the v2 kernel's bitmap and page-table arena while Boot Services
+	/* Reserve the kernel's bitmap and page-table arena while Boot Services
 	 * are still available. The final map query below will include this range. */
 	WINOS_BOOTSTRAP_MEMORY BootstrapMemory;
 	if (!AllocateWinOSBootstrapArena(MMap, MMapSize, DSize, &BootstrapMemory))
