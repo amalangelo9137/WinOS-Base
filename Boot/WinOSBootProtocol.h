@@ -22,8 +22,8 @@
 extern "C" {
 #endif
 
-#define WINOS_BOOT_PROTOCOL_MAGIC   UINT64_C(0x325442534F4E4957) /* "WINOSBT2" */
-#define WINOS_BOOT_PROTOCOL_VERSION UINT32_C(2)
+#define WINOS_BOOT_PROTOCOL_MAGIC   UINT64_C(0x335442534F4E4957) /* "WINOSBT3" */
+#define WINOS_BOOT_PROTOCOL_VERSION UINT32_C(3)
 
 /* Architecture of the kernel image being entered. */
 typedef enum WINOS_BOOT_ARCHITECTURE {
@@ -116,14 +116,17 @@ typedef struct WINOS_BOOTSTRAP_MEMORY {
  * x86-64 VMM uses that mapping to access page-table levels without assuming
  * that arbitrary physical memory is identity-mapped.
  *
- * The active stack range must remain mapped and writable at handoff. The
- * current stack pointer must lie inside [StackBase, StackBase + StackSize).
+ * The firmware stack range remains mapped and writable during the transition.
+ * The dedicated kernel stack is mapped read/write and non-executable. The
+ * kernel entry switches to it before invoking kernel initialization.
  */
 typedef struct WINOS_BOOT_X86_64_STATE {
     uint64_t PageTableRootPhysicalAddress;
     uint64_t PageTableRootVirtualAddress;
-    uint64_t StackBase;
+    uint64_t StackBase;             /* Firmware stack range retained for transition. */
     uint64_t StackSize;
+    uint64_t KernelStackBase;        /* Dedicated kernel stack physical/virtual base. */
+    uint64_t KernelStackSize;
     uint32_t RecursiveMappingIndex; /* Valid PML4 index: 1..511; zero is reserved. */
     uint32_t Flags;                  /* Must be zero in v2. */
 } WINOS_BOOT_X86_64_STATE;
