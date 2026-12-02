@@ -88,6 +88,12 @@ typedef struct WINOS_FRAMEBUFFER {
  * arbitrary physical address and cast it to a pointer.
  *
  * The page-table pool is accessible through the arena's virtual mapping.
+ * The active root table must be inside the pool. Other live page-table pages
+ * used at handoff must be outside this pool; every pool page except the root
+ * page is available for the kernel to allocate as a new page-table page.
+ * The producer must reserve the entire pool and avoid placing additional
+ * live page tables in its unused pages.
+ *
  * The architecture-specific state identifies the active root table.
  */
 typedef struct WINOS_BOOTSTRAP_MEMORY {
