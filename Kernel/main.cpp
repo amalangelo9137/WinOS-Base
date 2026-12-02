@@ -28,6 +28,12 @@ constexpr auto LOGO_SRC_HEIGHT = 512;
 PhysicalMemoryManager PMM;
 VirtualMemoryManager VMM;
 
+// Keep one absolute image-relative pointer in the PE data image. The linker
+// must emit a DIR64 base-relocation entry for this initializer so the EFI
+// loader can safely load the kernel away from its preferred ImageBase.
+static volatile uint64_t KernelRelocationTarget = 0;
+static volatile uint64_t* volatile KernelRelocationAnchor = &KernelRelocationTarget;
+
 // Reads a 64-bit value from a CPU Model-Specific Register
 static uint64_t ReadMSR(uint32_t msr) {
 	return (uint64_t)__readmsr(msr);
@@ -78,6 +84,11 @@ static void EnableWriteCombining(uint64_t phys_addr, uint64_t size) {
 }
 
 extern "C" __declspec(dllexport) void KernelMain(BOOT_CONFIG* config) {
+	// Force a live read of the relocation anchor; the pointer itself is
+	// relocated by the PE loader when the image base differs.
+	if (KernelRelocationAnchor == nullptr) {
+		for (;;) __halt();
+	}
 	GlobalConfig = config;
 
 	// Initialize core memory managers. Do not continue with an invalid
