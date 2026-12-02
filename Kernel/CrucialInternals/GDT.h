@@ -30,4 +30,4 @@ struct GDTTable {
 #pragma pack(pop)
 
 extern "C" void LoadGDT(GDTDescriptor* gdtDescriptor);
-void InitGDT();
+extern "C" void InitGDT();
