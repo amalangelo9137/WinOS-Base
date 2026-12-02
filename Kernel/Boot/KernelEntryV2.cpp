@@ -111,7 +111,17 @@ extern "C" [[noreturn]] void KernelStartV2(
         Halt();
 
     __disable();
+
+    // Drop stale global translations before installing the loader's root.
+    const unsigned __int64 cr4 = __readcr4();
+    if ((cr4 & (1ULL << 7)) != 0)
+        __writecr4(cr4 & ~(1ULL << 7));
+
     __writecr3(page_table_root_physical);
+
+    if ((cr4 & (1ULL << 7)) != 0)
+        __writecr4(cr4);
+
     KernelMainV2(boot_info);
     Halt();
 }
