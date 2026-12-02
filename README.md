@@ -89,7 +89,7 @@ UEFI Firmware
      v
  WinOS-EFI (one boot-protocol producer)
      |
-     | WinOS Boot Protocol v2
+     | WinOS Boot Protocol v3
      v
  WinOS-Kernel
      |
