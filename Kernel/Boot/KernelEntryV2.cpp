@@ -138,7 +138,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
 	// Install kernel-owned segmentation and exception handling before subsystem initialization.
 	// Keep maskable interrupts disabled; hardware IRQ setup is a separate milestone.
-	__disable();
+	_disable();
 	InitGDT();
 	InitIDT();
 
