@@ -33,7 +33,6 @@ CHAR8* gEfiCallerBaseName = "WinOS";
 
 BOOT_CONFIG BootConfig;
 
-
 typedef struct WINOS_PE_BASE_RELOCATION
 {
 	UINT32 VirtualAddress;
@@ -90,7 +89,6 @@ static BOOLEAN ApplyKernelBaseRelocations(
 	}
 	return Offset == RelocationSize;
 }
-
 
 static uint32_t TranslateEfiMemoryType(UINT32 Type)
 {
@@ -168,7 +166,6 @@ static void InitializeWinOSFramebuffer(
 	Framebuffer->ReservedMask = GOP->Mode->Info->PixelInformation.ReservedMask;
 }
 
-
 /// <summary>
 /// Get a file from the loaded file system.
 /// </summary>
@@ -194,14 +191,11 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to open file\n");
-		DEBUG_PRINT(ERROR, L"    Path: %s\n", Path);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to open file @ %s! %r", Path, Status);
 		return NULL;
 	}
 
-	DEBUG_PRINT(INFO, L"Opened file\n");
-	DEBUG_PRINT(INFO, L"    Path: %s\n", Path);
+	DEBUG_PRINT(INFO, L"Opened file @ %s.", Path);
 
 	//
 	// Allocate buffer for EFI_FILE_INFO
@@ -217,18 +211,13 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate file info buffer\n");
-		DEBUG_PRINT(ERROR, L"    Path: %s\n", Path);
-		DEBUG_PRINT(ERROR, L"    Requested size: %u bytes\n", FileInfoSize);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to allocate file info buffer @ %s and requested size: %u bytes! %r",
+			Path, FileInfoSize, Status);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"Failed to close file after error\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to close file (after error). %r", Status);
 
 		return NULL;
 	}
@@ -245,26 +234,18 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to get file information\n");
-		DEBUG_PRINT(ERROR, L"    Path: %s\n", Path);
-		DEBUG_PRINT(ERROR, L"    File info buffer size: %u bytes\n", FileInfoSize);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to get file information @ %s with buffer size %u bytes! %r",
+			Path, FileInfoSize, Status);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"Failed to close file after error\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to close file (after error). %r", Status);
 
 		Status = gBS->FreePool(FileInfo);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"Failed to free file info buffer\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to free file info buffer. %r", Status);
 
 		return NULL;
 	}
@@ -278,40 +259,29 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(WARN, L"Failed to free file info buffer\n");
-		DEBUG_PRINT(WARN, L"    Path: %s\n", Path);
-		DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
+		DEBUG_PRINT(WARN, L"Failed to free file info buffer @ %s. %r", Path, Status);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"Failed to close file\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to close file. %r", Status);
 
 		return NULL;
 	}
 
-	DEBUG_PRINT(INFO, L"File information retrieved\n");
-	DEBUG_PRINT(INFO, L"    Path: %s\n", Path);
-	DEBUG_PRINT(INFO, L"    File size: %u bytes\n", FileSize);
+	DEBUG_PRINT(INFO, L"File information retrieved @ %s, %u bytes :D", Path, FileSize);
 
 	//
 	// Empty files are not useful to the caller.
 	//
 	if (FileSize == 0)
 	{
-		DEBUG_PRINT(WARN, L"File is empty\n");
-		DEBUG_PRINT(WARN, L"    Path: %s\n", Path);
+		DEBUG_PRINT(WARN, L"%s is empty.", Path);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"Failed to close empty file\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to close empty file. %r", Status);
 
 		return NULL;
 	}
@@ -321,10 +291,8 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 	//
 	UINTN NumPages = (FileSize + 4095) / 4096;
 
-	DEBUG_PRINT(INFO, L"Calculated memory requirements\n");
-	DEBUG_PRINT(INFO, L"    File size: %u bytes\n", FileSize);
-	DEBUG_PRINT(INFO, L"    Page size: 4096 bytes\n");
-	DEBUG_PRINT(INFO, L"    Pages required: %u\n", NumPages);
+	DEBUG_PRINT(INFO, L"Calculated memory requirements - File size: %u bytes, Page size: 4096 bytes (hardcoded), Pages required: %u",
+		FileSize, NumPages);
 
 	//
 	// Allocate pages for file contents.
@@ -340,29 +308,21 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate file pages\n");
-		DEBUG_PRINT(ERROR, L"    Path: %s\n", Path);
-		DEBUG_PRINT(ERROR, L"    File size: %u bytes\n", FileSize);
-		DEBUG_PRINT(ERROR, L"    Pages requested: %u\n", NumPages);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to allocate file pages @ %s, size %u bytes and %u requested pages. %r",
+			Path, FileSize, NumPages, Status);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(WARN, L"[!] LoadFileIntoRAM: Failed to close file after error\n");
-			DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
-		}
+			DEBUG_PRINT(WARN, L"Failed to close file (after error). %r", Status);
 
 		return NULL;
 	}
 
 	void* FileBuffer = (void*)FileBufferAddr;
 
-	DEBUG_PRINT(INFO, L"Allocated file buffer\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", FileBuffer);
-	DEBUG_PRINT(INFO, L"    Pages: %u\n", NumPages);
-	DEBUG_PRINT(INFO, L"    Capacity: %u bytes\n", NumPages * 4096);
+	DEBUG_PRINT(INFO, L"Allocated file buffer @ %p, %u pages and %u bytes capacity.",
+		FileBuffer, NumPages, NumPages * 4096);
 
 	//
 	// Preserve the requested size because Read() modifies FileSize.
@@ -380,16 +340,13 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to read file;\n	Path: %s,\n	Buffer: %p,\n	Expected size: %u bytes,\n	Bytes read: %u bytes,\n	Pages allocated: %u,\n	Status: %r",
+		DEBUG_PRINT(ERROR, L"Failed to read file @ %s, buffer @ %p, %u bytes expected, %u bytes read and %u pages allocated! %r",
 			Path, FileBuffer, ExpectedFileSize, FileSize, NumPages, Status);
 
 		Status = LoadedFile->Close(LoadedFile);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(ERROR, L"Failed to close file after read error;\n	Status: %r",
-				Status);
-		}
+			DEBUG_PRINT(ERROR, L"Failed to close file (after read error). %r", Status);
 
 		//
 		// IMPORTANT:
@@ -399,10 +356,7 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 		Status = gBS->FreePages(FileBufferAddr, NumPages);
 
 		if (EFI_ERROR(Status))
-		{
-			DEBUG_PRINT(ERROR, L"Failed to free file buffer;\n	Address: %p,\n	Pages: %u,\n	Status: %r",
-				FileBuffer, NumPages, Status);
-		}
+			DEBUG_PRINT(ERROR, L"Failed to free file buffer @ %p, %u pages! %r", FileBuffer, NumPages, Status);
 
 		return NULL;
 	}
@@ -413,15 +367,12 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 	Status = LoadedFile->Close(LoadedFile);
 
 	if (EFI_ERROR(Status))
-	{
-		DEBUG_PRINT(ERROR, L"File loaded, but Close() failed;\n	Path: %s,\n	Status: %r",
-			Path, Status);
+		DEBUG_PRINT(ERROR, L"%s loaded, but closing it failed! %r", Path, Status);
 
-		//
-		// The file contents were successfully loaded, so the buffer
-		// still belongs to the caller.
-		//
-	}
+	//
+	// The file contents were successfully loaded, so the buffer
+	// still belongs to the caller.
+	//
 
 	//
 	// Report actual loaded size to caller.
@@ -431,16 +382,16 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 		*LoadedSize = FileSize;
 	}
 
-	DEBUG_PRINT(INFO, L"File loaded successfully;\n	Path: %s,\n	Buffer: %p,\n	Expected Size: %u bytes,\n	Loaded Size: %u bytes,\n	Pages allocated: %u",
+	DEBUG_PRINT(INFO, L"File loaded successfully @ %s, buffer @ %p, %u bytes expected, %u bytes loaded and %u pages used.",
 		Path, FileBuffer, ExpectedFileSize, FileSize, NumPages);
 
 	if (LoadedSize != NULL)
 	{
-		DEBUG_PRINT(INFO, L"	LoadedSize output: %u\n", *LoadedSize);
+		DEBUG_PRINT(INFO, L"LoadedSize output: %u", *LoadedSize);
 	}
 	else
 	{
-		DEBUG_PRINT(INFO, L"	LoadedSize output: NULL\n");
+		DEBUG_PRINT(INFO, L"LoadedSize output: NULL");
 	}
 
 	return FileBuffer;
@@ -449,7 +400,7 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 /// <summary>
 /// Build boot configurations (init).
 /// </summary>
-void BuildBootConfig(EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP) {
+static void BuildBootConfig(EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP) {
 	DEBUG_PRINT(INFO, L"Building BootConfig...");
 
 	BootConfig.GOPExports.FBAddress = GOP->Mode->FrameBufferBase;
@@ -507,7 +458,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	gST->ConOut->ClearScreen(gST->ConOut);
 
-	Print(L"==> WinOS UEFI Loader v1.4.1 <==\n");
+	Print(L"==> WinOS UEFI Loader v1.4.2 <==");
 
 	// 1. Locate Graphics Output Protocol
 	EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP = NULL;
@@ -606,7 +557,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Root directory position reset!\n");
+	DEBUG_PRINT(INFO, L"Root directory position reset!");
 
 	//
 	// ------------------------------------------------------------
@@ -614,18 +565,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	DEBUG_PRINT(INFO, L"Building BootConfig...\n");
-
 	BuildBootConfig(GOP);
-
-	DEBUG_PRINT(INFO, L"BootConfig ready\n");
-	DEBUG_PRINT(INFO, L"    Assets: %p\n", BootConfig.Assets);
-	DEBUG_PRINT(INFO, L"    FrameBuffer: %p\n", BootConfig.GOPExports.FBAddress);
-	DEBUG_PRINT(INFO, L"    Resolution: %u x %u\n",
-		BootConfig.GOPExports.HorizontalResolution,
-		BootConfig.GOPExports.VerticalResolution);
-	DEBUG_PRINT(INFO, L"    PixelsPerScanLine: %u\n",
-		BootConfig.GOPExports.PixelsPerScanLine);
 
 	//
 	// ------------------------------------------------------------
@@ -633,8 +573,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	DEBUG_PRINT(INFO, L"Loading font\n");
-	DEBUG_PRINT(INFO, L"    Path: \\font.psf\n");
+	DEBUG_PRINT(INFO, L"Loading font @ \\font.psf (deprecated)");
 
 	void* FontFileBuffer = LoadFileIntoRAM(
 		RootDir,
@@ -644,20 +583,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (FontFileBuffer == NULL)
 	{
-		DEBUG_PRINT(INFO, L"Failed to load font\n");
-		DEBUG_PRINT(INFO, L"    Path: \\font.psf\n");
+		DEBUG_PRINT(INFO, L"Failed to load font @ \\font.psf");
 
 		RootDir->Close(RootDir);
 
-		return EFI_NOT_FOUND;
+		// no return coz deprecated
 	}
 
 	BootConfig.Font = (PSF1_HEADER*)FontFileBuffer;
 
-	DEBUG_PRINT(INFO, L"Font loaded\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", FontFileBuffer);
-	DEBUG_PRINT(INFO, L"    BootConfig.Font: %p\n",
-		BootConfig.Font);
+	DEBUG_PRINT(INFO, L"Font loaded @ %p", FontFileBuffer);
 
 	//
 	// ------------------------------------------------------------
@@ -665,8 +600,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	DEBUG_PRINT(INFO, L"Loading kernel\n");
-	DEBUG_PRINT(INFO, L"    Path: \\KERNEL\n");
+	DEBUG_PRINT(INFO, L"Loading kernel @ \\KERNEL");
 
 	UINTN KernelFileSize = 0;
 
@@ -678,8 +612,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (KernelRaw == NULL)
 	{
-		DEBUG_PRINT(ERROR, L"Failed to load kernel\n");
-		DEBUG_PRINT(ERROR, L"    Path: \\KERNEL\n");
+		DEBUG_PRINT(ERROR, L"Failed to load kernel @ \\KERNEL!");
 
 		RootDir->Close(RootDir);
 
@@ -687,9 +620,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Kernel loaded\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", KernelRaw);
-	DEBUG_PRINT(INFO, L"    Size: %u bytes\n", KernelFileSize);
+	DEBUG_PRINT(INFO, L"Kernel loaded @ %p, %u bytes large.", KernelRaw, KernelFileSize);
 
 	//
 	// ------------------------------------------------------------
@@ -699,10 +630,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (KernelFileSize < sizeof(EFI_IMAGE_DOS_HEADER))
 	{
-		DEBUG_PRINT(ERROR, L"Kernel is too small for a DOS header\n");
-		DEBUG_PRINT(ERROR, L"    Kernel size: %u bytes\n", KernelFileSize);
-		DEBUG_PRINT(ERROR, L"    Required: %u bytes\n",
-			sizeof(EFI_IMAGE_DOS_HEADER));
+		DEBUG_PRINT(ERROR, L"Kernel is too small for a DOS header! expected more than %u bytes, found size %u bytes.",
+			sizeof(EFI_IMAGE_DOS_HEADER), KernelFileSize);
 
 		while (TRUE)
 			__halt();
@@ -711,17 +640,12 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	EFI_IMAGE_DOS_HEADER* DOSHeader =
 		(EFI_IMAGE_DOS_HEADER*)KernelRaw;
 
-	DEBUG_PRINT(INFO, L"Checking DOS header\n");
-	DEBUG_PRINT(INFO, L"    e_magic: 0x%x\n", DOSHeader->e_magic);
-	DEBUG_PRINT(INFO, L"    e_lfanew: %u\n", DOSHeader->e_lfanew);
+	DEBUG_PRINT(INFO, L"Checking DOS headers...");
 
 	if (DOSHeader->e_magic != EFI_IMAGE_DOS_SIGNATURE)
 	{
-		DEBUG_PRINT(ERROR, L"Invalid DOS header signature\n");
-		DEBUG_PRINT(ERROR, L"    Expected: 0x%x\n",
-			EFI_IMAGE_DOS_SIGNATURE);
-		DEBUG_PRINT(ERROR, L"    Received: 0x%x\n",
-			DOSHeader->e_magic);
+		DEBUG_PRINT(ERROR, L"Invalid DOS header signature! expected 0x%x but got 0x%x.",
+			EFI_IMAGE_DOS_SIGNATURE, DOSHeader->e_magic);
 
 		while (TRUE)
 			__halt();
@@ -735,8 +659,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (DOSHeader->e_lfanew < 0)
 	{
-		DEBUG_PRINT(ERROR, L"Invalid negative e_lfanew\n");
-		DEBUG_PRINT(ERROR, L"    e_lfanew: %d\n", DOSHeader->e_lfanew);
+		DEBUG_PRINT(ERROR, L"Invalid negative e_lfanew %d", DOSHeader->e_lfanew);
 
 		while (TRUE)
 			__halt();
@@ -748,11 +671,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (KernelFileSize < sizeof(EFI_IMAGE_NT_HEADERS64) ||
 		NTHeaderOffset > KernelFileSize - sizeof(EFI_IMAGE_NT_HEADERS64))
 	{
-		DEBUG_PRINT(ERROR, L"NT header exceeds kernel file bounds\n");
-		DEBUG_PRINT(ERROR, L"    Kernel size: %u bytes\n", KernelFileSize);
-		DEBUG_PRINT(ERROR, L"    NT header offset: %u\n", NTHeaderOffset);
-		DEBUG_PRINT(ERROR, L"    NT header size: %u bytes\n",
-			sizeof(EFI_IMAGE_NT_HEADERS64));
+		DEBUG_PRINT(ERROR, L"NT header exceeds kernel file bounds! kernel size is %u bytes, NT header offset: %u and NT header size: %u bytes.",
+			KernelFileSize, NTHeaderOffset, sizeof(EFI_IMAGE_NT_HEADERS64));
 
 		while (TRUE)
 			__halt();
@@ -762,10 +682,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		(EFI_IMAGE_NT_HEADERS64*)
 		((UINT8*)KernelRaw + NTHeaderOffset);
 
-	DEBUG_PRINT(INFO, L"NT header located\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", NTHeaders);
-	DEBUG_PRINT(INFO, L"    Offset: %u\n", NTHeaderOffset);
-	DEBUG_PRINT(INFO, L"    Signature: 0x%x\n", NTHeaders->Signature);
+	DEBUG_PRINT(INFO, L"NT header located @ %p, offsetted &u, signature: 0x%x.",
+		NTHeaders, NTHeaderOffset, NTHeaders->Signature);
 
 	//
 	// ------------------------------------------------------------
@@ -775,11 +693,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (NTHeaders->Signature != EFI_IMAGE_NT_SIGNATURE)
 	{
-		DEBUG_PRINT(ERROR, L"Invalid NT header signature\n");
-		DEBUG_PRINT(ERROR, L"    Expected: 0x%x\n",
-			EFI_IMAGE_NT_SIGNATURE);
-		DEBUG_PRINT(ERROR, L"    Received: 0x%x\n",
-			NTHeaders->Signature);
+		DEBUG_PRINT(ERROR, L"Invalid NT header signature! expected 0x%x but got 0x%x.",
+			EFI_IMAGE_NT_SIGNATURE, NTHeaders->Signature);
 
 		while (TRUE)
 			__halt();
@@ -789,8 +704,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		NTHeaders->FileHeader.SizeOfOptionalHeader < sizeof(NTHeaders->OptionalHeader) ||
 		NTHeaders->OptionalHeader.Magic != 0x20B)
 	{
-		DEBUG_PRINT(ERROR, L"Kernel is not a valid PE32+ x86-64 image\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel is not a valid PE32+ x86-64 image!");
+
+		while (TRUE)
+			__halt();
 	}
 
 	UINTN OptionalHeaderOffset =
@@ -798,11 +715,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (OptionalHeaderOffset > KernelFileSize ||
 		NTHeaders->FileHeader.SizeOfOptionalHeader > KernelFileSize - OptionalHeaderOffset)
 	{
-		DEBUG_PRINT(ERROR, L"Kernel optional header exceeds file bounds\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel optional header exceeds file bounds!");
+
+		while (TRUE)
+			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"PE headers look valid\n");
+	DEBUG_PRINT(INFO, L"PE headers look valid :)");
 
 	//
 	// ------------------------------------------------------------
@@ -818,8 +737,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (KernelImageSize == 0 || KernelImageSize > (UINTN)-1 - 4095)
 	{
-		DEBUG_PRINT(ERROR, L"Invalid kernel image size\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Invalid kernel image size!");
+
+		while (TRUE)
+			__halt();
 	}
 	UINTN KernelPages = (KernelImageSize + 4095) / 4096;
 
@@ -829,21 +750,18 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	UINTN EntryPointOffset = NTHeaders->OptionalHeader.AddressOfEntryPoint;
 	if (EntryPointOffset >= KernelImageSize)
 	{
-		DEBUG_PRINT(ERROR, L"Kernel entry point is outside the image\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel entry point is outside the image!");
+
+		while (TRUE)
+			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Kernel memory requirements\n");
-	DEBUG_PRINT(INFO, L"    Preferred ImageBase: %p\n",
-		(void*)KernelBase);
-	DEBUG_PRINT(INFO, L"    SizeOfImage: %u bytes\n",
-		KernelImageSize);
-	DEBUG_PRINT(INFO, L"    Pages required: %u\n",
-		KernelPages);
-	DEBUG_PRINT(INFO, L"    Sections: %u\n",
-		NumberOfSections);
-	DEBUG_PRINT(INFO, L"    EntryPoint RVA: 0x%x\n",
-		EntryPointOffset);
+	DEBUG_PRINT(INFO, L"> Kernel memory requirements <\n");
+	Print(L"			Preferred ImageBase: %p\n", (void*)KernelBase);
+	Print(L"			SizeOfImage: %u bytes\n", KernelImageSize);
+	Print(L"			Pages required: %u\n", KernelPages);
+	Print(L"			Sections : % u\n", NumberOfSections);
+	Print(L"EntryPoint RVA : 0x%x\n\n", EntryPointOffset);
 
 	//
 	// ------------------------------------------------------------
@@ -860,11 +778,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(WARN, L"Preferred kernel address unavailable\n");
-		DEBUG_PRINT(WARN, L"    Preferred address: %p\n",
-			(void*)NTHeaders->OptionalHeader.ImageBase);
-		DEBUG_PRINT(WARN, L"    Pages requested: %u\n", KernelPages);
-		DEBUG_PRINT(WARN, L"    Status: %r\n", Status);
+		DEBUG_PRINT(WARN, L"Preferred kernel address unavailable (%p, %u pages requested)! %r",
+			(void*)NTHeaders->OptionalHeader.ImageBase, KernelPages, Status);
 
 		//
 		// Retry anywhere.
@@ -881,23 +796,21 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (EFI_ERROR(Status))
 		{
-			DEBUG_PRINT(ERROR, L"Failed to allocate kernel memory\n");
-			DEBUG_PRINT(ERROR, L"    Pages requested: %u\n", KernelPages);
-			DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+			DEBUG_PRINT(ERROR, L"Failed to allocate kernel memory (%u pages requested)! %r",
+				KernelPages, Status);
 
 			while (TRUE)
 				__halt();
 		}
 
-		DEBUG_PRINT(INFO, L"Kernel allocated at fallback address\n");
+		DEBUG_PRINT(INFO, L"Kernel allocated at fallback address.");
 	}
 	else
 	{
-		DEBUG_PRINT(INFO, L"Kernel allocated at preferred address\n");
+		DEBUG_PRINT(INFO, L"Kernel allocated at preferred address.");
 	}
 
-	DEBUG_PRINT(INFO, L"    KernelBase: %p\n", (void*)KernelBase);
-	DEBUG_PRINT(INFO, L"    Pages: %u\n", KernelPages);
+	DEBUG_PRINT(INFO, L"Kernel base @ %p, %u pages.", (void*)KernelBase, KernelPages);
 
 	//
 	// ------------------------------------------------------------
@@ -909,16 +822,20 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		OptionalHeaderOffset + NTHeaders->FileHeader.SizeOfOptionalHeader;
 	if (NumberOfSections > (UINTN)-1 / sizeof(EFI_IMAGE_SECTION_HEADER))
 	{
-		DEBUG_PRINT(ERROR, L"Kernel section count overflows section table size\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel section count overflows section table size!");
+
+		while (TRUE)
+			__halt();
 	}
 	UINTN SectionTableSize =
 		NumberOfSections * sizeof(EFI_IMAGE_SECTION_HEADER);
 	if (SectionTableOffset > KernelFileSize ||
 		SectionTableSize > KernelFileSize - SectionTableOffset)
 	{
-		DEBUG_PRINT(ERROR, L"Kernel section table exceeds file bounds\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel section table exceeds file bounds!");
+
+		while (TRUE)
+			__halt();
 	}
 
 	EFI_IMAGE_SECTION_HEADER* Section =
@@ -934,19 +851,19 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			Section[i].VirtualAddress > KernelImageSize ||
 			SectionSpan > KernelImageSize - Section[i].VirtualAddress)
 		{
-			DEBUG_PRINT(ERROR, L"Kernel section %u exceeds image/file bounds\n", i);
-			while (TRUE) __halt();
+			DEBUG_PRINT(ERROR, L"Kernel section %u exceeds image/file bounds!", i);
+
+			while (TRUE)
+				__halt();
 		}
 	}
 
-	DEBUG_PRINT(INFO, L"Copying kernel sections\n");
+	DEBUG_PRINT(INFO, L"Copying kernel sections...");
 	for (UINTN i = 0; i < NumberOfSections; ++i)
 	{
 		UINTN SectionVirtualSize = Section[i].Misc.VirtualSize;
-		DEBUG_PRINT(INFO, L"    Section %u\n", i);
-		DEBUG_PRINT(INFO, L"        VirtualAddress: 0x%x\n", Section[i].VirtualAddress);
-		DEBUG_PRINT(INFO, L"        RawOffset: 0x%x\n", Section[i].PointerToRawData);
-		DEBUG_PRINT(INFO, L"        RawSize: %u bytes\n", Section[i].SizeOfRawData);
+		DEBUG_PRINT(INFO, L"Section %u - Virtual address @ 0x%x, raw offset 0x%x and raw size %u bytes",
+			i, Section[i].VirtualAddress, Section[i].PointerToRawData, Section[i].SizeOfRawData);
 
 		UINT8* Destination = (UINT8*)KernelBase + Section[i].VirtualAddress;
 		gBS->CopyMem(Destination,
@@ -957,7 +874,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				SectionVirtualSize - Section[i].SizeOfRawData, 0);
 	}
 
-	DEBUG_PRINT(INFO, L"Kernel sections copied\n");
+	DEBUG_PRINT(INFO, L"Kernel sections copied!");
 	UINT32 RelocationRva = 0;
 	UINT32 RelocationSize = 0;
 	if (NTHeaders->OptionalHeader.NumberOfRvaAndSizes > 5)
@@ -965,28 +882,26 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		RelocationRva = NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
 		RelocationSize = NTHeaders->OptionalHeader.DataDirectory[5].Size;
 	}
-	DEBUG_PRINT(INFO, L"PE relocation diagnostics\n");
-	DEBUG_PRINT(INFO, L"    Preferred ImageBase: %p\n", (void*)NTHeaders->OptionalHeader.ImageBase);
-	DEBUG_PRINT(INFO, L"    Actual KernelBase: %p\n", (void*)KernelBase);
-	DEBUG_PRINT(INFO, L"    Relocation delta: 0x%lx\n",
-		(UINT64)KernelBase - (UINT64)NTHeaders->OptionalHeader.ImageBase);
-	DEBUG_PRINT(INFO, L"    NumberOfRvaAndSizes: %u\n",
-		NTHeaders->OptionalHeader.NumberOfRvaAndSizes);
-	DEBUG_PRINT(INFO, L"    Relocation RVA: 0x%x\n", RelocationRva);
-	DEBUG_PRINT(INFO, L"    Relocation size: %u\n", RelocationSize);
-	DEBUG_PRINT(INFO, L"    COFF characteristics: 0x%x\n",
-		NTHeaders->FileHeader.Characteristics);
-	DEBUG_PRINT(INFO, L"    DLL characteristics: 0x%x\n",
-		NTHeaders->OptionalHeader.DllCharacteristics);
+	DEBUG_PRINT(INFO, L"> PE relocation diagnostics <\n");
+	Print(L"			Preferred ImageBase: %p\n", (void*)NTHeaders->OptionalHeader.ImageBase);
+	Print(L"			Actual KernelBase: %p\n", (void*)KernelBase);
+	Print(L"			Relocation delta: 0x%lx\n", (UINT64)KernelBase - (UINT64)NTHeaders->OptionalHeader.ImageBase);
+	Print(L"			NumberOfRvaAndSizes: %u\n", NTHeaders->OptionalHeader.NumberOfRvaAndSizes);
+	Print(L"			Relocation RVA: 0x%x\n", RelocationRva);
+	Print(L"			Relocation size: %u\n", RelocationSize);
+	Print(L"			COFF characteristics: 0x%x\n", NTHeaders->FileHeader.Characteristics);
+	Print(L"			DLL characteristics: 0x%x\n\n", NTHeaders->OptionalHeader.DllCharacteristics);
 
 	if (!ApplyKernelBaseRelocations((UINT8*)KernelBase, KernelImageSize,
 		NTHeaders->OptionalHeader.ImageBase, KernelBase,
 		RelocationRva, RelocationSize))
 	{
-		DEBUG_PRINT(ERROR, L"Kernel base relocations are missing or invalid\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Kernel base relocations are missing or invalid!");
+
+		while (TRUE)
+			__halt();
 	}
-	DEBUG_PRINT(INFO, L"Kernel relocations applied\n");
+	DEBUG_PRINT(INFO, L"Kernel relocations applied.");
 
 	//
 	// ------------------------------------------------------------
@@ -1001,12 +916,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		(KernelBase +
 			NTHeaders->OptionalHeader.AddressOfEntryPoint);
 
-	DEBUG_PRINT(INFO, L"Kernel entry point prepared\n");
-	DEBUG_PRINT(INFO, L"    KernelBase: %p\n", (void*)KernelBase);
-	DEBUG_PRINT(INFO, L"    EntryPoint RVA: 0x%x\n",
-		NTHeaders->OptionalHeader.AddressOfEntryPoint);
-	DEBUG_PRINT(INFO, L"    KernelStart: %p\n",
-		(void*)KernelStart);
+	DEBUG_PRINT(INFO, L"Kernel entry point prepared. Kernel base @ %p, entry point rva @ 0x%x and kernel init %p.",
+		(void*)KernelBase, NTHeaders->OptionalHeader.AddressOfEntryPoint, (void*)KernelStart);
 
 	//
 	// ------------------------------------------------------------
@@ -1020,7 +931,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	UINT32 DVer = 0;
 	EFI_MEMORY_DESCRIPTOR* MMap = NULL;
 
-	DEBUG_PRINT(INFO, L"Querying memory map size\n");
+	DEBUG_PRINT(INFO, L"Querying memory map size...");
 
 	Status = gBS->GetMemoryMap(
 		&MMapSize,
@@ -1035,19 +946,15 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	//
 	if (Status != EFI_BUFFER_TOO_SMALL)
 	{
-		DEBUG_PRINT(ERROR, L"Initial GetMemoryMap() failed unexpectedly\n");
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
-		DEBUG_PRINT(ERROR, L"    Reported size: %u\n", MMapSize);
-		DEBUG_PRINT(ERROR, L"    Descriptor size: %u\n", DSize);
+		DEBUG_PRINT(ERROR, L"Initial GetMemoryMap() failed unexpectedly (descriptor size %u, reported size %u)! %r",
+			DSize, MMapSize, Status);
 
 		while (TRUE)
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Memory map size obtained\n");
-	DEBUG_PRINT(INFO, L"    Required size: %u bytes\n", MMapSize);
-	DEBUG_PRINT(INFO, L"    Descriptor size: %u bytes\n", DSize);
-	DEBUG_PRINT(INFO, L"    Descriptor version: 0x%x\n", DVer);
+	DEBUG_PRINT(INFO, L"Memory map size obtained - required size %u bytes, descriptor size %u bytes and descriptor version 0x%x.",
+		MMapSize, DSize, DVer);
 
 	//
 	// ------------------------------------------------------------
@@ -1059,10 +966,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	MMapSize += MMapSafetyBuffer;
 
-	DEBUG_PRINT(INFO, L"Allocating memory map buffer\n");
-	DEBUG_PRINT(INFO, L"    Buffer size: %u bytes\n", MMapSize);
-	DEBUG_PRINT(INFO, L"    Safety buffer: %u bytes\n",
-		MMapSafetyBuffer);
+	DEBUG_PRINT(INFO, L"Allocating memory map buffer - buffer size %u bytes and safety buffer %u bytes.",
+		MMapSize, MMapSafetyBuffer);
 
 	Status = gBS->AllocatePool(
 		EfiLoaderData,
@@ -1075,14 +980,18 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	/* Allocate protocol storage before the final memory-map query. */
 	if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) || MMapCapacity / DSize == 0)
 	{
-		DEBUG_PRINT(ERROR, L"Invalid EFI memory descriptor size\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Invalid EFI memory descriptor size!");
+
+		while (TRUE)
+			__halt();
 	}
 	UINTN WinOSRegionCapacity = MMapCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
 	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 	{
-		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow!");
+
+		while (TRUE)
+			__halt();
 	}
 	WINOS_BOOT_INFO* WinOSBootInfo = NULL;
 	WINOS_MEMORY_REGION* WinOSMemoryRegions = NULL;
@@ -1090,31 +999,33 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		(void**)&WinOSBootInfo);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS boot information: %r\n", Status);
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS boot information: %r", Status);
+
+		while (TRUE)
+			__halt();
 	}
 	Status = gBS->AllocatePool(EfiLoaderData,
 		WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
 		(void**)&WinOSMemoryRegions);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS memory-region array: %r\n", Status);
-		while (TRUE) __halt();
-	}
-
-	if (EFI_ERROR(Status))
-	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer\n");
-		DEBUG_PRINT(ERROR, L"    Requested size: %u bytes\n", MMapSize);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS memory-region array: %r", Status);
 
 		while (TRUE)
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Memory map buffer allocated\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", MMap);
-	DEBUG_PRINT(INFO, L"    Capacity: %u bytes\n", MMapSize);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer (%u bytes requested) ! %r",
+			MMapSize, Status);
+
+		while (TRUE)
+			__halt();
+	}
+
+	DEBUG_PRINT(INFO, L"Memory map buffer allocated @ %p, capacity %u bytes.",
+		MMap, MMapSize);
 
 	//
 	// ------------------------------------------------------------
@@ -1132,10 +1043,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to retrieve memory map\n");
-		DEBUG_PRINT(ERROR, L"    Buffer: %p\n", MMap);
-		DEBUG_PRINT(ERROR, L"    Buffer capacity: %u bytes\n", MMapSize);
-		DEBUG_PRINT(ERROR, L"    Status: %r\n", Status);
+		DEBUG_PRINT(ERROR, L"Failed to retrieve memory map! buffer %p, %u bytes capacity. %r",
+			MMap, MMapSize, Status);
 
 		gBS->FreePool(MMap);
 
@@ -1143,12 +1052,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"Memory map retrieved\n");
-	DEBUG_PRINT(INFO, L"    Address: %p\n", MMap);
-	DEBUG_PRINT(INFO, L"    Used size: %u bytes\n", MMapSize);
-	DEBUG_PRINT(INFO, L"    Descriptor size: %u bytes\n", DSize);
-	DEBUG_PRINT(INFO, L"    Descriptor version: 0x%x\n", DVer);
-	DEBUG_PRINT(INFO, L"    Map key: %u\n", MMapKey);
+	DEBUG_PRINT(INFO, L"Memory map retrieved @ %p, %u bytes used, descriptor size %u bytes, descriptor version 0x%x and map key %u.",
+		MMap, MMapSize, DSize, DVer, MMapKey);
 
 	//
 	// ------------------------------------------------------------
@@ -1160,26 +1065,23 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	BootConfig.MemMapSize = (uint64_t)MMapSize;
 	BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
 
-	DEBUG_PRINT(INFO, L"BootConfig memory map configured\n");
-	DEBUG_PRINT(INFO, L"    MemMap: %p\n", BootConfig.MemMap);
-	DEBUG_PRINT(INFO, L"    MemMapSize: %llu\n",
-		BootConfig.MemMapSize);
-	DEBUG_PRINT(INFO, L"    DescriptorSize: %llu\n",
-		BootConfig.MemMapDescriptorSize);
+	DEBUG_PRINT(INFO, L"BootConfig memory map configured! memory map %p, memory map size %llu and descriptor size %llu.",
+		BootConfig.MemMap, BootConfig.MemMapSize, BootConfig.MemMapDescriptorSize);
 
 	//
-// ------------------------------------------------------------
-// 24. Exit UEFI Boot Services
-// ------------------------------------------------------------
-//
+	// ------------------------------------------------------------
+	// 24. Exit UEFI Boot Services
+	// ------------------------------------------------------------
+	//
 
-	DEBUG_PRINT(INFO, L"Preparing to exit Boot Services...\n");
+	DEBUG_PRINT(INFO, L"Preparing to exit Boot Services...");
 
 	/*
 	 * Retry with a fresh map key when ExitBootServices reports that the
 	 * memory map changed. The map buffer is reused; no allocation or logging
 	 * occurs between a successful GetMemoryMap and ExitBootServices.
 	 */
+
 	BOOLEAN BootServicesExited = FALSE;
 
 	for (UINTN Attempt = 0; Attempt < 16; ++Attempt)
@@ -1198,16 +1100,20 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		{
 			if (CurrentMapSize > (UINTN)-1 - 4096)
 			{
-				DEBUG_PRINT(ERROR, L"Memory map capacity overflow\n");
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Memory map capacity overflow!");
+
+				while (TRUE)
+					__halt();
 			}
 
 			UINTN NewCapacity = CurrentMapSize + 4096;
 			if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
-				NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR) > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+				NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR) >(UINTN) - 1 / sizeof(WINOS_MEMORY_REGION))
 			{
-				DEBUG_PRINT(ERROR, L"Invalid memory-map growth requirements\n");
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Invalid memory-map growth requirements!");
+
+				while (TRUE)
+					__halt();
 			}
 			UINTN NewRegionCapacity = NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
 			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
@@ -1221,8 +1127,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer: %r\n", Status);
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer! %r", Status);
+
+				while (TRUE)
+					__halt();
 			}
 
 			Status = gBS->AllocatePool(EfiLoaderData,
@@ -1230,21 +1138,27 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				(void**)&NewRegions);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to grow WinOS memory-region array: %r\n", Status);
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Failed to grow WinOS memory-region array! %r", Status);
+
+				while (TRUE)
+					__halt();
 			}
 			Status = gBS->FreePool(WinOSMemoryRegions);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to release old WinOS memory-region array: %r\n", Status);
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Failed to release old WinOS memory-region array! %r", Status);
+
+				while (TRUE)
+					__halt();
 			}
 
 			Status = gBS->FreePool(MMap);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer: %r\n", Status);
-				while (TRUE) __halt();
+				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer! %r", Status);
+
+				while (TRUE)
+					__halt();
 			}
 
 			MMap = NewMap;
@@ -1256,7 +1170,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (EFI_ERROR(Status))
 		{
-			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry: %r\n", Status);
+			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry! %r", Status);
 			while (TRUE) __halt();
 		}
 
@@ -1264,6 +1178,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		 * Only plain assignments occur after GetMemoryMap. In particular,
 		 * do not print diagnostics or call any other Boot Service here.
 		 */
+
 		BootConfig.MemMap = (void*)MMap;
 		BootConfig.MemMapSize = (uint64_t)CurrentMapSize;
 		BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
@@ -1272,8 +1187,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		if (!TranslateEfiMemoryMap(MMap, CurrentMapSize, DSize,
 			WinOSMemoryRegions, WinOSRegionCapacity, &WinOSRegionCount))
 		{
-			DEBUG_PRINT(ERROR, L"Failed to translate EFI memory map to WinOS regions\n");
-			while (TRUE) __halt();
+			DEBUG_PRINT(ERROR, L"Failed to translate EFI memory map to WinOS regions!");
+
+			while (TRUE)
+				__halt();
 		}
 		SetMem(WinOSBootInfo, sizeof(*WinOSBootInfo), 0);
 		WinOSBootInfo->Magic = WINOS_BOOT_PROTOCOL_MAGIC;
@@ -1295,15 +1212,19 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (Status != EFI_INVALID_PARAMETER)
 		{
-			DEBUG_PRINT(ERROR, L"ExitBootServices failed: %r\n", Status);
-			while (TRUE) __halt();
+			DEBUG_PRINT(ERROR, L"ExitBootServices failed! %r", Status);
+
+			while (TRUE)
+				__halt();
 		}
 	}
 
 	if (!BootServicesExited)
 	{
-		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit\n");
-		while (TRUE) __halt();
+		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit!!!");
+
+		while (TRUE)
+			__halt();
 	}
 
 	//
