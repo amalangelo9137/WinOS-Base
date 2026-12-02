@@ -102,8 +102,17 @@ namespace WinOS::Architecture::X86_64
                 ((arena.VirtualAddress + arena.Size - 1) >> 48) ||
             state->StackSize == 0 ||
             state->StackBase > UINT64_MAX - state->StackSize ||
+            state->KernelStackBase == 0 ||
+            state->KernelStackSize < PageSize ||
+            (state->KernelStackBase & PoolAlignmentMask) != 0 ||
+            (state->KernelStackSize & PoolAlignmentMask) != 0 ||
+            state->KernelStackBase > UINT64_MAX - state->KernelStackSize ||
             !IsCanonical(state->StackBase) ||
             !IsCanonical(state->StackBase + state->StackSize - 1) ||
+            !IsCanonical(state->KernelStackBase) ||
+            !IsCanonical(state->KernelStackBase + state->KernelStackSize - 1) ||
+            (state->KernelStackBase >> 48) !=
+                ((state->KernelStackBase + state->KernelStackSize - 1) >> 48) ||
             (state->StackBase >> 48) !=
                 ((state->StackBase + state->StackSize - 1) >> 48) ||
             !IsCanonical(state->PageTableRootVirtualAddress) ||
@@ -157,8 +166,8 @@ namespace WinOS::Architecture::X86_64
         volatile uint8_t stack_marker = 0;
         const uint64_t current_stack_address =
             reinterpret_cast<uint64_t>(&stack_marker);
-        if (current_stack_address < state->StackBase ||
-            current_stack_address >= state->StackBase + state->StackSize)
+        if (current_stack_address < state->KernelStackBase ||
+            current_stack_address >= state->KernelStackBase + state->KernelStackSize)
             return false;
 
         m_pool_virtual = reinterpret_cast<uint8_t*>(pool_virtual);
