@@ -7,10 +7,30 @@
 
 namespace
 {
+	constexpr unsigned short SerialPort = 0x3F8;
+
+	void SerialInitialize()
+	{
+		__outbyte(SerialPort + 1, 0x00);
+		__outbyte(SerialPort + 3, 0x80);
+		__outbyte(SerialPort + 0, 0x01);
+		__outbyte(SerialPort + 1, 0x00);
+		__outbyte(SerialPort + 3, 0x03);
+		__outbyte(SerialPort + 2, 0xC7);
+		__outbyte(SerialPort + 4, 0x0B);
+	}
+
 	void DebugPortWrite(const char* message)
 	{
 		while (*message != 0)
-			__outbyte(0xE9, static_cast<unsigned char>(*message++));
+		{
+			unsigned int timeout = 1000000;
+			while ((__inbyte(SerialPort + 5) & 0x20) == 0 && timeout != 0)
+				--timeout;
+			if (timeout == 0)
+				return;
+			__outbyte(SerialPort, static_cast<unsigned char>(*message++));
+		}
 	}
 
 	WinOS::Memory::PhysicalMemoryManager PhysicalMemory;
@@ -114,7 +134,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t page_table_root_physical,
 	uint64_t kernel_stack_top)
 {
-	DebugPortWrite("KS:ENTRY\n");
+
 
 	if (boot_info == nullptr ||
 		kernel_stack_top == 0 || (kernel_stack_top & 0xFULL) != 0 ||
@@ -134,19 +154,20 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
 
-	DebugPortWrite("KS:CR3:BEFORE\n");
+
 	__writecr3(page_table_root_physical);
-	DebugPortWrite("KS:CR3:AFTER\n");
+
 
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4);
 
-	DebugPortWrite("KS:STACK:SWITCHING\n");
+
 	WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
+	SerialInitialize();
 	DebugPortWrite("KM:ENTRY\n");
 	if (boot_info == nullptr ||
 		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
