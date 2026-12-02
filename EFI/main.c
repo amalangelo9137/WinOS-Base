@@ -263,12 +263,19 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	WINOS_MEMORY_REGION* Regions,
 	UINTN RegionCapacity,
 	const WINOS_BOOTSTRAP_MEMORY* Arena,
+	EFI_PHYSICAL_ADDRESS KernelStackBase,
+	UINTN KernelStackSize,
 	WINOS_BOOT_X86_64_STATE* State,
 	WINOS_X64_PAGE_TABLES* Tables,
 	EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP)
 {
 	if (EfiMap == NULL || BootInfo == NULL || Regions == NULL ||
-		Arena == NULL || State == NULL || Tables == NULL ||
+		Arena == NULL || KernelStackSize == 0 ||
+		(KernelStackBase & WINOS_X64_PAGE_MASK) != 0 ||
+		(KernelStackSize & WINOS_X64_PAGE_MASK) != 0 ||
+		KernelStackBase > UINT64_MAX - KernelStackSize ||
+		KernelStackBase + KernelStackSize > WINOS_X64_MAX_PHYSICAL_ADDRESS ||
+		State == NULL || Tables == NULL ||
 		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
 		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0 ||
 		RegionCapacity == 0 || KernelImageSize == 0)
@@ -358,6 +365,8 @@ static BOOLEAN PrepareWinOSX64Handoff(
 		Arena->VirtualAddress + Arena->PageTablePoolOffset;
 	State->StackBase = StackBase;
 	State->StackSize = StackEnd - StackBase;
+	State->KernelStackBase = KernelStackBase;
+	State->KernelStackSize = KernelStackSize;
 	State->RecursiveMappingIndex = WINOS_X64_RECURSIVE_INDEX;
 
 	const UINT64 ReadWrite = 0x3ULL;
@@ -375,6 +384,8 @@ static BOOLEAN PrepareWinOSX64Handoff(
 			RegionCapacity * sizeof(WINOS_MEMORY_REGION), ReadWrite) ||
 		!WinOSX64MapRange(Tables, StackBase, StackBase,
 			StackEnd - StackBase, ReadWrite) ||
+		!WinOSX64MapRange(Tables, KernelStackBase, KernelStackBase,
+			KernelStackSize, ReadWrite | (1ULL << 63)) ||
 		!WinOSX64MapRange(Tables, Tables->PagesPhysical,
 			Tables->PagesPhysical,
 			Tables->PagesCount * WINOS_X64_PAGE_SIZE, ReadWrite))
@@ -1156,6 +1167,18 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	DEBUG_PRINT(INFO, L"Kernel entry point prepared. Kernel base @ %p, entry point rva @ 0x%x and kernel init %p.",
 		(void*)KernelBase, NTHeaders->OptionalHeader.AddressOfEntryPoint, (void*)KernelStart);
 
+	/* Allocate the dedicated 64 KiB kernel stack before taking the final map. */
+	const UINTN KernelStackPages = 16;
+	const UINTN KernelStackSize = KernelStackPages * EFI_PAGE_SIZE;
+	EFI_PHYSICAL_ADDRESS KernelStackBase = 0x00007FFFFFFFFFFFULL;
+	Status = gBS->AllocatePages(AllocateMaxAddress, EfiLoaderData,
+		KernelStackPages, &KernelStackBase);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate the dedicated kernel stack: %r", Status);
+		while (TRUE) __halt();
+	}
+
 	//
 	// ------------------------------------------------------------
 	// 20. Get memory map size
@@ -1315,7 +1338,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (!PrepareWinOSX64Handoff(MMap, MMapSize, DSize,
 		KernelBase, KernelImageSize, NTHeaders->OptionalHeader.SizeOfHeaders,
 		Section, NumberOfSections, WinOSBootInfo, WinOSMemoryRegions,
-		WinOSRegionCapacity, &BootstrapMemory, X64State, &X64PageTables, GOP))
+		WinOSRegionCapacity, &BootstrapMemory, KernelStackBase,
+		KernelStackSize, X64State, &X64PageTables, GOP))
 	{
 		DEBUG_PRINT(ERROR, L"Failed to prepare the x86-64 kernel handoff!");
 		while (TRUE)
