@@ -8,8 +8,10 @@ namespace
     IDTEntry idt[256] = {};
     IDTDescriptor idtr = {};
 
+    using InterruptHandler = void (*)();
+
     void SetIDTGate(
-        void* handler,
+        InterruptHandler handler,
         uint8_t vector,
         uint8_t attributes,
         uint16_t selector)
@@ -33,8 +35,8 @@ extern "C" void InitIDT()
     idtr.Limit = static_cast<uint16_t>(sizeof(idt) - 1);
     idtr.Address = reinterpret_cast<uint64_t>(&idt[0]);
 
-    SetIDTGate(reinterpret_cast<void*>(isr33), 33, 0x8E, 0x08);
-    SetIDTGate(reinterpret_cast<void*>(isr44), 44, 0x8E, 0x08);
+    SetIDTGate(isr33, 33, 0x8E, 0x08);
+    SetIDTGate(isr44, 44, 0x8E, 0x08);
 
     LoadIDT(&idtr);
 }
