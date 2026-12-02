@@ -15,6 +15,7 @@
 #include "Boot/WinOSBootProtocol.h"
 #include <Base.h>
 #include <Library/BaseLib.h>
+#include <Library/BaseMemoryLib.h>
 #include <ProcessorBind.h>
 #include <Uefi/UefiBaseType.h>
 #include <Uefi/UefiMultiPhase.h>
@@ -941,6 +942,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	DEBUG_PRINT(INFO, L"Copying kernel sections\n");
 	for (UINTN i = 0; i < NumberOfSections; ++i)
 	{
+		UINTN SectionVirtualSize = Section[i].Misc.VirtualSize;
 		DEBUG_PRINT(INFO, L"    Section %u\n", i);
 		DEBUG_PRINT(INFO, L"        VirtualAddress: 0x%x\n", Section[i].VirtualAddress);
 		DEBUG_PRINT(INFO, L"        RawOffset: 0x%x\n", Section[i].PointerToRawData);
