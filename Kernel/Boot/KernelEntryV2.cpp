@@ -95,6 +95,8 @@ namespace
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
+extern "C" [[noreturn]] void WinOSX64EnterKernelStack(
+    const WINOS_BOOT_INFO* boot_info, uint64_t kernel_stack_top);
 
 /*
  * The kernel PE entry dispatches here while the firmware page tables are
@@ -103,9 +105,11 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
  */
 extern "C" [[noreturn]] void KernelStartV2(
     const WINOS_BOOT_INFO* boot_info,
-    uint64_t page_table_root_physical)
+    uint64_t page_table_root_physical,
+    uint64_t kernel_stack_top)
 {
     if (boot_info == nullptr ||
+        kernel_stack_top == 0 || (kernel_stack_top & 0xFULL) != 0 ||
         page_table_root_physical == 0 ||
         (page_table_root_physical & 0xFFF) != 0 ||
         (page_table_root_physical & ~0x000FFFFFFFFFF000ULL) != 0)
@@ -127,8 +131,7 @@ extern "C" [[noreturn]] void KernelStartV2(
     if ((cr4 & (1ULL << 7)) != 0)
         __writecr4(cr4);
 
-    KernelMainV2(boot_info);
-    Halt();
+    WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
