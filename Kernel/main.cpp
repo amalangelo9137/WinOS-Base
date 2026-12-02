@@ -11,11 +11,15 @@
 
 // shared between uefi app and kernel
 #include "Shared.h"
+#include "../Boot/WinOSBootProtocol.h"
 
 #include "Graphics/Graphics.h"
 
 extern "C" void InitGDT();
 extern "C" void InitIDT();
+extern "C" [[noreturn]] void KernelStartV2(
+	const WINOS_BOOT_INFO* boot_info,
+	uint64_t page_table_root_physical);
 
 extern "C" BOOT_CONFIG* GlobalConfig = nullptr;
 
@@ -83,7 +87,30 @@ static void EnableWriteCombining(uint64_t phys_addr, uint64_t size) {
 	}
 }
 
-extern "C" __declspec(dllexport) void KernelMain(BOOT_CONFIG* config) {
+extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
+	if (boot_argument == nullptr) {
+		for (;;) __halt();
+	}
+
+	// Protocol-v2 handoff is selected by its explicit magic. Otherwise retain
+	// the legacy BOOT_CONFIG path for older EFI loaders.
+	if (*reinterpret_cast<const uint64_t*>(boot_argument) ==
+		WINOS_BOOT_PROTOCOL_MAGIC) {
+		const auto* boot_info =
+			reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument);
+		if (boot_info->ArchitectureDataAddress == 0 ||
+			boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE)) {
+			for (;;) __halt();
+		}
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info->ArchitectureDataAddress);
+		KernelStartV2(boot_info, state->PageTableRootPhysicalAddress);
+	}
+
+	BOOT_CONFIG* config = static_cast<BOOT_CONFIG*>(boot_argument);
+
 	// Force a live read of the relocation anchor; the pointer itself is
 	// relocated by the PE loader when the image base differs.
 	if (KernelRelocationAnchor == nullptr) {
