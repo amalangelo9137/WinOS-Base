@@ -1,0 +1,318 @@
+#include "VirtualMemoryManager.h"
+
+#include <intrin.h>
+
+namespace WinOS::Architecture::X86_64
+{
+    namespace
+    {
+        constexpr uint64_t CanonicalAddressMask = 0x0000FFFFFFFFFFFFULL;
+        constexpr uint64_t AddressSignBit = 1ULL << 47;
+        constexpr uint64_t PageIndexMask = 0x1FFULL;
+        constexpr uint64_t PoolAlignmentMask = VirtualMemoryManager::PageSize - 1;
+    }
+
+    bool VirtualMemoryManager::IsCanonical(uint64_t address)
+    {
+        const uint64_t upper = address >> 48;
+        return (address & AddressSignBit) ? upper == 0xFFFF : upper == 0;
+    }
+
+    uint64_t VirtualMemoryManager::MakeRecursiveAddress(
+        uint16_t recursive_index,
+        size_t pml4_index,
+        size_t pdpt_index,
+        size_t pd_index,
+        unsigned target_level)
+    {
+        uint64_t address = 0;
+        switch (target_level)
+        {
+        case 2: // PDPT: [R, R, R, PML4]
+            address = (static_cast<uint64_t>(recursive_index) << 39) |
+                      (static_cast<uint64_t>(recursive_index) << 30) |
+                      (static_cast<uint64_t>(recursive_index) << 21) |
+                      (static_cast<uint64_t>(pml4_index) << 12);
+            break;
+        case 1: // PD: [R, R, PML4, PDPT]
+            address = (static_cast<uint64_t>(recursive_index) << 39) |
+                      (static_cast<uint64_t>(recursive_index) << 30) |
+                      (static_cast<uint64_t>(pml4_index) << 21) |
+                      (static_cast<uint64_t>(pdpt_index) << 12);
+            break;
+        case 0: // PT: [R, PML4, PDPT, PD]
+            address = (static_cast<uint64_t>(recursive_index) << 39) |
+                      (static_cast<uint64_t>(pml4_index) << 30) |
+                      (static_cast<uint64_t>(pdpt_index) << 21) |
+                      (static_cast<uint64_t>(pd_index) << 12);
+            break;
+        default:
+            return 0;
+        }
+
+        if (address & AddressSignBit)
+            address |= ~CanonicalAddressMask;
+        return address;
+    }
+
+    void VirtualMemoryManager::InvalidatePage(uint64_t virtual_address)
+    {
+        __invlpg(reinterpret_cast<void*>(virtual_address));
+    }
+
+    bool VirtualMemoryManager::Initialize(const WINOS_BOOT_INFO* boot_info)
+    {
+        m_initialized = false;
+        m_root = nullptr;
+        m_pool_virtual = nullptr;
+        m_pool_physical = 0;
+        m_pool_size = 0;
+        m_next_pool_offset = 0;
+        m_root_physical = 0;
+        m_recursive_index = 0;
+
+        if (boot_info == nullptr ||
+            boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+            boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+            boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+            boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+            boot_info->ArchitectureDataAddress == 0 ||
+            boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
+            return false;
+
+        const auto* state = reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+            boot_info->ArchitectureDataAddress);
+        const auto& arena = boot_info->BootstrapMemory;
+
+        if (state->Flags != 0 ||
+            state->RecursiveMappingIndex > 511 ||
+            (state->PageTableRootPhysicalAddress & PoolAlignmentMask) != 0 ||
+            (state->PageTableRootVirtualAddress & PoolAlignmentMask) != 0 ||
+            (arena.PhysicalAddress & PoolAlignmentMask) != 0 ||
+            (arena.VirtualAddress & PoolAlignmentMask) != 0 ||
+            (arena.PageTablePoolOffset & PoolAlignmentMask) != 0 ||
+            (arena.PageTablePoolSize & PoolAlignmentMask) != 0 ||
+            arena.Size == 0 ||
+            arena.PhysicalAddress > UINT64_MAX - arena.Size ||
+            arena.VirtualAddress > UINT64_MAX - arena.Size ||
+            arena.PageTablePoolOffset > arena.Size ||
+            arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
+            arena.PageTablePoolSize < PageSize)
+            return false;
+
+        const uint64_t pool_physical = arena.PhysicalAddress + arena.PageTablePoolOffset;
+        const uint64_t pool_virtual = arena.VirtualAddress + arena.PageTablePoolOffset;
+        const uint64_t root_physical = state->PageTableRootPhysicalAddress;
+        const uint64_t pool_end = pool_physical + arena.PageTablePoolSize;
+
+        if (root_physical < pool_physical ||
+            root_physical > pool_end - PageSize ||
+            state->PageTableRootVirtualAddress !=
+                pool_virtual + (root_physical - pool_physical))
+            return false;
+
+        // The protocol assigns the pool to the loader's root table and to
+        // unused pages available for future page-table levels. The root page
+        // itself is skipped by the allocator below.
+        m_pool_virtual = reinterpret_cast<uint8_t*>(pool_virtual);
+        m_pool_physical = pool_physical;
+        m_pool_size = arena.PageTablePoolSize;
+        m_root_physical = root_physical;
+        m_root = reinterpret_cast<uint64_t*>(state->PageTableRootVirtualAddress);
+        m_recursive_index = static_cast<uint16_t>(state->RecursiveMappingIndex);
+        m_next_pool_offset = 0;
+        m_initialized = true;
+        return true;
+    }
+
+    uint64_t* VirtualMemoryManager::GetTable(
+        uint64_t virtual_address,
+        unsigned target_level) const
+    {
+        const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
+        const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
+        const size_t pd = (virtual_address >> 21) & PageIndexMask;
+
+        if (target_level == 3)
+            return m_root;
+
+        const uint64_t recursive_address = MakeRecursiveAddress(
+            m_recursive_index, pml4, pdpt, pd, target_level);
+        if (recursive_address == 0)
+            return nullptr;
+
+        return reinterpret_cast<uint64_t*>(recursive_address);
+    }
+
+    bool VirtualMemoryManager::AllocateTable(
+        uint64_t** table,
+        uint64_t* physical_address)
+    {
+        if (table == nullptr || physical_address == nullptr)
+            return false;
+
+        while (m_next_pool_offset <= m_pool_size - PageSize)
+        {
+            const uint64_t offset = m_next_pool_offset;
+            m_next_pool_offset += PageSize;
+            const uint64_t candidate_physical = m_pool_physical + offset;
+
+            if (candidate_physical == m_root_physical)
+                continue;
+
+            auto* candidate = reinterpret_cast<uint64_t*>(m_pool_virtual + offset);
+            for (size_t i = 0; i < 512; ++i)
+                candidate[i] = 0;
+
+            *table = candidate;
+            *physical_address = candidate_physical;
+            return true;
+        }
+
+        return false;
+    }
+
+    bool VirtualMemoryManager::EnsureTable(
+        uint64_t* parent,
+        size_t index,
+        uint64_t virtual_address,
+        unsigned child_level,
+        uint64_t** child)
+    {
+        if (parent == nullptr || child == nullptr || index > 511)
+            return false;
+
+        uint64_t entry = parent[index];
+        if (entry & PageFlags::Present)
+        {
+            // Large pages are not supported by this 4 KiB mapping path.
+            if (child_level == 1 || child_level == 2)
+            {
+                if (entry & EntryLargePage)
+                    return false;
+            }
+
+            *child = GetTable(virtual_address, child_level);
+            return *child != nullptr;
+        }
+
+        uint64_t* new_table = nullptr;
+        uint64_t new_table_physical = 0;
+        if (!AllocateTable(&new_table, &new_table_physical))
+            return false;
+
+        parent[index] = (new_table_physical & AddressMask) |
+                        PageFlags::Present | PageFlags::Writable;
+
+        const uint64_t recursive_address = MakeRecursiveAddress(
+            m_recursive_index,
+            (virtual_address >> 39) & PageIndexMask,
+            (virtual_address >> 30) & PageIndexMask,
+            (virtual_address >> 21) & PageIndexMask,
+            child_level);
+        if (recursive_address != 0)
+            InvalidatePage(recursive_address);
+
+        *child = new_table;
+        return true;
+    }
+
+    bool VirtualMemoryManager::MapPage(
+        uint64_t virtual_address,
+        uint64_t physical_address,
+        uint64_t flags)
+    {
+        if (!m_initialized || !IsCanonical(virtual_address) ||
+            (virtual_address & PoolAlignmentMask) != 0 ||
+            (physical_address & PoolAlignmentMask) != 0 ||
+            (physical_address & ~AddressMask) != 0 ||
+            (flags & ~AllowedFlags) != 0 ||
+            (flags & PageFlags::Present) == 0)
+            return false;
+
+        const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
+        const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
+        const size_t pd = (virtual_address >> 21) & PageIndexMask;
+        const size_t pt = (virtual_address >> 12) & PageIndexMask;
+
+        uint64_t* pdpt_table = nullptr;
+        if (!EnsureTable(m_root, pml4, virtual_address, 2, &pdpt_table))
+            return false;
+
+        uint64_t* pd_table = nullptr;
+        if (!EnsureTable(pdpt_table, pd, virtual_address, 1, &pd_table))
+            return false;
+
+        uint64_t* pt_table = nullptr;
+        if (!EnsureTable(pd_table, pd, virtual_address, 0, &pt_table))
+            return false;
+
+        if (pt_table[pt] & PageFlags::Present)
+            return false;
+
+        pt_table[pt] = (physical_address & AddressMask) | flags;
+        InvalidatePage(virtual_address);
+        return true;
+    }
+
+    bool VirtualMemoryManager::UnmapPage(uint64_t virtual_address)
+    {
+        if (!m_initialized || !IsCanonical(virtual_address) ||
+            (virtual_address & PoolAlignmentMask) != 0)
+            return false;
+
+        const size_t pt = (virtual_address >> 12) & PageIndexMask;
+        uint64_t* pt_table = GetTable(virtual_address, 0);
+        if (pt_table == nullptr || (pt_table[pt] & PageFlags::Present) == 0)
+            return false;
+
+        pt_table[pt] = 0;
+        InvalidatePage(virtual_address);
+        return true;
+    }
+
+    bool VirtualMemoryManager::Translate(
+        uint64_t virtual_address,
+        uint64_t* physical_address) const
+    {
+        if (!m_initialized || physical_address == nullptr ||
+            !IsCanonical(virtual_address))
+            return false;
+
+        const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
+        const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
+        const size_t pd = (virtual_address >> 21) & PageIndexMask;
+        const size_t pt = (virtual_address >> 12) & PageIndexMask;
+
+        const uint64_t pml4_entry = m_root[pml4];
+        if ((pml4_entry & PageFlags::Present) == 0)
+            return false;
+
+        const uint64_t* pdpt_table = GetTable(virtual_address, 2);
+        if (pdpt_table == nullptr)
+            return false;
+        const uint64_t pdpt_entry = pdpt_table[pdpt];
+        if ((pdpt_entry & PageFlags::Present) == 0 ||
+            (pdpt_entry & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pd_table = GetTable(virtual_address, 1);
+        if (pd_table == nullptr)
+            return false;
+        const uint64_t pd_entry = pd_table[pd];
+        if ((pd_entry & PageFlags::Present) == 0 ||
+            (pd_entry & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pt_table = GetTable(virtual_address, 0);
+        if (pt_table == nullptr)
+            return false;
+        const uint64_t pt_entry = pt_table[pt];
+        if ((pt_entry & PageFlags::Present) == 0)
+            return false;
+
+        *physical_address = (pt_entry & AddressMask) |
+                            (virtual_address & (PageSize - 1));
+        return true;
+    }
+}
