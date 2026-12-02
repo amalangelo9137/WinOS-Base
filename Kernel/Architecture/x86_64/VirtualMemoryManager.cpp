@@ -258,6 +258,15 @@ namespace WinOS::Architecture::X86_64
         if (pt_table[pt] & PageFlags::Present)
             return false;
 
+        // User-accessible leaves require the user bit at every paging level.
+        const uint64_t user_flag = flags & PageFlags::User;
+        if (user_flag != 0)
+        {
+            m_root[pml4] |= user_flag;
+            pdpt_table[pdpt] |= user_flag;
+            pd_table[pd] |= user_flag;
+        }
+
         pt_table[pt] = (physical_address & AddressMask) | flags;
         InvalidatePage(virtual_address);
         return true;
