@@ -94,6 +94,26 @@ namespace
     }
 }
 
+/*
+ * The EFI producer calls this entry while the firmware page tables are
+ * still active. This function lives in the kernel image, so its next
+ * instruction remains mapped after loading the producer's CR3.
+ */
+extern "C" [[noreturn]] void KernelStartV2(
+    const WINOS_BOOT_INFO* boot_info,
+    uint64_t page_table_root_physical)
+{
+    if (boot_info == nullptr ||
+        page_table_root_physical == 0 ||
+        (page_table_root_physical & 0xFFF) != 0)
+        Halt();
+
+    __disable();
+    __writecr3(page_table_root_physical);
+    KernelMainV2(boot_info);
+    Halt();
+}
+
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
     if (boot_info == nullptr ||
