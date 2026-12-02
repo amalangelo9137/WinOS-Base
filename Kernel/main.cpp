@@ -19,7 +19,8 @@ extern "C" void InitGDT();
 extern "C" void InitIDT();
 extern "C" [[noreturn]] void KernelStartV2(
 	const WINOS_BOOT_INFO* boot_info,
-	uint64_t page_table_root_physical);
+	uint64_t page_table_root_physical,
+	uint64_t kernel_stack_top);
 
 extern "C" BOOT_CONFIG* GlobalConfig = nullptr;
 
@@ -109,7 +110,12 @@ extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
 				boot_info->ArchitectureDataAddress);
-		KernelStartV2(boot_info, state->PageTableRootPhysicalAddress);
+		if (state->KernelStackBase == 0 || state->KernelStackSize == 0 ||
+			state->KernelStackBase > UINT64_MAX - state->KernelStackSize) {
+			for (;;) __halt();
+		}
+		KernelStartV2(boot_info, state->PageTableRootPhysicalAddress,
+			state->KernelStackBase + state->KernelStackSize);
 	}
 
 	BOOT_CONFIG* config = static_cast<BOOT_CONFIG*>(boot_argument);
