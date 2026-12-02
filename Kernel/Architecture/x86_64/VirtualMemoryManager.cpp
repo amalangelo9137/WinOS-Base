@@ -233,17 +233,26 @@ namespace WinOS::Architecture::X86_64
         size_t index,
         uint64_t virtual_address,
         unsigned child_level,
+        uint64_t parent_flags,
         uint64_t** child)
     {
         if (parent == nullptr || child == nullptr || index > 511)
             return false;
 
+        const uint64_t required_parent_flags =
+            parent_flags & (PageFlags::Writable | PageFlags::User);
         uint64_t entry = parent[index];
         if (entry & PageFlags::Present)
         {
             // Large pages and reserved PML4 large-page bits are unsupported.
             if (entry & EntryLargePage)
                 return false;
+
+            // Parent permissions participate in the effective leaf permission.
+            // Preserve unrelated hardware bits while ensuring this mapping's
+            // writable/user requirements are not blocked by an existing table.
+            if ((entry & required_parent_flags) != required_parent_flags)
+                parent[index] = entry | required_parent_flags;
 
             *child = GetTable(virtual_address, child_level);
             return *child != nullptr;
@@ -255,7 +264,7 @@ namespace WinOS::Architecture::X86_64
             return false;
 
         parent[index] = (new_table_physical & AddressMask) |
-                        PageFlags::Present | PageFlags::Writable;
+                        PageFlags::Present | required_parent_flags;
 
         const uint64_t recursive_address = MakeRecursiveAddress(
             m_recursive_index,
@@ -290,29 +299,29 @@ namespace WinOS::Architecture::X86_64
         if (pml4 == m_recursive_index)
             return false;
 
+        // Intermediate entries must permit writes and user access whenever
+        // the leaf mapping requires those permissions. Leaf flags still decide
+        // the final access level for each individual page.
+        const uint64_t parent_flags =
+            PageFlags::Writable | (flags & PageFlags::User);
+
         uint64_t* pdpt_table = nullptr;
-        if (!EnsureTable(m_root, pml4, virtual_address, 2, &pdpt_table))
+        if (!EnsureTable(m_root, pml4, virtual_address, 2,
+                         parent_flags, &pdpt_table))
             return false;
 
         uint64_t* pd_table = nullptr;
-        if (!EnsureTable(pdpt_table, pdpt, virtual_address, 1, &pd_table))
+        if (!EnsureTable(pdpt_table, pdpt, virtual_address, 1,
+                         parent_flags, &pd_table))
             return false;
 
         uint64_t* pt_table = nullptr;
-        if (!EnsureTable(pd_table, pd, virtual_address, 0, &pt_table))
+        if (!EnsureTable(pd_table, pd, virtual_address, 0,
+                         parent_flags, &pt_table))
             return false;
 
         if (pt_table[pt] & PageFlags::Present)
             return false;
-
-        // User-accessible leaves require the user bit at every paging level.
-        const uint64_t user_flag = flags & PageFlags::User;
-        if (user_flag != 0)
-        {
-            m_root[pml4] |= user_flag;
-            pdpt_table[pdpt] |= user_flag;
-            pd_table[pd] |= user_flag;
-        }
 
         pt_table[pt] = (physical_address & AddressMask) | flags;
         InvalidatePage(virtual_address);
