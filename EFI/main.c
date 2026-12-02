@@ -965,6 +965,20 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		RelocationRva = NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
 		RelocationSize = NTHeaders->OptionalHeader.DataDirectory[5].Size;
 	}
+	DEBUG_PRINT(INFO, L"PE relocation diagnostics\\n");
+	DEBUG_PRINT(INFO, L"    Preferred ImageBase: %p\\n", (void*)NTHeaders->OptionalHeader.ImageBase);
+	DEBUG_PRINT(INFO, L"    Actual KernelBase: %p\\n", (void*)KernelBase);
+	DEBUG_PRINT(INFO, L"    Relocation delta: 0x%lx\\n",
+		(UINT64)KernelBase - (UINT64)NTHeaders->OptionalHeader.ImageBase);
+	DEBUG_PRINT(INFO, L"    NumberOfRvaAndSizes: %u\\n",
+		NTHeaders->OptionalHeader.NumberOfRvaAndSizes);
+	DEBUG_PRINT(INFO, L"    Relocation RVA: 0x%x\\n", RelocationRva);
+	DEBUG_PRINT(INFO, L"    Relocation size: %u\\n", RelocationSize);
+	DEBUG_PRINT(INFO, L"    COFF characteristics: 0x%x\\n",
+		NTHeaders->FileHeader.Characteristics);
+	DEBUG_PRINT(INFO, L"    DLL characteristics: 0x%x\\n",
+		NTHeaders->OptionalHeader.DllCharacteristics);
+
 	if (!ApplyKernelBaseRelocations((UINT8*)KernelBase, KernelImageSize,
 		NTHeaders->OptionalHeader.ImageBase, KernelBase,
 		RelocationRva, RelocationSize))
