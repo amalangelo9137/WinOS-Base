@@ -83,7 +83,7 @@
     <Link><AdditionalOptions>/DYNAMICBASE /FIXED:NO %(AdditionalOptions)</AdditionalOptions><SubSystem>Native</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><EntryPointSymbol>KernelMain</EntryPointSymbol><RandomizedBaseAddress>true</RandomizedBaseAddress><FixedBaseAddress>false</FixedBaseAddress><BaseAddress></BaseAddress><DataExecutionPrevention>false</DataExecutionPrevention><AdditionalDependencies /><LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration><OptimizeReferences>false</OptimizeReferences></Link>
     <PostBuildEvent>
       <Command>if not exist "$(SolutionDir)Build\VirtualDrive" mkdir "$(SolutionDir)Build\VirtualDrive"
-copy /Y "$(OutDir)WinOS-Kernel.bin" "$(SolutionDir)Build\VirtualDrive\KERNEL"</Command>
+copy /Y "$(SolutionDir)$(Platform)\$(Configuration)\WinOS-Kernel.bin" "$(SolutionDir)Build\VirtualDrive\KERNEL"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
