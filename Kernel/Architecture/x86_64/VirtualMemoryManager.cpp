@@ -105,7 +105,8 @@ namespace WinOS::Architecture::X86_64
         const uint64_t root_physical = state->PageTableRootPhysicalAddress;
         const uint64_t pool_end = pool_physical + arena.PageTablePoolSize;
 
-        if (root_physical < pool_physical ||
+        if ((root_physical & ~AddressMask) != 0 ||
+            root_physical < pool_physical ||
             root_physical > pool_end - PageSize ||
             state->PageTableRootVirtualAddress !=
                 pool_virtual + (root_physical - pool_physical))
@@ -186,7 +187,7 @@ namespace WinOS::Architecture::X86_64
         if (entry & PageFlags::Present)
         {
             // Large pages are not supported by this 4 KiB mapping path.
-            if (child_level == 1 || child_level == 2)
+            if (child_level <= 1)
             {
                 if (entry & EntryLargePage)
                     return false;
@@ -240,7 +241,7 @@ namespace WinOS::Architecture::X86_64
             return false;
 
         uint64_t* pd_table = nullptr;
-        if (!EnsureTable(pdpt_table, pd, virtual_address, 1, &pd_table))
+        if (!EnsureTable(pdpt_table, pdpt, virtual_address, 1, &pd_table))
             return false;
 
         uint64_t* pt_table = nullptr;
@@ -261,7 +262,26 @@ namespace WinOS::Architecture::X86_64
             (virtual_address & PoolAlignmentMask) != 0)
             return false;
 
+        const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
+        const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
+        const size_t pd = (virtual_address >> 21) & PageIndexMask;
         const size_t pt = (virtual_address >> 12) & PageIndexMask;
+
+        if ((m_root[pml4] & PageFlags::Present) == 0)
+            return false;
+
+        const uint64_t* pdpt_table = GetTable(virtual_address, 2);
+        if (pdpt_table == nullptr ||
+            (pdpt_table[pdpt] & PageFlags::Present) == 0 ||
+            (pdpt_table[pdpt] & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pd_table = GetTable(virtual_address, 1);
+        if (pd_table == nullptr ||
+            (pd_table[pd] & PageFlags::Present) == 0 ||
+            (pd_table[pd] & EntryLargePage) != 0)
+            return false;
+
         uint64_t* pt_table = GetTable(virtual_address, 0);
         if (pt_table == nullptr || (pt_table[pt] & PageFlags::Present) == 0)
             return false;
