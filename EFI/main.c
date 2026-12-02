@@ -199,9 +199,9 @@ static BOOLEAN AllocateWinOSBootstrapArena(
 	if (ArenaPages64 == 0 || ArenaPages64 > (UINTN)-1)
 		return FALSE;
 
-	EFI_PHYSICAL_ADDRESS ArenaPhysical = 0;
+	EFI_PHYSICAL_ADDRESS ArenaPhysical = 0x00007FFFFFFFFFFFULL;
 	EFI_STATUS Status = gBS->AllocatePages(
-		AllocateAnyPages,
+		AllocateMaxAddress,
 		EfiLoaderData,
 		(UINTN)ArenaPages64,
 		&ArenaPhysical);
@@ -976,12 +976,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	Status = gBS->AllocatePages(
-		AllocateAddress,
-		EfiLoaderCode,
-		KernelPages,
-		&KernelBase
-	);
+	if (KernelBase >= 0x0000800000000000ULL ||
+		KernelImageSize > 0x0000800000000000ULL - KernelBase)
+		Status = EFI_INVALID_PARAMETER;
+	else
+		Status = gBS->AllocatePages(
+			AllocateAddress,
+			EfiLoaderCode,
+			KernelPages,
+			&KernelBase
+		);
 
 	if (EFI_ERROR(Status))
 	{
@@ -991,11 +995,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		//
 		// Retry anywhere.
 		//
-		KernelBase =
-			NTHeaders->OptionalHeader.ImageBase;
+		KernelBase = 0x00007FFFFFFFFFFFULL;
 
 		Status = gBS->AllocatePages(
-			AllocateAnyPages,
+			AllocateMaxAddress,
 			EfiLoaderCode,
 			KernelPages,
 			&KernelBase
