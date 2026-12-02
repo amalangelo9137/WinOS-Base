@@ -128,8 +128,10 @@ namespace WinOS::Memory
             return false;
 
         const auto* region_bytes = reinterpret_cast<const uint8_t*>(regions);
-        if ((reinterpret_cast<uintptr_t>(regions) %
-             alignof(WINOS_MEMORY_REGION)) != 0)
+        const uintptr_t region_address = reinterpret_cast<uintptr_t>(regions);
+        const size_t region_bytes_size = region_count * region_stride;
+        if ((region_address % alignof(WINOS_MEMORY_REGION)) != 0 ||
+            region_address > UINTPTR_MAX - region_bytes_size)
             return false;
 
         uint64_t highest_address = 0;
@@ -161,7 +163,12 @@ namespace WinOS::Memory
             return false;
 
         const uint64_t required_bitmap_size = (total_pages + 7) / 8;
-        if (bitmap_size < required_bitmap_size)
+        const uintptr_t bitmap_address =
+            reinterpret_cast<uintptr_t>(bitmap_virtual_address);
+        if (bitmap_size < required_bitmap_size ||
+            required_bitmap_size > SIZE_MAX ||
+            bitmap_address > UINTPTR_MAX -
+                static_cast<uintptr_t>(required_bitmap_size))
             return false;
 
         // The producer's memory map must describe disjoint, page-aligned
