@@ -4,8 +4,6 @@
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
-#include "../CrucialInternals/GDT.h"
-#include "../CrucialInternals/IDT.h"
 
 namespace
 {
@@ -122,6 +120,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if ((cr4 & ((1ULL << 12) | (1ULL << 17))) != 0)
 		Halt();
 
+	_disable();
+
 	// Drop stale global translations before installing the loader's root.
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
@@ -136,12 +136,6 @@ extern "C" [[noreturn]] void KernelStartV2(
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
-	// Install kernel-owned segmentation and exception handling before subsystem initialization.
-	// Keep maskable interrupts disabled; hardware IRQ setup is a separate milestone.
-	_disable();
-	InitGDT();
-	InitIDT();
-
 	if (boot_info == nullptr ||
 		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 		boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
