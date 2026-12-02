@@ -118,6 +118,45 @@ namespace
 			framebuffer.VirtualAddress);
 		pixels[pixel_index] = pixel;
 	}
+	void DrawStatusPixel(const WINOS_FRAMEBUFFER& framebuffer, uint32_t stage)
+	{
+		const uint32_t red = framebuffer.RedMask;
+		const uint32_t green = framebuffer.GreenMask;
+		const uint32_t blue = framebuffer.BlueMask;
+		uint32_t pixel = 0;
+
+		if (framebuffer.PixelFormat == WINOS_PIXEL_FORMAT_BIT_MASK)
+		{
+			const uint32_t colors[] = { red, green, blue, red | green, red | blue };
+			pixel = colors[stage];
+		}
+		else if (framebuffer.PixelFormat == WINOS_PIXEL_FORMAT_RGB_RESERVED_8)
+		{
+			const uint32_t colors[] = {
+				0x000000FF, 0x0000FF00, 0x00FF0000, 0x0000FFFF, 0x00FF00FF
+			};
+			pixel = colors[stage];
+		}
+		else
+		{
+			const uint32_t colors[] = {
+				0x00FF0000, 0x0000FF00, 0x000000FF, 0x00FFFF00, 0x00FF00FF
+			};
+			pixel = colors[stage];
+		}
+
+		const uint64_t x_start = framebuffer.Width >= 5
+			? (framebuffer.Width - 5) / 2 : 0;
+		const uint64_t x = x_start +
+			(stage < framebuffer.Width ? stage : framebuffer.Width - 1);
+		const uint64_t center_y = framebuffer.Height / 2;
+		const uint64_t y = center_y + 1 < framebuffer.Height
+			? center_y + 1 : (center_y > 0 ? center_y - 1 : center_y);
+		const uint64_t pixel_index = y * framebuffer.PixelsPerScanLine + x;
+		auto* pixels = reinterpret_cast<volatile uint32_t*>(framebuffer.VirtualAddress);
+		pixels[pixel_index] = pixel;
+	}
+
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
@@ -178,23 +217,28 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		boot_info->Reserved != 0)
 		Halt();
 
+	DrawStatusPixel(boot_info->Framebuffer, 0);
 	DebugPortWrite("KM:PMM:BEFORE\n");
 	if (!PhysicalMemory.Initialize(boot_info))
 		Halt();
 
+	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
 	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info))
 		Halt();
 
+	DrawStatusPixel(boot_info->Framebuffer, 2);
 	DebugPortWrite("KM:VMM:OK\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
 
+	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
 	DebugPortWrite("KM:PIXEL:BEFORE\n");
 	DrawInitialPixel(boot_info->Framebuffer);
+	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
 	Halt();
 }
