@@ -292,6 +292,11 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	if ((Efer & (1ULL << 11)) == 0)
 		__writemsr(EferMsr, Efer | (1ULL << 11));
 
+	/* CR0.WP makes supervisor-mode writes respect read-only PTEs. */
+	const UINT64 Cr0 = __readcr0();
+	if ((Cr0 & (1ULL << 16)) == 0)
+		__writecr0(Cr0 | (1ULL << 16));
+
 	if (!WinOSX64InitializePageTables(Tables, Arena))
 		return FALSE;
 
