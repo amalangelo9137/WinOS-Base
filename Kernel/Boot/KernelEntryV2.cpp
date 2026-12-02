@@ -52,6 +52,60 @@ namespace
 		return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
 	}
 
+	bool RunPmmReservedRegionTest(const WINOS_BOOT_INFO* boot_info)
+	{
+		const auto* map = reinterpret_cast<const uint8_t*>(
+			boot_info->MemoryMapAddress);
+		const size_t stride = boot_info->MemoryMapEntrySize;
+
+		uint64_t reserved_address = 0;
+		bool found_reserved_page = false;
+		for (uint64_t i = 0; i < boot_info->MemoryMapCount; ++i)
+		{
+			const auto& region = *reinterpret_cast<const WINOS_MEMORY_REGION*>(
+				map + i * stride);
+			if (region.Type == WINOS_MEMORY_USABLE ||
+				region.Length < WinOS::Memory::PhysicalMemoryManager::PageSize)
+				continue;
+
+			reserved_address = region.Base;
+			found_reserved_page = true;
+			break;
+		}
+
+		if (!found_reserved_page)
+		{
+			DebugPortWrite("KM:PMMRESERVED:NO_REGION\n");
+			return false;
+		}
+
+		if (PhysicalMemory.FreePage(reserved_address))
+		{
+			DebugPortWrite("KM:PMMRESERVED:FREE_ACCEPTED\n");
+			return false;
+		}
+
+		uint64_t allocated_address = 0;
+		if (!PhysicalMemory.AllocatePage(&allocated_address))
+		{
+			DebugPortWrite("KM:PMMRESERVED:ALLOC_FAIL\n");
+			return false;
+		}
+		if (allocated_address == reserved_address)
+		{
+			DebugPortWrite("KM:PMMRESERVED:ALLOCATED_RESERVED\n");
+			return false;
+		}
+		if (!PhysicalMemory.FreePage(allocated_address))
+		{
+			DebugPortWrite("KM:PMMRESERVED:CLEANUP_FAIL\n");
+			return false;
+		}
+
+		DebugPortWrite("KM:PMMRESERVED:PASS\n");
+		return true;
+	}
+
 	bool ValidateFramebuffer(const WINOS_FRAMEBUFFER& framebuffer)
 	{
 		constexpr uint32_t RequiredFlags =
@@ -257,6 +311,8 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
+	if (!RunPmmReservedRegionTest(boot_info))
+		Halt();
 	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info))
 		Halt();
