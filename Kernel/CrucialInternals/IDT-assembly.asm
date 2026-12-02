@@ -3,11 +3,11 @@
 extern KeyboardHandler : proc
 extern MouseHandler : proc
 
-; RCX holds the pointer to IDTR
+; RCX holds the pointer to the packed 10-byte IDTR.
+; Loading the IDT must not implicitly enable interrupts.
 public LoadIDT
 LoadIDT proc
     lidt fword ptr [rcx]
-    sti ; Turn interrupts back on
     ret
 LoadIDT endp
 
@@ -38,8 +38,8 @@ isr33 proc
     SAVE_REGS
     sub rsp, 32 ; Allocate MS x64 shadow space
     call KeyboardHandler
-    add rsp, 32 ; Clean up shadow space
-    
+    add rsp, 32
+
     mov al, 20h
     out 20h, al ; EOI to Master PIC
     RESTORE_REGS
@@ -50,10 +50,10 @@ isr33 endp
 public isr44
 isr44 proc
     SAVE_REGS
-    sub rsp, 32 
+    sub rsp, 32
     call MouseHandler
     add rsp, 32
-    
+
     mov al, 20h
     out 0A0h, al ; EOI to Slave PIC
     out 20h, al  ; EOI to Master PIC
