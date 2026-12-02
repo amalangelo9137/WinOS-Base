@@ -1,3 +1,5 @@
+#include <intrin.h>
+
 #include "IDT.h"
 
 extern "C" void isr33(); // Keyboard IRQ stub
@@ -105,4 +107,14 @@ extern "C" void InitIDT()
     SetIDTGate(isr44, 44, 0x8E, 0x08);
 
     LoadIDT(&idtr);
+}
+
+extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
+{
+    // The assembly entry passes a pointer to the complete saved CPU context.
+    // Keep the frame untouched and stop here; diagnostics are added next.
+    (void)context;
+
+    for (;;)
+        __halt();
 }
