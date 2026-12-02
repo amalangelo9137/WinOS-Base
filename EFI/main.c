@@ -1232,14 +1232,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	if (EFI_ERROR(Status))
-	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer (%u bytes requested) ! %r",
-			MMapSize, Status);
-
-		while (TRUE)
-			__halt();
-	}
 
 	DEBUG_PRINT(INFO, L"Memory map buffer allocated @ %p, capacity %u bytes.",
 		MMap, MMapSize);
