@@ -8,6 +8,23 @@ namespace WinOS::Memory
         constexpr uint32_t MemoryTypeMaximum = WINOS_MEMORY_BAD;
         constexpr uint64_t MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
 
+        bool IsCanonicalVirtualRange(uint64_t address, uint64_t size)
+        {
+            if (size == 0 || address > UINT64_MAX - (size - 1))
+                return false;
+
+            const uint64_t last_address = address + size - 1;
+            const uint64_t first_upper = address >> 48;
+            const uint64_t last_upper = last_address >> 48;
+            const bool first_canonical =
+                (address & (1ULL << 47)) ? first_upper == 0xFFFF : first_upper == 0;
+            const bool last_canonical =
+                (last_address & (1ULL << 47)) ? last_upper == 0xFFFF : last_upper == 0;
+
+            return first_canonical && last_canonical &&
+                first_upper == last_upper;
+        }
+
         const WINOS_MEMORY_REGION& RegionAt(
             const uint8_t* regions,
             size_t stride,
@@ -44,7 +61,8 @@ namespace WinOS::Memory
             return false;
 
         const uint64_t memory_map_bytes = region_count * region_stride;
-        if (boot_info->MemoryMapAddress > UINT64_MAX - memory_map_bytes)
+        if (!IsCanonicalVirtualRange(
+                boot_info->MemoryMapAddress, memory_map_bytes))
             return false;
 
         const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
@@ -71,7 +89,7 @@ namespace WinOS::Memory
             arena.VirtualAddress + arena.BitmapOffset;
 
         if (bitmap_physical > UINT64_MAX - bitmap_backing_size ||
-            bitmap_virtual > UINT64_MAX - bitmap_backing_size)
+            !IsCanonicalVirtualRange(bitmap_virtual, bitmap_backing_size))
             return false;
 
         const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
@@ -167,8 +185,7 @@ namespace WinOS::Memory
             reinterpret_cast<uintptr_t>(bitmap_virtual_address);
         if (bitmap_size < required_bitmap_size ||
             required_bitmap_size > SIZE_MAX ||
-            bitmap_address > UINTPTR_MAX -
-                static_cast<uintptr_t>(required_bitmap_size))
+            !IsCanonicalVirtualRange(bitmap_address, required_bitmap_size))
             return false;
 
         // The producer's memory map must describe disjoint, page-aligned
