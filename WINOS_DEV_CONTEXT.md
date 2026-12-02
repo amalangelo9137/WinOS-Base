@@ -38,19 +38,19 @@ When giving implementation instructions, always identify the exact subproject an
 - `Boot/WinOSBootProtocol.h` is the firmware- and bootloader-independent EFI-to-kernel ABI. EFI is only the first producer; future loaders must implement this WinOS-owned contract.
 - Do not put framework APIs, editor-specific types, EFI descriptors, or future .wdll packaging details into the boot protocol.
 - `Shared.h` is transitional compatibility for the legacy handoff and still contains legacy WDLL definitions. Do not treat it as the long-term boot ABI or redesign the WDLL format as part of boot migration.
-- Boot protocol v2 is approved and committed. It includes generic WinOS memory regions, a supplied bootstrap-memory arena (including bitmap and page-table-pool ranges), and an architecture-data pointer. The x86-64 architecture state describes the active page-table root, recursive mapping index, and live stack range.
+- Boot protocol v3 is the current approved handoff ABI. It includes generic WinOS memory regions, a supplied bootstrap-memory arena (including bitmap and page-table-pool ranges), and an architecture-data pointer. The x86-64 architecture state describes the active page-table root, recursive mapping index, firmware-stack range, and dedicated kernel-stack range.
 - The boot producer must map the complete bootstrap arena read/write and keep the memory map, boot info, architecture data, kernel image, and active stack accessible at handoff. The framebuffer is usable only when its mapped and writable flags are both set.
-- EFI reserves the protocol-v2 bootstrap arena before the final memory-map query. Its bitmap size is derived from the highest physical address in the EFI map; the arena contains page-aligned bitmap storage and a 128-page page-table pool.
+- EFI reserves the protocol-v3 bootstrap arena before the final memory-map query. Its bitmap size is derived from the highest physical address in the EFI map; the arena contains page-aligned bitmap storage and a 128-page page-table pool.
 - EFI now constructs initial four-level x86-64 page tables. The root page occupies the first page of the bootstrap pool; 128 additional live page-table pages are allocated separately, outside that pool. The root has a recursive mapping at PML4 index 510. Remaining pages in the bootstrap pool are reserved for kernel-created tables.
-- The initial EFI mappings cover the kernel image, boot info, WinOS memory-region array, architecture state, complete bootstrap arena, active firmware-stack window, external page-table pages, and framebuffer. These early mappings are identity mappings; this does not grant the kernel permission to assume arbitrary RAM is identity-mapped.
-- The framebuffer is mapped writable with page-level cache-disable enabled, and its protocol flags are set only after the mapping is established. Kernel PE headers are mapped read-only/NX; sections receive page-level permissions from their PE characteristics. Writable+executable sections and overlapping/page-sharing sections are rejected. NX support is detected and EFER.NXE is enabled before any NX PTEs are installed; CR0.WP is also enabled so supervisor writes respect read-only mappings. The initial loader still uses identity mappings and a shared firmware stack; a dedicated kernel stack and stronger isolation remain future hardening.
+- The initial EFI mappings cover the kernel image, boot info, WinOS memory-region array, architecture state, complete bootstrap arena, active firmware-stack window, dedicated kernel stack, external page-table pages, and framebuffer. These early mappings are identity mappings; this does not grant the kernel permission to assume arbitrary RAM is identity-mapped.
+- The framebuffer is mapped writable with page-level cache-disable enabled, and its protocol flags are set only after the mapping is established. Kernel PE headers are mapped read-only/NX; sections receive page-level permissions from their PE characteristics. Writable+executable sections and overlapping/page-sharing sections are rejected. NX support is detected and EFER.NXE is enabled before any NX PTEs are installed; CR0.WP is also enabled so supervisor writes respect read-only mappings. The loader still uses identity mappings for the initial handoff, but now allocates a dedicated 64 KiB kernel stack, maps it read/write/NX, and switches to it before kernel initialization. The firmware stack remains mapped only across the transition.
 - EFI constrains kernel fallback, arena, and external page-table allocations to the lower canonical address range. The current x86-64 path rejects LA57 and PCID modes because the VMM does not manage them yet.
 - The kernel must consume only WinOS protocol structures and must not include or parse EFI/UEFI types. The EFI adapter translates firmware data into this ABI.
-- A protocol-based PMM implementation exists under `Kernel/Memory/PhysicalMemoryManager.h/.cpp`. It initializes directly from `WINOS_BOOT_INFO`, validates the boot-info header, region-array stride and ranges, and uses the producer-supplied bitmap in the bootstrap arena. It consumes only WinOS memory-region classifications.
-- The x86-64 VMM backend under `Kernel/Architecture/x86_64/VirtualMemoryManager.h/.cpp` validates the v2 architecture state, accesses existing page-table levels through the recursive mapping, allocates new table pages from the supplied bootstrap pool, and exposes 4 KiB map/unmap/translate operations. Its recursive-address formulas follow the four-level recursive-map layout; the recursive PML4 slot is reserved from ordinary mapping operations. It does not support large pages or reclaim empty page-table levels.
-- `Kernel/Boot/KernelEntryV2.cpp` contains `KernelMainV2(const WINOS_BOOT_INFO*)`, which initializes the protocol PMM and x86-64 VMM, validates the mapped/writable framebuffer descriptor, and writes one initial pixel. Its kernel-resident `KernelStartV2(boot_info, root_physical)` validates the CR3 address and supported paging mode, disables interrupts, flushes stale global TLB entries by toggling PGE when needed, installs the producer's CR3, and calls `KernelMainV2`.
-- The PE entrypoint remains `KernelMain`, now accepting a generic argument pointer. It selects protocol v2 by the boot magic and dispatches to `KernelStartV2`; otherwise it retains the legacy `BOOT_CONFIG` path for older EFI loaders. Thus the new v2 path is wired in source without removing the legacy fallback.
-- The user confirmed that the protocol-v2 EFI handoff, CR3 transition, kernel PMM/VMM initialization, and first framebuffer pixel are working in their test environment. The subsequent W^X section-mapping changes have not yet been built or boot-tested.
+- The protocol-based PMM under `Kernel/Memory/PhysicalMemoryManager.h/.cpp` is connected to `KernelMainV2`. It initializes directly from `WINOS_BOOT_INFO`, validates the boot-info header, region-array stride and ranges, and uses the producer-supplied bitmap in the bootstrap arena. It consumes only WinOS memory-region classifications. Allocation is currently a simple linear scan and is intended for the early single-core kernel.
+- The x86-64 VMM backend under `Kernel/Architecture/x86_64/VirtualMemoryManager.h/.cpp` is connected to `KernelMainV2`. It validates the v3 x86-64 architecture state, accesses existing page-table levels through the recursive mapping, allocates new table pages from the supplied bootstrap pool, and exposes 4 KiB map/unmap/translate operations. Its recursive-address formulas follow the four-level recursive-map layout; the recursive PML4 slot is reserved from ordinary mapping operations. It does not support large pages or reclaim empty page-table levels. The early implementation is not synchronized for concurrent callers.
+- `Kernel/Boot/KernelEntryV2.cpp` contains `KernelMainV2(const WINOS_BOOT_INFO*)`, which activates the GDT and IDT, initializes the protocol PMM and x86-64 VMM, validates the mapped/writable framebuffer descriptor, and draws staged framebuffer diagnostics plus a center pixel. Its kernel-resident `KernelStartV2(boot_info, root_physical, kernel_stack_top)` validates the CR3 address and supported paging mode, disables interrupts, flushes stale global TLB entries by toggling PGE when needed, installs the producer's CR3, switches to the dedicated kernel stack, and calls `KernelMainV2`.
+- The PE entrypoint remains `KernelMain`, accepting a generic argument pointer. It selects protocol v3 by the boot magic, explicitly rejects the legacy v2 protocol magic, and dispatches to `KernelStartV2`; otherwise it retains the legacy `BOOT_CONFIG` path. Thus the v3 path is active while the older handoff remains as a compatibility fallback.
+- The user has confirmed successful QEMU/OVMF boots with the protocol-v3 EFI handoff, CR3 transition, dedicated kernel-stack switch, GDT/IDT activation, PMM/VMM initialization, staged framebuffer markers, and center pixel. This exercises the active W^X image mappings during boot, but does not constitute exhaustive permission-fault testing or real-hardware validation.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -97,6 +97,15 @@ Relevant paths include:
 
 The user has confirmed earlier editor functionality (including completion and diagnostics) working locally. Do not claim that newly changed code has been built or tested unless the user confirms it or a real build is performed.
 
+
+## Kernel exception infrastructure
+
+- The active GDT includes a 64-bit TSS descriptor. The TSS IST1 points to a dedicated 16 KiB double-fault stack, and the task register is loaded during `InitGDT()`.
+- The active IDT installs exception stubs for vectors 0–31, preserves CPU-pushed error codes where applicable, normalizes the stack frame, saves general-purpose registers, and dispatches to `ExceptionDispatch()`.
+- The dispatcher records the exception vector, error code, instruction pointer, code segment, flags, exception name, and saved general-purpose context in `WinOSExceptionCrashRecord`. The crash signature is published last.
+- A controlled INT3 test reached the completed crash-record publication point. The temporary test define and exception serial checkpoints have since been removed; the optional guarded INT3 hook remains disabled by default.
+- This does not prove every exception vector or actual double-fault recovery. The exception path halts after recording; there is no crash-screen/recovery path, IST guard page, or SIMD/FPU-state capture. A fault while handling a double fault can still lead to a triple fault.
+
 ## Kernel and boot status
 
 - WinOS-EFI loads the kernel and currently prepares the protocol-v2 handoff, including the memory map, bootstrap arena, initial page tables, architecture state, stack mapping, and framebuffer mapping.
@@ -107,10 +116,10 @@ The user has confirmed earlier editor functionality (including completion and di
 - Before expanding APIs, establish a reproducible baseline boot and inspect the actual current PMM/VMM and graphics implementation.
 
 Known legacy implementation areas include:
-- `Kernel/CrucialInternals/PMM.h` — legacy EFI-map PMM, pending replacement
-- `Kernel/Memory/PhysicalMemoryManager.h` and `.cpp` — new WinOS-protocol PMM, not yet connected to kernel entry
-- `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, pending architecture-boundary refactor
-- `Kernel/Architecture/x86_64/VirtualMemoryManager.h` and `.cpp` — new recursive-map x86-64 backend, not yet connected to kernel entry
+- `Kernel/CrucialInternals/PMM.h` — legacy EFI-map PMM, retained only for the legacy `BOOT_CONFIG` entry path
+- `Kernel/Memory/PhysicalMemoryManager.h` and `.cpp` — WinOS-protocol PMM connected to `KernelMainV2`
+- `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, retained only for the legacy `BOOT_CONFIG` entry path
+- `Kernel/Architecture/x86_64/VirtualMemoryManager.h` and `.cpp` — recursive-map x86-64 backend connected to `KernelMainV2`
 - `Boot/WinOSBootProtocol.h` — approved v2 handoff ABI
 - `Kernel/Graphics/Graphics.h`
 - `Kernel/Graphics/Graphics.cpp`
@@ -140,10 +149,10 @@ Do not assume these systems are production-ready. Validate them before designing
 
 ## Current priorities
 
-1. Build and boot-test the new NX-aware W^X PE section mappings with QEMU/OVMF, then repeat on real hardware.
-2. Diagnose any permission faults across kernel code, read-only data, writable data, PMM initialization, VMM initialization, and framebuffer output.
-3. Replace the shared firmware stack with a dedicated kernel stack using a controlled architecture-level stack transition.
-4. Remove the legacy `BOOT_CONFIG` path only after protocol v2 is confirmed stable.
+1. Continue permission-focused validation of NX/W^X mappings across code, read-only data, writable data, PMM/VMM, and framebuffer access; real-hardware validation remains pending.
+2. Exercise additional VMM map/unmap/translate cases and document the current parent-entry permission assumptions.
+3. The dedicated kernel-stack allocation, mapping, and switch are implemented and QEMU-boot-tested; guard-page and stronger stack isolation remain future hardening.
+4. Remove the legacy `BOOT_CONFIG` path only after protocol v3 is considered stable and the compatibility path is no longer needed.
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
 
