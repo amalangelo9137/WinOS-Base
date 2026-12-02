@@ -7,6 +7,12 @@
 
 namespace
 {
+	void DebugPortWrite(const char* message)
+	{
+		while (*message != 0)
+			__outbyte(0xE9, static_cast<unsigned char>(*message++));
+	}
+
 	WinOS::Memory::PhysicalMemoryManager PhysicalMemory;
 	WinOS::Architecture::X86_64::VirtualMemoryManager VirtualMemory;
 
@@ -108,6 +114,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t page_table_root_physical,
 	uint64_t kernel_stack_top)
 {
+	DebugPortWrite("KS:ENTRY\n");
+
 	if (boot_info == nullptr ||
 		kernel_stack_top == 0 || (kernel_stack_top & 0xFULL) != 0 ||
 		page_table_root_physical == 0 ||
@@ -126,16 +134,20 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
 
+	DebugPortWrite("KS:CR3:BEFORE\n");
 	__writecr3(page_table_root_physical);
+	DebugPortWrite("KS:CR3:AFTER\n");
 
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4);
 
+	DebugPortWrite("KS:STACK:SWITCHING\n");
 	WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
+	DebugPortWrite("KM:ENTRY\n");
 	if (boot_info == nullptr ||
 		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 		boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
@@ -145,15 +157,23 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		boot_info->Reserved != 0)
 		Halt();
 
+	DebugPortWrite("KM:PMM:BEFORE\n");
 	if (!PhysicalMemory.Initialize(boot_info))
 		Halt();
 
+	DebugPortWrite("KM:PMM:OK\n");
+	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info))
 		Halt();
 
+	DebugPortWrite("KM:VMM:OK\n");
+	DebugPortWrite("KM:FB:BEFORE\n");
 	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
 
+	DebugPortWrite("KM:FB:OK\n");
+	DebugPortWrite("KM:PIXEL:BEFORE\n");
 	DrawInitialPixel(boot_info->Framebuffer);
+	DebugPortWrite("KM:PIXEL:AFTER\n");
 	Halt();
 }
