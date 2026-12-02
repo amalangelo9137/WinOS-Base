@@ -1,12 +1,12 @@
 #include "IDT.h"
 
+extern "C" void isr33(); // Keyboard IRQ stub
+extern "C" void isr44(); // Mouse IRQ stub
+
 namespace
 {
     IDTEntry idt[256] = {};
     IDTDescriptor idtr = {};
-
-    extern "C" void isr33(); // Keyboard IRQ stub
-    extern "C" void isr44(); // Mouse IRQ stub
 
     void SetIDTGate(
         void* handler,
