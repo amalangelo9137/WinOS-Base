@@ -43,6 +43,7 @@
   <ItemGroup>
     <MASM Include="CrucialInternals\GDT-assembly.asm" />
     <MASM Include="CrucialInternals\IDT-assembly.asm" />
+    <MASM Include="Architecture\x86_64\Stack.asm" />
   </ItemGroup>
   <ItemGroup><Text Include="compile_flags.txt" /></ItemGroup>
   <PropertyGroup Label="Globals">
