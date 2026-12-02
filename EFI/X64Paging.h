@@ -184,6 +184,7 @@ static BOOLEAN WinOSX64MapKernelImage(
         (ImageSize & WINOS_X64_PAGE_MASK) != 0 ||
         HeadersSize == 0 || HeadersSize > ImageSize ||
         HeadersSize > (UINTN)-1 - WINOS_X64_PAGE_MASK ||
+        ImageSize > WINOS_X64_MAX_PHYSICAL_ADDRESS ||
         ImageBase > WINOS_X64_MAX_PHYSICAL_ADDRESS - ImageSize)
         return FALSE;
 
