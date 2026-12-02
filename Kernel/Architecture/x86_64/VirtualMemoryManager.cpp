@@ -95,6 +95,13 @@ namespace WinOS::Architecture::X86_64
             arena.Size == 0 ||
             arena.PhysicalAddress > UINT64_MAX - arena.Size ||
             arena.VirtualAddress > UINT64_MAX - arena.Size ||
+            !IsCanonical(arena.VirtualAddress) ||
+            !IsCanonical(arena.VirtualAddress + arena.Size - 1) ||
+            state->StackSize == 0 ||
+            state->StackBase > UINT64_MAX - state->StackSize ||
+            !IsCanonical(state->StackBase) ||
+            !IsCanonical(state->StackBase + state->StackSize - 1) ||
+            !IsCanonical(state->PageTableRootVirtualAddress) ||
             arena.PageTablePoolOffset > arena.Size ||
             arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
             arena.PageTablePoolSize < PageSize)
