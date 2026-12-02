@@ -4,6 +4,7 @@
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
+#include "../CrucialInternals/GDT.h"
 
 namespace
 {
@@ -244,6 +245,9 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		Halt();
 
 	DrawStatusPixel(boot_info->Framebuffer, 0);
+	DebugPortWrite("KM:GDT:BEFORE\n");
+	InitGDT();
+	DebugPortWrite("KM:GDT:OK\n");
 	DebugPortWrite("KM:PMM:BEFORE\n");
 	if (!PhysicalMemory.Initialize(boot_info))
 		Halt();
