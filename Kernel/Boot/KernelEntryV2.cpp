@@ -201,8 +201,8 @@ namespace
 		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
 			return false;
 
-		const uint64_t physical_address = PhysicalMemory.AllocatePage();
-		if (physical_address == 0)
+		uint64_t physical_address = 0;
+		if (!PhysicalMemory.AllocatePage(&physical_address))
 			return false;
 
 		bool success = true;
