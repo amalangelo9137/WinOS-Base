@@ -270,5 +270,11 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DrawInitialPixel(boot_info->Framebuffer);
 	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
+
+#if defined(WINOS_ENABLE_INT3_TEST)
+	DebugPortWrite("KM:INT3:BEFORE\n");
+	__debugbreak();
+#endif
+
 	Halt();
 }
