@@ -87,9 +87,9 @@ BOOT PATH
 UEFI Firmware
      |
      v
- WinOS-EFI
+ WinOS-EFI (one boot-protocol producer)
      |
-     | BOOT_CONFIG / kernel handoff
+     | WinOS Boot Protocol v2
      v
  WinOS-Kernel
      |
