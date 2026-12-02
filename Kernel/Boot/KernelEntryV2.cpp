@@ -97,7 +97,7 @@ namespace
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
 
 /*
- * The EFI producer calls this entry while the firmware page tables are
+ * The kernel PE entry dispatches here while the firmware page tables are
  * still active. This function lives in the kernel image, so its next
  * instruction remains mapped after loading the producer's CR3.
  */
