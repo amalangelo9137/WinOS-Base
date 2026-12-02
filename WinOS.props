@@ -9,7 +9,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <LocalDebuggerCommand>qemu-system-x86_64.exe</LocalDebuggerCommand>
-    <LocalDebuggerCommandArguments>-machine q35 -m 1024 -bios .\Build\OVMF_X64.fd -drive format=raw,file=fat:rw:Build/VirtualDrive -boot order=c</LocalDebuggerCommandArguments>
+    <LocalDebuggerCommandArguments>-machine q35 -m 1024 -bios .\Build\OVMF_X64.fd -drive format=raw,file=fat:rw:Build/VirtualDrive -boot order=c -debugcon file:Build/VirtualDrive/kernel-debug.log -global isa-debugcon.iobase=0xe9</LocalDebuggerCommandArguments>
     <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
     <LocalDebuggerDebuggerType>NativeOnly</LocalDebuggerDebuggerType>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
