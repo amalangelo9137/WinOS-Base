@@ -327,6 +327,7 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	if (StackEnd > StackDescriptorEnd)
 		StackEnd = StackDescriptorEnd;
 	if (StackBase >= StackEnd ||
+		StackEnd - StackBase < 0x10000ULL ||
 		StackPointer < StackBase || StackPointer >= StackEnd)
 		return FALSE;
 
