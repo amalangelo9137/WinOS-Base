@@ -98,10 +98,14 @@ namespace WinOS::Architecture::X86_64
             arena.VirtualAddress > UINT64_MAX - arena.Size ||
             !IsCanonical(arena.VirtualAddress) ||
             !IsCanonical(arena.VirtualAddress + arena.Size - 1) ||
+            (arena.VirtualAddress >> 48) !=
+                ((arena.VirtualAddress + arena.Size - 1) >> 48) ||
             state->StackSize == 0 ||
             state->StackBase > UINT64_MAX - state->StackSize ||
             !IsCanonical(state->StackBase) ||
             !IsCanonical(state->StackBase + state->StackSize - 1) ||
+            (state->StackBase >> 48) !=
+                ((state->StackBase + state->StackSize - 1) >> 48) ||
             !IsCanonical(state->PageTableRootVirtualAddress) ||
             arena.BitmapSize == 0 ||
             arena.BitmapOffset > arena.Size ||
@@ -123,7 +127,9 @@ namespace WinOS::Architecture::X86_64
         const uint64_t root_physical = state->PageTableRootPhysicalAddress;
         const uint64_t pool_end = pool_physical + arena.PageTablePoolSize;
 
-        if ((root_physical & ~AddressMask) != 0 ||
+        if ((pool_physical & ~AddressMask) != 0 ||
+            ((pool_end - PageSize) & ~AddressMask) != 0 ||
+            (root_physical & ~AddressMask) != 0 ||
             root_physical < pool_physical ||
             root_physical > pool_end - PageSize ||
             state->PageTableRootVirtualAddress !=
