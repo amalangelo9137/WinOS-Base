@@ -195,6 +195,8 @@ namespace
 		constexpr uint64_t TestVirtualAddress = 0x0000600000000000ULL;
 		constexpr uint64_t TestOffset = 0x123;
 		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t WritableExecutableFlags =
 			PageFlags::Present | PageFlags::Writable;
 
 		uint64_t translated_address = 0;
@@ -210,6 +212,9 @@ namespace
 		if (VirtualMemory.MapPage(TestVirtualAddress + 1, physical_address, TestFlags))
 			success = false;
 		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
+			success = false;
+		if (VirtualMemory.MapPage(
+			TestVirtualAddress, physical_address, WritableExecutableFlags))
 			success = false;
 		if (!VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags))
 			success = false;
