@@ -85,6 +85,7 @@ namespace WinOS::Architecture::X86_64
         const auto& arena = boot_info->BootstrapMemory;
 
         if (state->Flags != 0 ||
+            state->RecursiveMappingIndex == 0 ||
             state->RecursiveMappingIndex > 511 ||
             (state->PageTableRootPhysicalAddress & PoolAlignmentMask) != 0 ||
             (state->PageTableRootVirtualAddress & PoolAlignmentMask) != 0 ||
