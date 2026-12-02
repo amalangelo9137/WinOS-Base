@@ -145,11 +145,26 @@ namespace WinOS::Architecture::X86_64
         // The protocol assigns the pool to the loader's root table and to
         // unused pages available for future page-table levels. The root page
         // itself is skipped by the allocator below.
+        auto* root = reinterpret_cast<uint64_t*>(
+            state->PageTableRootVirtualAddress);
+        const uint64_t recursive_entry = root[state->RecursiveMappingIndex];
+        if ((recursive_entry & PageFlags::Present) == 0 ||
+            (recursive_entry & PageFlags::Writable) == 0 ||
+            (recursive_entry & AddressMask) != root_physical)
+            return false;
+
+        volatile uint8_t stack_marker = 0;
+        const uint64_t current_stack_address =
+            reinterpret_cast<uint64_t>(&stack_marker);
+        if (current_stack_address < state->StackBase ||
+            current_stack_address >= state->StackBase + state->StackSize)
+            return false;
+
         m_pool_virtual = reinterpret_cast<uint8_t*>(pool_virtual);
         m_pool_physical = pool_physical;
         m_pool_size = arena.PageTablePoolSize;
         m_root_physical = root_physical;
-        m_root = reinterpret_cast<uint64_t*>(state->PageTableRootVirtualAddress);
+        m_root = root;
         m_recursive_index = static_cast<uint16_t>(state->RecursiveMappingIndex);
         m_next_pool_offset = 0;
         m_initialized = true;
