@@ -43,6 +43,7 @@ When giving implementation instructions, always identify the exact subproject an
 - The x86-64 producer must establish a recursive page-table mapping and make the root page accessible through its reported virtual address. The kernel must not assume arbitrary physical RAM is identity-mapped.
 - The kernel must consume only WinOS protocol structures and must not include or parse EFI/UEFI types. The EFI adapter translates firmware data into this ABI.
 - A new protocol-based PMM implementation is being introduced under `Kernel/Memory/PhysicalMemoryManager.h/.cpp`. It consumes `WINOS_MEMORY_REGION[]` and producer-supplied bitmap storage; the legacy `Kernel/CrucialInternals/PMM.h` remains active until the kernel entry and boot handoff are migrated. The new PMM is compiled into the project but is not yet wired into `Kernel/main.cpp`.
+- An initial x86-64 VMM backend now exists under `Kernel/Architecture/x86_64/VirtualMemoryManager.h/.cpp`. It validates the v2 architecture state, accesses existing page-table levels through the recursive mapping, allocates new table pages from the supplied bootstrap page-table pool, and exposes 4 KiB map/unmap/translate operations. It is not yet connected to kernel entry or runtime-tested. The producer must place the active root page in the pool and keep all other live page-table pages outside the pool; remaining pool pages are reserved for kernel-created tables.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -101,6 +102,7 @@ Known legacy implementation areas include:
 - `Kernel/CrucialInternals/PMM.h` — legacy EFI-map PMM, pending replacement
 - `Kernel/Memory/PhysicalMemoryManager.h` and `.cpp` — new WinOS-protocol PMM, not yet connected to kernel entry
 - `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, pending architecture-boundary refactor
+- `Kernel/Architecture/x86_64/VirtualMemoryManager.h` and `.cpp` — new recursive-map x86-64 backend, not yet connected to kernel entry
 - `Boot/WinOSBootProtocol.h` — approved v2 handoff ABI
 - `Kernel/Graphics/Graphics.h`
 - `Kernel/Graphics/Graphics.cpp`
