@@ -166,22 +166,6 @@ extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
             __halt();
     }
 
-    // Temporary serial checkpoints for the controlled INT3 test.
-    constexpr unsigned short SerialPort = 0x3F8;
-    auto serial_write = [](const char* message)
-    {
-        while (*message != 0)
-        {
-            unsigned int timeout = 1000000;
-            while ((__inbyte(SerialPort + 5) & 0x20) == 0 && timeout != 0)
-                --timeout;
-            if (timeout == 0)
-                return;
-            __outbyte(SerialPort, static_cast<unsigned char>(*message++));
-        }
-    };
-    serial_write("KM:EXCEPTION:DISPATCH\\n");
-
     // Publish the signature last so a debugger can distinguish a complete
     // crash record from a partially written one.
     volatile ExceptionCrashRecord& record = WinOSExceptionCrashRecord;
@@ -216,7 +200,6 @@ extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
     saved.RFLAGS = context->RFLAGS;
 
     record.Signature = WINOS_EXCEPTION_CRASH_SIGNATURE;
-    serial_write("KM:EXCEPTION:RECORDED\\n");
 
     for (;;)
         __halt();
