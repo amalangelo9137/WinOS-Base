@@ -93,13 +93,16 @@ extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
 		for (;;) __halt();
 	}
 
-	// Protocol-v2 handoff is selected by its explicit magic. Otherwise retain
-	// the legacy BOOT_CONFIG path for older EFI loaders.
-	if (*reinterpret_cast<const uint64_t*>(boot_argument) ==
-		WINOS_BOOT_PROTOCOL_MAGIC) {
+	// Recognize both protocol signatures so an older v2 handoff is rejected
+	// explicitly instead of being mistaken for the legacy BOOT_CONFIG layout.
+	const uint64_t boot_magic =
+		*reinterpret_cast<const uint64_t*>(boot_argument);
+	if (boot_magic == WINOS_BOOT_PROTOCOL_MAGIC ||
+		boot_magic == WINOS_BOOT_PROTOCOL_MAGIC_V2) {
 		const auto* boot_info =
 			reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument);
-		if (boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+		if (boot_magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
 			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
 			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
 			boot_info->ArchitectureDataAddress == 0 ||
