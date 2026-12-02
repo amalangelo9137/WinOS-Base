@@ -28,23 +28,20 @@ namespace WinOS::Architecture::X86_64
         uint64_t address = 0;
         switch (target_level)
         {
-        case 2: // PDPT: [R, R, R, PML4]
+        case 2: // PDPT: [R, R, PML4, 0]
             address = (static_cast<uint64_t>(recursive_index) << 39) |
                       (static_cast<uint64_t>(recursive_index) << 30) |
-                      (static_cast<uint64_t>(recursive_index) << 21) |
-                      (static_cast<uint64_t>(pml4_index) << 12);
+                      (static_cast<uint64_t>(pml4_index) << 21);
             break;
-        case 1: // PD: [R, R, PML4, PDPT]
-            address = (static_cast<uint64_t>(recursive_index) << 39) |
-                      (static_cast<uint64_t>(recursive_index) << 30) |
-                      (static_cast<uint64_t>(pml4_index) << 21) |
-                      (static_cast<uint64_t>(pdpt_index) << 12);
-            break;
-        case 0: // PT: [R, PML4, PDPT, PD]
+        case 1: // PD: [R, PML4, PDPT, 0]
             address = (static_cast<uint64_t>(recursive_index) << 39) |
                       (static_cast<uint64_t>(pml4_index) << 30) |
-                      (static_cast<uint64_t>(pdpt_index) << 21) |
-                      (static_cast<uint64_t>(pd_index) << 12);
+                      (static_cast<uint64_t>(pdpt_index) << 21);
+            break;
+        case 0: // PT: [PML4, PDPT, PD, 0]
+            address = (static_cast<uint64_t>(pml4_index) << 39) |
+                      (static_cast<uint64_t>(pdpt_index) << 30) |
+                      (static_cast<uint64_t>(pd_index) << 21);
             break;
         default:
             return 0;
