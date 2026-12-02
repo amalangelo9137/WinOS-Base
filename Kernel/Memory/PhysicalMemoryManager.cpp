@@ -5,7 +5,82 @@ namespace WinOS::Memory
     namespace
     {
         constexpr uint32_t MemoryUsable = WINOS_MEMORY_USABLE;
+        constexpr uint32_t MemoryTypeMaximum = WINOS_MEMORY_BAD;
         constexpr uint64_t MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
+
+        const WINOS_MEMORY_REGION& RegionAt(
+            const uint8_t* regions,
+            size_t stride,
+            size_t index)
+        {
+            return *reinterpret_cast<const WINOS_MEMORY_REGION*>(
+                regions + index * stride);
+        }
+    }
+
+    bool PhysicalMemoryManager::Initialize(const WINOS_BOOT_INFO* boot_info)
+    {
+        m_initialized = false;
+
+        if (boot_info == nullptr ||
+            boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+            boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+            boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+            boot_info->Flags != 0 ||
+            boot_info->Reserved != 0 ||
+            boot_info->MemoryMapAddress == 0 ||
+            boot_info->MemoryMapCount == 0 ||
+            boot_info->MemoryMapCount > static_cast<uint64_t>(SIZE_MAX))
+            return false;
+
+        const size_t region_stride = boot_info->MemoryMapEntrySize;
+        if (region_stride < sizeof(WINOS_MEMORY_REGION) ||
+            (region_stride % alignof(WINOS_MEMORY_REGION)) != 0 ||
+            (boot_info->MemoryMapAddress % alignof(WINOS_MEMORY_REGION)) != 0)
+            return false;
+
+        const uint64_t region_count = boot_info->MemoryMapCount;
+        if (region_count > UINT64_MAX / region_stride)
+            return false;
+
+        const uint64_t memory_map_bytes = region_count * region_stride;
+        if (boot_info->MemoryMapAddress > UINT64_MAX - memory_map_bytes)
+            return false;
+
+        const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
+        if (arena.Size == 0 ||
+            arena.PhysicalAddress > UINT64_MAX - arena.Size ||
+            arena.VirtualAddress > UINT64_MAX - arena.Size ||
+            arena.BitmapOffset > arena.Size ||
+            arena.BitmapSize == 0 ||
+            arena.BitmapSize > arena.Size - arena.BitmapOffset ||
+            (arena.BitmapOffset & (PageSize - 1)) != 0 ||
+            arena.BitmapSize > UINT64_MAX - (PageSize - 1))
+            return false;
+
+        const uint64_t bitmap_backing_size =
+            (arena.BitmapSize + PageSize - 1) & ~(PageSize - 1);
+        if (bitmap_backing_size > arena.Size - arena.BitmapOffset)
+            return false;
+
+        const uint64_t bitmap_physical =
+            arena.PhysicalAddress + arena.BitmapOffset;
+        const uint64_t bitmap_virtual =
+            arena.VirtualAddress + arena.BitmapOffset;
+
+        if (bitmap_physical > UINT64_MAX - bitmap_backing_size ||
+            bitmap_virtual > UINT64_MAX - bitmap_backing_size)
+            return false;
+
+        const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
+            boot_info->MemoryMapAddress);
+        return Initialize(
+            regions,
+            static_cast<size_t>(region_count),
+            region_stride,
+            reinterpret_cast<void*>(bitmap_virtual),
+            bitmap_physical,
+            arena.BitmapSize);
     }
 
     bool PhysicalMemoryManager::Initialize(
@@ -15,24 +90,57 @@ namespace WinOS::Memory
         uint64_t bitmap_physical_address,
         uint64_t bitmap_size)
     {
+        return Initialize(
+            regions,
+            region_count,
+            sizeof(WINOS_MEMORY_REGION),
+            bitmap_virtual_address,
+            bitmap_physical_address,
+            bitmap_size);
+    }
+
+    bool PhysicalMemoryManager::Initialize(
+        const WINOS_MEMORY_REGION* regions,
+        size_t region_count,
+        size_t region_stride,
+        void* bitmap_virtual_address,
+        uint64_t bitmap_physical_address,
+        uint64_t bitmap_size)
+    {
         m_initialized = false;
         m_regions = nullptr;
         m_region_count = 0;
+        m_region_stride = sizeof(WINOS_MEMORY_REGION);
         m_bitmap = nullptr;
         m_bitmap_physical_address = 0;
         m_bitmap_size = 0;
         m_total_pages = 0;
 
         if (regions == nullptr || region_count == 0 ||
+            region_stride < sizeof(WINOS_MEMORY_REGION) ||
+            (region_stride % alignof(WINOS_MEMORY_REGION)) != 0 ||
+            region_count > SIZE_MAX / region_stride ||
             bitmap_virtual_address == nullptr ||
             (bitmap_physical_address & (PageSize - 1)) != 0 ||
             bitmap_size == 0)
             return false;
 
+        const auto* region_bytes = reinterpret_cast<const uint8_t*>(regions);
+        if ((reinterpret_cast<uintptr_t>(regions) %
+             alignof(WINOS_MEMORY_REGION)) != 0)
+            return false;
+
         uint64_t highest_address = 0;
         for (size_t i = 0; i < region_count; ++i)
         {
-            const WINOS_MEMORY_REGION& region = regions[i];
+            const WINOS_MEMORY_REGION& region =
+                RegionAt(region_bytes, region_stride, i);
+
+            if (region.Reserved != 0 || region.Attributes != 0 ||
+                region.Type < WINOS_MEMORY_USABLE ||
+                region.Type > MemoryTypeMaximum)
+                return false;
+
             if (region.Length == 0)
                 continue;
             if (region.Base > UINT64_MAX - region.Length)
@@ -58,7 +166,8 @@ namespace WinOS::Memory
         // regions. Reject ambiguity rather than risk freeing reserved memory.
         for (size_t i = 0; i < region_count; ++i)
         {
-            const WINOS_MEMORY_REGION& current = regions[i];
+            const WINOS_MEMORY_REGION& current =
+                RegionAt(region_bytes, region_stride, i);
             if (current.Length == 0)
                 continue;
             if ((current.Base & (PageSize - 1)) != 0 ||
@@ -68,7 +177,8 @@ namespace WinOS::Memory
             const uint64_t current_end = current.Base + current.Length;
             for (size_t j = i + 1; j < region_count; ++j)
             {
-                const WINOS_MEMORY_REGION& other = regions[j];
+                const WINOS_MEMORY_REGION& other =
+                    RegionAt(region_bytes, region_stride, j);
                 if (other.Length == 0)
                     continue;
 
@@ -81,14 +191,16 @@ namespace WinOS::Memory
         const uint64_t bitmap_pages =
             (required_bitmap_size + PageSize - 1) / PageSize;
         if (bitmap_physical_address > MaxPhysicalAddressExclusive ||
-            bitmap_pages > (MaxPhysicalAddressExclusive - bitmap_physical_address) / PageSize)
+            bitmap_pages >
+                (MaxPhysicalAddressExclusive - bitmap_physical_address) / PageSize)
             return false;
 
         const uint64_t bitmap_end = bitmap_physical_address + bitmap_pages * PageSize;
         bool bitmap_is_reserved = false;
         for (size_t i = 0; i < region_count; ++i)
         {
-            const WINOS_MEMORY_REGION& region = regions[i];
+            const WINOS_MEMORY_REGION& region =
+                RegionAt(region_bytes, region_stride, i);
             if (region.Type == MemoryUsable || region.Length == 0)
                 continue;
 
@@ -102,20 +214,22 @@ namespace WinOS::Memory
         if (!bitmap_is_reserved)
             return false;
 
-        m_regions = regions;
+        m_regions = region_bytes;
         m_region_count = region_count;
+        m_region_stride = region_stride;
         m_bitmap = static_cast<uint8_t*>(bitmap_virtual_address);
         m_bitmap_physical_address = bitmap_physical_address;
         m_bitmap_size = required_bitmap_size;
         m_total_pages = total_pages;
 
-        // Start fully reserved; only explicit usable regions become free.
+        // Start fully reserved; only explicitly usable regions become free.
         for (uint64_t i = 0; i < m_bitmap_size; ++i)
             m_bitmap[i] = 0xFF;
 
         for (size_t i = 0; i < region_count; ++i)
         {
-            const WINOS_MEMORY_REGION& region = regions[i];
+            const WINOS_MEMORY_REGION& region =
+                RegionAt(region_bytes, region_stride, i);
             if (region.Type != MemoryUsable || region.Length == 0)
                 continue;
 
@@ -168,6 +282,11 @@ namespace WinOS::Memory
         return true;
     }
 
+    const WINOS_MEMORY_REGION& PhysicalMemoryManager::GetRegion(size_t index) const
+    {
+        return RegionAt(m_regions, m_region_stride, index);
+    }
+
     bool PhysicalMemoryManager::IsPageAllocated(uint64_t page_index) const
     {
         return (m_bitmap[page_index / 8] & (1u << (page_index % 8))) != 0;
@@ -188,7 +307,7 @@ namespace WinOS::Memory
         const uint64_t address = page_index * PageSize;
         for (size_t i = 0; i < m_region_count; ++i)
         {
-            const WINOS_MEMORY_REGION& region = m_regions[i];
+            const WINOS_MEMORY_REGION& region = GetRegion(i);
             if (region.Type != MemoryUsable || region.Length == 0)
                 continue;
 
