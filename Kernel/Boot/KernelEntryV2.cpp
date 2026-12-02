@@ -188,6 +188,55 @@ namespace
 	}
 
 
+	bool RunVmmBasicTest()
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t TestVirtualAddress = 0x0000600000000000ULL;
+		constexpr uint64_t TestOffset = 0x123;
+		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+
+		if (VirtualMemory.Translate(TestVirtualAddress, nullptr))
+			return false;
+
+		const uint64_t physical_address = PhysicalMemory.AllocatePage();
+		if (physical_address == 0)
+			return false;
+
+		bool success = true;
+		uint64_t translated_address = 0;
+
+		if (VirtualMemory.MapPage(TestVirtualAddress + 1, physical_address, TestFlags))
+			success = false;
+		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
+			success = false;
+		if (!VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags))
+			success = false;
+		if (VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags))
+			success = false;
+		if (!VirtualMemory.Translate(
+			TestVirtualAddress + TestOffset, &translated_address) ||
+			translated_address != physical_address + TestOffset)
+			success = false;
+		if (VirtualMemory.Translate(TestVirtualAddress, nullptr))
+			success = false;
+		if (VirtualMemory.UnmapPage(TestVirtualAddress + 1))
+			success = false;
+		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
+			success = false;
+		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
+			success = false;
+		if (VirtualMemory.UnmapPage(TestVirtualAddress))
+			success = false;
+
+		if (!PhysicalMemory.FreePage(physical_address))
+			success = false;
+
+		return success;
+	}
+
+
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
@@ -263,6 +312,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 2);
 	DebugPortWrite("KM:VMM:OK\n");
+	DebugPortWrite("KM:VMMTEST:BEFORE\n");
+	if (!RunVmmBasicTest())
+		Halt();
+	DebugPortWrite("KM:VMMTEST:OK\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
