@@ -289,7 +289,9 @@ namespace WinOS::Architecture::X86_64
             (physical_address & PoolAlignmentMask) != 0 ||
             (physical_address & ~AddressMask) != 0 ||
             (flags & ~AllowedFlags) != 0 ||
-            (flags & PageFlags::Present) == 0)
+            (flags & PageFlags::Present) == 0 ||
+            ((flags & PageFlags::Writable) != 0 &&
+             (flags & PageFlags::NoExecute) == 0))
             return false;
 
         const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
