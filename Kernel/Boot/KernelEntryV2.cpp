@@ -4,6 +4,8 @@
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
+#include "../CrucialInternals/GDT.h"
+#include "../CrucialInternals/IDT.h"
 
 namespace
 {
@@ -136,6 +138,12 @@ extern "C" [[noreturn]] void KernelStartV2(
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 {
+    // Install kernel-owned segmentation and exception handling before subsystem initialization.
+    // Keep maskable interrupts disabled; hardware IRQ setup is a separate milestone.
+    __disable();
+    InitGDT();
+    InitIDT();
+
     if (boot_info == nullptr ||
         boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
         boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
