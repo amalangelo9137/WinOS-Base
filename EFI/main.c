@@ -136,6 +136,89 @@ static BOOLEAN TranslateEfiMemoryMap(
 	return TRUE;
 }
 
+/*
+ * Reserve the early-kernel arena before the final memory-map query.
+ * The bitmap covers the highest physical address described by the current
+ * EFI map; the fixed page-table pool is kept separate from the bitmap.
+ */
+static BOOLEAN AllocateWinOSBootstrapArena(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap,
+	UINTN EfiMapSize,
+	UINTN DescriptorSize,
+	WINOS_BOOTSTRAP_MEMORY* Arena)
+{
+	const UINT64 MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
+	const UINT64 PageSize = EFI_PAGE_SIZE;
+	const UINT64 PageMask = PageSize - 1;
+	const UINT64 PageTablePoolPages = 128;
+
+	if (EfiMap == NULL || Arena == NULL ||
+		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0)
+		return FALSE;
+
+	UINT64 HighestAddress = 0;
+	const UINTN DescriptorCount = EfiMapSize / DescriptorSize;
+	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap + Index * DescriptorSize);
+		if (Descriptor->NumberOfPages == 0)
+			continue;
+		if (Descriptor->NumberOfPages >
+			((UINT64)-1 - Descriptor->PhysicalStart) / PageSize)
+			return FALSE;
+
+		const UINT64 End = Descriptor->PhysicalStart +
+			Descriptor->NumberOfPages * PageSize;
+		if (End > HighestAddress)
+			HighestAddress = End;
+	}
+
+	if (HighestAddress == 0 || HighestAddress > MaxPhysicalAddressExclusive ||
+		HighestAddress > (UINT64)-1 - PageMask)
+		return FALSE;
+
+	const UINT64 TotalPages = (HighestAddress + PageMask) / PageSize;
+	if (TotalPages > (UINT64)-1 - 7)
+		return FALSE;
+
+	const UINT64 BitmapSize = (TotalPages + 7) / 8;
+	if (BitmapSize > (UINT64)-1 - PageMask)
+		return FALSE;
+
+	const UINT64 BitmapStorageSize = (BitmapSize + PageMask) & ~PageMask;
+	if (PageTablePoolPages > ((UINT64)-1 - BitmapStorageSize) / PageSize)
+		return FALSE;
+
+	const UINT64 PoolOffset = BitmapStorageSize;
+	const UINT64 PoolSize = PageTablePoolPages * PageSize;
+	const UINT64 ArenaSize = PoolOffset + PoolSize;
+	const UINT64 ArenaPages64 = ArenaSize / PageSize;
+	if (ArenaPages64 == 0 || ArenaPages64 > (UINTN)-1)
+		return FALSE;
+
+	EFI_PHYSICAL_ADDRESS ArenaPhysical = 0;
+	EFI_STATUS Status = gBS->AllocatePages(
+		AllocateAnyPages,
+		EfiLoaderData,
+		(UINTN)ArenaPages64,
+		&ArenaPhysical);
+	if (EFI_ERROR(Status))
+		return FALSE;
+
+	SetMem((void*)(UINTN)ArenaPhysical, (UINTN)ArenaSize, 0);
+	SetMem(Arena, sizeof(*Arena), 0);
+	Arena->PhysicalAddress = ArenaPhysical;
+	Arena->VirtualAddress = ArenaPhysical;
+	Arena->Size = ArenaSize;
+	Arena->BitmapOffset = 0;
+	Arena->BitmapSize = BitmapSize;
+	Arena->PageTablePoolOffset = PoolOffset;
+	Arena->PageTablePoolSize = PoolSize;
+	return TRUE;
+}
+
 static void InitializeWinOSFramebuffer(
 	WINOS_FRAMEBUFFER* Framebuffer, EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP)
 {
@@ -1055,6 +1138,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	DEBUG_PRINT(INFO, L"Memory map retrieved @ %p, %u bytes used, descriptor size %u bytes, descriptor version 0x%x and map key %u.",
 		MMap, MMapSize, DSize, DVer, MMapKey);
 
+	/* Reserve the v2 kernel's bitmap and page-table arena while Boot Services
+	 * are still available. The final map query below will include this range. */
+	WINOS_BOOTSTRAP_MEMORY BootstrapMemory;
+	if (!AllocateWinOSBootstrapArena(MMap, MMapSize, DSize, &BootstrapMemory))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate the WinOS bootstrap memory arena!");
+		while (TRUE)
+			__halt();
+	}
+
 	//
 	// ------------------------------------------------------------
 	// 23. Store memory map in BootConfig
@@ -1201,6 +1294,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		WinOSBootInfo->MemoryMapCount = WinOSRegionCount;
 		WinOSBootInfo->MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
 		InitializeWinOSFramebuffer(&WinOSBootInfo->Framebuffer, GOP);
+		WinOSBootInfo->BootstrapMemory = BootstrapMemory;
 
 		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
 
