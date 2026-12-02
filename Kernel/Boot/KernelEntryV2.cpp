@@ -235,6 +235,34 @@ namespace
 		if (VirtualMemory.UnmapPage(TestVirtualAddress))
 			success = false;
 
+		// Read-only executable mappings are valid under W^X.
+		if (!VirtualMemory.MapPage(
+			TestVirtualAddress, physical_address, PageFlags::Present))
+			success = false;
+		if (!VirtualMemory.Translate(
+			TestVirtualAddress + TestOffset, &translated_address) ||
+			translated_address != physical_address + TestOffset)
+			success = false;
+		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
+			success = false;
+
+		// Read-only NX mappings are also valid.
+		if (!VirtualMemory.MapPage(
+			TestVirtualAddress, physical_address,
+			PageFlags::Present | PageFlags::NoExecute))
+			success = false;
+		if (!VirtualMemory.Translate(
+			TestVirtualAddress + TestOffset, &translated_address) ||
+			translated_address != physical_address + TestOffset)
+			success = false;
+		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
+			success = false;
+
+		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
+			success = false;
+		if (VirtualMemory.UnmapPage(TestVirtualAddress))
+			success = false;
+
 		if (!PhysicalMemory.FreePage(physical_address))
 			success = false;
 
