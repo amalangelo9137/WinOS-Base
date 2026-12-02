@@ -1,6 +1,9 @@
 #include <intrin.h>
 #include <stdint.h>
 
+// TEMPORARY: enable only for the controlled INT3 test build.
+#define WINOS_ENABLE_INT3_TEST
+
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
