@@ -3,15 +3,243 @@
 extern KeyboardHandler : proc
 extern MouseHandler : proc
 
-; RCX holds the pointer to the packed 10-byte IDTR.
-; Loading the IDT must not implicitly enable interrupts.
+; Load the packed 10-byte IDTR. Interrupt enabling is controlled by the caller.
 public LoadIDT
 LoadIDT proc
     lidt fword ptr [rcx]
     ret
 LoadIDT endp
 
-; --- INTERRUPT MACROS ---
+; CPU exceptions enter with a normalized stack:
+;   [RSP + 0] = vector number
+;   [RSP + 8] = error code (zero when the CPU did not push one)
+; These stubs are currently fatal-only. The common path halts without
+; returning to the interrupted instruction. Register/context capture follows
+; in a later step.
+
+public ExceptionISR0
+ExceptionISR0 proc
+    push 0 ; Synthetic error code
+    push 0 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR0 endp
+
+public ExceptionISR1
+ExceptionISR1 proc
+    push 0 ; Synthetic error code
+    push 1 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR1 endp
+
+public ExceptionISR2
+ExceptionISR2 proc
+    push 0 ; Synthetic error code
+    push 2 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR2 endp
+
+public ExceptionISR3
+ExceptionISR3 proc
+    push 0 ; Synthetic error code
+    push 3 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR3 endp
+
+public ExceptionISR4
+ExceptionISR4 proc
+    push 0 ; Synthetic error code
+    push 4 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR4 endp
+
+public ExceptionISR5
+ExceptionISR5 proc
+    push 0 ; Synthetic error code
+    push 5 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR5 endp
+
+public ExceptionISR6
+ExceptionISR6 proc
+    push 0 ; Synthetic error code
+    push 6 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR6 endp
+
+public ExceptionISR7
+ExceptionISR7 proc
+    push 0 ; Synthetic error code
+    push 7 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR7 endp
+
+public ExceptionISR8
+ExceptionISR8 proc
+    push 8 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR8 endp
+
+public ExceptionISR9
+ExceptionISR9 proc
+    push 0 ; Synthetic error code
+    push 9 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR9 endp
+
+public ExceptionISR10
+ExceptionISR10 proc
+    push 10 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR10 endp
+
+public ExceptionISR11
+ExceptionISR11 proc
+    push 11 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR11 endp
+
+public ExceptionISR12
+ExceptionISR12 proc
+    push 12 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR12 endp
+
+public ExceptionISR13
+ExceptionISR13 proc
+    push 13 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR13 endp
+
+public ExceptionISR14
+ExceptionISR14 proc
+    push 14 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR14 endp
+
+public ExceptionISR15
+ExceptionISR15 proc
+    push 0 ; Synthetic error code
+    push 15 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR15 endp
+
+public ExceptionISR16
+ExceptionISR16 proc
+    push 0 ; Synthetic error code
+    push 16 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR16 endp
+
+public ExceptionISR17
+ExceptionISR17 proc
+    push 17 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR17 endp
+
+public ExceptionISR18
+ExceptionISR18 proc
+    push 0 ; Synthetic error code
+    push 18 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR18 endp
+
+public ExceptionISR19
+ExceptionISR19 proc
+    push 0 ; Synthetic error code
+    push 19 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR19 endp
+
+public ExceptionISR20
+ExceptionISR20 proc
+    push 0 ; Synthetic error code
+    push 20 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR20 endp
+
+public ExceptionISR21
+ExceptionISR21 proc
+    push 21 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR21 endp
+
+public ExceptionISR22
+ExceptionISR22 proc
+    push 0 ; Synthetic error code
+    push 22 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR22 endp
+
+public ExceptionISR23
+ExceptionISR23 proc
+    push 0 ; Synthetic error code
+    push 23 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR23 endp
+
+public ExceptionISR24
+ExceptionISR24 proc
+    push 0 ; Synthetic error code
+    push 24 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR24 endp
+
+public ExceptionISR25
+ExceptionISR25 proc
+    push 0 ; Synthetic error code
+    push 25 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR25 endp
+
+public ExceptionISR26
+ExceptionISR26 proc
+    push 0 ; Synthetic error code
+    push 26 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR26 endp
+
+public ExceptionISR27
+ExceptionISR27 proc
+    push 0 ; Synthetic error code
+    push 27 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR27 endp
+
+public ExceptionISR28
+ExceptionISR28 proc
+    push 0 ; Synthetic error code
+    push 28 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR28 endp
+
+public ExceptionISR29
+ExceptionISR29 proc
+    push 29 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR29 endp
+
+public ExceptionISR30
+ExceptionISR30 proc
+    push 30 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR30 endp
+
+public ExceptionISR31
+ExceptionISR31 proc
+    push 0 ; Synthetic error code
+    push 31 ; Exception vector
+    jmp ExceptionCommonEntry
+ExceptionISR31 endp
+
+; Fatal common entry. Do not attempt IRET until a full context frame exists.
+ExceptionCommonEntry proc
+    cli
+ExceptionHaltLoop:
+    hlt
+    jmp ExceptionHaltLoop
+ExceptionCommonEntry endp
+
+; --- EXISTING EXTERNAL IRQ STUBS (unchanged behavior) ---
 SAVE_REGS macro
     push rax
     push rcx
@@ -36,12 +264,11 @@ endm
 public isr33
 isr33 proc
     SAVE_REGS
-    sub rsp, 32 ; Allocate MS x64 shadow space
+    sub rsp, 32
     call KeyboardHandler
     add rsp, 32
-
     mov al, 20h
-    out 20h, al ; EOI to Master PIC
+    out 20h, al
     RESTORE_REGS
     iretq
 isr33 endp
@@ -53,10 +280,9 @@ isr44 proc
     sub rsp, 32
     call MouseHandler
     add rsp, 32
-
     mov al, 20h
-    out 0A0h, al ; EOI to Slave PIC
-    out 20h, al  ; EOI to Master PIC
+    out 0A0h, al
+    out 20h, al
     RESTORE_REGS
     iretq
 isr44 endp
