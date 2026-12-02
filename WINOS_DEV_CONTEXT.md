@@ -108,9 +108,9 @@ The user has confirmed earlier editor functionality (including completion and di
 
 ## Kernel and boot status
 
-- WinOS-EFI loads the kernel and currently prepares the protocol-v2 handoff, including the memory map, bootstrap arena, initial page tables, architecture state, stack mapping, and framebuffer mapping.
-- The EFI loader passes `WINOS_BOOT_INFO*` to the existing PE entrypoint. The kernel dispatches to the v2 path by magic; the legacy `BOOT_CONFIG` path remains as a compatibility fallback.
-- The v2 kernel path initializes its protocol PMM/VMM and attempts the first framebuffer pixel. The existing legacy path still initializes its earlier graphics implementation.
+- WinOS-EFI loads the kernel and prepares the protocol-v3 handoff, including the memory map, bootstrap arena, initial page tables, architecture state, firmware-stack transition window, dedicated kernel-stack mapping, and framebuffer mapping.
+- The EFI loader passes `WINOS_BOOT_INFO*` to the existing PE entrypoint. The kernel dispatches to the v3 path by magic; the legacy `BOOT_CONFIG` path remains as a compatibility fallback.
+- The v3 kernel path activates GDT/IDT, initializes its protocol PMM/VMM, validates the framebuffer, and draws staged boot markers plus the center pixel. The existing legacy path still initializes its earlier graphics implementation.
 - The kernel is still an early foundation, not a complete operating system.
 - QEMU with OVMF is the intended safe boot-test environment. A successful Visual Studio build does not prove the image boots.
 - Before expanding APIs, establish a reproducible baseline boot and inspect the actual current PMM/VMM and graphics implementation.
@@ -120,7 +120,7 @@ Known legacy implementation areas include:
 - `Kernel/Memory/PhysicalMemoryManager.h` and `.cpp` — WinOS-protocol PMM connected to `KernelMainV2`
 - `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, retained only for the legacy `BOOT_CONFIG` entry path
 - `Kernel/Architecture/x86_64/VirtualMemoryManager.h` and `.cpp` — recursive-map x86-64 backend connected to `KernelMainV2`
-- `Boot/WinOSBootProtocol.h` — approved v2 handoff ABI
+- `Boot/WinOSBootProtocol.h` — approved v3 handoff ABI
 - `Kernel/Graphics/Graphics.h`
 - `Kernel/Graphics/Graphics.cpp`
 - `Kernel/main.cpp`
