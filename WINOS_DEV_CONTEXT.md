@@ -121,9 +121,8 @@ Known legacy implementation areas include:
 - `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, retained only for the legacy `BOOT_CONFIG` entry path
 - `Kernel/Architecture/x86_64/VirtualMemoryManager.h` and `.cpp` — recursive-map x86-64 backend connected to `KernelMainV2`
 - `Boot/WinOSBootProtocol.h` — approved v3 handoff ABI
-- `Kernel/Graphics/Graphics.h`
-- `Kernel/Graphics/Graphics.cpp`
-- `Kernel/main.cpp`
+- `Kernel/Graphics/Graphics.h/.cpp` — legacy framebuffer API accepting `BOOT_CONFIG`; the protocol-v3 path currently performs only direct framebuffer bring-up writes and does not initialize this API.
+- `Kernel/main.cpp` — generic PE entrypoint; its legacy `BOOT_CONFIG` branch still uses the legacy PMM/VMM/graphics implementation.
 
 Do not assume these systems are production-ready. Validate them before designing higher-level interfaces.
 
