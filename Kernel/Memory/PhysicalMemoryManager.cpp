@@ -5,7 +5,7 @@ namespace WinOS::Memory
     namespace
     {
         constexpr uint32_t MemoryUsable = WINOS_MEMORY_USABLE;
-        constexpr uint64_t MaxPhysicalPageAddress = 0x000FFFFFFFFFF000ULL;
+        constexpr uint64_t MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
     }
 
     bool PhysicalMemoryManager::Initialize(
@@ -16,6 +16,8 @@ namespace WinOS::Memory
         uint64_t bitmap_size)
     {
         m_initialized = false;
+        m_regions = nullptr;
+        m_region_count = 0;
         m_bitmap = nullptr;
         m_bitmap_physical_address = 0;
         m_bitmap_size = 0;
@@ -33,7 +35,6 @@ namespace WinOS::Memory
             const WINOS_MEMORY_REGION& region = regions[i];
             if (region.Length == 0)
                 continue;
-
             if (region.Base > UINT64_MAX - region.Length)
                 return false;
 
@@ -42,7 +43,7 @@ namespace WinOS::Memory
                 highest_address = end;
         }
 
-        if (highest_address == 0 || highest_address > MaxPhysicalPageAddress + PageSize)
+        if (highest_address == 0 || highest_address > MaxPhysicalAddressExclusive)
             return false;
 
         const uint64_t total_pages = (highest_address + PageSize - 1) / PageSize;
@@ -53,14 +54,13 @@ namespace WinOS::Memory
         if (bitmap_size < required_bitmap_size)
             return false;
 
-        // Validate that region ranges are page-aligned and non-overlapping.
-        // A malformed map must not make reserved physical memory allocatable.
+        // The producer's memory map must describe disjoint, page-aligned
+        // regions. Reject ambiguity rather than risk freeing reserved memory.
         for (size_t i = 0; i < region_count; ++i)
         {
             const WINOS_MEMORY_REGION& current = regions[i];
             if (current.Length == 0)
                 continue;
-
             if ((current.Base & (PageSize - 1)) != 0 ||
                 (current.Length & (PageSize - 1)) != 0)
                 return false;
@@ -78,12 +78,38 @@ namespace WinOS::Memory
             }
         }
 
+        const uint64_t bitmap_pages =
+            (required_bitmap_size + PageSize - 1) / PageSize;
+        if (bitmap_physical_address > MaxPhysicalAddressExclusive ||
+            bitmap_pages > (MaxPhysicalAddressExclusive - bitmap_physical_address) / PageSize)
+            return false;
+
+        const uint64_t bitmap_end = bitmap_physical_address + bitmap_pages * PageSize;
+        bool bitmap_is_reserved = false;
+        for (size_t i = 0; i < region_count; ++i)
+        {
+            const WINOS_MEMORY_REGION& region = regions[i];
+            if (region.Type == MemoryUsable || region.Length == 0)
+                continue;
+
+            const uint64_t region_end = region.Base + region.Length;
+            if (bitmap_physical_address >= region.Base && bitmap_end <= region_end)
+            {
+                bitmap_is_reserved = true;
+                break;
+            }
+        }
+        if (!bitmap_is_reserved)
+            return false;
+
+        m_regions = regions;
+        m_region_count = region_count;
         m_bitmap = static_cast<uint8_t*>(bitmap_virtual_address);
         m_bitmap_physical_address = bitmap_physical_address;
         m_bitmap_size = required_bitmap_size;
         m_total_pages = total_pages;
 
-        // Begin fully reserved. Only explicitly usable regions become free.
+        // Start fully reserved; only explicit usable regions become free.
         for (uint64_t i = 0; i < m_bitmap_size; ++i)
             m_bitmap[i] = 0xFF;
 
@@ -99,17 +125,12 @@ namespace WinOS::Memory
                 SetPageFree(first_page + page);
         }
 
-        // The bitmap's own backing pages are never available to callers.
-        const uint64_t bitmap_pages = (required_bitmap_size + PageSize - 1) / PageSize;
-        const uint64_t bitmap_first_page = bitmap_physical_address / PageSize;
-        if (bitmap_first_page > total_pages ||
-            bitmap_pages > total_pages - bitmap_first_page)
-            return false;
-
+        // The bitmap's physical backing must never be allocated.
+        const uint64_t first_bitmap_page = bitmap_physical_address / PageSize;
         for (uint64_t page = 0; page < bitmap_pages; ++page)
-            SetPageAllocated(bitmap_first_page + page);
+            SetPageAllocated(first_bitmap_page + page);
 
-        // Any padding bits beyond the final physical page remain allocated.
+        // Keep padding bits beyond the physical page count allocated.
         for (uint64_t page = total_pages; page < m_bitmap_size * 8; ++page)
             SetPageAllocated(page);
 
@@ -131,7 +152,6 @@ namespace WinOS::Memory
             *physical_address = page * PageSize;
             return true;
         }
-
         return false;
     }
 
@@ -141,11 +161,11 @@ namespace WinOS::Memory
             return false;
 
         const uint64_t page = physical_address / PageSize;
-        if (page >= m_total_pages || IsPageAllocated(page) || !IsPageUsable(page))
+        if (page >= m_total_pages || !IsPageAllocated(page) || !IsPageUsable(page))
             return false;
 
-        // This page was already free: reject double-free.
-        return false;
+        SetPageFree(page);
+        return true;
     }
 
     bool PhysicalMemoryManager::IsPageAllocated(uint64_t page_index) const
@@ -165,8 +185,17 @@ namespace WinOS::Memory
 
     bool PhysicalMemoryManager::IsPageUsable(uint64_t page_index) const
     {
-        // Initialization has already encoded the usable/reserved distinction.
-        // A separate ownership bitmap is needed to safely validate frees.
-        return page_index < m_total_pages;
+        const uint64_t address = page_index * PageSize;
+        for (size_t i = 0; i < m_region_count; ++i)
+        {
+            const WINOS_MEMORY_REGION& region = m_regions[i];
+            if (region.Type != MemoryUsable || region.Length == 0)
+                continue;
+
+            const uint64_t end = region.Base + region.Length;
+            if (address >= region.Base && address < end)
+                return true;
+        }
+        return false;
     }
 }
