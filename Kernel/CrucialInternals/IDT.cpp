@@ -216,6 +216,7 @@ extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
     saved.RFLAGS = context->RFLAGS;
 
     record.Signature = WINOS_EXCEPTION_CRASH_SIGNATURE;
+    serial_write("KM:EXCEPTION:RECORDED\\n");
 
     for (;;)
         __halt();
