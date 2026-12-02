@@ -50,7 +50,7 @@ When giving implementation instructions, always identify the exact subproject an
 - The x86-64 VMM backend under `Kernel/Architecture/x86_64/VirtualMemoryManager.h/.cpp` validates the v2 architecture state, accesses existing page-table levels through the recursive mapping, allocates new table pages from the supplied bootstrap pool, and exposes 4 KiB map/unmap/translate operations. Its recursive-address formulas follow the four-level recursive-map layout; the recursive PML4 slot is reserved from ordinary mapping operations. It does not support large pages or reclaim empty page-table levels.
 - `Kernel/Boot/KernelEntryV2.cpp` contains `KernelMainV2(const WINOS_BOOT_INFO*)`, which initializes the protocol PMM and x86-64 VMM, validates the mapped/writable framebuffer descriptor, and writes one initial pixel. Its kernel-resident `KernelStartV2(boot_info, root_physical)` validates the CR3 address and supported paging mode, disables interrupts, flushes stale global TLB entries by toggling PGE when needed, installs the producer's CR3, and calls `KernelMainV2`.
 - The PE entrypoint remains `KernelMain`, now accepting a generic argument pointer. It selects protocol v2 by the boot magic and dispatches to `KernelStartV2`; otherwise it retains the legacy `BOOT_CONFIG` path for older EFI loaders. Thus the new v2 path is wired in source without removing the legacy fallback.
-- The user confirmed that the previous real-machine boot path passed before these latest protocol-v2 handoff changes. The new page-table builder and v2 CR3 transition have not yet been built or boot-tested.
+- The user confirmed that the protocol-v2 EFI handoff, CR3 transition, kernel PMM/VMM initialization, and first framebuffer pixel are working in their test environment. The subsequent W^X section-mapping changes have not yet been built or boot-tested.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -140,9 +140,9 @@ Do not assume these systems are production-ready. Validate them before designing
 
 ## Current priorities
 
-1. Build and boot-test the newly wired protocol-v2 EFI handoff with QEMU/OVMF, then repeat on real hardware.
-2. Diagnose any failures across CR3 transition, recursive mapping, PMM initialization, VMM initialization, and first framebuffer output.
-3. Harden the initial mappings (including section-level kernel permissions and a dedicated kernel stack) after the first-pixel path is proven.
+1. Build and boot-test the new NX-aware W^X PE section mappings with QEMU/OVMF, then repeat on real hardware.
+2. Diagnose any permission faults across kernel code, read-only data, writable data, PMM initialization, VMM initialization, and framebuffer output.
+3. Replace the shared firmware stack with a dedicated kernel stack using a controlled architecture-level stack transition.
 4. Remove the legacy `BOOT_CONFIG` path only after protocol v2 is confirmed stable.
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
