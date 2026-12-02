@@ -4,15 +4,16 @@
 /*
  * WinOS Boot Protocol
  *
- * Firmware-independent handoff ABI between a WinOS bootloader and kernel.
+ * Firmware- and bootloader-independent handoff ABI between a WinOS boot
+ * producer and kernel. EFI is one possible producer, not part of this ABI.
  * Keep this header valid in both C and C++ translation units.
  *
  * ABI rules:
  * - All fields use fixed-width integer types.
  * - Address fields are 64-bit integer addresses, never native pointers.
- * - Structures use the compiler's natural alignment; do not pack them.
- * - Unknown fields/flags must not be assumed to have meaning.
- * - Reserved fields and currently undefined attributes must be zero.
+ * - Structures use natural alignment; do not pack them.
+ * - Producers zero all reserved fields.
+ * - Consumers validate magic, version, sizes, ranges and flags before use.
  */
 
 #include <stdint.h>
@@ -21,8 +22,8 @@
 extern "C" {
 #endif
 
-#define WINOS_BOOT_PROTOCOL_MAGIC   UINT64_C(0x315442534F4E4957) /* "WINOSBT1" */
-#define WINOS_BOOT_PROTOCOL_VERSION UINT32_C(1)
+#define WINOS_BOOT_PROTOCOL_MAGIC   UINT64_C(0x325442534F4E4957) /* "WINOSBT2" */
+#define WINOS_BOOT_PROTOCOL_VERSION UINT32_C(2)
 
 /* Architecture of the kernel image being entered. */
 typedef enum WINOS_BOOT_ARCHITECTURE {
@@ -40,29 +41,24 @@ typedef enum WINOS_MEMORY_TYPE {
     WINOS_MEMORY_BAD = 6
 } WINOS_MEMORY_TYPE;
 
-/*
- * Attributes are reserved in protocol v1. A producer must set this field
- * to zero; a consumer must ignore no nonzero value silently and should
- * reject values it does not understand.
- */
 typedef struct WINOS_MEMORY_REGION {
     uint64_t Base;       /* Physical base address. */
     uint64_t Length;     /* Region length in bytes. */
     uint32_t Type;       /* WINOS_MEMORY_TYPE. */
-    uint32_t Reserved;   /* Must be zero in v1. */
-    uint64_t Attributes; /* Must be zero in v1. */
+    uint32_t Reserved;   /* Must be zero in v2. */
+    uint64_t Attributes; /* Must be zero in v2. */
 } WINOS_MEMORY_REGION;
 
-/* Framebuffer pixel layouts supported by protocol v1. */
+/* Framebuffer pixel layouts supported by protocol v2. */
 typedef enum WINOS_PIXEL_FORMAT {
     WINOS_PIXEL_FORMAT_RGB_RESERVED_8 = 1,
     WINOS_PIXEL_FORMAT_BGR_RESERVED_8 = 2,
     WINOS_PIXEL_FORMAT_BIT_MASK = 3
 } WINOS_PIXEL_FORMAT;
 
-#define WINOS_FRAMEBUFFER_PRESENT       UINT32_C(0x00000001)
-#define WINOS_FRAMEBUFFER_MAPPED        UINT32_C(0x00000002)
-#define WINOS_FRAMEBUFFER_WRITABLE      UINT32_C(0x00000004)
+#define WINOS_FRAMEBUFFER_PRESENT  UINT32_C(0x00000001)
+#define WINOS_FRAMEBUFFER_MAPPED   UINT32_C(0x00000002)
+#define WINOS_FRAMEBUFFER_WRITABLE UINT32_C(0x00000004)
 
 typedef struct WINOS_FRAMEBUFFER {
     uint64_t PhysicalAddress;
@@ -81,25 +77,77 @@ typedef struct WINOS_FRAMEBUFFER {
 } WINOS_FRAMEBUFFER;
 
 /*
- * The memory map is an array of WINOS_MEMORY_REGION entries. The address
- * is a virtual address readable under the page tables active at handoff.
+ * A single contiguous, page-aligned physical allocation reserved by the
+ * boot producer for early kernel memory-management metadata.
+ *
+ * The complete arena must be mapped read/write at VirtualAddress for the
+ * duration of the initial handoff. The physical and virtual ranges describe
+ * the same bytes. Offsets are relative to the beginning of the arena.
+ *
+ * Bitmap storage is supplied by the producer; the kernel must not choose an
+ * arbitrary physical address and cast it to a pointer.
+ *
+ * The page-table pool is accessible through the arena's virtual mapping.
+ * The architecture-specific state identifies the active root table.
+ */
+typedef struct WINOS_BOOTSTRAP_MEMORY {
+    uint64_t PhysicalAddress;
+    uint64_t VirtualAddress;
+    uint64_t Size;
+    uint64_t BitmapOffset;
+    uint64_t BitmapSize;
+    uint64_t PageTablePoolOffset;
+    uint64_t PageTablePoolSize;
+} WINOS_BOOTSTRAP_MEMORY;
+
+/*
+ * x86-64 initial CPU/MMU state.
+ *
+ * The active root table must be located inside the supplied page-table pool.
+ * RootTableVirtualAddress must be a valid writable virtual address for that
+ * same physical page. The producer must install a recursive page-table
+ * mapping at RecursiveMappingIndex before entering the kernel. The kernel's
+ * x86-64 VMM uses that mapping to access page-table levels without assuming
+ * that arbitrary physical memory is identity-mapped.
+ *
+ * The active stack range must remain mapped and writable at handoff. The
+ * current stack pointer must lie inside [StackBase, StackBase + StackSize).
+ */
+typedef struct WINOS_BOOT_X86_64_STATE {
+    uint64_t PageTableRootPhysicalAddress;
+    uint64_t PageTableRootVirtualAddress;
+    uint64_t StackBase;
+    uint64_t StackSize;
+    uint32_t RecursiveMappingIndex; /* Valid PML4 index: 0..511. */
+    uint32_t Flags;                  /* Must be zero in v2. */
+} WINOS_BOOT_X86_64_STATE;
+
+/*
+ * The memory map is an array of WINOS_MEMORY_REGION entries. Its address is
+ * a virtual address readable under the page tables active at handoff.
  * Memory-region Base/Length values always describe physical memory.
  *
- * MemoryMapEntrySize permits a future producer to append fields to each
- * entry while preserving the v1 prefix. Consumers must validate that the
- * stride is at least sizeof(WINOS_MEMORY_REGION).
+ * MemoryMapEntrySize is a stride; consumers must require at least
+ * sizeof(WINOS_MEMORY_REGION) and validate count/stride arithmetic.
+ *
+ * ArchitectureDataAddress points to the structure selected by Architecture:
+ * WINOS_BOOT_X86_64_STATE for x86-64 in protocol v2. It must be readable
+ * throughout the initial handoff.
  */
 typedef struct WINOS_BOOT_INFO {
     uint64_t Magic;
     uint32_t Version;
-    uint32_t HeaderSize;           /* sizeof(WINOS_BOOT_INFO) for v1. */
-    uint32_t Architecture;         /* WINOS_BOOT_ARCHITECTURE. */
-    uint32_t Flags;                /* Must be zero in v1. */
-    uint64_t MemoryMapAddress;     /* Virtual address of the region array. */
+    uint32_t HeaderSize;             /* sizeof(WINOS_BOOT_INFO) for v2. */
+    uint32_t Architecture;           /* WINOS_BOOT_ARCHITECTURE. */
+    uint32_t Flags;                  /* Must be zero in v2. */
+    uint64_t MemoryMapAddress;       /* Virtual address of region array. */
     uint64_t MemoryMapCount;
     uint32_t MemoryMapEntrySize;
     uint32_t Reserved;
-    WINOS_FRAMEBUFFER Framebuffer; /* Flags == 0 means unavailable. */
+    WINOS_FRAMEBUFFER Framebuffer;   /* Flags == 0 means unavailable. */
+    WINOS_BOOTSTRAP_MEMORY BootstrapMemory;
+    uint64_t ArchitectureDataAddress;
+    uint64_t ArchitectureDataSize;
 } WINOS_BOOT_INFO;
 
 #ifdef __cplusplus
