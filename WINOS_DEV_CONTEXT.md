@@ -1,6 +1,6 @@
 # WinOS-Base Development Context
 
-Last updated: 2026-11-30
+Last updated: 2026-12-02
 
 This document records the current architecture, implementation boundaries, and development workflow. Repository code remains the source of truth for what is implemented.
 
@@ -35,9 +35,13 @@ When giving implementation instructions, always identify the exact subproject an
 ## Important architecture rules
 
 - Keep WinOS-EFI, WinOS-Kernel, WinOS-SDK, and WinOS-Editor responsibilities separate.
-- `Shared.h` is the EFI-to-kernel boot contract. Keep it focused on boot-time structures and cross-toolchain-compatible definitions.
-- Do not put framework APIs, editor-specific types, or future .wdll packaging details into the boot contract.
-- The current `Shared.h` still contains legacy WDLL header definitions. Treat these as a known cleanup item; do not move or redesign them without checking the current architecture and asking the user when the change affects the format.
+- `Boot/WinOSBootProtocol.h` is the firmware- and bootloader-independent EFI-to-kernel ABI. EFI is only the first producer; future loaders must implement this WinOS-owned contract.
+- Do not put framework APIs, editor-specific types, EFI descriptors, or future .wdll packaging details into the boot protocol.
+- `Shared.h` is transitional compatibility for the legacy handoff and still contains legacy WDLL definitions. Do not treat it as the long-term boot ABI or redesign the WDLL format as part of boot migration.
+- Boot protocol v2 is approved and committed. It includes generic WinOS memory regions, a supplied bootstrap-memory arena (including bitmap and page-table-pool ranges), and an architecture-data pointer. The x86-64 architecture state describes the active page-table root, recursive mapping index, and live stack range.
+- The boot producer must map the complete bootstrap arena read/write and keep the memory map, boot info, architecture data, kernel image, and active stack accessible at handoff. The framebuffer is usable only when its mapped and writable flags are both set.
+- The x86-64 producer must establish a recursive page-table mapping and make the root page accessible through its reported virtual address. The kernel must not assume arbitrary physical RAM is identity-mapped.
+- The kernel must consume only WinOS protocol structures and must not include or parse EFI/UEFI types. The EFI adapter translates firmware data into this ABI.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -92,9 +96,10 @@ The user has confirmed earlier editor functionality (including completion and di
 - QEMU with OVMF is the intended safe boot-test environment. A successful Visual Studio build does not prove the image boots.
 - Before expanding APIs, establish a reproducible baseline boot and inspect the actual current PMM/VMM and graphics implementation.
 
-Known implementation areas include:
+Known legacy implementation areas include:
 - `Kernel/CrucialInternals/PMM.h`
 - `Kernel/CrucialInternals/VMM.h`
+- `Boot/WinOSBootProtocol.h` — approved v2 handoff ABI
 - `Kernel/Graphics/Graphics.h`
 - `Kernel/Graphics/Graphics.cpp`
 - `Kernel/main.cpp`
@@ -123,10 +128,10 @@ Do not assume these systems are production-ready. Validate them before designing
 
 ## Current priorities
 
-1. Keep repository structure, solution/project files, ignore rules, and documentation consistent.
-2. Establish and verify the current QEMU/OVMF boot path.
-3. Stabilize the existing kernel foundation.
-4. Implement foundational kernel APIs incrementally.
+1. Complete the protocol-v2 EFI producer, bootstrap arena, and initial x86-64 page tables.
+2. Refactor PMM/VMM so the kernel consumes only WinOS-defined boot data and never EFI descriptors.
+3. Switch kernel entry to `WINOS_BOOT_INFO*` and remove the legacy `BOOT_CONFIG` handoff.
+4. Verify EFI build, kernel build, and QEMU/OVMF boot and first framebuffer output.
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
 
