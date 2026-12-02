@@ -42,6 +42,7 @@ When giving implementation instructions, always identify the exact subproject an
 - The boot producer must map the complete bootstrap arena read/write and keep the memory map, boot info, architecture data, kernel image, and active stack accessible at handoff. The framebuffer is usable only when its mapped and writable flags are both set.
 - The x86-64 producer must establish a recursive page-table mapping and make the root page accessible through its reported virtual address. The kernel must not assume arbitrary physical RAM is identity-mapped.
 - The kernel must consume only WinOS protocol structures and must not include or parse EFI/UEFI types. The EFI adapter translates firmware data into this ABI.
+- A new protocol-based PMM implementation is being introduced under `Kernel/Memory/PhysicalMemoryManager.h/.cpp`. It consumes `WINOS_MEMORY_REGION[]` and producer-supplied bitmap storage; the legacy `Kernel/CrucialInternals/PMM.h` remains active until the kernel entry and boot handoff are migrated. The new PMM is compiled into the project but is not yet wired into `Kernel/main.cpp`.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -97,8 +98,9 @@ The user has confirmed earlier editor functionality (including completion and di
 - Before expanding APIs, establish a reproducible baseline boot and inspect the actual current PMM/VMM and graphics implementation.
 
 Known legacy implementation areas include:
-- `Kernel/CrucialInternals/PMM.h`
-- `Kernel/CrucialInternals/VMM.h`
+- `Kernel/CrucialInternals/PMM.h` — legacy EFI-map PMM, pending replacement
+- `Kernel/Memory/PhysicalMemoryManager.h` and `.cpp` — new WinOS-protocol PMM, not yet connected to kernel entry
+- `Kernel/CrucialInternals/VMM.h` — legacy x86-64 VMM, pending architecture-boundary refactor
 - `Boot/WinOSBootProtocol.h` — approved v2 handoff ABI
 - `Kernel/Graphics/Graphics.h`
 - `Kernel/Graphics/Graphics.cpp`
