@@ -13,9 +13,9 @@ static inline VOID DebugPrint(CONST CHAR16* Format, ...)
     UnicodeVSPrint(Buffer, sizeof(Buffer), Format, Arguments);
     VA_END(Arguments);
 
-    Buffer[sizeof(Buffer) / sizeof(Buffer[0]) - 1] = L'\\0';
+    Buffer[sizeof(Buffer) / sizeof(Buffer[0]) - 1] = L'\0';
     gST->ConOut->OutputString(gST->ConOut, Buffer);
 }
 
 #define DEBUG_PRINT(Level, Format, ...) \
-    DebugPrint(Format L"\\r\\n", ##__VA_ARGS__)
+    DebugPrint(Format L"\r\n", ##__VA_ARGS__)
