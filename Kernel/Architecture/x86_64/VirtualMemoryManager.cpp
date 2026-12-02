@@ -322,7 +322,8 @@ namespace WinOS::Architecture::X86_64
         if (pml4 == m_recursive_index)
             return false;
 
-        if ((m_root[pml4] & PageFlags::Present) == 0)
+        if ((m_root[pml4] & PageFlags::Present) == 0 ||
+            (m_root[pml4] & EntryLargePage) != 0)
             return false;
 
         const uint64_t* pdpt_table = GetTable(virtual_address, 2);
@@ -362,7 +363,8 @@ namespace WinOS::Architecture::X86_64
             return false;
 
         const uint64_t pml4_entry = m_root[pml4];
-        if ((pml4_entry & PageFlags::Present) == 0)
+        if ((pml4_entry & PageFlags::Present) == 0 ||
+            (pml4_entry & EntryLargePage) != 0)
             return false;
 
         const uint64_t* pdpt_table = GetTable(virtual_address, 2);
