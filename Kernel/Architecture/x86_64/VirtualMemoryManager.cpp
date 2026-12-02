@@ -150,6 +150,7 @@ namespace WinOS::Architecture::X86_64
         const uint64_t recursive_entry = root[state->RecursiveMappingIndex];
         if ((recursive_entry & PageFlags::Present) == 0 ||
             (recursive_entry & PageFlags::Writable) == 0 ||
+            (recursive_entry & EntryLargePage) != 0 ||
             (recursive_entry & AddressMask) != root_physical)
             return false;
 
