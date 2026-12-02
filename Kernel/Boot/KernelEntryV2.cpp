@@ -120,6 +120,9 @@ namespace
 	}
 	void DrawStatusPixel(const WINOS_FRAMEBUFFER& framebuffer, uint32_t stage)
 	{
+		if (stage >= 5)
+			return;
+
 		const uint32_t red = framebuffer.RedMask;
 		const uint32_t green = framebuffer.GreenMask;
 		const uint32_t blue = framebuffer.BlueMask;
@@ -145,16 +148,39 @@ namespace
 			pixel = colors[stage];
 		}
 
-		const uint64_t x_start = framebuffer.Width >= 5
-			? (framebuffer.Width - 5) / 2 : 0;
-		const uint64_t x = x_start +
-			(stage < framebuffer.Width ? stage : framebuffer.Width - 1);
+		constexpr uint64_t PreferredSize = 8;
+		const uint64_t square_size =
+			framebuffer.Width / 5 < PreferredSize
+				? framebuffer.Width / 5
+				: PreferredSize;
+		const uint64_t bounded_size =
+			framebuffer.Height < square_size
+				? framebuffer.Height
+				: square_size;
+		if (bounded_size == 0)
+			return;
+
+		const uint64_t total_width = bounded_size * 5;
+		const uint64_t x_start = (framebuffer.Width - total_width) / 2;
 		const uint64_t center_y = framebuffer.Height / 2;
-		const uint64_t y = center_y + 1 < framebuffer.Height
-			? center_y + 1 : (center_y > 0 ? center_y - 1 : center_y);
-		const uint64_t pixel_index = y * framebuffer.PixelsPerScanLine + x;
-		auto* pixels = reinterpret_cast<volatile uint32_t*>(framebuffer.VirtualAddress);
-		pixels[pixel_index] = pixel;
+		const uint64_t y_start =
+			center_y + bounded_size + 1 < framebuffer.Height
+				? center_y + 2
+				: (center_y > bounded_size ? center_y - bounded_size - 1 : 0);
+
+		auto* pixels = reinterpret_cast<volatile uint32_t*>(
+			framebuffer.VirtualAddress);
+		const uint64_t x = x_start + stage * bounded_size;
+		for (uint64_t y = y_start;
+			y < y_start + bounded_size && y < framebuffer.Height; ++y)
+		{
+			for (uint64_t column = 0; column < bounded_size; ++column)
+			{
+				const uint64_t pixel_index =
+					y * framebuffer.PixelsPerScanLine + x + column;
+				pixels[pixel_index] = pixel;
+			}
+		}
 	}
 
 }
