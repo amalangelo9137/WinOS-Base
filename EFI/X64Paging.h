@@ -169,6 +169,107 @@ static BOOLEAN WinOSX64MapRange(
     return TRUE;
 }
 
+/* Map the PE headers and each section with page-level W^X permissions. */
+static BOOLEAN WinOSX64MapKernelImage(
+    WINOS_X64_PAGE_TABLES* Tables,
+    EFI_PHYSICAL_ADDRESS ImageBase,
+    UINTN ImageSize,
+    UINTN HeadersSize,
+    const EFI_IMAGE_SECTION_HEADER* Sections,
+    UINTN SectionCount)
+{
+    if (Tables == NULL || Sections == NULL || SectionCount == 0 ||
+        (ImageBase & WINOS_X64_PAGE_MASK) != 0 ||
+        ImageSize == 0 || HeadersSize == 0 ||
+        HeadersSize > ImageSize ||
+        HeadersSize > (UINTN)-1 - WINOS_X64_PAGE_MASK)
+        return FALSE;
+
+    const UINTN HeadersMappedSize =
+        (HeadersSize + WINOS_X64_PAGE_MASK) & ~(UINTN)WINOS_X64_PAGE_MASK;
+    if (HeadersMappedSize > ImageSize)
+        return FALSE;
+
+    /* PE headers are readable but never writable or executable. */
+    if (!WinOSX64MapRange(
+        Tables, ImageBase, ImageBase, HeadersMappedSize,
+        1ULL | (1ULL << 63)))
+        return FALSE;
+
+    for (UINTN Index = 0; Index < SectionCount; ++Index)
+    {
+        const EFI_IMAGE_SECTION_HEADER* Section = &Sections[Index];
+        UINTN Span = Section->Misc.VirtualSize;
+        if (Section->SizeOfRawData > Span)
+            Span = Section->SizeOfRawData;
+        if (Span == 0)
+            continue;
+
+        if ((Section->VirtualAddress & WINOS_X64_PAGE_MASK) != 0 ||
+            Section->VirtualAddress < HeadersMappedSize ||
+            Span > (UINTN)-1 - WINOS_X64_PAGE_MASK)
+            return FALSE;
+
+        const UINTN MappedSpan =
+            (Span + WINOS_X64_PAGE_MASK) & ~(UINTN)WINOS_X64_PAGE_MASK;
+        if (Section->VirtualAddress > ImageSize ||
+            MappedSpan > ImageSize - Section->VirtualAddress)
+            return FALSE;
+
+        const UINTN SectionEnd = Section->VirtualAddress + MappedSpan;
+
+        /* Reject page sharing between sections with different permissions. */
+        for (UINTN Previous = 0; Previous < Index; ++Previous)
+        {
+            UINTN PreviousSpan = Sections[Previous].Misc.VirtualSize;
+            if (Sections[Previous].SizeOfRawData > PreviousSpan)
+                PreviousSpan = Sections[Previous].SizeOfRawData;
+            if (PreviousSpan == 0)
+                continue;
+            if (PreviousSpan > (UINTN)-1 - WINOS_X64_PAGE_MASK)
+                return FALSE;
+
+            const UINTN PreviousMappedSpan =
+                (PreviousSpan + WINOS_X64_PAGE_MASK) &
+                ~(UINTN)WINOS_X64_PAGE_MASK;
+            if (Sections[Previous].VirtualAddress > ImageSize ||
+                PreviousMappedSpan >
+                    ImageSize - Sections[Previous].VirtualAddress)
+                return FALSE;
+
+            const UINTN PreviousStart = Sections[Previous].VirtualAddress;
+            const UINTN PreviousEnd = PreviousStart + PreviousMappedSpan;
+            if (Section->VirtualAddress < PreviousEnd &&
+                PreviousStart < SectionEnd)
+                return FALSE;
+        }
+
+        const UINT32 Characteristics = Section->Characteristics;
+        const BOOLEAN Readable = (Characteristics & 0x40000000U) != 0;
+        const BOOLEAN Writable = (Characteristics & 0x80000000U) != 0;
+        const BOOLEAN Executable = (Characteristics & 0x20000000U) != 0;
+
+        if (!Readable || (Writable && Executable))
+            return FALSE;
+
+        UINT64 Flags = 1ULL;
+        if (Writable)
+            Flags |= 1ULL << 1;
+        if (!Executable)
+            Flags |= 1ULL << 63;
+
+        if (!WinOSX64MapRange(
+            Tables,
+            ImageBase + Section->VirtualAddress,
+            ImageBase + Section->VirtualAddress,
+            Span,
+            Flags))
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
 static BOOLEAN WinOSX64InitializePageTables(
     WINOS_X64_PAGE_TABLES* Tables,
     const WINOS_BOOTSTRAP_MEMORY* Arena)
