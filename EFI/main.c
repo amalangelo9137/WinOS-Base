@@ -968,12 +968,12 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	DEBUG_PRINT(INFO, L"> Kernel memory requirements <\n");
-	DEBUG_PRINT(INFO, L"			Preferred ImageBase: %p\n", (void*)KernelBase);
-	DEBUG_PRINT(INFO, L"			SizeOfImage: %u bytes\n", KernelImageSize);
-	DEBUG_PRINT(INFO, L"			Pages required: %u\n", KernelPages);
-	DEBUG_PRINT(INFO, L"			Sections : % u\n", NumberOfSections);
-	DEBUG_PRINT(INFO, L"EntryPoint RVA : 0x%x\n\n", EntryPointOffset);
+	CONOUT_PRINT(L"\n> Kernel memory requirements <\n");
+	CONOUT_PRINT(L"			Preferred ImageBase: %p", (void*)KernelBase);
+	CONOUT_PRINT(L"			SizeOfImage: %u bytes", KernelImageSize);
+	CONOUT_PRINT(L"			Pages required: %u", KernelPages);
+	CONOUT_PRINT(L"			Sections : % u", NumberOfSections);
+	CONOUT_PRINT(L"EntryPoint RVA : 0x%x\n", EntryPointOffset);
 
 	//
 	// ------------------------------------------------------------
@@ -1097,15 +1097,15 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		RelocationRva = NTHeaders->OptionalHeader.DataDirectory[5].VirtualAddress;
 		RelocationSize = NTHeaders->OptionalHeader.DataDirectory[5].Size;
 	}
-	DEBUG_PRINT(INFO, L"> PE relocation diagnostics <\n");
-	DEBUG_PRINT(INFO, L"			Preferred ImageBase: %p\n", (void*)NTHeaders->OptionalHeader.ImageBase);
-	DEBUG_PRINT(INFO, L"			Actual KernelBase: %p\n", (void*)KernelBase);
-	DEBUG_PRINT(INFO, L"			Relocation delta: 0x%lx\n", (UINT64)KernelBase - (UINT64)NTHeaders->OptionalHeader.ImageBase);
-	DEBUG_PRINT(INFO, L"			NumberOfRvaAndSizes: %u\n", NTHeaders->OptionalHeader.NumberOfRvaAndSizes);
-	DEBUG_PRINT(INFO, L"			Relocation RVA: 0x%x\n", RelocationRva);
-	DEBUG_PRINT(INFO, L"			Relocation size: %u\n", RelocationSize);
-	DEBUG_PRINT(INFO, L"			COFF characteristics: 0x%x\n", NTHeaders->FileHeader.Characteristics);
-	DEBUG_PRINT(INFO, L"			DLL characteristics: 0x%x\n\n", NTHeaders->OptionalHeader.DllCharacteristics);
+	CONOUT_PRINT(L"\n> PE relocation diagnostics <\n");
+	CONOUT_PRINT(L"			Preferred ImageBase: %p", (void*)NTHeaders->OptionalHeader.ImageBase);
+	CONOUT_PRINT(L"			Actual KernelBase: %p", (void*)KernelBase);
+	CONOUT_PRINT(L"			Relocation delta: 0x%lx", (UINT64)KernelBase - (UINT64)NTHeaders->OptionalHeader.ImageBase);
+	CONOUT_PRINT(L"			NumberOfRvaAndSizes: %u", NTHeaders->OptionalHeader.NumberOfRvaAndSizes);
+	CONOUT_PRINT(L"			Relocation RVA: 0x%x", RelocationRva);
+	CONOUT_PRINT(L"			Relocation size: %u", RelocationSize);
+	CONOUT_PRINT(L"			COFF characteristics: 0x%x", NTHeaders->FileHeader.Characteristics);
+	CONOUT_PRINT(L"			DLL characteristics: 0x%x\n", NTHeaders->OptionalHeader.DllCharacteristics);
 
 	if (!ApplyKernelBaseRelocations((UINT8*)KernelBase, KernelImageSize,
 		NTHeaders->OptionalHeader.ImageBase, KernelBase,
