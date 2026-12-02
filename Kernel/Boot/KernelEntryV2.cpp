@@ -107,13 +107,18 @@ extern "C" [[noreturn]] void KernelStartV2(
 {
     if (boot_info == nullptr ||
         page_table_root_physical == 0 ||
-        (page_table_root_physical & 0xFFF) != 0)
+        (page_table_root_physical & 0xFFF) != 0 ||
+        (page_table_root_physical & ~0x000FFFFFFFFFF000ULL) != 0)
+        Halt();
+
+    const unsigned __int64 cr4 = __readcr4();
+    // This VMM currently supports four-level paging without PCIDs.
+    if ((cr4 & ((1ULL << 12) | (1ULL << 17))) != 0)
         Halt();
 
     __disable();
 
     // Drop stale global translations before installing the loader's root.
-    const unsigned __int64 cr4 = __readcr4();
     if ((cr4 & (1ULL << 7)) != 0)
         __writecr4(cr4 & ~(1ULL << 7));
 
