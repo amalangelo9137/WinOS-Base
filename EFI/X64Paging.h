@@ -180,9 +180,11 @@ static BOOLEAN WinOSX64MapKernelImage(
 {
     if (Tables == NULL || Sections == NULL || SectionCount == 0 ||
         (ImageBase & WINOS_X64_PAGE_MASK) != 0 ||
-        ImageSize == 0 || HeadersSize == 0 ||
-        HeadersSize > ImageSize ||
-        HeadersSize > (UINTN)-1 - WINOS_X64_PAGE_MASK)
+        ImageSize == 0 ||
+        (ImageSize & WINOS_X64_PAGE_MASK) != 0 ||
+        HeadersSize == 0 || HeadersSize > ImageSize ||
+        HeadersSize > (UINTN)-1 - WINOS_X64_PAGE_MASK ||
+        ImageBase > WINOS_X64_MAX_PHYSICAL_ADDRESS - ImageSize)
         return FALSE;
 
     const UINTN HeadersMappedSize =
@@ -258,12 +260,13 @@ static BOOLEAN WinOSX64MapKernelImage(
         if (!Executable)
             Flags |= 1ULL << 63;
 
-        if (!WinOSX64MapRange(
-            Tables,
-            ImageBase + Section->VirtualAddress,
-            ImageBase + Section->VirtualAddress,
-            Span,
-            Flags))
+        if (ImageBase > UINT64_MAX - Section->VirtualAddress ||
+            !WinOSX64MapRange(
+                Tables,
+                ImageBase + Section->VirtualAddress,
+                ImageBase + Section->VirtualAddress,
+                Span,
+                Flags))
             return FALSE;
     }
 
