@@ -24,8 +24,8 @@ static_assert(sizeof(IDTEntry) == 16);
 static_assert(sizeof(IDTDescriptor) == 10);
 
 // Layout produced by the exception assembly entry path.
-// The hardware frame follows ErrorCode and may include old RSP/SS only
-// when the CPU changes privilege level.
+// The hardware frame follows ErrorCode. The CPU also pushes old RSP/SS
+// when an exception switches stacks through privilege change or an IST.
 struct ExceptionContext {
     uint64_t R15;
     uint64_t R14;
