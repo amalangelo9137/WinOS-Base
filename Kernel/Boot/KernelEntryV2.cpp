@@ -195,7 +195,7 @@ namespace
 		constexpr uint64_t TestVirtualAddress = 0x0000600000000000ULL;
 		constexpr uint64_t TestOffset = 0x123;
 		constexpr uint64_t TestFlags =
-			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+			PageFlags::Present | PageFlags::Writable;
 
 		uint64_t translated_address = 0;
 		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
