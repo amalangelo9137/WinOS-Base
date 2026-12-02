@@ -189,11 +189,13 @@ static BOOLEAN WinOSX64InitializePageTables(
     Tables->Root = (UINT64*)(UINTN)(
         Arena->VirtualAddress + Arena->PageTablePoolOffset);
 
+    EFI_PHYSICAL_ADDRESS MaximumAddress = 0x00007FFFFFFFFFFFULL;
     EFI_STATUS Status = gBS->AllocatePages(
-        AllocateAnyPages,
+        AllocateMaxAddress,
         EfiLoaderData,
         WINOS_X64_INITIAL_TABLE_PAGES,
-        &Tables->PagesPhysical);
+        &MaximumAddress);
+    Tables->PagesPhysical = MaximumAddress;
     if (EFI_ERROR(Status))
         return FALSE;
 
