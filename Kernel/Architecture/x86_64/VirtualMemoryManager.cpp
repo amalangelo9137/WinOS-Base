@@ -228,12 +228,9 @@ namespace WinOS::Architecture::X86_64
         uint64_t entry = parent[index];
         if (entry & PageFlags::Present)
         {
-            // Large pages are not supported by this 4 KiB mapping path.
-            if (child_level <= 1)
-            {
-                if (entry & EntryLargePage)
-                    return false;
-            }
+            // Large pages and reserved PML4 large-page bits are unsupported.
+            if (entry & EntryLargePage)
+                return false;
 
             *child = GetTable(virtual_address, child_level);
             return *child != nullptr;
@@ -277,6 +274,8 @@ namespace WinOS::Architecture::X86_64
         const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
         const size_t pd = (virtual_address >> 21) & PageIndexMask;
         const size_t pt = (virtual_address >> 12) & PageIndexMask;
+        if (pml4 == m_recursive_index)
+            return false;
 
         uint64_t* pdpt_table = nullptr;
         if (!EnsureTable(m_root, pml4, virtual_address, 2, &pdpt_table))
@@ -317,6 +316,8 @@ namespace WinOS::Architecture::X86_64
         const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
         const size_t pd = (virtual_address >> 21) & PageIndexMask;
         const size_t pt = (virtual_address >> 12) & PageIndexMask;
+        if (pml4 == m_recursive_index)
+            return false;
 
         if ((m_root[pml4] & PageFlags::Present) == 0)
             return false;
@@ -354,6 +355,8 @@ namespace WinOS::Architecture::X86_64
         const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
         const size_t pd = (virtual_address >> 21) & PageIndexMask;
         const size_t pt = (virtual_address >> 12) & PageIndexMask;
+        if (pml4 == m_recursive_index)
+            return false;
 
         const uint64_t pml4_entry = m_root[pml4];
         if ((pml4_entry & PageFlags::Present) == 0)
