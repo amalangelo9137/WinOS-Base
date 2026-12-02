@@ -23,6 +23,7 @@
 #include <stdint.h>
 
 #include "Debug.h"
+#include "X64Paging.h"
 
 extern CONST UINT32 _gUefiDriverRevision = 0;
 CHAR8* gEfiCallerBaseName = "WinOS";
@@ -256,6 +257,124 @@ static void InitializeWinOSFramebuffer(
 /// <param name="Path">File path</param>
 /// <param name="LoadedSize">Size of obtained file (use & to write to variable, eg. &LoadedSize)</param>
 /// <returns>The file location where it is loaded to RAM</returns>
+static BOOLEAN PrepareWinOSX64Handoff(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap,
+	UINTN EfiMapSize,
+	UINTN DescriptorSize,
+	EFI_PHYSICAL_ADDRESS KernelBase,
+	UINTN KernelImageSize,
+	WINOS_BOOT_INFO* BootInfo,
+	WINOS_MEMORY_REGION* Regions,
+	UINTN RegionCapacity,
+	const WINOS_BOOTSTRAP_MEMORY* Arena,
+	WINOS_BOOT_X86_64_STATE* State,
+	WINOS_X64_PAGE_TABLES* Tables,
+	EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP)
+{
+	if (EfiMap == NULL || BootInfo == NULL || Regions == NULL ||
+		Arena == NULL || State == NULL || Tables == NULL ||
+		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0 ||
+		RegionCapacity == 0 || KernelImageSize == 0)
+		return FALSE;
+
+	if (!WinOSX64InitializePageTables(Tables, Arena))
+		return FALSE;
+
+	/* Keep the active firmware stack mapped across the CR3 transition. */
+	const UINT64 StackPointer =
+		(UINT64)(UINTN)_AddressOfReturnAddress();
+	const EFI_MEMORY_DESCRIPTOR* StackDescriptor = NULL;
+	const UINTN DescriptorCount = EfiMapSize / DescriptorSize;
+
+	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
+				Index * DescriptorSize);
+		if (Descriptor->NumberOfPages == 0 ||
+			Descriptor->NumberOfPages >
+				((UINT64)-1 - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
+			continue;
+
+		const UINT64 DescriptorEnd = Descriptor->PhysicalStart +
+			Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+		if (StackPointer >= Descriptor->PhysicalStart &&
+			StackPointer < DescriptorEnd)
+		{
+			StackDescriptor = Descriptor;
+			break;
+		}
+	}
+
+	if (StackDescriptor == NULL ||
+		StackPointer > (UINT64)-1 - 0x20000ULL - WINOS_X64_PAGE_MASK)
+		return FALSE;
+
+	const UINT64 StackDescriptorEnd = StackDescriptor->PhysicalStart +
+		StackDescriptor->NumberOfPages * EFI_PAGE_SIZE;
+	UINT64 StackBase = StackPointer > 0x20000ULL
+		? (StackPointer - 0x20000ULL) & ~WINOS_X64_PAGE_MASK
+		: StackDescriptor->PhysicalStart;
+	UINT64 StackEnd =
+		(StackPointer + 0x20000ULL + WINOS_X64_PAGE_MASK) &
+		~WINOS_X64_PAGE_MASK;
+
+	if (StackBase < StackDescriptor->PhysicalStart)
+		StackBase = StackDescriptor->PhysicalStart;
+	if (StackEnd > StackDescriptorEnd)
+		StackEnd = StackDescriptorEnd;
+	if (StackBase >= StackEnd ||
+		StackPointer < StackBase || StackPointer >= StackEnd)
+		return FALSE;
+
+	SetMem(State, sizeof(*State), 0);
+	State->PageTableRootPhysicalAddress = Tables->RootPhysical;
+	State->PageTableRootVirtualAddress =
+		Arena->VirtualAddress + Arena->PageTablePoolOffset;
+	State->StackBase = StackBase;
+	State->StackSize = StackEnd - StackBase;
+	State->RecursiveMappingIndex = WINOS_X64_RECURSIVE_INDEX;
+
+	const UINT64 ReadWrite = 0x3ULL;
+	if (!WinOSX64MapRange(Tables, KernelBase, KernelBase,
+		KernelImageSize, ReadWrite) ||
+		!WinOSX64MapRange(Tables, Arena->VirtualAddress,
+			Arena->PhysicalAddress, Arena->Size, ReadWrite) ||
+		!WinOSX64MapRange(Tables, (UINT64)(UINTN)BootInfo,
+			(UINT64)(UINTN)BootInfo, sizeof(*BootInfo), ReadWrite) ||
+		!WinOSX64MapRange(Tables, (UINT64)(UINTN)State,
+			(UINT64)(UINTN)State, sizeof(*State), ReadWrite) ||
+		!WinOSX64MapRange(Tables, (UINT64)(UINTN)Regions,
+			(UINT64)(UINTN)Regions,
+			RegionCapacity * sizeof(WINOS_MEMORY_REGION), ReadWrite) ||
+		!WinOSX64MapRange(Tables, StackBase, StackBase,
+			StackEnd - StackBase, ReadWrite) ||
+		!WinOSX64MapRange(Tables, Tables->PagesPhysical,
+			Tables->PagesPhysical,
+			Tables->PagesCount * WINOS_X64_PAGE_SIZE, ReadWrite))
+		return FALSE;
+
+	InitializeWinOSFramebuffer(&BootInfo->Framebuffer, GOP);
+	if ((BootInfo->Framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0)
+		return FALSE;
+
+	BootInfo->Framebuffer.VirtualAddress =
+		BootInfo->Framebuffer.PhysicalAddress;
+	if (!WinOSX64MapRange(Tables,
+		BootInfo->Framebuffer.VirtualAddress,
+		BootInfo->Framebuffer.PhysicalAddress,
+		BootInfo->Framebuffer.Size,
+		ReadWrite | (1ULL << 4)))
+		return FALSE;
+
+	BootInfo->Framebuffer.Flags =
+		WINOS_FRAMEBUFFER_PRESENT |
+		WINOS_FRAMEBUFFER_MAPPED |
+		WINOS_FRAMEBUFFER_WRITABLE;
+	return TRUE;
+}
+
 static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSize)
 {
 	EFI_STATUS Status;
@@ -992,7 +1111,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	typedef void (*KERNEL_ENTRY)(BOOT_CONFIG*);
+	typedef void (*KERNEL_ENTRY)(void*);
 
 	KERNEL_ENTRY KernelStart =
 		(KERNEL_ENTRY)
@@ -1057,6 +1176,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		MMapSize,
 		(void**)&MMap
 	);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate memory map buffer (%u bytes requested)! %r",
+			MMapSize, Status);
+		while (TRUE)
+			__halt();
+	}
 
 	UINTN MMapCapacity = MMapSize;
 
@@ -1144,6 +1270,26 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (!AllocateWinOSBootstrapArena(MMap, MMapSize, DSize, &BootstrapMemory))
 	{
 		DEBUG_PRINT(ERROR, L"Failed to allocate the WinOS bootstrap memory arena!");
+		while (TRUE)
+			__halt();
+	}
+
+	WINOS_BOOT_X86_64_STATE* X64State = NULL;
+	Status = gBS->AllocatePool(EfiLoaderData, sizeof(WINOS_BOOT_X86_64_STATE),
+		(void**)&X64State);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate x86-64 boot state: %r", Status);
+		while (TRUE)
+			__halt();
+	}
+
+	WINOS_X64_PAGE_TABLES X64PageTables;
+	if (!PrepareWinOSX64Handoff(MMap, MMapSize, DSize,
+		KernelBase, KernelImageSize, WinOSBootInfo, WinOSMemoryRegions,
+		WinOSRegionCapacity, &BootstrapMemory, X64State, &X64PageTables, GOP))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to prepare the x86-64 kernel handoff!");
 		while (TRUE)
 			__halt();
 	}
@@ -1258,6 +1404,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			WinOSMemoryRegions = NewRegions;
 			WinOSRegionCapacity = NewRegionCapacity;
 			MMapCapacity = NewCapacity;
+
+			if (!WinOSX64MapRange(&X64PageTables,
+				(UINT64)(UINTN)WinOSMemoryRegions,
+				(UINT64)(UINTN)WinOSMemoryRegions,
+				WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION), 0x3ULL))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to map the expanded WinOS memory-region array!");
+				while (TRUE)
+					__halt();
+			}
 			continue;
 		}
 
@@ -1293,8 +1449,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		WinOSBootInfo->MemoryMapAddress = (uint64_t)(UINTN)WinOSMemoryRegions;
 		WinOSBootInfo->MemoryMapCount = WinOSRegionCount;
 		WinOSBootInfo->MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
-		InitializeWinOSFramebuffer(&WinOSBootInfo->Framebuffer, GOP);
 		WinOSBootInfo->BootstrapMemory = BootstrapMemory;
+		WinOSBootInfo->ArchitectureDataAddress = (UINT64)(UINTN)X64State;
+		WinOSBootInfo->ArchitectureDataSize = sizeof(WINOS_BOOT_X86_64_STATE);
+		InitializeWinOSFramebuffer(&WinOSBootInfo->Framebuffer, GOP);
+		WinOSBootInfo->Framebuffer.VirtualAddress =
+			WinOSBootInfo->Framebuffer.PhysicalAddress;
+		WinOSBootInfo->Framebuffer.Flags =
+			WINOS_FRAMEBUFFER_PRESENT |
+			WINOS_FRAMEBUFFER_MAPPED |
+			WINOS_FRAMEBUFFER_WRITABLE;
 
 		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
 
@@ -1326,7 +1490,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// DO NOT use gBS from this point onward.
 	//
 
-	KernelStart(&BootConfig);
+	KernelStart(WinOSBootInfo);
 
 	while (TRUE)
 		__halt();
