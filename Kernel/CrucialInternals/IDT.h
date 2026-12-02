@@ -56,3 +56,20 @@ static_assert(offsetof(ExceptionContext, RIP) == 17 * sizeof(uint64_t));
 extern "C" void InitIDT();
 extern "C" void LoadIDT(const IDTDescriptor* idtDescriptor);
 extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context);
+
+struct ExceptionCrashRecord {
+    uint64_t Signature;
+    uint64_t Vector;
+    uint64_t ErrorCode;
+    uint64_t InstructionPointer;
+    uint64_t CodeSegment;
+    uint64_t Flags;
+    const char* Name;
+    ExceptionContext Context;
+};
+
+static_assert(offsetof(ExceptionCrashRecord, Context) == 7 * sizeof(uint64_t));
+
+constexpr uint64_t WINOS_EXCEPTION_CRASH_SIGNATURE = 0x57494E4F53435253ULL;
+
+extern "C" volatile ExceptionCrashRecord WinOSExceptionCrashRecord;
