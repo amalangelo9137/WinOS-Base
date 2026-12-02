@@ -12,8 +12,8 @@ namespace WinOS::Memory
     public:
         static constexpr uint64_t PageSize = 4096;
 
-        // The bitmap storage is supplied by the boot producer. It must cover
-        // every physical page address described by the memory map.
+        // Bitmap storage is supplied by the boot producer and mapped at the
+        // given virtual address. Its physical backing must be reserved.
         bool Initialize(
             const WINOS_MEMORY_REGION* regions,
             size_t region_count,
@@ -28,6 +28,8 @@ namespace WinOS::Memory
         uint64_t GetBitmapSize() const { return m_bitmap_size; }
 
     private:
+        const WINOS_MEMORY_REGION* m_regions = nullptr;
+        size_t m_region_count = 0;
         uint8_t* m_bitmap = nullptr;
         uint64_t m_bitmap_physical_address = 0;
         uint64_t m_bitmap_size = 0;
