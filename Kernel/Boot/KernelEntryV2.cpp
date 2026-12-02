@@ -59,51 +59,51 @@ namespace
 		uint64_t physical_address = 0;
 		if (PhysicalMemory.AllocatePage(nullptr))
 		{
-			DebugPortWrite("KM:PMMTEST:NULL_ALLOC_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:NULL_ALLOC_FAIL\n");
 			return false;
 		}
 
 		if (!PhysicalMemory.AllocatePage(&physical_address))
 		{
-			DebugPortWrite("KM:PMMTEST:ALLOC_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:ALLOC_FAIL\n");
 			return false;
 		}
-		DebugPortWrite("KM:PMMTEST:ALLOC_OK\\n");
+		DebugPortWrite("KM:PMMTEST:ALLOC_OK\n");
 
 		if (PhysicalMemory.FreePage(physical_address + 1))
 		{
-			DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_FAIL\n");
 			return false;
 		}
-		DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_OK\\n");
+		DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_OK\n");
 
 		if (!PhysicalMemory.FreePage(physical_address))
 		{
-			DebugPortWrite("KM:PMMTEST:FREE_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:FREE_FAIL\n");
 			return false;
 		}
 		if (PhysicalMemory.FreePage(physical_address))
 		{
-			DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_FAIL\n");
 			return false;
 		}
-		DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_OK\\n");
+		DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_OK\n");
 
 		uint64_t reused_address = 0;
 		if (!PhysicalMemory.AllocatePage(&reused_address) ||
 			reused_address != physical_address)
 		{
-			DebugPortWrite("KM:PMMTEST:REUSE_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:REUSE_FAIL\n");
 			return false;
 		}
-		DebugPortWrite("KM:PMMTEST:REUSE_OK\\n");
+		DebugPortWrite("KM:PMMTEST:REUSE_OK\n");
 
 		if (!PhysicalMemory.FreePage(reused_address))
 		{
-			DebugPortWrite("KM:PMMTEST:FINAL_FREE_FAIL\\n");
+			DebugPortWrite("KM:PMMTEST:FINAL_FREE_FAIL\n");
 			return false;
 		}
-		DebugPortWrite("KM:PMMTEST:PASS\\n");
+		DebugPortWrite("KM:PMMTEST:PASS\n");
 		return true;
 	}
 
