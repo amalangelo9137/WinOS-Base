@@ -271,8 +271,9 @@ static BOOLEAN PrepareWinOSX64Handoff(
 		RegionCapacity == 0 || KernelImageSize == 0)
 		return FALSE;
 
-	/* The current x86-64 VMM uses four-level paging, not LA57. */
-	if ((__readcr4() & (1ULL << 12)) != 0)
+	/* The current VMM uses four-level paging and does not manage PCIDs. */
+	const UINT64 Cr4 = __readcr4();
+	if ((Cr4 & ((1ULL << 12) | (1ULL << 17))) != 0)
 		return FALSE;
 
 	if (!WinOSX64InitializePageTables(Tables, Arena))
