@@ -49,13 +49,14 @@ namespace
         InterruptHandler handler,
         uint8_t vector,
         uint8_t attributes,
-        uint16_t selector)
+        uint16_t selector,
+        uint8_t ist = 0)
     {
         const uint64_t address = reinterpret_cast<uint64_t>(handler);
 
         idt[vector].OffsetLow = static_cast<uint16_t>(address);
         idt[vector].Selector = selector;
-        idt[vector].IST = 0;
+        idt[vector].IST = static_cast<uint8_t>(ist & 0x07);
         idt[vector].Attributes = attributes;
         idt[vector].OffsetMid = static_cast<uint16_t>(address >> 16);
         idt[vector].OffsetHigh = static_cast<uint32_t>(address >> 32);
@@ -77,7 +78,7 @@ extern "C" void InitIDT()
     SetIDTGate(ExceptionISR5, 5, 0x8E, 0x08);
     SetIDTGate(ExceptionISR6, 6, 0x8E, 0x08);
     SetIDTGate(ExceptionISR7, 7, 0x8E, 0x08);
-    SetIDTGate(ExceptionISR8, 8, 0x8E, 0x08);
+    SetIDTGate(ExceptionISR8, 8, 0x8E, 0x08, 1);
     SetIDTGate(ExceptionISR9, 9, 0x8E, 0x08);
     SetIDTGate(ExceptionISR10, 10, 0x8E, 0x08);
     SetIDTGate(ExceptionISR11, 11, 0x8E, 0x08);
