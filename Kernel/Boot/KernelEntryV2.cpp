@@ -1,7 +1,5 @@
 #include <intrin.h>
 
-// TEMPORARY: enable only for the controlled VMM round-trip test.
-#define WINOS_ENABLE_VMM_TEST
 #include <stdint.h>
 
 #include "../../Boot/WinOSBootProtocol.h"
@@ -188,66 +186,6 @@ namespace
 		}
 	}
 
-	bool RunVmmRoundTripTest()
-	{
-		// PML4 slot 128 is reserved here as a temporary, otherwise-unused test VA.
-		constexpr uint64_t TestVirtualAddress = 0x0000400000000000ULL;
-		constexpr uint64_t TestOffset = 0x321;
-		constexpr uint64_t TestFlags =
-			WinOS::Architecture::X86_64::PageFlags::Present |
-			WinOS::Architecture::X86_64::PageFlags::Writable |
-			WinOS::Architecture::X86_64::PageFlags::User |
-			WinOS::Architecture::X86_64::PageFlags::NoExecute;
-
-		uint64_t physical_address = 0;
-		if (!PhysicalMemory.AllocatePage(&physical_address))
-		{
-			DebugPortWrite("KM:VMMTEST:ALLOC_FAIL\n");
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:ALLOC_OK\n");
-
-		if (!VirtualMemory.MapPage(
-			TestVirtualAddress, physical_address, TestFlags))
-		{
-			DebugPortWrite("KM:VMMTEST:MAP_FAIL\n");
-			PhysicalMemory.FreePage(physical_address);
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:MAP_OK\n");
-
-		uint64_t translated_address = 0;
-		if (!VirtualMemory.Translate(
-			TestVirtualAddress + TestOffset, &translated_address) ||
-			translated_address != physical_address + TestOffset)
-		{
-			DebugPortWrite("KM:VMMTEST:TRANSLATE_FAIL\n");
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:TRANSLATE_OK\n");
-
-		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
-		{
-			DebugPortWrite("KM:VMMTEST:UNMAP_FAIL\n");
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:UNMAP_OK\n");
-
-		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
-		{
-			DebugPortWrite("KM:VMMTEST:ABSENT_FAIL\n");
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:ABSENT_OK\n");
-
-		if (!PhysicalMemory.FreePage(physical_address))
-		{
-			DebugPortWrite("KM:VMMTEST:FREE_FAIL\n");
-			return false;
-		}
-		DebugPortWrite("KM:VMMTEST:PASS\n");
-		return true;
-	}
 
 }
 
@@ -334,11 +272,6 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DrawInitialPixel(boot_info->Framebuffer);
 	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
-
-#if defined(WINOS_ENABLE_VMM_TEST)
-	if (!RunVmmRoundTripTest())
-		Halt();
-#endif
 
 #if defined(WINOS_ENABLE_INT3_TEST)
 	DebugPortWrite("KM:INT3:BEFORE\n");
