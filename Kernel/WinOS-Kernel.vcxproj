@@ -17,6 +17,7 @@
     <ClCompile Include="HIDs\Drivers.cpp" />
     <ClCompile Include="Memory\PhysicalMemoryManager.cpp" />
     <ClCompile Include="Architecture\x86_64\VirtualMemoryManager.cpp" />
+    <ClCompile Include="Boot\KernelEntryV2.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
