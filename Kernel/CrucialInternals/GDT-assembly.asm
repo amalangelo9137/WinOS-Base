@@ -16,10 +16,10 @@ LoadGDT proc
     mov ss, ax
     
     ; Setup Code Segment (0x08) using a far return
-    pop rdi
-    mov rax, 08h 
+    pop r11
+    mov rax, 08h
     push rax
-    push rdi
+    push r11
     retfq
 LoadGDT endp
 
