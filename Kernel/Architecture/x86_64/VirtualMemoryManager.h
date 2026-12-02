@@ -1,0 +1,69 @@
+#pragma once
+
+#include <stdint.h>
+#include "../../Boot/WinOSBootProtocol.h"
+
+namespace WinOS::Architecture::X86_64
+{
+    // 4 KiB x86-64 page-table entry flags accepted by MapPage.
+    namespace PageFlags
+    {
+        constexpr uint64_t Present       = 1ULL << 0;
+        constexpr uint64_t Writable      = 1ULL << 1;
+        constexpr uint64_t User          = 1ULL << 2;
+        constexpr uint64_t WriteThrough  = 1ULL << 3;
+        constexpr uint64_t CacheDisable  = 1ULL << 4;
+        constexpr uint64_t Accessed      = 1ULL << 5;
+        constexpr uint64_t Dirty         = 1ULL << 6;
+        constexpr uint64_t PageAttribute = 1ULL << 7;
+        constexpr uint64_t Global        = 1ULL << 8;
+        constexpr uint64_t NoExecute     = 1ULL << 63;
+    }
+
+    class VirtualMemoryManager
+    {
+    public:
+        static constexpr uint64_t PageSize = 4096;
+
+        bool Initialize(const WINOS_BOOT_INFO* boot_info);
+
+        bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
+        bool UnmapPage(uint64_t virtual_address);
+        bool Translate(uint64_t virtual_address, uint64_t* physical_address) const;
+
+        bool IsInitialized() const { return m_initialized; }
+        uint64_t GetRecursiveMappingIndex() const { return m_recursive_index; }
+
+    private:
+        static constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
+        static constexpr uint64_t EntryLargePage = 1ULL << 7;
+        static constexpr uint64_t AllowedFlags =
+            PageFlags::Present | PageFlags::Writable | PageFlags::User |
+            PageFlags::WriteThrough | PageFlags::CacheDisable |
+            PageFlags::Accessed | PageFlags::Dirty | PageFlags::PageAttribute |
+            PageFlags::Global | PageFlags::NoExecute;
+
+        uint64_t* m_root = nullptr;
+        uint8_t* m_pool_virtual = nullptr;
+        uint64_t m_pool_physical = 0;
+        uint64_t m_pool_size = 0;
+        uint64_t m_next_pool_offset = 0;
+        uint64_t m_root_physical = 0;
+        uint16_t m_recursive_index = 0;
+        bool m_initialized = false;
+
+        static bool IsCanonical(uint64_t address);
+        static uint64_t MakeRecursiveAddress(
+            uint16_t recursive_index,
+            size_t pml4_index,
+            size_t pdpt_index,
+            size_t pd_index,
+            unsigned target_level);
+        static void InvalidatePage(uint64_t virtual_address);
+
+        uint64_t* GetTable(uint64_t virtual_address, unsigned target_level) const;
+        bool AllocateTable(uint64_t** table, uint64_t* physical_address);
+        bool EnsureTable(uint64_t* parent, size_t index, uint64_t virtual_address,
+                         unsigned child_level, uint64_t** child);
+    };
+}
