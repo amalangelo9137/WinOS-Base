@@ -15,6 +15,7 @@
     <ClCompile Include="CrucialInternals\MathFunctions.cpp" />
     <ClCompile Include="Graphics\Graphics.cpp" />
     <ClCompile Include="HIDs\Drivers.cpp" />
+    <ClCompile Include="Memory\PhysicalMemoryManager.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -31,6 +32,7 @@
     <ClInclude Include="Drivers\Audio\AudioDriver.h" />
     <ClInclude Include="Graphics\Graphics.h" />
     <ClInclude Include="HIDs\HIDs.h" />
+    <ClInclude Include="Memory\PhysicalMemoryManager.h" />
     <ClInclude Include="WinOSBaseAssets\WinOS-Logo.h" />
     <ClInclude Include="WinOSBaseAssets\WinOS-Throbber.h" />
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
