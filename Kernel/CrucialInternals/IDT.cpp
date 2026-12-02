@@ -109,11 +109,96 @@ extern "C" void InitIDT()
     LoadIDT(&idtr);
 }
 
+namespace
+{
+    const char* GetExceptionName(uint64_t vector)
+    {
+        switch (vector)
+        {
+        case 0:  return "Divide Error";
+        case 1:  return "Debug";
+        case 2:  return "NMI";
+        case 3:  return "Breakpoint";
+        case 4:  return "Overflow";
+        case 5:  return "BOUND Range Exceeded";
+        case 6:  return "Invalid Opcode";
+        case 7:  return "Device Not Available";
+        case 8:  return "Double Fault";
+        case 9:  return "Coprocessor Segment Overrun";
+        case 10: return "Invalid TSS";
+        case 11: return "Segment Not Present";
+        case 12: return "Stack-Segment Fault";
+        case 13: return "General Protection Fault";
+        case 14: return "Page Fault";
+        case 15: return "Reserved";
+        case 16: return "x87 Floating-Point";
+        case 17: return "Alignment Check";
+        case 18: return "Machine Check";
+        case 19: return "SIMD Floating-Point";
+        case 20: return "Virtualization";
+        case 21: return "Control Protection";
+        case 22: return "Reserved";
+        case 23: return "Reserved";
+        case 24: return "Reserved";
+        case 25: return "Reserved";
+        case 26: return "Reserved";
+        case 27: return "Reserved";
+        case 28: return "Hypervisor Injection";
+        case 29: return "VMM Communication";
+        case 30: return "Security";
+        case 31: return "Reserved";
+        default: return "Unknown Exception";
+        }
+    }
+}
+
+extern "C"
+{
+    volatile ExceptionCrashRecord WinOSExceptionCrashRecord = {};
+}
+
 extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
 {
-    // The assembly entry passes a pointer to the complete saved CPU context.
-    // Keep the frame untouched and stop here; diagnostics are added next.
-    (void)context;
+    if (context == nullptr)
+    {
+        for (;;)
+            __halt();
+    }
+
+    // Publish the signature last so a debugger can distinguish a complete
+    // crash record from a partially written one.
+    volatile ExceptionCrashRecord& record = WinOSExceptionCrashRecord;
+    record.Signature = 0;
+    record.Vector = context->Vector;
+    record.ErrorCode = context->ErrorCode;
+    record.InstructionPointer = context->RIP;
+    record.CodeSegment = context->CS;
+    record.Flags = context->RFLAGS;
+    record.Name = GetExceptionName(context->Vector);
+
+    volatile ExceptionContext& saved = record.Context;
+    saved.R15 = context->R15;
+    saved.R14 = context->R14;
+    saved.R13 = context->R13;
+    saved.R12 = context->R12;
+    saved.R11 = context->R11;
+    saved.R10 = context->R10;
+    saved.R9 = context->R9;
+    saved.R8 = context->R8;
+    saved.RDI = context->RDI;
+    saved.RSI = context->RSI;
+    saved.RBP = context->RBP;
+    saved.RBX = context->RBX;
+    saved.RDX = context->RDX;
+    saved.RCX = context->RCX;
+    saved.RAX = context->RAX;
+    saved.Vector = context->Vector;
+    saved.ErrorCode = context->ErrorCode;
+    saved.RIP = context->RIP;
+    saved.CS = context->CS;
+    saved.RFLAGS = context->RFLAGS;
+
+    record.Signature = WINOS_EXCEPTION_CRASH_SIGNATURE;
 
     for (;;)
         __halt();
