@@ -1,6 +1,7 @@
+#include <intrin.h>
 #include <stdint.h>
 
-#include "../Boot/WinOSBootProtocol.h"
+#include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
 
@@ -38,7 +39,11 @@ namespace
             framebuffer.PixelsPerScanLine < framebuffer.Width ||
             (framebuffer.VirtualAddress & 3) != 0 ||
             !IsCanonicalAddress(framebuffer.VirtualAddress) ||
-            framebuffer.VirtualAddress > UINT64_MAX - framebuffer.Size)
+            framebuffer.VirtualAddress > UINT64_MAX - framebuffer.Size ||
+            !IsCanonicalAddress(framebuffer.VirtualAddress + framebuffer.Size - 1) ||
+            (framebuffer.VirtualAddress >> 48) !=
+                ((framebuffer.VirtualAddress + framebuffer.Size - 1) >> 48) ||
+            framebuffer.PhysicalAddress > UINT64_MAX - framebuffer.Size)
             return false;
 
         if (framebuffer.Height >
@@ -76,8 +81,6 @@ namespace
         const uint64_t y = framebuffer.Height / 2;
         const uint64_t pixel_index =
             y * framebuffer.PixelsPerScanLine + x;
-        const uint64_t byte_offset = pixel_index * sizeof(uint32_t);
-
         uint32_t pixel = 0x00FFFFFF;
         if (framebuffer.PixelFormat == WINOS_PIXEL_FORMAT_BIT_MASK)
             pixel = framebuffer.RedMask |
