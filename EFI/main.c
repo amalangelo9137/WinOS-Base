@@ -291,6 +291,10 @@ static BOOLEAN PrepareWinOSX64Handoff(
 			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
 				Index * DescriptorSize);
 		if (Descriptor->NumberOfPages == 0 ||
+			Descriptor->Type == EfiConventionalMemory ||
+			Descriptor->Type == EfiUnusableMemory ||
+			Descriptor->Type == EfiMemoryMappedIO ||
+			Descriptor->Type == EfiMemoryMappedIOPortSpace ||
 			Descriptor->NumberOfPages >
 				((UINT64)-1 - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
 			continue;
