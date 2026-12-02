@@ -65,6 +65,6 @@ namespace WinOS::Architecture::X86_64
         uint64_t* GetTable(uint64_t virtual_address, unsigned target_level) const;
         bool AllocateTable(uint64_t** table, uint64_t* physical_address);
         bool EnsureTable(uint64_t* parent, size_t index, uint64_t virtual_address,
-                         unsigned child_level, uint64_t** child);
+                         unsigned child_level, uint64_t parent_flags, uint64_t** child);
     };
 }
