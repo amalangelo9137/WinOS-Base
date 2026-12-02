@@ -39,7 +39,8 @@
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</WholeProgramOptimization>
     </ClCompile>
     <PostBuildEvent>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">copy $(SolutionDir)$(Platform)\$(Configuration)\WinOS-EFI.efi $(SolutionDir)\Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">if not exist "$(SolutionDir)Build\VirtualDrive\EFI\BOOT" mkdir "$(SolutionDir)Build\VirtualDrive\EFI\BOOT"
+copy /Y "$(OutDir)WinOS-EFI.efi" "$(SolutionDir)Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
 </Project>
