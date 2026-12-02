@@ -2,6 +2,7 @@
 
 extern KeyboardHandler : proc
 extern MouseHandler : proc
+extern ExceptionDispatch : proc
 
 ; Load the packed 10-byte IDTR. Interrupt enabling is controlled by the caller.
 public LoadIDT
@@ -13,9 +14,26 @@ LoadIDT endp
 ; CPU exceptions enter with a normalized stack:
 ;   [RSP + 0] = vector number
 ;   [RSP + 8] = error code (zero when the CPU did not push one)
-; These stubs are currently fatal-only. The common path halts without
-; returning to the interrupted instruction. Register/context capture follows
-; in a later step.
+; The common entry saves all general-purpose registers and passes a pointer
+; to the normalized frame to ExceptionDispatch. It never returns via IRETQ.
+EXCEPTION_SAVE_REGS macro
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+endm
+
 
 public ExceptionISR0
 ExceptionISR0 proc
@@ -231,10 +249,22 @@ ExceptionISR31 proc
     jmp ExceptionCommonEntry
 ExceptionISR31 endp
 
-; Fatal common entry. Do not attempt IRET until a full context frame exists.
+; Common exception entry. Stack layout matches ExceptionContext in IDT.h.
 ExceptionCommonEntry proc
     cli
+    EXCEPTION_SAVE_REGS
+
+    ; Keep the frame pointer in a nonvolatile register saved in the frame.
+    mov r12, rsp
+
+    ; Align the call stack and reserve the Windows x64 shadow space.
+    and rsp, -16
+    sub rsp, 32
+    mov rcx, r12
+    call ExceptionDispatch
+
 ExceptionHaltLoop:
+    cli
     hlt
     jmp ExceptionHaltLoop
 ExceptionCommonEntry endp
