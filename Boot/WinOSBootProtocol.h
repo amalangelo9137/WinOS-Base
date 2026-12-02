@@ -22,7 +22,8 @@
 extern "C" {
 #endif
 
-#define WINOS_BOOT_PROTOCOL_MAGIC   UINT64_C(0x335442534F4E4957) /* "WINOSBT3" */
+#define WINOS_BOOT_PROTOCOL_MAGIC_V2 UINT64_C(0x325442534F4E4957) /* Legacy "WINOSBT2" */
+#define WINOS_BOOT_PROTOCOL_MAGIC    UINT64_C(0x335442534F4E4957) /* "WINOSBT3" */
 #define WINOS_BOOT_PROTOCOL_VERSION UINT32_C(3)
 
 /* Architecture of the kernel image being entered. */
@@ -45,11 +46,11 @@ typedef struct WINOS_MEMORY_REGION {
     uint64_t Base;       /* Physical base address. */
     uint64_t Length;     /* Region length in bytes. */
     uint32_t Type;       /* WINOS_MEMORY_TYPE. */
-    uint32_t Reserved;   /* Must be zero in v2. */
-    uint64_t Attributes; /* Must be zero in v2. */
+    uint32_t Reserved;   /* Must be zero in protocol v3. */
+    uint64_t Attributes; /* Must be zero in protocol v3. */
 } WINOS_MEMORY_REGION;
 
-/* Framebuffer pixel layouts supported by protocol v2. */
+/* Framebuffer pixel layouts supported by the current protocol. */
 typedef enum WINOS_PIXEL_FORMAT {
     WINOS_PIXEL_FORMAT_RGB_RESERVED_8 = 1,
     WINOS_PIXEL_FORMAT_BGR_RESERVED_8 = 2,
@@ -128,7 +129,7 @@ typedef struct WINOS_BOOT_X86_64_STATE {
     uint64_t KernelStackBase;        /* Dedicated kernel stack physical/virtual base. */
     uint64_t KernelStackSize;
     uint32_t RecursiveMappingIndex; /* Valid PML4 index: 1..511; zero is reserved. */
-    uint32_t Flags;                  /* Must be zero in v2. */
+    uint32_t Flags;                  /* Must be zero in protocol v3. */
 } WINOS_BOOT_X86_64_STATE;
 
 /*
@@ -140,13 +141,13 @@ typedef struct WINOS_BOOT_X86_64_STATE {
  * sizeof(WINOS_MEMORY_REGION) and validate count/stride arithmetic.
  *
  * ArchitectureDataAddress points to the structure selected by Architecture:
- * WINOS_BOOT_X86_64_STATE for x86-64 in protocol v2. It must be readable
+ * WINOS_BOOT_X86_64_STATE for x86-64 in protocol v3. It must be readable
  * throughout the initial handoff.
  */
 typedef struct WINOS_BOOT_INFO {
     uint64_t Magic;
     uint32_t Version;
-    uint32_t HeaderSize;             /* sizeof(WINOS_BOOT_INFO) for v2. */
+    uint32_t HeaderSize;             /* sizeof(WINOS_BOOT_INFO) for protocol v3. */
     uint32_t Architecture;           /* WINOS_BOOT_ARCHITECTURE. */
     uint32_t Flags;                  /* Must be zero in v2. */
     uint64_t MemoryMapAddress;       /* Virtual address of region array. */
