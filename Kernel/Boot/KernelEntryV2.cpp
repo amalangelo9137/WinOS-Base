@@ -5,6 +5,7 @@
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
 #include "../CrucialInternals/GDT.h"
+#include "../CrucialInternals/IDT.h"
 
 namespace
 {
@@ -201,7 +202,6 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t kernel_stack_top)
 {
 
-
 	if (boot_info == nullptr ||
 		kernel_stack_top == 0 || (kernel_stack_top & 0xFULL) != 0 ||
 		page_table_root_physical == 0 ||
@@ -220,13 +220,10 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
 
-
 	__writecr3(page_table_root_physical);
-
 
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4);
-
 
 	WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
@@ -248,6 +245,9 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DebugPortWrite("KM:GDT:BEFORE\n");
 	InitGDT();
 	DebugPortWrite("KM:GDT:OK\n");
+	DebugPortWrite("KM:IDT:BEFORE\n");
+	InitIDT();
+	DebugPortWrite("KM:IDT:OK\n");
 	DebugPortWrite("KM:PMM:BEFORE\n");
 	if (!PhysicalMemory.Initialize(boot_info))
 		Halt();
