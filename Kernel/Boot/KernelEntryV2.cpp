@@ -5,6 +5,9 @@
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Memory/PhysicalMemoryManager.h"
+
+// TEMPORARY: enable only for the controlled PMM boundary test.
+#define WINOS_ENABLE_PMM_TEST
 #include "../CrucialInternals/GDT.h"
 #include "../CrucialInternals/IDT.h"
 
@@ -49,6 +52,59 @@ namespace
 	{
 		const uint64_t upper = address >> 48;
 		return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
+	}
+
+	bool RunPmmBoundaryTest()
+	{
+		uint64_t physical_address = 0;
+		if (PhysicalMemory.AllocatePage(nullptr))
+		{
+			DebugPortWrite("KM:PMMTEST:NULL_ALLOC_FAIL\\n");
+			return false;
+		}
+
+		if (!PhysicalMemory.AllocatePage(&physical_address))
+		{
+			DebugPortWrite("KM:PMMTEST:ALLOC_FAIL\\n");
+			return false;
+		}
+		DebugPortWrite("KM:PMMTEST:ALLOC_OK\\n");
+
+		if (PhysicalMemory.FreePage(physical_address + 1))
+		{
+			DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_FAIL\\n");
+			return false;
+		}
+		DebugPortWrite("KM:PMMTEST:UNALIGNED_FREE_OK\\n");
+
+		if (!PhysicalMemory.FreePage(physical_address))
+		{
+			DebugPortWrite("KM:PMMTEST:FREE_FAIL\\n");
+			return false;
+		}
+		if (PhysicalMemory.FreePage(physical_address))
+		{
+			DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_FAIL\\n");
+			return false;
+		}
+		DebugPortWrite("KM:PMMTEST:DOUBLE_FREE_OK\\n");
+
+		uint64_t reused_address = 0;
+		if (!PhysicalMemory.AllocatePage(&reused_address) ||
+			reused_address != physical_address)
+		{
+			DebugPortWrite("KM:PMMTEST:REUSE_FAIL\\n");
+			return false;
+		}
+		DebugPortWrite("KM:PMMTEST:REUSE_OK\\n");
+
+		if (!PhysicalMemory.FreePage(reused_address))
+		{
+			DebugPortWrite("KM:PMMTEST:FINAL_FREE_FAIL\\n");
+			return false;
+		}
+		DebugPortWrite("KM:PMMTEST:PASS\\n");
+		return true;
 	}
 
 	bool ValidateFramebuffer(const WINOS_FRAMEBUFFER& framebuffer)
@@ -256,6 +312,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
+#if defined(WINOS_ENABLE_PMM_TEST)
+	if (!RunPmmBoundaryTest())
+		Halt();
+#endif
 	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info))
 		Halt();
