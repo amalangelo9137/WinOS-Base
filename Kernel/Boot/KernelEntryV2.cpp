@@ -30,6 +30,7 @@ namespace
             WINOS_FRAMEBUFFER_WRITABLE;
 
         if ((framebuffer.Flags & RequiredFlags) != RequiredFlags ||
+            (framebuffer.Flags & ~RequiredFlags) != 0 ||
             framebuffer.Reserved != 0 ||
             framebuffer.PhysicalAddress == 0 ||
             framebuffer.VirtualAddress == 0 ||
