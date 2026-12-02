@@ -102,9 +102,19 @@ namespace WinOS::Architecture::X86_64
             !IsCanonical(state->StackBase) ||
             !IsCanonical(state->StackBase + state->StackSize - 1) ||
             !IsCanonical(state->PageTableRootVirtualAddress) ||
+            arena.BitmapSize == 0 ||
+            arena.BitmapOffset > arena.Size ||
+            arena.BitmapSize > arena.Size - arena.BitmapOffset ||
             arena.PageTablePoolOffset > arena.Size ||
             arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
             arena.PageTablePoolSize < PageSize)
+            return false;
+
+        const uint64_t bitmap_end_offset = arena.BitmapOffset + arena.BitmapSize;
+        const uint64_t pool_end_offset =
+            arena.PageTablePoolOffset + arena.PageTablePoolSize;
+        if (arena.BitmapOffset < pool_end_offset &&
+            arena.PageTablePoolOffset < bitmap_end_offset)
             return false;
 
         const uint64_t pool_physical = arena.PhysicalAddress + arena.PageTablePoolOffset;
