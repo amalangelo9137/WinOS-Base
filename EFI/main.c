@@ -250,13 +250,6 @@ static void InitializeWinOSFramebuffer(
 	Framebuffer->ReservedMask = GOP->Mode->Info->PixelInformation.ReservedMask;
 }
 
-/// <summary>
-/// Get a file from the loaded file system.
-/// </summary>
-/// <param name="Directory">Pointer to the root dir (normally)</param>
-/// <param name="Path">File path</param>
-/// <param name="LoadedSize">Size of obtained file (use & to write to variable, eg. &LoadedSize)</param>
-/// <returns>The file location where it is loaded to RAM</returns>
 static BOOLEAN PrepareWinOSX64Handoff(
 	const EFI_MEMORY_DESCRIPTOR* EfiMap,
 	UINTN EfiMapSize,
@@ -379,6 +372,13 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	return TRUE;
 }
 
+/// <summary>
+/// Get a file from the loaded file system.
+/// </summary>
+/// <param name="Directory">Pointer to the root dir (normally)</param>
+/// <param name="Path">File path</param>
+/// <param name="LoadedSize">Size of obtained file (use & to write to variable, eg. &LoadedSize)</param>
+/// <returns>The file location where it is loaded to RAM</returns>
 static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSize)
 {
 	EFI_STATUS Status;
@@ -1198,7 +1198,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE)
 			__halt();
 	}
-	UINTN WinOSRegionCapacity = MMapCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
+	UINTN WinOSRegionCapacity = MMapCapacity / DSize;
 	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 	{
 		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow!");
@@ -1350,15 +1350,21 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			}
 
 			UINTN NewCapacity = CurrentMapSize + 4096;
-			if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
-				NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR) >(UINTN) - 1 / sizeof(WINOS_MEMORY_REGION))
+			if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) || DSize == 0)
 			{
 				DEBUG_PRINT(ERROR, L"Invalid memory-map growth requirements!");
 
 				while (TRUE)
 					__halt();
 			}
-			UINTN NewRegionCapacity = NewCapacity / sizeof(EFI_MEMORY_DESCRIPTOR);
+			UINTN NewRegionCapacity = NewCapacity / DSize;
+			if (NewRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+			{
+				DEBUG_PRINT(ERROR, L"WinOS memory-region growth capacity overflow!");
+
+				while (TRUE)
+					__halt();
+			}
 			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
 			WINOS_MEMORY_REGION* NewRegions = NULL;
 
