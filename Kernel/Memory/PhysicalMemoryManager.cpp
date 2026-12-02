@@ -49,6 +49,8 @@ namespace WinOS::Memory
 
         const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
         if (arena.Size == 0 ||
+            (arena.PhysicalAddress & (PageSize - 1)) != 0 ||
+            (arena.VirtualAddress & (PageSize - 1)) != 0 ||
             arena.PhysicalAddress > UINT64_MAX - arena.Size ||
             arena.VirtualAddress > UINT64_MAX - arena.Size ||
             arena.BitmapOffset > arena.Size ||
