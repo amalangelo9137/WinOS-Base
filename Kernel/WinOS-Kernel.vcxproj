@@ -81,7 +81,10 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile><WarningLevel>Level3</WarningLevel><FunctionLevelLinking>true</FunctionLevelLinking><IntrinsicFunctions>true</IntrinsicFunctions><SDLCheck>true</SDLCheck><PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions><ConformanceMode>true</ConformanceMode><LanguageStandard>stdcpp20</LanguageStandard><AdditionalIncludeDirectories>$(SolutionDir);$(SolutionDir)SDK\Include\</AdditionalIncludeDirectories><Optimization>Disabled</Optimization><ExceptionHandling>false</ExceptionHandling><BufferSecurityCheck>false</BufferSecurityCheck></ClCompile>
     <Link><AdditionalOptions>/DYNAMICBASE /FIXED:NO %(AdditionalOptions)</AdditionalOptions><SubSystem>Native</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><EntryPointSymbol>KernelMain</EntryPointSymbol><RandomizedBaseAddress>true</RandomizedBaseAddress><FixedBaseAddress>false</FixedBaseAddress><BaseAddress></BaseAddress><DataExecutionPrevention>false</DataExecutionPrevention><AdditionalDependencies /><LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration><OptimizeReferences>false</OptimizeReferences></Link>
-    <PostBuildEvent><Command>copy $(SolutionDir)$(Platform)\$(Configuration)\WinOS-Kernel.bin $(SolutionDir)\Build\VirtualDrive\KERNEL</Command></PostBuildEvent>
+    <PostBuildEvent>
+      <Command>if not exist "$(SolutionDir)Build\VirtualDrive" mkdir "$(SolutionDir)Build\VirtualDrive"
+copy /Y "$(OutDir)WinOS-Kernel.bin" "$(SolutionDir)Build\VirtualDrive\KERNEL"</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" /></ImportGroup>
