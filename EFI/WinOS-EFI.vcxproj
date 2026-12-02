@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Debug.h" />
+    <ClInclude Include="X64Paging.h" />
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
