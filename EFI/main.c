@@ -256,6 +256,9 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	UINTN DescriptorSize,
 	EFI_PHYSICAL_ADDRESS KernelBase,
 	UINTN KernelImageSize,
+	UINTN KernelHeadersSize,
+	const EFI_IMAGE_SECTION_HEADER* KernelSections,
+	UINTN KernelSectionCount,
 	WINOS_BOOT_INFO* BootInfo,
 	WINOS_MEMORY_REGION* Regions,
 	UINTN RegionCapacity,
@@ -275,6 +278,24 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	const UINT64 Cr4 = __readcr4();
 	if ((Cr4 & ((1ULL << 12) | (1ULL << 17))) != 0)
 		return FALSE;
+
+	/* NX must be supported and enabled before setting PTE bit 63. */
+	INT32 CpuInfo[4] = { 0, 0, 0, 0 };
+	__cpuid(CpuInfo, (INT32)0x80000000);
+	if ((UINT32)CpuInfo[0] < 0x80000001U)
+		return FALSE;
+	__cpuid(CpuInfo, (INT32)0x80000001);
+	if (((UINT32)CpuInfo[3] & (1U << 20)) == 0)
+		return FALSE;
+	const UINT32 EferMsr = 0xC0000080U;
+	const UINT64 Efer = __readmsr(EferMsr);
+	if ((Efer & (1ULL << 11)) == 0)
+		__writemsr(EferMsr, Efer | (1ULL << 11));
+
+	/* CR0.WP makes supervisor-mode writes respect read-only PTEs. */
+	const UINT64 Cr0 = __readcr0();
+	if ((Cr0 & (1ULL << 16)) == 0)
+		__writecr0(Cr0 | (1ULL << 16));
 
 	if (!WinOSX64InitializePageTables(Tables, Arena))
 		return FALSE;
@@ -340,8 +361,9 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	State->RecursiveMappingIndex = WINOS_X64_RECURSIVE_INDEX;
 
 	const UINT64 ReadWrite = 0x3ULL;
-	if (!WinOSX64MapRange(Tables, KernelBase, KernelBase,
-		KernelImageSize, ReadWrite) ||
+	if (!WinOSX64MapKernelImage(
+		Tables, KernelBase, KernelImageSize, KernelHeadersSize,
+		KernelSections, KernelSectionCount) ||
 		!WinOSX64MapRange(Tables, Arena->VirtualAddress,
 			Arena->PhysicalAddress, Arena->Size, ReadWrite) ||
 		!WinOSX64MapRange(Tables, (UINT64)(UINTN)BootInfo,
@@ -1291,7 +1313,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	WINOS_X64_PAGE_TABLES X64PageTables;
 	if (!PrepareWinOSX64Handoff(MMap, MMapSize, DSize,
-		KernelBase, KernelImageSize, WinOSBootInfo, WinOSMemoryRegions,
+		KernelBase, KernelImageSize, NTHeaders->OptionalHeader.SizeOfHeaders,
+		Section, NumberOfSections, WinOSBootInfo, WinOSMemoryRegions,
 		WinOSRegionCapacity, &BootstrapMemory, X64State, &X64PageTables, GOP))
 	{
 		DEBUG_PRINT(ERROR, L"Failed to prepare the x86-64 kernel handoff!");
