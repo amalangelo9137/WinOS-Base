@@ -369,7 +369,7 @@ static BOOLEAN PrepareWinOSX64Handoff(
 	State->KernelStackSize = KernelStackSize;
 	State->RecursiveMappingIndex = WINOS_X64_RECURSIVE_INDEX;
 
-	const UINT64 ReadWrite = 0x3ULL;
+	const UINT64 ReadWrite = 0x3ULL | (1ULL << 63);
 	if (!WinOSX64MapKernelImage(
 		Tables, KernelBase, KernelImageSize, KernelHeadersSize,
 		KernelSections, KernelSectionCount) ||
