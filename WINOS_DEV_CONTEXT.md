@@ -224,3 +224,11 @@ Updated `EFI/main.c` to track whether `ExitBootServices()` has been attempted. M
 Implementation commit: `741852042d398f2bddad9e98030d294456d8f9c9`. Source re-fetch verified the guard and flag placement. Release x64 build and QEMU/OVMF validation are pending user confirmation; no runtime success is claimed.
 
 Validation update (Dec 4, 2026): user supplied a clean QEMU/OVMF kernel log after the retry-path hardening. All existing boot preflight, framebuffer descriptor preflight, PMM input preflight, PMM/VMM, permission, memory-region permission, framebuffer pixel, and CPU permission-fault tests passed; the run ended at `KM:CPU:FAULTTEST:COMPLETE`. This confirms the normal EFI-to-kernel boot path still works with the change. The log does not show that an `ExitBootServices()` failure/retry or post-failure `EFI_BUFFER_TOO_SMALL` condition was deliberately induced, so those specific retry branches remain untested. No new real-hardware validation was reported.
+
+Follow-up audit hardening (Dec 4, 2026): the retry path also contained firmware-console logging on some post-attempt error paths and re-read GOP protocol data while rebuilding the framebuffer descriptor on each retry. Updated `EFI/main.c` to snapshot framebuffer data before the first `ExitBootServices()` call, preserve an unavailable framebuffer as `Flags == 0`, avoid firmware logging after any exit attempt, and use local memory operations only between a successful `GetMemoryMap()` and the next `ExitBootServices()` call. The map-growth branch remains available only before the first exit attempt.
+
+Commits:
+- `48330fa62263d8774e99c09ff30d1c39c4ca78e4` — keep retry path independent of firmware protocols.
+- `b289ee11c6db1995c2565c3be52f0a8e9d669b7a` — preserve unavailable framebuffer state.
+
+Static source review and re-fetch verified the changes. The prior QEMU/OVMF run predates these follow-up edits; rebuild and boot validation are pending. The specific failed-`ExitBootServices()` retry path remains unforced by the available test log.
