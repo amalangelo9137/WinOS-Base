@@ -333,6 +333,104 @@ static BOOLEAN WinOSX64GetLeafEntry(
     return TRUE;
 }
 
+static BOOLEAN WinOSX64IsPageMapped(
+    const WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    BOOLEAN* Mapped)
+{
+    if (Tables == NULL || Tables->Root == NULL || Mapped == NULL ||
+        !WinOSX64IsCanonical(VirtualAddress))
+        return FALSE;
+
+    const UINTN Pml4Index = (UINTN)((VirtualAddress >> 39) & 0x1FF);
+    const UINTN PdptIndex = (UINTN)((VirtualAddress >> 30) & 0x1FF);
+    const UINTN PdIndex = (UINTN)((VirtualAddress >> 21) & 0x1FF);
+    const UINTN PtIndex = (UINTN)((VirtualAddress >> 12) & 0x1FF);
+
+    UINT64 Entry = Tables->Root[Pml4Index];
+    if ((Entry & 1ULL) == 0)
+    {
+        *Mapped = FALSE;
+        return TRUE;
+    }
+    if ((Entry & (1ULL << 7)) != 0)
+    {
+        *Mapped = TRUE;
+        return TRUE;
+    }
+
+    const UINT64* Pdpt =
+        (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pdpt == NULL)
+        return FALSE;
+
+    Entry = Pdpt[PdptIndex];
+    if ((Entry & 1ULL) == 0)
+    {
+        *Mapped = FALSE;
+        return TRUE;
+    }
+    if ((Entry & (1ULL << 7)) != 0)
+    {
+        *Mapped = TRUE;
+        return TRUE;
+    }
+
+    const UINT64* Pd =
+        (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pd == NULL)
+        return FALSE;
+
+    Entry = Pd[PdIndex];
+    if ((Entry & 1ULL) == 0)
+    {
+        *Mapped = FALSE;
+        return TRUE;
+    }
+    if ((Entry & (1ULL << 7)) != 0)
+    {
+        *Mapped = TRUE;
+        return TRUE;
+    }
+
+    const UINT64* Pt =
+        (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pt == NULL)
+        return FALSE;
+
+    *Mapped = (Pt[PtIndex] & 1ULL) != 0;
+    return TRUE;
+}
+
+/* Verify that every page in a range has no present mapping. */
+static BOOLEAN WinOSX64VerifyRangeUnmapped(
+    const WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    UINT64 Size)
+{
+    if (Size == 0 ||
+        (VirtualAddress & WINOS_X64_PAGE_MASK) != 0 ||
+        (Size & WINOS_X64_PAGE_MASK) != 0 ||
+        VirtualAddress > UINT64_MAX - Size)
+        return FALSE;
+
+    const UINT64 End = VirtualAddress + Size;
+    if (End == 0 || !WinOSX64IsCanonical(VirtualAddress) ||
+        !WinOSX64IsCanonical(End - 1) ||
+        (VirtualAddress >> 48) != ((End - 1) >> 48))
+        return FALSE;
+
+    for (UINT64 Page = VirtualAddress; Page < End;
+         Page += WINOS_X64_PAGE_SIZE)
+    {
+        BOOLEAN Mapped = FALSE;
+        if (!WinOSX64IsPageMapped(Tables, Page, &Mapped) || Mapped)
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
 static BOOLEAN WinOSX64VerifyRangePermissions(
     const WINOS_X64_PAGE_TABLES* Tables,
     UINT64 VirtualAddress,
