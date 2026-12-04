@@ -558,6 +558,183 @@ namespace
 		return success;
 	}
 
+	bool VmmTestCheck(const char* name, bool passed)
+	{
+		DebugPortWrite(passed ? "KM:VMMTEST:PASS " : "KM:VMMTEST:FAIL ");
+		DebugPortWrite(name);
+		DebugPortWrite("\n");
+		return passed;
+	}
+
+	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
+		constexpr uint64_t ReadOnlyNx =
+			PageFlags::Present | PageFlags::NoExecute;
+		constexpr uint64_t ReadWriteNx =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+
+		bool success = true;
+		uint64_t physical_a = 0;
+		uint64_t physical_b = 0;
+		if (!PhysicalMemory.AllocatePage(&physical_a))
+			return VmmTestCheck("permission-test-allocate-a", false);
+		if (!PhysicalMemory.AllocatePage(&physical_b))
+		{
+			PhysicalMemory.FreePage(physical_a);
+			return VmmTestCheck("permission-test-allocate-b", false);
+		}
+
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		uint64_t flags = 0;
+		uint64_t translated = 0;
+
+		// A writable+NX leaf and a read-only executable leaf must coexist
+		// beneath the same permissive parent hierarchy.
+		const uint64_t writable_va = Base + 8 * Page;
+		const uint64_t executable_va = Base + 9 * Page;
+		const bool writable_mapped =
+			VirtualMemory.MapPage(writable_va, physical_a, ReadWriteNx);
+		Check("sibling-rw-nx-map", writable_mapped);
+		const bool executable_mapped =
+			VirtualMemory.MapPage(executable_va, physical_b, ReadOnlyExecutable);
+		Check("sibling-ro-executable-map", executable_mapped);
+
+		if (writable_mapped)
+		{
+			Check("sibling-rw-nx-effective",
+				VirtualMemory.QueryEffectivePageFlags(writable_va, &flags) &&
+				flags == ReadWriteNx);
+		}
+		if (executable_mapped)
+		{
+			Check("sibling-ro-executable-effective",
+				VirtualMemory.QueryEffectivePageFlags(executable_va, &flags) &&
+				flags == ReadOnlyExecutable);
+		}
+		if (writable_mapped)
+			Check("sibling-rw-nx-unmap", VirtualMemory.UnmapPage(writable_va));
+		if (executable_mapped)
+			Check("sibling-ro-executable-unmap",
+				VirtualMemory.UnmapPage(executable_va));
+
+		// Exercise an inherited NX parent. Executable mappings must be
+		// rejected without clearing NX; NX mappings must remain permitted.
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		bool state_valid = boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			state != nullptr &&
+			state->RecursiveMappingIndex > 0 &&
+			state->RecursiveMappingIndex < 512 &&
+			state->PageTableRootVirtualAddress != 0;
+		Check("parent-test-architecture-state", state_valid);
+
+		if (state_valid)
+		{
+			auto* root = reinterpret_cast<volatile uint64_t*>(
+				state->PageTableRootVirtualAddress);
+			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+			const uint64_t original_parent = root[pml4_index];
+			const bool parent_present =
+				(original_parent & PageFlags::Present) != 0 &&
+				(original_parent & EntryLargePage) == 0 &&
+				(original_parent & PageFlags::NoExecute) == 0;
+			Check("parent-test-existing-pml4-entry", parent_present);
+
+			if (parent_present)
+			{
+				const uint64_t nx_parent =
+					original_parent | PageFlags::NoExecute;
+				const uint64_t rejected_executable_va = Base + 10 * Page;
+				const uint64_t allowed_nx_va = Base + 11 * Page;
+
+				root[pml4_index] = nx_parent;
+
+				const bool executable_rejected =
+					!VirtualMemory.MapPage(
+						rejected_executable_va, physical_a, ReadOnlyExecutable);
+				Check("nx-parent-rejects-executable", executable_rejected);
+				Check("nx-parent-rejection-preserves-entry",
+					root[pml4_index] == nx_parent);
+				Check("nx-parent-rejection-leaves-va-unmapped",
+					!VirtualMemory.Translate(rejected_executable_va, &translated));
+
+				const bool nx_mapping_allowed =
+					VirtualMemory.MapPage(allowed_nx_va, physical_a, ReadWriteNx);
+				Check("nx-parent-allows-nx-leaf", nx_mapping_allowed);
+				if (nx_mapping_allowed)
+				{
+					Check("nx-parent-effective-rw-nx",
+						VirtualMemory.QueryEffectivePageFlags(allowed_nx_va, &flags) &&
+						flags == ReadWriteNx);
+					Check("nx-parent-retained-after-nx-map",
+						(root[pml4_index] & PageFlags::NoExecute) != 0);
+					Check("nx-parent-nx-leaf-unmap",
+						VirtualMemory.UnmapPage(allowed_nx_va));
+				}
+
+				root[pml4_index] = original_parent;
+				Check("nx-parent-restored", root[pml4_index] == original_parent);
+
+				const bool executable_works_after_restore =
+					VirtualMemory.MapPage(
+						rejected_executable_va, physical_a, ReadOnlyExecutable);
+				Check("executable-map-after-parent-restore",
+					executable_works_after_restore);
+				if (executable_works_after_restore)
+					Check("executable-after-restore-unmap",
+						VirtualMemory.UnmapPage(rejected_executable_va));
+			}
+		}
+
+		// User permission promotion must not make an earlier supervisor leaf
+		// effectively user-accessible.
+		const uint64_t supervisor_va = Base + 12 * Page;
+		const uint64_t user_va = Base + 13 * Page;
+		const bool supervisor_mapped =
+			VirtualMemory.MapPage(supervisor_va, physical_a, ReadOnlyExecutable);
+		Check("supervisor-first-map", supervisor_mapped);
+		const bool user_mapped =
+			VirtualMemory.MapPage(
+				user_va, physical_b, PageFlags::Present | PageFlags::User);
+		Check("user-second-map", user_mapped);
+
+		if (supervisor_mapped)
+			Check("supervisor-stays-supervisor-after-promotion",
+				VirtualMemory.QueryEffectivePageFlags(supervisor_va, &flags) &&
+				flags == ReadOnlyExecutable);
+		if (user_mapped)
+			Check("user-leaf-effective-user",
+				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
+				flags == (PageFlags::Present | PageFlags::User));
+
+		if (supervisor_mapped)
+			Check("supervisor-first-unmap", VirtualMemory.UnmapPage(supervisor_va));
+		if (user_mapped)
+			Check("user-second-unmap", VirtualMemory.UnmapPage(user_va));
+
+		Check("permission-test-physical-a-free",
+			PhysicalMemory.FreePage(physical_a));
+		Check("permission-test-physical-b-free",
+			PhysicalMemory.FreePage(physical_b));
+
+		DebugPortWrite(success ? "KM:VMMTEST:PERMISSIONS:OK\n" :
+			"KM:VMMTEST:PERMISSIONS:FAIL\n");
+		return success;
+	}
+
 
 }
 
@@ -642,6 +819,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmBasicTest())
 		Halt();
 	DebugPortWrite("KM:VMMTEST:OK\n");
+	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
+	if (!RunVmmPermissionRegressionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMMTEST:PERMISSIONS:COMPLETE\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
