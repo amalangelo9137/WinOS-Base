@@ -130,6 +130,11 @@ static BOOLEAN TranslateEfiMemoryMap(
 			((UINT64)-1 - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
 			return FALSE;
 
+		const UINT64 RegionEnd = Descriptor->PhysicalStart +
+			Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+		if (RegionEnd > WinOSX64MaxPhysicalAddressExclusive)
+			return FALSE;
+
 		Regions[Index].Base = Descriptor->PhysicalStart;
 		Regions[Index].Length = Descriptor->NumberOfPages * EFI_PAGE_SIZE;
 		Regions[Index].Type = TranslateEfiMemoryType(Descriptor->Type);
@@ -151,7 +156,6 @@ static BOOLEAN AllocateWinOSBootstrapArena(
 	UINTN DescriptorSize,
 	WINOS_BOOTSTRAP_MEMORY* Arena)
 {
-	const UINT64 MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
 	const UINT64 PageSize = EFI_PAGE_SIZE;
 	const UINT64 PageMask = PageSize - 1;
 	const UINT64 PageTablePoolPages = 128;
@@ -179,7 +183,7 @@ static BOOLEAN AllocateWinOSBootstrapArena(
 			HighestAddress = End;
 	}
 
-	if (HighestAddress == 0 || HighestAddress > MaxPhysicalAddressExclusive ||
+	if (HighestAddress == 0 || HighestAddress > WinOSX64MaxPhysicalAddressExclusive ||
 		HighestAddress > (UINT64)-1 - PageMask)
 		return FALSE;
 
@@ -277,7 +281,7 @@ static BOOLEAN PrepareWinOSX64Handoff(
 		(KernelStackBase & WINOS_X64_PAGE_MASK) != 0 ||
 		(KernelStackSize & WINOS_X64_PAGE_MASK) != 0 ||
 		KernelStackBase > UINT64_MAX - KernelStackSize ||
-		KernelStackBase + KernelStackSize > WINOS_X64_MAX_PHYSICAL_ADDRESS ||
+		KernelStackBase + KernelStackSize > WinOSX64MaxPhysicalAddressExclusive ||
 		State == NULL || Tables == NULL ||
 		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
 		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0 ||
@@ -741,7 +745,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 {
 	EFI_STATUS Status;
 
+	if (!WinOSX64DetectPhysicalAddressLimit(
+		&WinOSX64MaxPhysicalAddressExclusive))
+		while (TRUE) __halt();
+
 	gST->ConOut->ClearScreen(gST->ConOut);
+	DEBUG_PRINT(INFO, L"Detected x86-64 physical address limit: 0x%llx.",
+		WinOSX64MaxPhysicalAddressExclusive);
 
 	DEBUG_PRINT(INFO, L"==> WinOS UEFI Loader v1.4.2 <==");
 
