@@ -341,3 +341,41 @@ Static source review only; no new build, QEMU test, or real-hardware validation 
 Follow-up build-layout inspection: `WinOS.sln` contains separate EFI and Kernel C++ projects. `Kernel/WinOS-Kernel.vcxproj` currently compiles `Memory/PhysicalMemoryManager.cpp`, `Architecture/x86_64/VirtualMemoryManager.cpp`, and `Boot/KernelEntryV2.cpp`; there is no separate generic architecture-policy provider in the current kernel project. Kernel entry initializes the PMM before the x86-64 VMM. A future implementation can therefore have the architecture layer discover/validate the CPU limit before PMM initialization and pass a plain numeric limit into the generic PMM, while the x86-64 VMM independently enforces its own mapping limit. The EFI project needs its own C-compatible capability check or a carefully shared C-compatible policy header; it cannot directly link a kernel C++ helper.
 
 This confirms the recommended boundary is feasible without adding architecture-specific includes to the PMM. It is still a design recommendation only; no project files or source code were changed.
+
+## Explicit x86-64 physical-address limit implementation (Dec 4, 2026)
+
+Implemented the architecture boundary recommended in the preceding audit. The physical-address limit is now discovered from CPUID extended leaf `0x80000008` (EAX[7:0]) and passed explicitly into generic PMM initialization.
+
+### Kernel architecture policy
+
+- Added `Kernel/Architecture/x86_64/PhysicalAddressPolicy.h` with `GetPhysicalAddressLimit()`.
+- It first checks the maximum extended CPUID leaf, then reads the implemented physical-address width.
+- The current four-level x86-64 implementation accepts widths from 36 through 52 bits and returns the exclusive limit `1ULL << width`. Missing CPUID support or an unsupported width fails closed.
+- `KernelStartV2()` validates the supplied page-table root against the detected CPU limit before switching CR3. The boot-transition negative-path suite now includes detection and a root-at-limit rejection case.
+
+### Generic PMM and x86-64 VMM
+
+- Removed the generic PMM's hardcoded 52-bit ceiling.
+- Every PMM initialization overload now requires an explicit page-aligned physical-address limit. Region-map end and bitmap backing range must fit below that limit.
+- Kernel entry discovers the limit before PMM initialization and passes it to both PMM and VMM.
+- The x86-64 VMM stores the limit supplied at initialization, validates its page-table pool against it, and rejects mappings whose physical page begins at or above it.
+- VMM basic regression now attempts a mapping exactly at the exclusive limit and verifies that it is rejected and remains untranslated.
+- The x86-64 PTE address mask remains architecture-local and represents the maximum supported four-level encoding; the detected CPU limit is an additional, stricter runtime bound.
+
+### EFI producer
+
+- The EFI x86-64 adapter independently detects the same CPUID physical-address width before using its paging and memory-map preparation paths.
+- The detected exclusive limit now bounds EFI memory-map descriptors, bootstrap-arena sizing, kernel/stack ranges, page-table allocations, and page/range mapping.
+- The EFI adapter fails closed if CPUID does not report a supported width. Its global limit starts at zero so no paging helper can accidentally rely on the old 52-bit default before detection.
+- No boot protocol fields or ABI layout changed.
+
+### Validation status
+
+Source changes and project references were reviewed and re-fetched. The kernel project explicitly includes the new policy header. No build, QEMU/OVMF run, or real-hardware run has yet been performed for this implementation. Required runtime markers include:
+- EFI: detected x86-64 physical-address limit.
+- Kernel: `KM:CPU:PHYSADDR:OK`.
+- Boot preflight: `physical-address-limit-detected` and `root-at-cpu-physical-limit` PASS.
+- PMM preflight: `zero-physical-address-limit` and `memory-map-exceeds-physical-address-limit` PASS.
+- VMM basic suite: physical mapping at the exclusive limit rejected.
+
+Do not treat this architecture-boundary implementation as validated until a clean Release|x64 build and QEMU/OVMF boot complete all existing suites. The CPUID-reported limit on the tested virtual machine should be recorded from the EFI log; no fixed width should be assumed in the validation report.
