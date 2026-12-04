@@ -242,11 +242,19 @@ namespace WinOS::Architecture::X86_64
 
         const uint64_t required_parent_flags =
             parent_flags & (PageFlags::Writable | PageFlags::User);
+        const bool mapping_is_executable =
+            (parent_flags & PageFlags::NoExecute) == 0;
         uint64_t entry = parent[index];
         if (entry & PageFlags::Present)
         {
             // Large pages and reserved PML4 large-page bits are unsupported.
             if (entry & EntryLargePage)
+                return false;
+
+            // Parent NX is inherited by every leaf below this entry. Do not
+            // silently clear it: that would broaden execution permissions for
+            // sibling mappings. Refuse executable mappings in an NX subtree.
+            if (mapping_is_executable && (entry & PageFlags::NoExecute))
                 return false;
 
             // Parent permissions participate in the effective leaf permission.
@@ -306,7 +314,8 @@ namespace WinOS::Architecture::X86_64
         // the leaf mapping requires those permissions. Leaf flags still decide
         // the final access level for each individual page.
         const uint64_t parent_flags =
-            PageFlags::Writable | (flags & PageFlags::User);
+            PageFlags::Writable |
+            (flags & (PageFlags::User | PageFlags::NoExecute));
 
         uint64_t* pdpt_table = nullptr;
         if (!EnsureTable(m_root, pml4, virtual_address, 2,
