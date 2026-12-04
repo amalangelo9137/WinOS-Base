@@ -312,6 +312,7 @@ static BOOLEAN WinOSX64InitializePageTables(
         WINOS_X64_INITIAL_TABLE_PAGES * WINOS_X64_PAGE_SIZE, 0);
 
     Tables->Root[WINOS_X64_RECURSIVE_INDEX] =
-        (Tables->RootPhysical & WINOS_X64_ADDRESS_MASK) | 0x3ULL;
+        (Tables->RootPhysical & WINOS_X64_ADDRESS_MASK) |
+        0x3ULL | (1ULL << 63);
     return TRUE;
 }
