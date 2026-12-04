@@ -607,7 +607,7 @@ namespace
 			sizeof(WINOS_MEMORY_REGION) + 1, valid_bitmap,
 			0x00200000ULL, sizeof(valid_bitmap), false);
 		Check("null-bitmap", regions, 2, sizeof(WINOS_MEMORY_REGION),
-			reinterpret_cast<void*>(1), 0x00200000ULL, sizeof(valid_bitmap), false);
+			nullptr, 0x00200000ULL, sizeof(valid_bitmap), false);
 		Check("unaligned-bitmap-physical", regions, 2,
 			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
 			0x00200001ULL, sizeof(valid_bitmap), false);
