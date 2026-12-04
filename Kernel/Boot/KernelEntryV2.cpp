@@ -871,17 +871,16 @@ namespace
             PageFlags::Present | PageFlags::NoExecute;
         constexpr uint64_t ReadWriteNx =
             PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
-        constexpr uint64_t PageMask = VirtualMemoryManager::PageSize - 1;
 
         bool success = true;
         auto Check = [&success](const char* name, uint64_t address,
                                 uint64_t size, uint64_t expected_flags)
         {
             bool passed = size != 0 && address <= UINT64_MAX - size;
-            uint64_t first_page = address & ~PageMask;
+            uint64_t first_page = address & ~(VirtualMemoryManager::PageSize - 1);
             uint64_t last_page = 0;
             if (passed)
-                last_page = (address + size - 1) & ~PageMask;
+                last_page = (address + size - 1) & ~(VirtualMemoryManager::PageSize - 1);
 
             if (passed)
             {
