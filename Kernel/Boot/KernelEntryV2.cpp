@@ -582,6 +582,73 @@ namespace
 		return success;
 	}
 
+
+    bool RunVmmAddressEdgeTests()
+    {
+        using namespace WinOS::Architecture::X86_64;
+
+        constexpr uint64_t HighCanonicalAddress = 0xFFFF800000000000ULL;
+        constexpr uint64_t TestFlags =
+            PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+        constexpr uint64_t LastByteOffset = VirtualMemoryManager::PageSize - 1;
+
+        bool success = true;
+        auto Check = [&success](const char* name, bool passed)
+        {
+            if (!VmmTestCheck(name, passed))
+                success = false;
+        };
+
+        uint64_t physical = 0;
+        if (!PhysicalMemory.AllocatePage(&physical))
+            return VmmTestCheck("address-edge-allocate", false);
+
+        const bool mapped =
+            VirtualMemory.MapPage(HighCanonicalAddress, physical, TestFlags);
+        Check("upper-half-canonical-map", mapped);
+
+        if (mapped)
+        {
+            uint64_t translated = UINT64_MAX;
+            Check("upper-half-first-byte",
+                VirtualMemory.Translate(HighCanonicalAddress, &translated) &&
+                translated == physical);
+
+            translated = 0;
+            Check("upper-half-last-byte",
+                VirtualMemory.Translate(
+                    HighCanonicalAddress + LastByteOffset, &translated) &&
+                translated == physical + LastByteOffset);
+
+            Check("upper-half-unmap",
+                VirtualMemory.UnmapPage(HighCanonicalAddress));
+        }
+
+        uint64_t unchanged_output = 0xA55AA55AA55AA55AULL;
+        const bool absent_translation =
+            !VirtualMemory.Translate(HighCanonicalAddress, &unchanged_output);
+        Check("failed-translate-preserves-output",
+            absent_translation &&
+            unchanged_output == 0xA55AA55AA55AA55AULL);
+
+        const uint64_t recursive_index =
+            VirtualMemory.GetRecursiveMappingIndex();
+        uint64_t recursive_address = recursive_index << 39;
+        if ((recursive_address & (1ULL << 47)) != 0)
+            recursive_address |= 0xFFFF000000000000ULL;
+
+        Check("recursive-slot-map-rejected",
+            !VirtualMemory.MapPage(recursive_address, physical, TestFlags));
+        Check("recursive-slot-translate-rejected",
+            !VirtualMemory.Translate(recursive_address, &unchanged_output));
+        Check("recursive-slot-unmap-rejected",
+            !VirtualMemory.UnmapPage(recursive_address));
+
+        Check("address-edge-physical-free",
+            PhysicalMemory.FreePage(physical));
+        return success;
+    }
+
 	bool VmmTestCheck(const char* name, bool passed)
 	{
 		DebugPortWrite(passed ? "KM:VMMTEST:PASS " : "KM:VMMTEST:FAIL ");
@@ -1054,6 +1121,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmBasicTest())
 		Halt();
 	DebugPortWrite("KM:VMMTEST:OK\n");
+	DebugPortWrite("KM:VMMTEST:ADDRESS:BEFORE\n");
+	if (!RunVmmAddressEdgeTests())
+		Halt();
+	DebugPortWrite("KM:VMMTEST:ADDRESS:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
