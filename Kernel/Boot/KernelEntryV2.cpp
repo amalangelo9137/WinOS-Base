@@ -1239,6 +1239,160 @@ namespace
 		return success;
 	}
 
+
+	bool RunVmmDormantPermissionTests(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
+		constexpr uint64_t ReadWriteNx =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t UserReadOnlyExecutable =
+			PageFlags::Present | PageFlags::User;
+		constexpr uint64_t LargePageBit = 1ULL << 7;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		const bool state_valid =
+			boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			state != nullptr &&
+			state->RecursiveMappingIndex > 0 &&
+			state->RecursiveMappingIndex < 512 &&
+			state->PageTableRootVirtualAddress != 0;
+		Check("dormant-permission-architecture-state", state_valid);
+		if (!state_valid)
+			return false;
+
+		uint64_t physical_a = 0;
+		uint64_t physical_b = 0;
+		if (!PhysicalMemory.AllocatePage(&physical_a))
+			return VmmTestCheck("dormant-permission-allocate-a", false);
+		if (!PhysicalMemory.AllocatePage(&physical_b))
+		{
+			PhysicalMemory.FreePage(physical_a);
+			return VmmTestCheck("dormant-permission-allocate-b", false);
+		}
+
+		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
+		const size_t pd_index = (Base >> 21) & 0x1FFULL;
+		auto* root = reinterpret_cast<volatile uint64_t*>(
+			state->PageTableRootVirtualAddress);
+		const uint64_t original_parent = root[pml4_index];
+		const bool parent_valid =
+			(original_parent & PageFlags::Present) != 0 &&
+			(original_parent & LargePageBit) == 0 &&
+			(original_parent & PageFlags::NoExecute) == 0;
+		Check("dormant-permission-existing-pml4-valid", parent_valid);
+		if (!parent_valid)
+		{
+			Check("dormant-permission-free-a", PhysicalMemory.FreePage(physical_a));
+			Check("dormant-permission-free-b", PhysicalMemory.FreePage(physical_b));
+			return false;
+		}
+
+		uint64_t pt_address =
+			(static_cast<uint64_t>(state->RecursiveMappingIndex) << 39) |
+			(static_cast<uint64_t>(pml4_index) << 30) |
+			(static_cast<uint64_t>(pdpt_index) << 21) |
+			(static_cast<uint64_t>(pd_index) << 12);
+		if (pt_address & (1ULL << 47))
+			pt_address |= 0xFFFF000000000000ULL;
+		auto* pt = reinterpret_cast<volatile uint64_t*>(pt_address);
+		uint64_t effective = 0;
+		bool mapped_a = false;
+		bool mapped_b = false;
+
+		// Deliberately create a leaf whose Writable bit is dormant behind a
+		// read-only parent, then observe whether a sibling map activates it.
+		mapped_a = VirtualMemory.MapPage(Base + 22 * Page, physical_a,
+			ReadOnlyExecutable);
+		Check("dormant-writable-sibling-map", mapped_a);
+		if (mapped_a)
+		{
+			const size_t leaf_index = ((Base + 22 * Page) >> 12) & 0x1FFULL;
+			const uint64_t original_leaf = pt[leaf_index];
+			root[pml4_index] = original_parent & ~PageFlags::Writable;
+			pt[leaf_index] = original_leaf | PageFlags::Writable;
+			Check("dormant-writable-leaf-hidden-by-parent",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 22 * Page, &effective) &&
+				effective == PageFlags::Present);
+			mapped_b = VirtualMemory.MapPage(Base + 23 * Page, physical_b,
+				ReadWriteNx);
+			Check("dormant-writable-trigger-map", mapped_b);
+			Check("dormant-writable-parent-promoted",
+				(root[pml4_index] & PageFlags::Writable) != 0);
+			Check("dormant-writable-leaf-becomes-effective",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 22 * Page, &effective) &&
+				(effective & PageFlags::Writable) != 0);
+			pt[leaf_index] = original_leaf;
+		}
+		root[pml4_index] = original_parent;
+		if (mapped_a)
+			Check("dormant-writable-sibling-unmap",
+				VirtualMemory.UnmapPage(Base + 22 * Page));
+		if (mapped_b)
+			Check("dormant-writable-trigger-unmap",
+				VirtualMemory.UnmapPage(Base + 23 * Page));
+
+		mapped_a = false;
+		mapped_b = false;
+
+		// Repeat for User: a supervisor-restricted parent can hide a User
+		// leaf, and promotion may make that leaf user-accessible.
+		mapped_a = VirtualMemory.MapPage(Base + 24 * Page, physical_a,
+			ReadOnlyExecutable);
+		Check("dormant-user-sibling-map", mapped_a);
+		if (mapped_a)
+		{
+			const size_t leaf_index = ((Base + 24 * Page) >> 12) & 0x1FFULL;
+			const uint64_t original_leaf = pt[leaf_index];
+			root[pml4_index] = original_parent & ~PageFlags::User;
+			pt[leaf_index] = original_leaf | PageFlags::User;
+			Check("dormant-user-leaf-hidden-by-parent",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 24 * Page, &effective) &&
+				effective == PageFlags::Present);
+			mapped_b = VirtualMemory.MapPage(Base + 25 * Page, physical_b,
+				UserReadOnlyExecutable);
+			Check("dormant-user-trigger-map", mapped_b);
+			Check("dormant-user-parent-promoted",
+				(root[pml4_index] & PageFlags::User) != 0);
+			Check("dormant-user-leaf-becomes-effective",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 24 * Page, &effective) &&
+				(effective & PageFlags::User) != 0);
+			pt[leaf_index] = original_leaf;
+		}
+		root[pml4_index] = original_parent;
+		if (mapped_a)
+			Check("dormant-user-sibling-unmap",
+				VirtualMemory.UnmapPage(Base + 24 * Page));
+		if (mapped_b)
+			Check("dormant-user-trigger-unmap",
+				VirtualMemory.UnmapPage(Base + 25 * Page));
+
+		Check("dormant-permission-parent-restored",
+			root[pml4_index] == original_parent);
+		Check("dormant-permission-free-a", PhysicalMemory.FreePage(physical_a));
+		Check("dormant-permission-free-b", PhysicalMemory.FreePage(physical_b));
+		return success;
+	}
+
 	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
