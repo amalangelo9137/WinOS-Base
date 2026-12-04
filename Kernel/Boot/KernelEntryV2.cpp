@@ -906,7 +906,7 @@ namespace
 
             DebugPortWrite(passed ? "KM:MEMPERM:PASS " : "KM:MEMPERM:FAIL ");
             DebugPortWrite(name);
-            DebugPortWrite("\\n");
+            DebugPortWrite("\n");
             if (!passed)
                 success = false;
         };
@@ -915,7 +915,7 @@ namespace
             boot_info->ArchitectureDataAddress == 0 ||
             boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
         {
-            DebugPortWrite("KM:MEMPERM:FAIL boot-state\\n");
+            DebugPortWrite("KM:MEMPERM:FAIL boot-state\n");
             return false;
         }
 
@@ -964,7 +964,7 @@ namespace
         Check("framebuffer", boot_info->Framebuffer.VirtualAddress,
             boot_info->Framebuffer.Size, ReadWriteNx);
 
-        DebugPortWrite(success ? "KM:MEMPERM:OK\\n" : "KM:MEMPERM:FAIL\\n");
+        DebugPortWrite(success ? "KM:MEMPERM:OK\n" : "KM:MEMPERM:FAIL\n");
         return success;
     }
 
