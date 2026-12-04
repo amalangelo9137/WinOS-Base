@@ -572,6 +572,7 @@ namespace
 
 		constexpr uint64_t Base = 0x0000600000000000ULL;
 		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t LargePageBit = 1ULL << 7;
 		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
 		constexpr uint64_t ReadWriteNx =
 			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
@@ -647,7 +648,7 @@ namespace
 			const uint64_t original_parent = root[pml4_index];
 			bool parent_present =
 				(original_parent & PageFlags::Present) != 0 &&
-				(original_parent & EntryLargePage) == 0 &&
+				(original_parent & LargePageBit) == 0 &&
 				(original_parent & PageFlags::NoExecute) == 0;
 			Check("parent-test-existing-pml4-entry", parent_present);
 
