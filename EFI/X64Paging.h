@@ -5,7 +5,7 @@
 #define WINOS_X64_PAGE_SIZE 4096ULL
 #define WINOS_X64_PAGE_MASK (WINOS_X64_PAGE_SIZE - 1)
 #define WINOS_X64_ADDRESS_MASK 0x000FFFFFFFFFF000ULL
-static UINT64 WinOSX64MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
+static UINT64 WinOSX64MaxPhysicalAddressExclusive = 0;
 
 static BOOLEAN WinOSX64DetectPhysicalAddressLimit(UINT64* Limit)
 {
@@ -49,7 +49,9 @@ static BOOLEAN WinOSX64AllocateTable(
     EFI_PHYSICAL_ADDRESS* PhysicalAddress)
 {
     if (Tables == NULL || Table == NULL || PhysicalAddress == NULL ||
-        Tables->PagesUsed >= Tables->PagesCount)
+        Tables->PagesUsed >= Tables->PagesCount ||
+        Tables->PagesUsed >
+            ((UINT64)-1 - Tables->PagesPhysical) / WINOS_X64_PAGE_SIZE)
         return FALSE;
 
     const EFI_PHYSICAL_ADDRESS Physical =
