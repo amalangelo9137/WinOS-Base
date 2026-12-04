@@ -291,6 +291,19 @@ namespace
 			!ValidateBootTransitionInputs(&info,
 				state.PageTableRootPhysicalAddress, stack_top));
 		state = original_state;
+		uint64_t detected_physical_limit = 0;
+		const bool physical_limit_detected =
+			WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
+				&detected_physical_limit);
+		Check("physical-address-limit-detected", physical_limit_detected);
+		if (physical_limit_detected)
+		{
+			state.PageTableRootPhysicalAddress = detected_physical_limit;
+			Check("root-at-cpu-physical-limit",
+				!ValidateBootTransitionInputs(
+					&info, detected_physical_limit, stack_top));
+		}
+		state = original_state;
 		state.PageTableRootVirtualAddress |= 1;
 		Check("unaligned-root-virtual",
 			!ValidateBootTransitionInputs(&info, root, stack_top));
