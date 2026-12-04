@@ -43,6 +43,13 @@ namespace
     IDTEntry idt[256] = {};
     IDTDescriptor idtr = {};
 
+    volatile uint64_t ExpectedPageFaultErrorCode = 0;
+    volatile uint64_t ExpectedPageFaultErrorMask = 0;
+    volatile uint64_t ExpectedPageFaultAddress = 0;
+    volatile uint64_t ExpectedPageFaultResume = 0;
+    volatile uint32_t ExpectedPageFaultArmed = 0;
+    volatile uint32_t ExpectedPageFaultObserved = 0;
+
     using InterruptHandler = void (*)();
 
     void SetIDTGate(
@@ -158,12 +165,60 @@ extern "C"
     volatile ExceptionCrashRecord WinOSExceptionCrashRecord = {};
 }
 
-extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
+extern "C" bool ArmExpectedPageFault(
+    uint64_t expected_error_code,
+    uint64_t error_code_mask,
+    uint64_t expected_fault_address,
+    uint64_t resume_instruction_pointer)
+{
+    if (error_code_mask == 0 || expected_fault_address == 0 ||
+        resume_instruction_pointer == 0 ||
+        (expected_fault_address & 0xFFFULL) != 0 ||
+        ExpectedPageFaultArmed != 0)
+        return false;
+
+    ExpectedPageFaultErrorCode = expected_error_code;
+    ExpectedPageFaultErrorMask = error_code_mask;
+    ExpectedPageFaultAddress = expected_fault_address;
+    ExpectedPageFaultResume = resume_instruction_pointer;
+    ExpectedPageFaultObserved = 0;
+    ExpectedPageFaultArmed = 1;
+    return true;
+}
+
+extern "C" bool CompleteExpectedPageFault()
+{
+    const bool observed = ExpectedPageFaultObserved != 0;
+    ExpectedPageFaultArmed = 0;
+    ExpectedPageFaultObserved = 0;
+    ExpectedPageFaultErrorCode = 0;
+    ExpectedPageFaultErrorMask = 0;
+    ExpectedPageFaultAddress = 0;
+    ExpectedPageFaultResume = 0;
+    return observed;
+}
+
+extern "C" bool ExceptionDispatch(ExceptionContext* context)
 {
     if (context == nullptr)
+        return false;
+
+    if (context->Vector == 14 && ExpectedPageFaultArmed != 0)
     {
-        for (;;)
-            __halt();
+        const uint64_t fault_address = __readcr2();
+        const uint64_t observed_error = context->ErrorCode;
+        const bool expected =
+            fault_address == ExpectedPageFaultAddress &&
+            (observed_error & ExpectedPageFaultErrorMask) ==
+                (ExpectedPageFaultErrorCode & ExpectedPageFaultErrorMask);
+
+        ExpectedPageFaultArmed = 0;
+        if (expected)
+        {
+            ExpectedPageFaultObserved = 1;
+            context->RIP = ExpectedPageFaultResume;
+            return true;
+        }
     }
 
     // Publish the signature last so a debugger can distinguish a complete
@@ -201,6 +256,5 @@ extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context)
 
     record.Signature = WINOS_EXCEPTION_CRASH_SIGNATURE;
 
-    for (;;)
-        __halt();
+    return false;
 }
