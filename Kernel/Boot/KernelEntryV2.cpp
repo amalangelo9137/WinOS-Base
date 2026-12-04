@@ -849,7 +849,9 @@ namespace
 		}
 
 		auto RejectOperations = [&](volatile uint64_t* entry,
-			const char* prefix)
+			const char* map_name, const char* unmap_name,
+			const char* translate_name, const char* leaf_name,
+			const char* effective_name)
 		{
 			const uint64_t original = *entry;
 			*entry = original | LargePageBit;
@@ -871,28 +873,47 @@ namespace
 
 			*entry = original;
 
-			Check(prefix, map_rejected);
-			Check("large-page-unmap-rejected", unmap_rejected);
-			Check("large-page-translate-rejected", translate_rejected);
-			Check("large-page-leaf-query-rejected", leaf_flags_rejected);
-			Check("large-page-effective-query-rejected", effective_flags_rejected);
+			Check(map_name, map_rejected);
+			Check(unmap_name, unmap_rejected);
+			Check(translate_name, translate_rejected);
+			Check(leaf_name, leaf_flags_rejected);
+			Check(effective_name, effective_flags_rejected);
 		};
 
 		const uint64_t original_pml4 = root[pml4_index];
-		RejectOperations(&root[pml4_index], "large-page-pml4-map-rejected");
+		RejectOperations(&root[pml4_index],
+			"large-page-pml4-map-rejected",
+			"large-page-pml4-unmap-rejected",
+			"large-page-pml4-translate-rejected",
+			"large-page-pml4-leaf-query-rejected",
+			"large-page-pml4-effective-query-rejected");
 		Check("large-page-pml4-restored",
 			root[pml4_index] == original_pml4);
 
 		const uint64_t original_pdpt = pdpt_table[pdpt_index];
-		RejectOperations(&pdpt_table[pdpt_index], "large-page-pdpt-map-rejected");
+		RejectOperations(&pdpt_table[pdpt_index],
+			"large-page-pdpt-map-rejected",
+			"large-page-pdpt-unmap-rejected",
+			"large-page-pdpt-translate-rejected",
+			"large-page-pdpt-leaf-query-rejected",
+			"large-page-pdpt-effective-query-rejected");
 		Check("large-page-pdpt-restored",
 			pdpt_table[pdpt_index] == original_pdpt);
 
 		const uint64_t original_pd = pd_table[pd_index];
-		RejectOperations(&pd_table[pd_index], "large-page-pd-map-rejected");
+		RejectOperations(&pd_table[pd_index],
+			"large-page-pd-map-rejected",
+			"large-page-pd-unmap-rejected",
+			"large-page-pd-translate-rejected",
+			"large-page-pd-leaf-query-rejected",
+			"large-page-pd-effective-query-rejected");
 		Check("large-page-pd-restored",
 			pd_table[pd_index] == original_pd);
 
+		uint64_t restored_translation = 0;
+		Check("large-page-mapping-survives-restoration",
+			VirtualMemory.Translate(Base, &restored_translation) &&
+			restored_translation == physical);
 		Check("large-page-base-unmap", VirtualMemory.UnmapPage(Base));
 		Check("large-page-physical-free", PhysicalMemory.FreePage(physical));
 		return success;
