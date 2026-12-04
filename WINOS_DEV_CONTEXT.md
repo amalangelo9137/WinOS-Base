@@ -165,7 +165,7 @@ A review of `VirtualMemoryManager::MapPage()` found that duplicate mappings were
 
 ## Current VMM invalid-input regression
 
-The address-edge suite now additionally checks that a second unmap is rejected and that MapPage rejects unaligned and non-canonical virtual addresses, unaligned and out-of-range physical addresses, missing Present, unknown flag bits, and writable mappings that are not NX. These are negative-path tests and are implemented but await Release x64 build and QEMU/OVMF validation.
+The address-edge suite now additionally checks that a second unmap is rejected and that MapPage rejects unaligned and non-canonical virtual addresses, unaligned and out-of-range physical addresses, missing Present, unknown flag bits, and writable mappings that are not NX. These are negative-path tests. The user confirmed the Release x64 build and QEMU/OVMF run pass; all eight named assertions passed: second unmap rejection, unaligned and non-canonical virtual-address rejection, unaligned and out-of-range physical-address rejection, missing-Present rejection, unknown-flag rejection, and writable-without-NX rejection.
 
 ## Current VMM edge-case validation
 
