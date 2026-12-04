@@ -519,6 +519,31 @@ namespace
 		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
 			success = false;
 
+		// Parent User access must not turn a supervisor leaf into a user page.
+		constexpr uint64_t UserTestVirtualAddress =
+			TestVirtualAddress + 2 * VirtualMemoryManager::PageSize;
+		constexpr uint64_t SupervisorTestVirtualAddress =
+			UserTestVirtualAddress + VirtualMemoryManager::PageSize;
+		if (!VirtualMemory.MapPage(
+			UserTestVirtualAddress, physical_address,
+			PageFlags::Present | PageFlags::User))
+			success = false;
+		if (!VirtualMemory.MapPage(
+			SupervisorTestVirtualAddress, physical_address, PageFlags::Present))
+			success = false;
+		if (!VirtualMemory.QueryEffectivePageFlags(
+			UserTestVirtualAddress, &effective_flags) ||
+			effective_flags != (PageFlags::Present | PageFlags::User))
+			success = false;
+		if (!VirtualMemory.QueryEffectivePageFlags(
+			SupervisorTestVirtualAddress, &effective_flags) ||
+			effective_flags != PageFlags::Present)
+			success = false;
+		if (!VirtualMemory.UnmapPage(UserTestVirtualAddress))
+			success = false;
+		if (!VirtualMemory.UnmapPage(SupervisorTestVirtualAddress))
+			success = false;
+
 		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
 			success = false;
 		if (VirtualMemory.UnmapPage(TestVirtualAddress))
