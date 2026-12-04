@@ -55,7 +55,17 @@ static_assert(offsetof(ExceptionContext, RIP) == 17 * sizeof(uint64_t));
 
 extern "C" void InitIDT();
 extern "C" void LoadIDT(const IDTDescriptor* idtDescriptor);
-extern "C" [[noreturn]] void ExceptionDispatch(const ExceptionContext* context);
+extern "C" bool ExceptionDispatch(ExceptionContext* context);
+extern "C" bool ArmExpectedPageFault(
+    uint64_t expected_error_code,
+    uint64_t error_code_mask,
+    uint64_t expected_fault_address,
+    uint64_t resume_instruction_pointer);
+extern "C" bool CompleteExpectedPageFault();
+extern "C" void TriggerWriteProtectionFault(volatile uint8_t* address);
+extern "C" void TriggerNxExecutionFault(void* address);
+extern "C" void WriteProtectionFaultRecovery();
+extern "C" void NxExecutionFaultRecovery();
 
 struct ExceptionCrashRecord {
     uint64_t Signature;
