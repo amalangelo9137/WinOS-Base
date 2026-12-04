@@ -343,6 +343,51 @@ namespace
 				VirtualMemory.Translate(CrossTableVirtualAddress, &translated_address))
 				success = false;
 
+			// Cross a 1 GiB boundary to exercise a separate PDPT branch.
+			constexpr uint64_t CrossPdptVirtualAddress =
+				TestVirtualAddress + (1ULL << 30);
+			constexpr uint64_t CrossPdptTestOffset = 0x7B;
+			const bool base_pdpt_page_mapped =
+				VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags);
+			const bool cross_pdpt_page_mapped =
+				VirtualMemory.MapPage(CrossPdptVirtualAddress,
+					second_physical_address, TestFlags);
+			if (!base_pdpt_page_mapped || !cross_pdpt_page_mapped)
+				success = false;
+
+			if (base_pdpt_page_mapped &&
+				(!VirtualMemory.Translate(TestVirtualAddress + TestOffset,
+					&translated_address) ||
+					translated_address != physical_address + TestOffset))
+				success = false;
+
+			if (cross_pdpt_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossPdptVirtualAddress + CrossPdptTestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossPdptTestOffset))
+				success = false;
+
+			if (base_pdpt_page_mapped &&
+				!VirtualMemory.UnmapPage(TestVirtualAddress))
+				success = false;
+
+			// Removing one PDPT branch must leave the other branch intact.
+			if (cross_pdpt_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossPdptVirtualAddress + CrossPdptTestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossPdptTestOffset))
+				success = false;
+
+			if (cross_pdpt_page_mapped &&
+				!VirtualMemory.UnmapPage(CrossPdptVirtualAddress))
+				success = false;
+
+			if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
+				VirtualMemory.Translate(CrossPdptVirtualAddress, &translated_address))
+				success = false;
+
 			if (!PhysicalMemory.FreePage(second_physical_address))
 				success = false;
 		}
