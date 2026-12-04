@@ -416,4 +416,51 @@ namespace WinOS::Architecture::X86_64
                             (virtual_address & (PageSize - 1));
         return true;
     }
+
+    bool VirtualMemoryManager::QueryPageFlags(
+        uint64_t virtual_address,
+        uint64_t* flags) const
+    {
+        if (!m_initialized || flags == nullptr ||
+            !IsCanonical(virtual_address))
+            return false;
+
+        const size_t pml4 = (virtual_address >> 39) & PageIndexMask;
+        const size_t pdpt = (virtual_address >> 30) & PageIndexMask;
+        const size_t pd = (virtual_address >> 21) & PageIndexMask;
+        const size_t pt = (virtual_address >> 12) & PageIndexMask;
+        if (pml4 == m_recursive_index)
+            return false;
+
+        const uint64_t pml4_entry = m_root[pml4];
+        if ((pml4_entry & PageFlags::Present) == 0 ||
+            (pml4_entry & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pdpt_table = GetTable(virtual_address, 2);
+        if (pdpt_table == nullptr)
+            return false;
+        const uint64_t pdpt_entry = pdpt_table[pdpt];
+        if ((pdpt_entry & PageFlags::Present) == 0 ||
+            (pdpt_entry & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pd_table = GetTable(virtual_address, 1);
+        if (pd_table == nullptr)
+            return false;
+        const uint64_t pd_entry = pd_table[pd];
+        if ((pd_entry & PageFlags::Present) == 0 ||
+            (pd_entry & EntryLargePage) != 0)
+            return false;
+
+        const uint64_t* pt_table = GetTable(virtual_address, 0);
+        if (pt_table == nullptr)
+            return false;
+        const uint64_t pt_entry = pt_table[pt];
+        if ((pt_entry & PageFlags::Present) == 0)
+            return false;
+
+        *flags = pt_entry & ~AddressMask;
+        return true;
+    }
 }
