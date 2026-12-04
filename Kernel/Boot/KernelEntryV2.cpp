@@ -646,6 +646,34 @@ namespace
         Check("recursive-slot-unmap-rejected",
             !VirtualMemory.UnmapPage(recursive_address));
 
+        Check("address-edge-double-unmap-rejected",
+            !VirtualMemory.UnmapPage(HighCanonicalAddress));
+
+        Check("address-edge-unaligned-virtual-rejected",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress + 1, physical, TestFlags));
+        Check("address-edge-noncanonical-virtual-rejected",
+            !VirtualMemory.MapPage(
+                0x0000800000000000ULL, physical, TestFlags));
+        Check("address-edge-unaligned-physical-rejected",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress, physical + 1, TestFlags));
+        Check("address-edge-out-of-range-physical-rejected",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress, 0x0010000000000000ULL, TestFlags));
+        Check("address-edge-present-required",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress, physical,
+                PageFlags::Writable | PageFlags::NoExecute));
+        Check("address-edge-unknown-flag-rejected",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress, physical,
+                TestFlags | (1ULL << 9)));
+        Check("address-edge-writable-executable-rejected",
+            !VirtualMemory.MapPage(
+                HighCanonicalAddress, physical,
+                PageFlags::Present | PageFlags::Writable));
+
         Check("address-edge-physical-free",
             PhysicalMemory.FreePage(physical));
         return success;
