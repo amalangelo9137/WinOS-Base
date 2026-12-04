@@ -131,7 +131,8 @@ namespace
 			!IsCanonicalAddress(state->PageTableRootVirtualAddress))
 			return false;
 
-		if (state->StackSize < PageSize ||
+		if (state->StackBase == 0 ||
+			state->StackSize < PageSize ||
 			(state->StackBase & PageMask) != 0 ||
 			(state->StackSize & PageMask) != 0 ||
 			state->StackBase > UINT64_MAX - state->StackSize ||
@@ -208,6 +209,10 @@ namespace
 			!ValidateBootTransitionInputs(
 				reinterpret_cast<const WINOS_BOOT_INFO*>(0x0000800000000000ULL),
 				root, stack_top));
+		Check("overflowing-boot-info-range",
+			!ValidateBootTransitionInputs(
+				reinterpret_cast<const WINOS_BOOT_INFO*>(0xFFFFFFFFFFFFFFF8ULL),
+				root, stack_top));
 
 		const WINOS_BOOT_INFO original_info = info;
 		info.Magic ^= 1;
@@ -242,6 +247,10 @@ namespace
 		info = original_info;
 		info.ArchitectureDataAddress = 0x0000800000000000ULL;
 		Check("noncanonical-architecture-state",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.ArchitectureDataAddress = 0xFFFFFFFFFFFFFFF8ULL;
+		Check("overflowing-architecture-state-range",
 			!ValidateBootTransitionInputs(&info, root, stack_top));
 		info = original_info;
 		info.ArchitectureDataSize = sizeof(state) - 1;
@@ -282,6 +291,10 @@ namespace
 		Check("noncanonical-root-virtual",
 			!ValidateBootTransitionInputs(&info, root, stack_top));
 
+		state = original_state;
+		state.StackBase = 0;
+		Check("zero-firmware-stack-base",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
 		state = original_state;
 		state.StackSize = 0;
 		Check("empty-firmware-stack",
