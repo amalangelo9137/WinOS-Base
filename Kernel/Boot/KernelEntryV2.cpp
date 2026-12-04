@@ -408,7 +408,7 @@ namespace
 
 	bool RunFramebufferDescriptorTests()
 	{
-		DebugPortWrite("KM:FBPREFLIGHT:BEFORE\\n");
+		DebugPortWrite("KM:FBPREFLIGHT:BEFORE\n");
 
 		WINOS_FRAMEBUFFER framebuffer{};
 		framebuffer.PhysicalAddress = 0x00100000ULL;
@@ -427,7 +427,7 @@ namespace
 			DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
 				"KM:FBPREFLIGHT:FAIL ");
 			DebugPortWrite(name);
-			DebugPortWrite("\\n");
+			DebugPortWrite("\n");
 			success = success && passed;
 		};
 
@@ -471,8 +471,8 @@ namespace
 		Check("unknown-pixel-format", !ValidateFramebuffer(framebuffer));
 
 		DebugPortWrite(success
-			? "KM:FBPREFLIGHT:COMPLETE\\n"
-			: "KM:FBPREFLIGHT:FAILURE\\n");
+			? "KM:FBPREFLIGHT:COMPLETE\n"
+			: "KM:FBPREFLIGHT:FAILURE\n");
 		return success;
 	}
 
