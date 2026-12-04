@@ -912,8 +912,7 @@ namespace
             boot_info->ArchitectureDataAddress == 0 ||
             boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
         {
-            DebugPortWrite("KM:MEMPERM:FAIL boot-state
-");
+            DebugPortWrite("KM:MEMPERM:FAIL boot-state\\n");
             return false;
         }
 
@@ -962,9 +961,7 @@ namespace
         Check("framebuffer", boot_info->Framebuffer.VirtualAddress,
             boot_info->Framebuffer.Size, ReadWriteNx);
 
-        DebugPortWrite(success ? "KM:MEMPERM:OK
-" : "KM:MEMPERM:FAIL
-");
+        DebugPortWrite(success ? "KM:MEMPERM:OK\\n" : "KM:MEMPERM:FAIL\\n");
         return success;
     }
 
