@@ -1176,6 +1176,7 @@ namespace
 				VirtualMemory.UnmapPage(Base + 17 * Page));
 
 		// User promotion must not expose an existing supervisor-only leaf.
+		mapped_b = false;
 		mapped_a = VirtualMemory.MapPage(Base + 18 * Page, physical_a,
 			ReadOnlyExecutable);
 		Check("parent-contract-supervisor-sibling-map", mapped_a);
@@ -1208,6 +1209,8 @@ namespace
 
 		// NX inherited from a parent must block executable leaves, while
 		// writable/NX leaves remain valid beneath that same parent.
+		mapped_a = false;
+		mapped_b = false;
 		root[pml4_index] = original_parent | PageFlags::NoExecute;
 		Check("parent-contract-nx-parent-rejects-executable",
 			!VirtualMemory.MapPage(Base + 20 * Page, physical_a,
