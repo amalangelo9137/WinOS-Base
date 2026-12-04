@@ -1104,6 +1104,16 @@ namespace
 			// Restore the original parent/leaf entry so the original test mapping
 			// remains reachable after this isolated replacement check.
 			*entry = original;
+
+			// MapPage/UnmapPage invalidate the target translation while the
+			// replacement hierarchy is active. Restoring entries by directly
+			// editing page tables does not invalidate those cached translations
+			// or the recursive aliases used to inspect the original hierarchy.
+			__invlpg(reinterpret_cast<void*>(Base));
+			__invlpg(reinterpret_cast<void*>(pdpt_table));
+			__invlpg(reinterpret_cast<void*>(pd_table));
+			__invlpg(reinterpret_cast<void*>(pt_table));
+
 			uint64_t original_translation = 0;
 			const bool original_restored =
 				VirtualMemory.Translate(Base, &original_translation) &&
