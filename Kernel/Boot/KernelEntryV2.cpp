@@ -299,6 +299,50 @@ namespace
 				VirtualMemory.Translate(SecondVirtualAddress, &translated_address))
 				success = false;
 
+			// Cross a 2 MiB boundary to exercise a separate page-table branch.
+			constexpr uint64_t CrossTableVirtualAddress =
+				TestVirtualAddress + (1ULL << 21);
+			constexpr uint64_t CrossTableTestOffset = 0x5A5;
+			const bool base_page_mapped =
+				VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags);
+			const bool cross_table_page_mapped =
+				VirtualMemory.MapPage(CrossTableVirtualAddress,
+					second_physical_address, TestFlags);
+			if (!base_page_mapped || !cross_table_page_mapped)
+				success = false;
+
+			if (base_page_mapped &&
+				(!VirtualMemory.Translate(TestVirtualAddress + TestOffset,
+					&translated_address) ||
+					translated_address != physical_address + TestOffset))
+				success = false;
+
+			if (cross_table_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossTableVirtualAddress + CrossTableTestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossTableTestOffset))
+				success = false;
+
+			if (base_page_mapped && !VirtualMemory.UnmapPage(TestVirtualAddress))
+				success = false;
+
+			// Unmapping one page-table branch must leave the other branch intact.
+			if (cross_table_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossTableVirtualAddress + CrossTableTestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossTableTestOffset))
+				success = false;
+
+			if (cross_table_page_mapped &&
+				!VirtualMemory.UnmapPage(CrossTableVirtualAddress))
+				success = false;
+
+			if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
+				VirtualMemory.Translate(CrossTableVirtualAddress, &translated_address))
+				success = false;
+
 			if (!PhysicalMemory.FreePage(second_physical_address))
 				success = false;
 		}
