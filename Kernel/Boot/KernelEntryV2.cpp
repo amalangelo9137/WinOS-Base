@@ -197,8 +197,7 @@ namespace
 		const uint64_t stack_top =
 			state.KernelStackBase + state.KernelStackSize;
 		bool success = true;
-		uint64_t test_physical_address_limit = 1ULL << 52;
-		auto Check = [&success, &test_physical_address_limit](const char* name, bool passed)
+		auto Check = [&success](const char* name, bool passed)
 		{
 			DebugPortWrite(passed ? "KM:BOOTPREFLIGHT:PASS " :
 				"KM:BOOTPREFLIGHT:FAIL ");
@@ -430,8 +429,7 @@ namespace
 			WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
 
 		bool success = true;
-		uint64_t test_physical_address_limit = 1ULL << 52;
-		auto Check = [&success, &test_physical_address_limit](const char* name, bool passed)
+		auto Check = [&success](const char* name, bool passed)
 		{
 			DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
 				"KM:FBPREFLIGHT:FAIL ");
