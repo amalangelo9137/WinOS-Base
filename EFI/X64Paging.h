@@ -87,7 +87,9 @@ static BOOLEAN WinOSX64MapPage(
         PhysicalAddress >= WINOS_X64_MAX_PHYSICAL_ADDRESS ||
         (PhysicalAddress & ~WINOS_X64_ADDRESS_MASK) != 0 ||
         (Flags & ~0x80000000000001FFULL) != 0 ||
-        (Flags & 1ULL) == 0)
+        (Flags & 1ULL) == 0 ||
+        ((Flags & (1ULL << 1)) != 0 &&
+         (Flags & (1ULL << 63)) == 0))
         return FALSE;
 
     const UINTN Pml4Index = (UINTN)((VirtualAddress >> 39) & 0x1FF);
