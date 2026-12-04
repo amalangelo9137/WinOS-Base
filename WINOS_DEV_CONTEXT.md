@@ -234,3 +234,26 @@ Commits:
 Static source review and re-fetch verified the changes. The prior QEMU/OVMF run predates these follow-up edits; rebuild and boot validation are pending. The specific failed-`ExitBootServices()` retry path remains unforced by the available test log.
 
 Validation update (Dec 4, 2026): user supplied the EFI loader log and complete kernel diagnostic output from a QEMU/OVMF run after the retry-path hardening and follow-up snapshot/no-firmware-call changes. The loader completed image loading, PE relocation, memory-map acquisition, bootstrap-arena allocation, handoff preparation, and reached the "Preparing to exit Boot Services..." checkpoint. The kernel then ran the complete boot-protocol preflight, framebuffer descriptor preflight, PMM input preflight, PMM/VMM regression suites, effective-memory-permission inventory, framebuffer initialization/pixel checkpoints, and controlled QEMU CPU fault tests; the final marker was `KM:CPU:FAULTTEST:COMPLETE`. This confirms the normal EFI-to-kernel boot path with the current changes. The supplied log does not show an induced `ExitBootServices()` failure/retry, so the stale-map-key retry branch and the post-failure `EFI_BUFFER_TOO_SMALL` fail-closed branch remain untested. No new real-hardware validation was reported.
+
+## Phase 0 EFI memory-map and bootstrap-arena contract audit
+
+Reviewed the protocol contract and active producer/consumer paths in `Boot/WinOSBootProtocol.h`, `EFI/main.c`, `EFI/X64Paging.h`, `Kernel/Memory/PhysicalMemoryManager.cpp`, and `Kernel/Architecture/x86_64/VirtualMemoryManager.cpp`.
+
+Verified current producer/consumer consistency:
+- EFI obtains an initial memory map, sizes the bootstrap bitmap from the highest described physical end, allocates the arena while Boot Services are active, and takes the final map again after that allocation. The arena allocation therefore appears in the final translated map.
+- The producer's bitmap byte count `(TotalPages + 7) / 8` matches the PMM's required bitmap calculation from the highest physical address. Both round the backing storage to page boundaries for reservation/overlap checks.
+- The arena places bitmap storage and page-table pool in disjoint offsets. The VMM independently validates both ranges, verifies they do not overlap, verifies the root page lies inside the pool, and verifies the root's recursive entry points back to that root.
+- The root page is inside the arena pool. The loader's other initial page-table pages are allocated separately with `AllocatePages`, so they are not live pages hidden among the pool's pages that the VMM later treats as free.
+- The producer maps the complete arena read/write and NX in the new page tables. The protocol's boot-info, architecture state, region array, firmware stack, dedicated kernel stack, and separate loader page-table allocation are also explicitly mapped for handoff.
+- EFI memory-map descriptors are translated using their descriptor stride; physical base/length are preserved, lengths are converted from page counts with overflow checks, and protocol reserved/attribute fields are zeroed. The PMM rejects malformed types/fields, overflow, non-page-aligned or overlapping nonempty regions, insufficient bitmap storage, and bitmap backing not covered by a non-usable region.
+- The PMM begins with all pages reserved and frees only regions classified `WINOS_MEMORY_USABLE`. Bootloader-reclaimable, ACPI-reclaimable, MMIO, reserved, and bad regions are not accidentally exposed to the current allocator.
+
+No concrete producer/consumer contract mismatch requiring a runtime patch was found in this audit. No boot ABI or allocator code was changed.
+
+Known limitations / follow-ups:
+- The generic PMM still embeds the 52-bit physical ceiling already recorded in the architecture-boundary finding; this is acceptable only as the current x86-64 limit and must be moved behind architecture policy before claiming architecture neutrality.
+- EFI's `DescriptorVersion` output is captured but not currently checked against the supported EFI memory-descriptor version. Add explicit version validation before relying on descriptor interpretation across firmware implementations.
+- The current PMM does not reclaim `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE` or `WINOS_MEMORY_ACPI_RECLAIMABLE`; this is conservative and safe, but means those classifications are informational for now and memory is intentionally left unused.
+- The current audit is static source review plus the previously reported successful QEMU/OVMF normal-path run. It does not add a new build, retry-failure test, or real-hardware validation.
+
+Next Phase 0 audit item: validate EFI descriptor version and the complete set of memory-type translation decisions, then decide whether protocol v3 should define explicit reclaimability/lifetime semantics before any reclaim path is implemented.
