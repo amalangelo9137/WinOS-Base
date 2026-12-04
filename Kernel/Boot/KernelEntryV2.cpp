@@ -166,6 +166,7 @@ namespace
 
 	bool RunBootTransitionPreflightTests()
 	{
+		SerialInitialize();
 		DebugPortWrite("KM:BOOTPREFLIGHT:BEFORE\n");
 
 		WINOS_BOOT_INFO info{};
