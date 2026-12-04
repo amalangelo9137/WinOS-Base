@@ -51,6 +51,7 @@ When giving implementation instructions, always identify the exact subproject an
 - `Kernel/Boot/KernelEntryV2.cpp` contains `KernelMainV2(const WINOS_BOOT_INFO*)`, which activates the GDT and IDT, initializes the protocol PMM and x86-64 VMM, validates the mapped/writable framebuffer descriptor, and draws staged framebuffer diagnostics plus a center pixel. Its kernel-resident `KernelStartV2(boot_info, root_physical, kernel_stack_top)` validates the CR3 address and supported paging mode, disables interrupts, flushes stale global TLB entries by toggling PGE when needed, installs the producer's CR3, switches to the dedicated kernel stack, and calls `KernelMainV2`.
 - The PE entrypoint remains `KernelMain`, accepting a generic argument pointer. It selects protocol v3 by the boot magic, explicitly rejects the legacy v2 protocol magic, and dispatches to `KernelStartV2`; otherwise it retains the legacy `BOOT_CONFIG` path. Thus the v3 path is active while the older handoff remains as a compatibility fallback.
 - The user has confirmed successful QEMU/OVMF boots with the protocol-v3 EFI handoff, CR3 transition, dedicated kernel-stack switch, GDT/IDT activation, PMM/VMM initialization, staged framebuffer markers, and center pixel. This exercises the active W^X image mappings during boot, but does not constitute exhaustive permission-fault testing or real-hardware validation.
+- The dedicated kernel stack now reserves 18 contiguous EFI pages: 16 usable pages (64 KiB) between one-page lower and upper guard regions. Only the usable stack is mapped RW/NX; the EFI loader verifies both guard virtual pages have no present mapping before handoff. The full allocation remains reserved in the firmware memory map. This guard-page change is implemented but still awaits the user's EFI build and QEMU boot validation.
 - Kernel APIs should be implemented in the kernel first. SDK declarations must match real implementations; do not publish speculative interfaces.
 - The user intends to implement/expose kernel APIs directly. Do not pre-emptively create an export/import system or broad API framework unless requested.
 - Do not add WinOS-Studio to WinOS-Base.
@@ -150,7 +151,7 @@ Do not assume these systems are production-ready. Validate them before designing
 
 1. Continue permission-focused validation of NX/W^X mappings across code, read-only data, writable data, PMM/VMM, and framebuffer access; real-hardware validation remains pending.
 2. VMM map/unmap/translate coverage now includes independent mappings across all four-level page-table branches; revisit only when new VMM behavior is added or a concrete gap is found.
-3. The dedicated kernel-stack allocation, mapping, and switch are implemented and QEMU-boot-tested; guard-page and stronger stack isolation remain future hardening.
+3. The dedicated 64 KiB kernel stack is surrounded by unmapped one-page guards, with EFI page-table verification for both guards; the change awaits EFI build and QEMU boot validation. Stronger stack isolation remains future hardening.
 4. Remove the legacy `BOOT_CONFIG` path only after protocol v3 is considered stable and the compatibility path is no longer needed.
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
