@@ -238,7 +238,10 @@ namespace
 		uint64_t effective_flags = 0;
 		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
 			VirtualMemory.QueryPageFlags(TestVirtualAddress, &observed_flags) ||
-			VirtualMemory.QueryPageFlags(TestVirtualAddress, nullptr))
+			VirtualMemory.QueryPageFlags(TestVirtualAddress, nullptr) ||
+			VirtualMemory.QueryEffectivePageFlags(
+				TestVirtualAddress, &effective_flags) ||
+			VirtualMemory.QueryEffectivePageFlags(TestVirtualAddress, nullptr))
 			return false;
 
 		uint64_t physical_address = 0;
