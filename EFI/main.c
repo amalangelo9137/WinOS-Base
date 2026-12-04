@@ -404,6 +404,37 @@ static BOOLEAN PrepareWinOSX64Handoff(
 		ReadWrite | (1ULL << 4)))
 		return FALSE;
 
+	/*
+	 * Verify the leaf permissions in the completed tables. This checks the
+	 * actual mappings for image sections and every writable handoff range.
+	 */
+	if (!WinOSX64VerifyKernelImagePermissions(
+			Tables, KernelBase, KernelHeadersSize,
+			KernelSections, KernelSectionCount) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, Arena->VirtualAddress, Arena->Size, TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, (UINT64)(UINTN)BootInfo, sizeof(*BootInfo),
+			TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, (UINT64)(UINTN)State, sizeof(*State),
+			TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, (UINT64)(UINTN)Regions,
+			RegionCapacity * sizeof(WINOS_MEMORY_REGION),
+			TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, StackBase, StackEnd - StackBase, TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, KernelStackBase, KernelStackSize, TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, Tables->PagesPhysical,
+			Tables->PagesCount * WINOS_X64_PAGE_SIZE, TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangePermissions(
+			Tables, BootInfo->Framebuffer.VirtualAddress,
+			BootInfo->Framebuffer.Size, TRUE, TRUE, TRUE))
+		return FALSE;
+
 	BootInfo->Framebuffer.Flags =
 		WINOS_FRAMEBUFFER_PRESENT |
 		WINOS_FRAMEBUFFER_MAPPED |
