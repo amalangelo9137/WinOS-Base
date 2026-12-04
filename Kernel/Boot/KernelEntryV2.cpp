@@ -794,8 +794,8 @@ namespace
 			!VirtualMemory.Translate(limit_test_virtual_address,
 				&translated_address);
 		DebugPortWrite(physical_limit_rejected
-			? "KM:VMMTEST:PHYSADDR:PASS\\n"
-			: "KM:VMMTEST:PHYSADDR:FAIL\\n");
+			? "KM:VMMTEST:PHYSADDR:PASS\n"
+			: "KM:VMMTEST:PHYSADDR:FAIL\n");
 		if (!physical_limit_rejected)
 			success = false;
 		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
