@@ -188,6 +188,40 @@ namespace
 	}
 
 
+	bool RunPmmBasicTest()
+	{
+		uint64_t first_physical_address = 0;
+		uint64_t second_physical_address = 0;
+
+		if (!PhysicalMemory.AllocatePage(&first_physical_address))
+			return false;
+
+		if (!PhysicalMemory.AllocatePage(&second_physical_address))
+		{
+			PhysicalMemory.FreePage(first_physical_address);
+			return false;
+		}
+
+		bool success = first_physical_address != second_physical_address &&
+			(first_physical_address & 0xFFFULL) == 0 &&
+			(second_physical_address & 0xFFFULL) == 0;
+
+		// Reject unaligned and out-of-range frees without changing allocation state.
+		if (PhysicalMemory.FreePage(first_physical_address + 1))
+			success = false;
+		if (PhysicalMemory.FreePage(0x000FFFFFFFFFF000ULL))
+			success = false;
+
+		if (!PhysicalMemory.FreePage(first_physical_address))
+			success = false;
+		if (PhysicalMemory.FreePage(first_physical_address))
+			success = false;
+		if (!PhysicalMemory.FreePage(second_physical_address))
+			success = false;
+
+		return success;
+	}
+
 	bool RunVmmBasicTest()
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -541,6 +575,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
+	DebugPortWrite("KM:PMMTEST:BEFORE\n");
+	if (!RunPmmBasicTest())
+		Halt();
+	DebugPortWrite("KM:PMMTEST:OK\n");
 	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info))
 		Halt();
