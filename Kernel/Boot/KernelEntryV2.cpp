@@ -546,29 +546,15 @@ namespace
 		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
 			success = false;
 
-		// Parent User access must not turn a supervisor leaf into a user page.
+		// The loader's existing kernel hierarchy is supervisor-only.
+		// User mappings must be rejected rather than promoting its parent.
 		constexpr uint64_t UserTestVirtualAddress =
 			TestVirtualAddress + 2 * VirtualMemoryManager::PageSize;
-		constexpr uint64_t SupervisorTestVirtualAddress =
-			UserTestVirtualAddress + VirtualMemoryManager::PageSize;
-		if (!VirtualMemory.MapPage(
+		if (VirtualMemory.MapPage(
 			UserTestVirtualAddress, physical_address,
 			PageFlags::Present | PageFlags::User))
 			success = false;
-		if (!VirtualMemory.MapPage(
-			SupervisorTestVirtualAddress, physical_address, PageFlags::Present))
-			success = false;
-		if (!VirtualMemory.QueryEffectivePageFlags(
-			UserTestVirtualAddress, &effective_flags) ||
-			effective_flags != (PageFlags::Present | PageFlags::User))
-			success = false;
-		if (!VirtualMemory.QueryEffectivePageFlags(
-			SupervisorTestVirtualAddress, &effective_flags) ||
-			effective_flags != PageFlags::Present)
-			success = false;
-		if (!VirtualMemory.UnmapPage(UserTestVirtualAddress))
-			success = false;
-		if (!VirtualMemory.UnmapPage(SupervisorTestVirtualAddress))
+		if (VirtualMemory.Translate(UserTestVirtualAddress, &translated_address))
 			success = false;
 
 		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
@@ -1519,74 +1505,51 @@ namespace
 			}
 		}
 
-		// User permission promotion must not make an earlier supervisor leaf
-		// effectively user-accessible.
+		// A supervisor-only existing hierarchy rejects user mappings without
+		// widening the shared parent or changing existing supervisor leaves.
 		const uint64_t supervisor_va = Base + 12 * Page;
 		const uint64_t user_va = Base + 13 * Page;
 		const bool supervisor_mapped =
 			VirtualMemory.MapPage(supervisor_va, physical_a, ReadOnlyExecutable);
 		Check("supervisor-first-map", supervisor_mapped);
-		const bool user_mapped =
-			VirtualMemory.MapPage(
-				user_va, physical_b, PageFlags::Present | PageFlags::User);
-		Check("user-second-map", user_mapped);
 
-		if (supervisor_mapped)
-			Check("supervisor-stays-supervisor-after-promotion",
-				VirtualMemory.QueryEffectivePageFlags(supervisor_va, &flags) &&
-				flags == ReadOnlyExecutable);
-		if (user_mapped)
-			Check("user-leaf-effective-user",
-				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
-				flags == (PageFlags::Present | PageFlags::User));
-
-		// A duplicate request must not promote an ancestor and expose an
-		// existing user leaf that was restricted by that ancestor.
-		const auto* duplicate_state =
+		const auto* permission_state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
 				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
-		const bool duplicate_state_valid =
+		const bool permission_state_valid =
 			boot_info != nullptr &&
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
-			duplicate_state != nullptr &&
-			duplicate_state->PageTableRootVirtualAddress != 0;
-		Check("duplicate-test-architecture-state", duplicate_state_valid);
+			permission_state != nullptr &&
+			permission_state->PageTableRootVirtualAddress != 0;
+		Check("permission-parent-state-valid", permission_state_valid);
 
-		if (supervisor_mapped && user_mapped && duplicate_state_valid)
+		if (supervisor_mapped && permission_state_valid)
 		{
 			auto* root = reinterpret_cast<volatile uint64_t*>(
-				duplicate_state->PageTableRootVirtualAddress);
+				permission_state->PageTableRootVirtualAddress);
 			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 			const uint64_t original_parent = root[pml4_index];
 			const uint64_t supervisor_parent =
 				original_parent & ~PageFlags::User;
 			root[pml4_index] = supervisor_parent;
 
-			Check("duplicate-test-user-leaf-restricted",
-				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
-				flags == PageFlags::Present);
-
-			const bool duplicate_rejected =
-				!VirtualMemory.MapPage(
-					supervisor_va, physical_b,
-					PageFlags::Present | PageFlags::User);
-			Check("duplicate-user-map-rejected", duplicate_rejected);
-			Check("duplicate-rejection-preserves-parent",
+			const bool user_rejected = !VirtualMemory.MapPage(
+				user_va, physical_b, PageFlags::Present | PageFlags::User);
+			Check("user-map-rejected-by-supervisor-parent", user_rejected);
+			Check("user-map-preserves-parent",
 				root[pml4_index] == supervisor_parent);
-			Check("duplicate-rejection-keeps-sibling-restricted",
-				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
-				flags == PageFlags::Present);
+			Check("supervisor-leaf-remains-supervisor",
+				VirtualMemory.QueryEffectivePageFlags(supervisor_va, &flags) &&
+				flags == ReadOnlyExecutable);
 
 			root[pml4_index] = original_parent;
-			Check("duplicate-test-parent-restored",
+			Check("permission-parent-restored",
 				root[pml4_index] == original_parent);
 		}
 
 		if (supervisor_mapped)
 			Check("supervisor-first-unmap", VirtualMemory.UnmapPage(supervisor_va));
-		if (user_mapped)
-			Check("user-second-unmap", VirtualMemory.UnmapPage(user_va));
 
 		Check("permission-test-physical-a-free",
 			PhysicalMemory.FreePage(physical_a));
