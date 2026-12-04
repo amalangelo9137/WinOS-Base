@@ -151,7 +151,7 @@ Do not assume these systems are production-ready. Validate them before designing
 
 1. Continue permission-focused validation of NX/W^X mappings across code, read-only data, writable data, PMM/VMM, and framebuffer access; real-hardware validation remains pending.
 2. VMM map/unmap/translate coverage now includes independent mappings across all four-level page-table branches; revisit only when new VMM behavior is added or a concrete gap is found.
-3. The dedicated 64 KiB kernel stack is surrounded by unmapped one-page guards, with EFI page-table verification for both guards; the change awaits EFI build and QEMU boot validation. Stronger stack isolation remains future hardening.
+3. The dedicated 64 KiB kernel stack is surrounded by unmapped one-page guards, with EFI page-table verification for both guards. The user has confirmed the EFI build and QEMU/OVMF boot pass with these checks enabled. Stronger stack isolation remains future hardening.
 4. Remove the legacy `BOOT_CONFIG` path only after protocol v3 is considered stable and the compatibility path is no longer needed.
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
