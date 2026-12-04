@@ -579,11 +579,9 @@ namespace
 			uint64_t bitmap_size,
 			bool expected)
 		{
-			alignas(4096) uint8_t bitmap[4096]{};
 			WinOS::Memory::PhysicalMemoryManager manager;
 			const bool initialized = manager.Initialize(
-				regions, count, stride, bitmap_virtual != nullptr
-					? bitmap_virtual : bitmap,
+				regions, count, stride, bitmap_virtual,
 				bitmap_physical, bitmap_size);
 			const bool passed = initialized == expected &&
 				(!expected || manager.IsInitialized());
@@ -2402,7 +2400,6 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
-	DebugPortWrite("KM:PMMPREFLIGHT:BEFORE\n");
 	if (!RunPmmInputValidationTests())
 		Halt();
 	DebugPortWrite("KM:PMMTEST:BEFORE\n");
