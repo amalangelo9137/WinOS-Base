@@ -925,7 +925,6 @@ namespace
 		using namespace WinOS::Architecture::X86_64;
 
 		constexpr uint64_t Base = 0x0000600000000000ULL;
-		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
 		constexpr uint64_t TestFlags =
 			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
 		constexpr uint64_t SentinelAddress = 0xA55AA55AA55AA55AULL;
