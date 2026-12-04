@@ -904,7 +904,10 @@ namespace
                 }
             }
 
-            if (!VmmTestCheck(name, passed))
+            DebugPortWrite(passed ? "KM:MEMPERM:PASS " : "KM:MEMPERM:FAIL ");
+            DebugPortWrite(name);
+            DebugPortWrite("\\n");
+            if (!passed)
                 success = false;
         };
 
