@@ -376,6 +376,6 @@ Source changes and project references were reviewed and re-fetched. The kernel p
 - Kernel: `KM:CPU:PHYSADDR:OK`.
 - Boot preflight: `physical-address-limit-detected` and `root-at-cpu-physical-limit` PASS.
 - PMM preflight: `valid-map-with-reduced-physical-limit`, `zero-physical-address-limit`, and `memory-map-exceeds-physical-address-limit` PASS.
-- VMM basic suite: physical mapping at the exclusive limit rejected.
+- VMM basic suite: `KM:VMMTEST:PHYSADDR:PASS` confirms a physical mapping at the exclusive limit is rejected.
 
 Do not treat this architecture-boundary implementation as validated until a clean Release|x64 build and QEMU/OVMF boot complete all existing suites. The CPUID-reported limit on the tested virtual machine should be recorded from the EFI log; no fixed width should be assumed in the validation report.
