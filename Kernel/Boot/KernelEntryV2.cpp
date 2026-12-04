@@ -1144,68 +1144,58 @@ namespace
 		bool mapped_a = false;
 		bool mapped_b = false;
 
-		// A read-only sibling must remain read-only when MapPage promotes
-		// the shared parent Writable bit for a new mapping.
+		// A writable mapping must be rejected beneath a read-only
+		// existing parent; MapPage must not widen that subtree.
 		mapped_a = VirtualMemory.MapPage(Base + 16 * Page, physical_a,
 			ReadOnlyExecutable);
 		Check("parent-contract-writable-sibling-map", mapped_a);
 		if (mapped_a)
 		{
-			root[pml4_index] = original_parent & ~PageFlags::Writable;
+			const uint64_t restricted_parent =
+				original_parent & ~PageFlags::Writable;
+			root[pml4_index] = restricted_parent;
 			Check("parent-contract-writable-parent-restricted",
 				(root[pml4_index] & PageFlags::Writable) == 0);
 			mapped_b = VirtualMemory.MapPage(Base + 17 * Page, physical_b,
-				ReadOnlyExecutable);
-			Check("parent-contract-writable-promotion-map", mapped_b);
-			Check("parent-contract-writable-parent-promoted",
-				(root[pml4_index] & PageFlags::Writable) != 0);
+				ReadWriteNx);
+			Check("parent-contract-writable-map-rejected", !mapped_b);
+			Check("parent-contract-writable-parent-unchanged",
+				root[pml4_index] == restricted_parent);
 			Check("parent-contract-readonly-sibling-stays-readonly",
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 16 * Page, &flags) && flags == PageFlags::Present);
-			if (mapped_b)
-				Check("parent-contract-promoted-leaf-readonly",
-					VirtualMemory.QueryEffectivePageFlags(
-						Base + 17 * Page, &flags) && flags == PageFlags::Present);
 		}
 		root[pml4_index] = original_parent;
 		if (mapped_a)
 			Check("parent-contract-writable-sibling-unmap",
 				VirtualMemory.UnmapPage(Base + 16 * Page));
-		if (mapped_b)
-			Check("parent-contract-writable-new-leaf-unmap",
-				VirtualMemory.UnmapPage(Base + 17 * Page));
 
-		// User promotion must not expose an existing supervisor-only leaf.
+		// A user mapping must be rejected beneath a supervisor-only
+		// existing parent; the supervisor sibling remains unaffected.
 		mapped_b = false;
 		mapped_a = VirtualMemory.MapPage(Base + 18 * Page, physical_a,
 			ReadOnlyExecutable);
 		Check("parent-contract-supervisor-sibling-map", mapped_a);
 		if (mapped_a)
 		{
-			root[pml4_index] = original_parent & ~PageFlags::User;
+			const uint64_t supervisor_parent =
+				original_parent & ~PageFlags::User;
+			root[pml4_index] = supervisor_parent;
 			Check("parent-contract-user-parent-restricted",
 				(root[pml4_index] & PageFlags::User) == 0);
 			mapped_b = VirtualMemory.MapPage(Base + 19 * Page, physical_b,
 				UserReadOnlyExecutable);
-			Check("parent-contract-user-promotion-map", mapped_b);
-			Check("parent-contract-user-parent-promoted",
-				(root[pml4_index] & PageFlags::User) != 0);
+			Check("parent-contract-user-map-rejected", !mapped_b);
+			Check("parent-contract-user-parent-unchanged",
+				root[pml4_index] == supervisor_parent);
 			Check("parent-contract-supervisor-sibling-stays-supervisor",
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 18 * Page, &flags) && flags == PageFlags::Present);
-			if (mapped_b)
-				Check("parent-contract-user-leaf-effective",
-					VirtualMemory.QueryEffectivePageFlags(
-						Base + 19 * Page, &flags) &&
-					flags == UserReadOnlyExecutable);
 		}
 		root[pml4_index] = original_parent;
 		if (mapped_a)
 			Check("parent-contract-supervisor-sibling-unmap",
 				VirtualMemory.UnmapPage(Base + 18 * Page));
-		if (mapped_b)
-			Check("parent-contract-user-new-leaf-unmap",
-				VirtualMemory.UnmapPage(Base + 19 * Page));
 
 		// NX inherited from a parent must block executable leaves, while
 		// writable/NX leaves remain valid beneath that same parent.
@@ -1330,15 +1320,17 @@ namespace
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 22 * Page, &effective) &&
 				effective == PageFlags::Present);
+			const uint64_t restricted_parent =
+				original_parent & ~PageFlags::Writable;
 			mapped_b = VirtualMemory.MapPage(Base + 23 * Page, physical_b,
 				ReadWriteNx);
-			Check("dormant-writable-trigger-map", mapped_b);
-			Check("dormant-writable-parent-promoted",
-				(root[pml4_index] & PageFlags::Writable) != 0);
-			Check("dormant-writable-leaf-becomes-effective",
+			Check("dormant-writable-trigger-rejected", !mapped_b);
+			Check("dormant-writable-parent-remains-restricted",
+				root[pml4_index] == restricted_parent);
+			Check("dormant-writable-leaf-remains-hidden",
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 22 * Page, &effective) &&
-				(effective & PageFlags::Writable) != 0);
+				effective == PageFlags::Present);
 			pt[leaf_index] = original_leaf;
 		}
 		root[pml4_index] = original_parent;
@@ -1367,15 +1359,17 @@ namespace
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 24 * Page, &effective) &&
 				effective == PageFlags::Present);
+			const uint64_t restricted_parent =
+				original_parent & ~PageFlags::User;
 			mapped_b = VirtualMemory.MapPage(Base + 25 * Page, physical_b,
 				UserReadOnlyExecutable);
-			Check("dormant-user-trigger-map", mapped_b);
-			Check("dormant-user-parent-promoted",
-				(root[pml4_index] & PageFlags::User) != 0);
-			Check("dormant-user-leaf-becomes-effective",
+			Check("dormant-user-trigger-rejected", !mapped_b);
+			Check("dormant-user-parent-remains-restricted",
+				root[pml4_index] == restricted_parent);
+			Check("dormant-user-leaf-remains-hidden",
 				VirtualMemory.QueryEffectivePageFlags(
 					Base + 24 * Page, &effective) &&
-				(effective & PageFlags::User) != 0);
+				effective == PageFlags::Present);
 			pt[leaf_index] = original_leaf;
 		}
 		root[pml4_index] = original_parent;
