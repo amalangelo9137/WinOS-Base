@@ -750,7 +750,11 @@ namespace
 			second_mapped && VirtualMemory.UnmapPage(SecondAlias);
 		Check("alias-second-unmap", second_unmapped);
 
-		Check("alias-physical-free", PhysicalMemory.FreePage(physical));
+		const bool all_aliases_unmapped =
+			(!first_mapped || first_unmapped) &&
+			(!second_mapped || second_unmapped);
+		Check("alias-physical-free",
+			all_aliases_unmapped && PhysicalMemory.FreePage(physical));
 		return success;
 	}
 
