@@ -6,7 +6,6 @@ namespace WinOS::Memory
     {
         constexpr uint32_t MemoryUsable = WINOS_MEMORY_USABLE;
         constexpr uint32_t MemoryTypeMaximum = WINOS_MEMORY_BAD;
-        constexpr uint64_t MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
 
         bool IsCanonicalVirtualRange(uint64_t address, uint64_t size)
         {
@@ -35,7 +34,9 @@ namespace WinOS::Memory
         }
     }
 
-    bool PhysicalMemoryManager::Initialize(const WINOS_BOOT_INFO* boot_info)
+    bool PhysicalMemoryManager::Initialize(
+        const WINOS_BOOT_INFO* boot_info,
+        uint64_t physical_address_limit_exclusive)
     {
         m_initialized = false;
 
@@ -100,7 +101,8 @@ namespace WinOS::Memory
             region_stride,
             reinterpret_cast<void*>(bitmap_virtual),
             bitmap_physical,
-            arena.BitmapSize);
+            arena.BitmapSize,
+            physical_address_limit_exclusive);
     }
 
     bool PhysicalMemoryManager::Initialize(
@@ -108,7 +110,8 @@ namespace WinOS::Memory
         size_t region_count,
         void* bitmap_virtual_address,
         uint64_t bitmap_physical_address,
-        uint64_t bitmap_size)
+        uint64_t bitmap_size,
+        uint64_t physical_address_limit_exclusive)
     {
         return Initialize(
             regions,
@@ -116,7 +119,8 @@ namespace WinOS::Memory
             sizeof(WINOS_MEMORY_REGION),
             bitmap_virtual_address,
             bitmap_physical_address,
-            bitmap_size);
+            bitmap_size,
+            physical_address_limit_exclusive);
     }
 
     bool PhysicalMemoryManager::Initialize(
@@ -125,7 +129,8 @@ namespace WinOS::Memory
         size_t region_stride,
         void* bitmap_virtual_address,
         uint64_t bitmap_physical_address,
-        uint64_t bitmap_size)
+        uint64_t bitmap_size,
+        uint64_t physical_address_limit_exclusive)
     {
         m_initialized = false;
         m_regions = nullptr;
@@ -142,7 +147,9 @@ namespace WinOS::Memory
             region_count > SIZE_MAX / region_stride ||
             bitmap_virtual_address == nullptr ||
             (bitmap_physical_address & (PageSize - 1)) != 0 ||
-            bitmap_size == 0)
+            bitmap_size == 0 ||
+            physical_address_limit_exclusive < PageSize ||
+            (physical_address_limit_exclusive & (PageSize - 1)) != 0)
             return false;
 
         const auto* region_bytes = reinterpret_cast<const uint8_t*>(regions);
@@ -173,7 +180,7 @@ namespace WinOS::Memory
                 highest_address = end;
         }
 
-        if (highest_address == 0 || highest_address > MaxPhysicalAddressExclusive)
+        if (highest_address == 0 || highest_address > physical_address_limit_exclusive)
             return false;
 
         const uint64_t total_pages = (highest_address + PageSize - 1) / PageSize;
@@ -216,9 +223,9 @@ namespace WinOS::Memory
 
         const uint64_t bitmap_pages =
             (required_bitmap_size + PageSize - 1) / PageSize;
-        if (bitmap_physical_address > MaxPhysicalAddressExclusive ||
+        if (bitmap_physical_address >= physical_address_limit_exclusive ||
             bitmap_pages >
-                (MaxPhysicalAddressExclusive - bitmap_physical_address) / PageSize)
+                (physical_address_limit_exclusive - bitmap_physical_address) / PageSize)
             return false;
 
         const uint64_t bitmap_end = bitmap_physical_address + bitmap_pages * PageSize;
