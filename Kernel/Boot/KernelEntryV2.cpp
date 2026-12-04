@@ -787,11 +787,16 @@ namespace
 			VirtualMemory.GetPhysicalAddressLimit();
 		const uint64_t limit_test_virtual_address =
 			TestVirtualAddress + 2 * VirtualMemoryManager::PageSize;
-		if (physical_address_limit == 0 ||
-			VirtualMemory.MapPage(limit_test_virtual_address,
-				physical_address_limit, TestFlags) ||
-			VirtualMemory.Translate(limit_test_virtual_address,
-				&translated_address))
+		const bool physical_limit_rejected =
+			physical_address_limit != 0 &&
+			!VirtualMemory.MapPage(limit_test_virtual_address,
+				physical_address_limit, TestFlags) &&
+			!VirtualMemory.Translate(limit_test_virtual_address,
+				&translated_address);
+		DebugPortWrite(physical_limit_rejected
+			? "KM:VMMTEST:PHYSADDR:PASS\\n"
+			: "KM:VMMTEST:PHYSADDR:FAIL\\n");
+		if (!physical_limit_rejected)
 			success = false;
 		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
 			success = false;
