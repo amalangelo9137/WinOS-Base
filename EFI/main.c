@@ -1426,8 +1426,11 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	WINOS_FRAMEBUFFER HandoffFramebuffer;
 	InitializeWinOSFramebuffer(&HandoffFramebuffer, GOP);
 	HandoffFramebuffer.VirtualAddress = HandoffFramebuffer.PhysicalAddress;
-	HandoffFramebuffer.Flags = WINOS_FRAMEBUFFER_PRESENT |
-		WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
+	if ((HandoffFramebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) != 0)
+		HandoffFramebuffer.Flags |= WINOS_FRAMEBUFFER_MAPPED |
+			WINOS_FRAMEBUFFER_WRITABLE;
+	else
+		HandoffFramebuffer.Flags = 0;
 
 	BOOLEAN BootServicesExited = FALSE;
 	BOOLEAN ExitBootServicesAttempted = FALSE;
@@ -1550,8 +1553,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		}
 
 		/*
-		 * Only plain assignments occur after GetMemoryMap. In particular,
-		 * do not print diagnostics or call any other Boot Service here.
+		 * After GetMemoryMap, use only local memory operations and assignments
+		 * before ExitBootServices. Do not print or call other Boot Services.
 		 */
 
 		BootConfig.MemMap = (void*)MMap;
