@@ -76,6 +76,263 @@ namespace
 		return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
 	}
 
+
+	bool ValidateBootTransitionInputs(
+		const WINOS_BOOT_INFO* boot_info,
+		uint64_t page_table_root_physical,
+		uint64_t kernel_stack_top)
+	{
+		constexpr uint64_t PageSize = 4096;
+		constexpr uint64_t PageMask = PageSize - 1;
+		constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
+
+		if (boot_info == nullptr)
+			return false;
+
+		const uint64_t boot_info_address =
+			reinterpret_cast<uint64_t>(boot_info);
+		if ((boot_info_address % alignof(WINOS_BOOT_INFO)) != 0 ||
+			!IsCanonicalAddress(boot_info_address) ||
+			boot_info_address > UINT64_MAX - sizeof(WINOS_BOOT_INFO) ||
+			!IsCanonicalAddress(boot_info_address + sizeof(WINOS_BOOT_INFO) - 1) ||
+			(boot_info_address >> 48) !=
+				((boot_info_address + sizeof(WINOS_BOOT_INFO) - 1) >> 48))
+			return false;
+
+		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+			boot_info->Flags != 0 || boot_info->Reserved != 0)
+			return false;
+
+		const uint64_t state_address = boot_info->ArchitectureDataAddress;
+		if (state_address == 0 ||
+			boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE) ||
+			(state_address % alignof(WINOS_BOOT_X86_64_STATE)) != 0 ||
+			state_address > UINT64_MAX - sizeof(WINOS_BOOT_X86_64_STATE) ||
+			!IsCanonicalAddress(state_address) ||
+			!IsCanonicalAddress(state_address +
+				sizeof(WINOS_BOOT_X86_64_STATE) - 1) ||
+			(state_address >> 48) !=
+				((state_address + sizeof(WINOS_BOOT_X86_64_STATE) - 1) >> 48))
+			return false;
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(state_address);
+		if (state->Flags != 0 ||
+			state->RecursiveMappingIndex == 0 ||
+			state->RecursiveMappingIndex > 511 ||
+			state->PageTableRootPhysicalAddress != page_table_root_physical ||
+			state->PageTableRootPhysicalAddress == 0 ||
+			(state->PageTableRootPhysicalAddress & PageMask) != 0 ||
+			(state->PageTableRootPhysicalAddress & ~AddressMask) != 0 ||
+			(state->PageTableRootVirtualAddress & PageMask) != 0 ||
+			!IsCanonicalAddress(state->PageTableRootVirtualAddress))
+			return false;
+
+		if (state->StackSize < PageSize ||
+			(state->StackBase & PageMask) != 0 ||
+			(state->StackSize & PageMask) != 0 ||
+			state->StackBase > UINT64_MAX - state->StackSize ||
+			!IsCanonicalAddress(state->StackBase) ||
+			!IsCanonicalAddress(state->StackBase + state->StackSize - 1) ||
+			(state->StackBase >> 48) !=
+				((state->StackBase + state->StackSize - 1) >> 48))
+			return false;
+
+		if (state->KernelStackBase == 0 ||
+			state->KernelStackSize < PageSize ||
+			(state->KernelStackBase & PageMask) != 0 ||
+			(state->KernelStackSize & PageMask) != 0 ||
+			state->KernelStackBase > UINT64_MAX - state->KernelStackSize)
+			return false;
+
+		const uint64_t kernel_stack_end =
+			state->KernelStackBase + state->KernelStackSize;
+		if (kernel_stack_top != kernel_stack_end ||
+			(kernel_stack_top & 0xFULL) != 0 ||
+			!IsCanonicalAddress(state->KernelStackBase) ||
+			!IsCanonicalAddress(kernel_stack_end - 1) ||
+			!IsCanonicalAddress(kernel_stack_top) ||
+			(state->KernelStackBase >> 48) !=
+				((kernel_stack_end - 1) >> 48) ||
+			(state->KernelStackBase >> 48) != (kernel_stack_top >> 48))
+			return false;
+
+		return true;
+	}
+
+	bool RunBootTransitionPreflightTests()
+	{
+		DebugPortWrite("KM:BOOTPREFLIGHT:BEFORE\n");
+
+		WINOS_BOOT_INFO info{};
+		WINOS_BOOT_X86_64_STATE state{};
+		info.Magic = WINOS_BOOT_PROTOCOL_MAGIC;
+		info.Version = WINOS_BOOT_PROTOCOL_VERSION;
+		info.HeaderSize = sizeof(WINOS_BOOT_INFO);
+		info.Architecture = WINOS_BOOT_ARCH_X86_64;
+		info.ArchitectureDataAddress = reinterpret_cast<uint64_t>(&state);
+		info.ArchitectureDataSize = sizeof(state);
+
+		state.PageTableRootPhysicalAddress = 0x00300000ULL;
+		state.PageTableRootVirtualAddress = 0x00300000ULL;
+		state.StackBase = 0x00400000ULL;
+		state.StackSize = 0x00010000ULL;
+		state.KernelStackBase = 0x00500000ULL;
+		state.KernelStackSize = 0x00010000ULL;
+		state.RecursiveMappingIndex = 510;
+
+		const uint64_t root = state.PageTableRootPhysicalAddress;
+		const uint64_t stack_top =
+			state.KernelStackBase + state.KernelStackSize;
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTPREFLIGHT:PASS " :
+				"KM:BOOTPREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+
+		Check("valid-contract",
+			ValidateBootTransitionInputs(&info, root, stack_top));
+		Check("null-boot-info",
+			!ValidateBootTransitionInputs(nullptr, root, stack_top));
+		Check("unaligned-boot-info",
+			!ValidateBootTransitionInputs(
+				reinterpret_cast<const WINOS_BOOT_INFO*>(1), root, stack_top));
+		Check("noncanonical-boot-info",
+			!ValidateBootTransitionInputs(
+				reinterpret_cast<const WINOS_BOOT_INFO*>(0x0000800000000000ULL),
+				root, stack_top));
+
+		const WINOS_BOOT_INFO original_info = info;
+		info.Magic ^= 1;
+		Check("bad-magic", !ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.Version++;
+		Check("bad-version", !ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.HeaderSize = sizeof(WINOS_BOOT_INFO) - 1;
+		Check("short-header", !ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.Architecture = WINOS_BOOT_ARCH_AARCH64;
+		Check("wrong-architecture",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.Flags = 1;
+		Check("reserved-boot-flags",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.Reserved = 1;
+		Check("reserved-header-field",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+
+		info = original_info;
+		info.ArchitectureDataAddress = 0;
+		Check("null-architecture-state",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.ArchitectureDataAddress++;
+		Check("unaligned-architecture-state",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.ArchitectureDataAddress = 0x0000800000000000ULL;
+		Check("noncanonical-architecture-state",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		info = original_info;
+		info.ArchitectureDataSize = sizeof(state) - 1;
+		Check("short-architecture-state",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+
+		const WINOS_BOOT_X86_64_STATE original_state = state;
+		state.Flags = 1;
+		Check("reserved-architecture-flags",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.RecursiveMappingIndex = 0;
+		Check("recursive-index-zero",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.RecursiveMappingIndex = 512;
+		Check("recursive-index-out-of-range",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.PageTableRootPhysicalAddress += 0x1000;
+		Check("root-argument-mismatch",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.PageTableRootPhysicalAddress |= 1;
+		Check("unaligned-root-physical",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.PageTableRootPhysicalAddress = 0x0010000000000000ULL;
+		Check("root-physical-out-of-range",
+			!ValidateBootTransitionInputs(&info,
+				state.PageTableRootPhysicalAddress, stack_top));
+		state = original_state;
+		state.PageTableRootVirtualAddress |= 1;
+		Check("unaligned-root-virtual",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.PageTableRootVirtualAddress = 0x0000800000000000ULL;
+		Check("noncanonical-root-virtual",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+
+		state = original_state;
+		state.StackSize = 0;
+		Check("empty-firmware-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.StackBase++;
+		Check("unaligned-firmware-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.StackBase = UINT64_MAX - 0xFFF;
+		state.StackSize = 0x2000;
+		Check("overflowing-firmware-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.StackBase = 0x00007FFFFFFFF000ULL;
+		state.StackSize = 0x2000;
+		Check("cross-half-firmware-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+
+		state = original_state;
+		state.KernelStackSize = 0;
+		Check("empty-kernel-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.KernelStackBase++;
+		Check("unaligned-kernel-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		state.KernelStackBase = UINT64_MAX - 0xFFF;
+		state.KernelStackSize = 0x2000;
+		Check("overflowing-kernel-stack",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
+		Check("kernel-stack-top-mismatch",
+			!ValidateBootTransitionInputs(&info, root, stack_top - 0x1000));
+		state = original_state;
+		Check("kernel-stack-top-unaligned",
+			!ValidateBootTransitionInputs(&info, root, stack_top - 8));
+		state = original_state;
+		state.KernelStackBase = 0x00007FFFFFFFF000ULL;
+		state.KernelStackSize = 0x2000;
+		Check("cross-half-kernel-stack",
+			!ValidateBootTransitionInputs(&info, root,
+				state.KernelStackBase + state.KernelStackSize));
+
+		DebugPortWrite(success
+			? "KM:BOOTPREFLIGHT:COMPLETE\n"
+			: "KM:BOOTPREFLIGHT:FAILURE\n");
+		return success;
+	}
+
 	bool ValidateFramebuffer(const WINOS_FRAMEBUFFER& framebuffer)
 	{
 		constexpr uint32_t RequiredFlags =
@@ -1882,79 +2139,9 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t page_table_root_physical,
 	uint64_t kernel_stack_top)
 {
-	constexpr uint64_t PageSize = 4096;
-	constexpr uint64_t PageMask = PageSize - 1;
-	constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
-
-	if (boot_info == nullptr ||
-		(reinterpret_cast<uintptr_t>(boot_info) % alignof(WINOS_BOOT_INFO)) != 0 ||
-		!IsCanonicalAddress(reinterpret_cast<uint64_t>(boot_info)) ||
-		reinterpret_cast<uint64_t>(boot_info) >
-			UINT64_MAX - sizeof(WINOS_BOOT_INFO) ||
-		!IsCanonicalAddress(
-			reinterpret_cast<uint64_t>(boot_info) + sizeof(WINOS_BOOT_INFO) - 1) ||
-		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
-		boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
-		boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
-		boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
-		boot_info->Flags != 0 || boot_info->Reserved != 0 ||
-		boot_info->ArchitectureDataAddress == 0 ||
-		boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE) ||
-		(boot_info->ArchitectureDataAddress %
-			alignof(WINOS_BOOT_X86_64_STATE)) != 0 ||
-		boot_info->ArchitectureDataAddress >
-			UINT64_MAX - sizeof(WINOS_BOOT_X86_64_STATE) ||
-		!IsCanonicalAddress(boot_info->ArchitectureDataAddress) ||
-		!IsCanonicalAddress(boot_info->ArchitectureDataAddress +
-			sizeof(WINOS_BOOT_X86_64_STATE) - 1) ||
-		(boot_info->ArchitectureDataAddress >> 48) !=
-		((boot_info->ArchitectureDataAddress +
-			sizeof(WINOS_BOOT_X86_64_STATE) - 1) >> 48))
-		Halt();
-
-	const auto* state =
-		reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
-			boot_info->ArchitectureDataAddress);
-	if (state->Flags != 0 ||
-		state->RecursiveMappingIndex == 0 ||
-		state->RecursiveMappingIndex > 511 ||
-		state->PageTableRootPhysicalAddress != page_table_root_physical ||
-		state->PageTableRootPhysicalAddress == 0 ||
-		(state->PageTableRootPhysicalAddress & PageMask) != 0 ||
-		(state->PageTableRootPhysicalAddress & ~AddressMask) != 0 ||
-		(state->PageTableRootVirtualAddress & PageMask) != 0 ||
-		!IsCanonicalAddress(state->PageTableRootVirtualAddress))
-		Halt();
-
-	// Validate both stack ranges before loading the new CR3 or switching RSP.
-	// The later VMM checks are too late to protect this transition itself.
-	if (state->StackSize < PageSize ||
-		(state->StackBase & PageMask) != 0 ||
-		(state->StackSize & PageMask) != 0 ||
-		state->StackBase > UINT64_MAX - state->StackSize ||
-		!IsCanonicalAddress(state->StackBase) ||
-		!IsCanonicalAddress(state->StackBase + state->StackSize - 1) ||
-		(state->StackBase >> 48) !=
-			((state->StackBase + state->StackSize - 1) >> 48))
-		Halt();
-
-	if (state->KernelStackBase == 0 ||
-		state->KernelStackSize < PageSize ||
-		(state->KernelStackBase & PageMask) != 0 ||
-		(state->KernelStackSize & PageMask) != 0 ||
-		state->KernelStackBase > UINT64_MAX - state->KernelStackSize)
-		Halt();
-
-	const uint64_t kernel_stack_end =
-		state->KernelStackBase + state->KernelStackSize;
-	if (kernel_stack_top != kernel_stack_end ||
-		(kernel_stack_top & 0xFULL) != 0 ||
-		!IsCanonicalAddress(state->KernelStackBase) ||
-		!IsCanonicalAddress(kernel_stack_end - 1) ||
-		!IsCanonicalAddress(kernel_stack_top) ||
-		(state->KernelStackBase >> 48) !=
-			((kernel_stack_end - 1) >> 48) ||
-		(state->KernelStackBase >> 48) != (kernel_stack_top >> 48))
+	if (!RunBootTransitionPreflightTests() ||
+		!ValidateBootTransitionInputs(
+			boot_info, page_table_root_physical, kernel_stack_top))
 		Halt();
 
 	const unsigned __int64 cr4 = __readcr4();
