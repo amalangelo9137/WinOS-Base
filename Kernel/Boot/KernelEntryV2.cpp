@@ -405,6 +405,77 @@ namespace
 		}
 	}
 
+
+	bool RunFramebufferDescriptorTests()
+	{
+		DebugPortWrite("KM:FBPREFLIGHT:BEFORE\\n");
+
+		WINOS_FRAMEBUFFER framebuffer{};
+		framebuffer.PhysicalAddress = 0x00100000ULL;
+		framebuffer.VirtualAddress = 0x00200000ULL;
+		framebuffer.Size = 640ULL * 480ULL * sizeof(uint32_t);
+		framebuffer.Width = 640;
+		framebuffer.Height = 480;
+		framebuffer.PixelsPerScanLine = 640;
+		framebuffer.PixelFormat = WINOS_PIXEL_FORMAT_RGB_RESERVED_8;
+		framebuffer.Flags = WINOS_FRAMEBUFFER_PRESENT |
+			WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
+				"KM:FBPREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\\n");
+			success = success && passed;
+		};
+
+		Check("valid-descriptor", ValidateFramebuffer(framebuffer));
+
+		framebuffer.Flags &= ~WINOS_FRAMEBUFFER_PRESENT;
+		Check("missing-present", !ValidateFramebuffer(framebuffer));
+		framebuffer.Flags |= WINOS_FRAMEBUFFER_PRESENT;
+		framebuffer.Flags &= ~WINOS_FRAMEBUFFER_MAPPED;
+		Check("missing-mapped", !ValidateFramebuffer(framebuffer));
+		framebuffer.Flags |= WINOS_FRAMEBUFFER_MAPPED;
+		framebuffer.Flags &= ~WINOS_FRAMEBUFFER_WRITABLE;
+		Check("missing-writable", !ValidateFramebuffer(framebuffer));
+		framebuffer.Flags |= WINOS_FRAMEBUFFER_WRITABLE;
+		framebuffer.Flags |= 0x80000000U;
+		Check("unknown-flags", !ValidateFramebuffer(framebuffer));
+		framebuffer.Flags &= ~0x80000000U;
+		framebuffer.Reserved = 1;
+		Check("reserved-field", !ValidateFramebuffer(framebuffer));
+		framebuffer.Reserved = 0;
+		framebuffer.PhysicalAddress = 0;
+		Check("zero-physical-address", !ValidateFramebuffer(framebuffer));
+		framebuffer.PhysicalAddress = 0x00100000ULL;
+		framebuffer.VirtualAddress = 0;
+		Check("zero-virtual-address", !ValidateFramebuffer(framebuffer));
+		framebuffer.VirtualAddress = 0x0000800000000000ULL;
+		Check("noncanonical-virtual-address", !ValidateFramebuffer(framebuffer));
+		framebuffer.VirtualAddress = UINT64_MAX - 0x7FF;
+		Check("overflowing-virtual-range", !ValidateFramebuffer(framebuffer));
+		framebuffer.VirtualAddress = 0x00200000ULL;
+		framebuffer.Width = 0;
+		Check("zero-width", !ValidateFramebuffer(framebuffer));
+		framebuffer.Width = 640;
+		framebuffer.PixelsPerScanLine = 639;
+		Check("short-stride", !ValidateFramebuffer(framebuffer));
+		framebuffer.PixelsPerScanLine = 640;
+		framebuffer.Size = 16;
+		Check("undersized-buffer", !ValidateFramebuffer(framebuffer));
+		framebuffer.Size = 640ULL * 480ULL * sizeof(uint32_t);
+		framebuffer.PixelFormat = 0xFFFFFFFFU;
+		Check("unknown-pixel-format", !ValidateFramebuffer(framebuffer));
+
+		DebugPortWrite(success
+			? "KM:FBPREFLIGHT:COMPLETE\\n"
+			: "KM:FBPREFLIGHT:FAILURE\\n");
+		return success;
+	}
+
 	void DrawInitialPixel(const WINOS_FRAMEBUFFER& framebuffer)
 	{
 		const uint64_t x = framebuffer.Width / 2;
@@ -2194,6 +2265,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		boot_info->Reserved != 0)
 		Halt();
 
+	if (!RunFramebufferDescriptorTests() ||
+		!ValidateFramebuffer(boot_info->Framebuffer))
+		Halt();
+
 	DrawStatusPixel(boot_info->Framebuffer, 0);
 	DebugPortWrite("KM:GDT:BEFORE\n");
 	InitGDT();
@@ -2257,9 +2332,6 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunMemoryRegionPermissionAudit(boot_info))
 		Halt();
 	DebugPortWrite("KM:FB:BEFORE\n");
-	if (!ValidateFramebuffer(boot_info->Framebuffer))
-		Halt();
-
 	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
 	DebugPortWrite("KM:PIXEL:BEFORE\n");
