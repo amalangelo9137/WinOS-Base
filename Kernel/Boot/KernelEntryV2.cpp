@@ -1759,6 +1759,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmNonPresentEntryTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMMTEST:NONPRESENT:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:PARENT:BEFORE\n");
+	if (!RunVmmParentPermissionContractTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMMTEST:PARENT:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
