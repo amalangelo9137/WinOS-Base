@@ -427,6 +427,12 @@ static BOOLEAN PrepareWinOSX64Handoff(
 			Tables, StackBase, StackEnd - StackBase, TRUE, TRUE, FALSE) ||
 		!WinOSX64VerifyRangePermissions(
 			Tables, KernelStackBase, KernelStackSize, TRUE, TRUE, FALSE) ||
+		!WinOSX64VerifyRangeUnmapped(
+			Tables, KernelStackBase - WINOS_X64_PAGE_SIZE,
+			WINOS_X64_PAGE_SIZE) ||
+		!WinOSX64VerifyRangeUnmapped(
+			Tables, KernelStackBase + KernelStackSize,
+			WINOS_X64_PAGE_SIZE) ||
 		!WinOSX64VerifyRangePermissions(
 			Tables, Tables->PagesPhysical,
 			Tables->PagesCount * WINOS_X64_PAGE_SIZE, TRUE, TRUE, FALSE) ||
@@ -1198,17 +1204,29 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	DEBUG_PRINT(INFO, L"Kernel entry point prepared. Kernel base @ %p, entry point rva @ 0x%x and kernel init %p.",
 		(void*)KernelBase, NTHeaders->OptionalHeader.AddressOfEntryPoint, (void*)KernelStart);
 
-	/* Allocate the dedicated 64 KiB kernel stack before taking the final map. */
+	/*
+	 * Allocate a 64 KiB kernel stack with one unmapped guard page on each
+	 * side. The allocation remains contiguous so the firmware memory map
+	 * reserves both guard pages from the physical memory manager.
+	 */
 	const UINTN KernelStackPages = 16;
+	const UINTN KernelStackGuardPages = 2;
+	const UINTN KernelStackAllocationPages =
+		KernelStackPages + KernelStackGuardPages;
 	const UINTN KernelStackSize = KernelStackPages * EFI_PAGE_SIZE;
-	EFI_PHYSICAL_ADDRESS KernelStackBase = 0x00007FFFFFFFFFFFULL;
+	EFI_PHYSICAL_ADDRESS KernelStackAllocationBase =
+		0x00007FFFFFFFFFFFULL;
 	Status = gBS->AllocatePages(AllocateMaxAddress, EfiLoaderData,
-		KernelStackPages, &KernelStackBase);
+		KernelStackAllocationPages, &KernelStackAllocationBase);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate the dedicated kernel stack: %r", Status);
+		DEBUG_PRINT(ERROR, L"Failed to allocate the dedicated kernel stack and guard pages: %r", Status);
 		while (TRUE) __halt();
 	}
+
+	/* The usable stack starts after the lower guard page. */
+	const EFI_PHYSICAL_ADDRESS KernelStackBase =
+		KernelStackAllocationBase + EFI_PAGE_SIZE;
 
 	//
 	// ------------------------------------------------------------
