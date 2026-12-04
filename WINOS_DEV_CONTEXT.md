@@ -214,3 +214,11 @@ The current VMM parent-entry contract is fail-closed: existing intermediate entr
 The active kernel PMM/VMM sources were checked for direct UEFI dependencies. The protocol-based PMM and x86-64 VMM do not include or reference UEFI types, EFI memory descriptors, or boot-services APIs; firmware translation remains in the EFI producer.
 
 One architecture-boundary issue remains: `Kernel/Memory/PhysicalMemoryManager.cpp` currently defines a fixed `MaxPhysicalAddressExclusive = 0x0010000000000000` (52-bit) ceiling. This is consistent with the current x86-64 physical-address policy but is embedded in the generic PMM implementation. Do not treat it as an architecture-neutral limit or assume it is suitable for AArch64. Before claiming PMM architecture independence, define how the active architecture supplies/validates its supported physical-address range, then keep generic allocation bookkeeping separate from architecture-specific mapping constraints. No code change has been made for this audit finding; avoid changing the boot ABI solely to address it without a broader architecture-contract decision.
+
+## Phase 0 EFI ExitBootServices retry audit
+
+The EFI handoff retry loop previously allowed memory-map buffer growth after an `ExitBootServices()` call had already failed. Firmware may have partially shut down Boot Services after that first attempt; recovery must not depend on allocation/free services in that state.
+
+Updated `EFI/main.c` to track whether `ExitBootServices()` has been attempted. Memory-map buffer growth remains available before the first call. If a later `GetMemoryMap()` reports `EFI_BUFFER_TOO_SMALL`, the loader now halts without attempting pool allocation/free or other recovery services. The flag is set immediately before calling `ExitBootServices()`. This preserves the normal retry path when only the map key is stale and the preallocated buffer remains sufficient.
+
+Implementation commit: `741852042d398f2bddad9e98030d294456d8f9c9`. Source re-fetch verified the guard and flag placement. Release x64 build and QEMU/OVMF validation are pending user confirmation; no runtime success is claimed.
