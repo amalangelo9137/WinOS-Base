@@ -276,6 +276,137 @@ static BOOLEAN WinOSX64MapKernelImage(
     return TRUE;
 }
 
+/*
+ * Inspect the final four-level page tables directly. This validates the
+ * permissions actually emitted by the loader, rather than only rechecking
+ * the flags passed into the mapping functions.
+ */
+static BOOLEAN WinOSX64GetLeafEntry(
+    const WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    UINT64* LeafEntry)
+{
+    if (Tables == NULL || Tables->Root == NULL || LeafEntry == NULL ||
+        !WinOSX64IsCanonical(VirtualAddress))
+        return FALSE;
+
+    const UINTN Pml4Index = (UINTN)((VirtualAddress >> 39) & 0x1FF);
+    const UINTN PdptIndex = (UINTN)((VirtualAddress >> 30) & 0x1FF);
+    const UINTN PdIndex = (UINTN)((VirtualAddress >> 21) & 0x1FF);
+    const UINTN PtIndex = (UINTN)((VirtualAddress >> 12) & 0x1FF);
+
+    UINT64 Entry = Tables->Root[Pml4Index];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0 ||
+        (Entry & (1ULL << 1)) == 0 || (Entry & (1ULL << 2)) != 0 ||
+        (Entry & (1ULL << 63)) != 0)
+        return FALSE;
+
+    const UINT64* Pdpt = (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pdpt == NULL)
+        return FALSE;
+
+    Entry = Pdpt[PdptIndex];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0 ||
+        (Entry & (1ULL << 1)) == 0 || (Entry & (1ULL << 2)) != 0 ||
+        (Entry & (1ULL << 63)) != 0)
+        return FALSE;
+
+    const UINT64* Pd = (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pd == NULL)
+        return FALSE;
+
+    Entry = Pd[PdIndex];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0 ||
+        (Entry & (1ULL << 1)) == 0 || (Entry & (1ULL << 2)) != 0 ||
+        (Entry & (1ULL << 63)) != 0)
+        return FALSE;
+
+    const UINT64* Pt = (const UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pt == NULL)
+        return FALSE;
+
+    Entry = Pt[PtIndex];
+    if ((Entry & 1ULL) == 0)
+        return FALSE;
+
+    *LeafEntry = Entry;
+    return TRUE;
+}
+
+static BOOLEAN WinOSX64VerifyRangePermissions(
+    const WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    UINT64 Size,
+    BOOLEAN Writable,
+    BOOLEAN NoExecute,
+    BOOLEAN CacheDisable)
+{
+    if (Size == 0 || VirtualAddress > UINT64_MAX - Size)
+        return FALSE;
+
+    const UINT64 End = VirtualAddress + Size;
+    if (End == 0 || !WinOSX64IsCanonical(VirtualAddress) ||
+        !WinOSX64IsCanonical(End - 1) ||
+        (VirtualAddress >> 48) != ((End - 1) >> 48) ||
+        End > UINT64_MAX - WINOS_X64_PAGE_MASK)
+        return FALSE;
+
+    const UINT64 FirstPage = VirtualAddress & ~WINOS_X64_PAGE_MASK;
+    const UINT64 AlignedEnd = (End + WINOS_X64_PAGE_MASK) &
+        ~WINOS_X64_PAGE_MASK;
+
+    for (UINT64 Page = FirstPage; Page < AlignedEnd;
+         Page += WINOS_X64_PAGE_SIZE)
+    {
+        UINT64 Entry = 0;
+        if (!WinOSX64GetLeafEntry(Tables, Page, &Entry) ||
+            (((Entry & (1ULL << 1)) != 0) != (Writable != FALSE)) ||
+            (((Entry & (1ULL << 63)) != 0) != (NoExecute != FALSE)) ||
+            (((Entry & (1ULL << 4)) != 0) != (CacheDisable != FALSE)) ||
+            (Entry & (1ULL << 2)) != 0)
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
+static BOOLEAN WinOSX64VerifyKernelImagePermissions(
+    const WINOS_X64_PAGE_TABLES* Tables,
+    EFI_PHYSICAL_ADDRESS ImageBase,
+    UINTN HeadersSize,
+    const EFI_IMAGE_SECTION_HEADER* Sections,
+    UINTN SectionCount)
+{
+    if (Sections == NULL || SectionCount == 0 ||
+        !WinOSX64VerifyRangePermissions(
+            Tables, ImageBase, HeadersSize, FALSE, TRUE, FALSE))
+        return FALSE;
+
+    for (UINTN Index = 0; Index < SectionCount; ++Index)
+    {
+        const EFI_IMAGE_SECTION_HEADER* Section = &Sections[Index];
+        UINTN Span = Section->Misc.VirtualSize;
+        if (Section->SizeOfRawData > Span)
+            Span = Section->SizeOfRawData;
+        if (Span == 0)
+            continue;
+
+        const UINT32 Characteristics = Section->Characteristics;
+        const BOOLEAN Writable = (Characteristics & 0x80000000U) != 0;
+        const BOOLEAN Executable = (Characteristics & 0x20000000U) != 0;
+        if (!WinOSX64VerifyRangePermissions(
+            Tables,
+            ImageBase + Section->VirtualAddress,
+            Span,
+            Writable,
+            !Executable,
+            FALSE))
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
 static BOOLEAN WinOSX64InitializePageTables(
     WINOS_X64_PAGE_TABLES* Tables,
     const WINOS_BOOTSTRAP_MEMORY* Arena)
