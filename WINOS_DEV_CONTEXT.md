@@ -311,3 +311,29 @@ Reviewed `TranslateEfiMemoryMap()`, `WINOS_MEMORY_REGION`, the PMM, and the x86-
 No code or boot-ABI change is warranted in this audit. Keep protocol v3's `Attributes == 0` rule for now. When driver/device mapping and memory reclamation are designed, introduce explicitly defined WinOS attributes and ownership/lifetime transitions in a deliberate protocol revision; translate EFI attributes in the EFI adapter rather than leaking EFI constants into generic kernel code. The current conservative behavior is preferable to prematurely freeing memory or guessing cache modes.
 
 Static source review only. No new build, QEMU test, or real-hardware validation was performed for this audit. Existing QEMU/OVMF validation of the descriptor-version guard remains recorded separately.
+
+## x86-64 physical-address-width boundary audit
+
+Reviewed the generic PMM and x86-64 VMM against the EFI x86-64 paging adapter.
+
+The current implementation repeats a 52-bit exclusive physical-address ceiling in:
+- `Kernel/Memory/PhysicalMemoryManager.cpp` as `MaxPhysicalAddressExclusive`.
+- `EFI/main.c` when sizing the bootstrap bitmap/arena.
+- `EFI/X64Paging.h` as `WINOS_X64_MAX_PHYSICAL_ADDRESS`.
+- The x86-64 VMM's PTE address mask in `VirtualMemoryManager.h` (`AddressMask = 0x000FFFFFFFFFF000`).
+
+This is the architectural maximum representable by the current 4-level x86-64 PTE address field, not necessarily the physical-address width implemented by a particular CPU. The current code does not appear to query CPUID leaf `0x80000008` for the processor's supported physical-address width. The fixed 52-bit masks therefore describe a maximum encoding, not verified hardware capability.
+
+The generic PMM's use of that same constant is an architecture-boundary leak. It also conflates allocator input validation with the x86-64 page-table format. A future AArch64 implementation has a different physical-address-size discovery mechanism and must not inherit this x86-64 constant.
+
+### Recommended boundary (not implemented)
+
+- Keep generic PMM bookkeeping generic: validate and allocate within an explicit physical-address limit supplied by the active architecture/platform policy.
+- Have the x86-64 architecture layer discover the implemented physical-address width (CPUID extended leaf `0x80000008`, when available), validate it, and derive the supported exclusive limit.
+- Keep the x86-64 VMM's physical-address mask/limit architecture-local and ensure mappings cannot exceed the discovered CPU limit.
+- Let the EFI producer use the same x86-64 capability policy when validating physical ranges and allocating page-table/arena memory; do not silently assume every x86-64 CPU implements all 52 bits.
+- For AArch64, provide a separate architecture-specific discovery/limit implementation. Do not encode x86 CPUID details in the generic boot protocol or PMM.
+
+No constants, ABI fields, or allocator behavior were changed in this audit. Before implementing the boundary, inspect the current project build/link layout and choose a small architecture-policy interface that the generic PMM can consume without depending on x86 headers. The existing QEMU/OVMF runs prove the current tested machine configuration works, not that all x86-64 physical-address widths are supported.
+
+Static source review only; no new build, QEMU test, or real-hardware validation was performed.
