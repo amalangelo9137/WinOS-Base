@@ -14,14 +14,17 @@ namespace WinOS::Memory
 
         // Bitmap storage is supplied by the boot producer and mapped at the
         // given virtual address. Its physical backing must be reserved.
-        bool Initialize(const WINOS_BOOT_INFO* boot_info);
+        bool Initialize(
+            const WINOS_BOOT_INFO* boot_info,
+            uint64_t physical_address_limit_exclusive);
 
         bool Initialize(
             const WINOS_MEMORY_REGION* regions,
             size_t region_count,
             void* bitmap_virtual_address,
             uint64_t bitmap_physical_address,
-            uint64_t bitmap_size);
+            uint64_t bitmap_size,
+            uint64_t physical_address_limit_exclusive);
 
         bool Initialize(
             const WINOS_MEMORY_REGION* regions,
