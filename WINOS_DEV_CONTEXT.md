@@ -358,7 +358,7 @@ Implemented the architecture boundary recommended in the preceding audit. The ph
 - Removed the generic PMM's hardcoded 52-bit ceiling.
 - Every PMM initialization overload now requires an explicit page-aligned physical-address limit. Region-map end and bitmap backing range must fit below that limit.
 - Kernel entry discovers the limit before PMM initialization and passes it to both PMM and VMM.
-- The x86-64 VMM stores the limit supplied at initialization, validates its page-table pool against it, and rejects mappings whose physical page begins at or above it.
+- The x86-64 VMM stores the limit supplied at initialization, validates that it is a power-of-two limit in the supported 36–52-bit range, validates its page-table pool against it, and rejects mappings whose physical page begins at or above it.
 - VMM basic regression now attempts a mapping exactly at the exclusive limit and verifies that it is rejected and remains untranslated.
 - The x86-64 PTE address mask remains architecture-local and represents the maximum supported four-level encoding; the detected CPU limit is an additional, stricter runtime bound.
 
@@ -375,7 +375,7 @@ Source changes and project references were reviewed and re-fetched. The kernel p
 - EFI: detected x86-64 physical-address limit.
 - Kernel: `KM:CPU:PHYSADDR:OK`.
 - Boot preflight: `physical-address-limit-detected` and `root-at-cpu-physical-limit` PASS.
-- PMM preflight: `zero-physical-address-limit` and `memory-map-exceeds-physical-address-limit` PASS.
+- PMM preflight: `valid-map-with-reduced-physical-limit`, `zero-physical-address-limit`, and `memory-map-exceeds-physical-address-limit` PASS.
 - VMM basic suite: physical mapping at the exclusive limit rejected.
 
 Do not treat this architecture-boundary implementation as validated until a clean Release|x64 build and QEMU/OVMF boot complete all existing suites. The CPUID-reported limit on the tested virtual machine should be recorded from the EFI log; no fixed width should be assumed in the validation report.
