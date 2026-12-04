@@ -171,7 +171,7 @@ static BOOLEAN WinOSX64MapRange(
         !WinOSX64IsCanonical(VirtualAddress) ||
         !WinOSX64IsCanonical(VirtualEnd - 1) ||
         (VirtualAddress >> 48) != ((VirtualEnd - 1) >> 48) ||
-        PhysicalEnd > WINOS_X64_MAX_PHYSICAL_ADDRESS)
+        PhysicalEnd > WinOSX64MaxPhysicalAddressExclusive)
         return FALSE;
 
     const UINT64 FirstVirtual = VirtualAddress & ~WINOS_X64_PAGE_MASK;
@@ -211,8 +211,8 @@ static BOOLEAN WinOSX64MapKernelImage(
         (ImageSize & WINOS_X64_PAGE_MASK) != 0 ||
         HeadersSize == 0 || HeadersSize > ImageSize ||
         HeadersSize > (UINTN)-1 - WINOS_X64_PAGE_MASK ||
-        ImageSize > WINOS_X64_MAX_PHYSICAL_ADDRESS ||
-        ImageBase > WINOS_X64_MAX_PHYSICAL_ADDRESS - ImageSize)
+        ImageSize > WinOSX64MaxPhysicalAddressExclusive ||
+        ImageBase > WinOSX64MaxPhysicalAddressExclusive - ImageSize)
         return FALSE;
 
     const UINTN HeadersMappedSize =
