@@ -558,6 +558,122 @@ namespace
 	}
 
 
+	bool RunPmmInputValidationTests()
+	{
+		DebugPortWrite("KM:PMMPREFLIGHT:BEFORE\n");
+
+		const WINOS_MEMORY_REGION baseline[2] =
+		{
+			{ 0x00100000ULL, 0x00010000ULL, WINOS_MEMORY_USABLE, 0, 0 },
+			{ 0x00200000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 }
+		};
+
+		bool success = true;
+		auto Check = [&success](
+			const char* name,
+			const WINOS_MEMORY_REGION* regions,
+			size_t count,
+			size_t stride,
+			void* bitmap_virtual,
+			uint64_t bitmap_physical,
+			uint64_t bitmap_size,
+			bool expected)
+		{
+			alignas(4096) uint8_t bitmap[4096]{};
+			WinOS::Memory::PhysicalMemoryManager manager;
+			const bool initialized = manager.Initialize(
+				regions, count, stride, bitmap_virtual != nullptr
+					? bitmap_virtual : bitmap,
+				bitmap_physical, bitmap_size);
+			const bool passed = initialized == expected &&
+				(!expected || manager.IsInitialized());
+			DebugPortWrite(passed ? "KM:PMMPREFLIGHT:PASS " :
+				"KM:PMMPREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+
+		WINOS_MEMORY_REGION regions[2] = { baseline[0], baseline[1] };
+		alignas(4096) uint8_t valid_bitmap[4096]{};
+		Check("valid-map", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), true);
+		Check("null-regions", nullptr, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		Check("zero-region-count", regions, 0, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		Check("short-region-stride", regions, 2,
+			sizeof(WINOS_MEMORY_REGION) - 1, valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), false);
+		Check("unaligned-region-stride", regions, 2,
+			sizeof(WINOS_MEMORY_REGION) + 1, valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), false);
+		Check("null-bitmap", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			reinterpret_cast<void*>(1), 0x00200000ULL, sizeof(valid_bitmap), false);
+		Check("unaligned-bitmap-physical", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00200001ULL, sizeof(valid_bitmap), false);
+		Check("zero-bitmap-size", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, 0, false);
+		Check("undersized-bitmap", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, 1, false);
+		Check("noncanonical-bitmap-virtual", regions, 2,
+			sizeof(WINOS_MEMORY_REGION),
+			reinterpret_cast<void*>(0x0000800000000000ULL),
+			0x00200000ULL, sizeof(valid_bitmap), false);
+
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Reserved = 1;
+		Check("reserved-region-field", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Attributes = 1;
+		Check("unknown-region-attributes", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Type = 0;
+		Check("unknown-region-type", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Base = UINT64_MAX - 0xFFF;
+		regions[0].Length = 0x2000;
+		Check("region-range-overflow", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Base = 0x00100001ULL;
+		Check("unaligned-region-base", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Length--;
+		Check("unaligned-region-length", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[1].Base = 0x00108000ULL;
+		Check("overlapping-regions", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[0].Length = 0;
+		regions[1].Length = 0;
+		Check("empty-physical-map", regions, 2, sizeof(WINOS_MEMORY_REGION),
+			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		regions[1].Base = 0x0010000000000000ULL;
+		regions[1].Length = 0x1000;
+		Check("physical-address-out-of-range", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), false);
+		regions[0] = baseline[0]; regions[1] = baseline[1];
+		Check("bitmap-not-in-reserved-region", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00300000ULL, sizeof(valid_bitmap), false);
+
+		DebugPortWrite(success
+			? "KM:PMMPREFLIGHT:COMPLETE\n"
+			: "KM:PMMPREFLIGHT:FAILURE\n");
+		return success;
+	}
+
 	bool RunPmmBasicTest()
 	{
 		uint64_t first_physical_address = 0;
@@ -2286,6 +2402,9 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
+	DebugPortWrite("KM:PMMPREFLIGHT:BEFORE\n");
+	if (!RunPmmInputValidationTests())
+		Halt();
 	DebugPortWrite("KM:PMMTEST:BEFORE\n");
 	if (!RunPmmBasicTest())
 		Halt();
