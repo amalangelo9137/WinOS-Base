@@ -687,6 +687,73 @@ namespace
 		return passed;
 	}
 
+	bool RunVmmPhysicalAliasTests()
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t FirstAlias = Base + 32 * Page;
+		constexpr uint64_t SecondAlias = Base + 33 * Page;
+		constexpr uint64_t SharedFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		uint64_t physical = 0;
+		if (!PhysicalMemory.AllocatePage(&physical))
+			return VmmTestCheck("alias-test-allocate", false);
+
+		const bool first_mapped =
+			VirtualMemory.MapPage(FirstAlias, physical, SharedFlags);
+		Check("alias-first-map", first_mapped);
+
+		const bool second_mapped =
+			VirtualMemory.MapPage(SecondAlias, physical, SharedFlags);
+		Check("alias-second-map", second_mapped);
+
+		uint64_t first_translation = 0;
+		uint64_t second_translation = 0;
+		Check("alias-translations-match",
+			first_mapped && second_mapped &&
+			VirtualMemory.Translate(FirstAlias + 0x321, &first_translation) &&
+			VirtualMemory.Translate(SecondAlias + 0x321, &second_translation) &&
+			first_translation == physical + 0x321 &&
+			second_translation == physical + 0x321);
+
+		uint64_t first_flags = 0;
+		uint64_t second_flags = 0;
+		Check("alias-effective-flags-match",
+			first_mapped && second_mapped &&
+			VirtualMemory.QueryEffectivePageFlags(FirstAlias, &first_flags) &&
+			VirtualMemory.QueryEffectivePageFlags(SecondAlias, &second_flags) &&
+			first_flags == SharedFlags && second_flags == SharedFlags);
+
+		const bool first_unmapped =
+			first_mapped && VirtualMemory.UnmapPage(FirstAlias);
+		Check("alias-first-unmap", first_unmapped);
+
+		Check("alias-second-survives-first-unmap",
+			second_mapped &&
+			VirtualMemory.Translate(SecondAlias + 0x321, &second_translation) &&
+			second_translation == physical + 0x321);
+
+		Check("alias-first-no-longer-translates",
+			!VirtualMemory.Translate(FirstAlias, &first_translation));
+
+		const bool second_unmapped =
+			second_mapped && VirtualMemory.UnmapPage(SecondAlias);
+		Check("alias-second-unmap", second_unmapped);
+
+		Check("alias-physical-free", PhysicalMemory.FreePage(physical));
+		return success;
+	}
+
 	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -1198,6 +1265,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmAddressEdgeTests())
 		Halt();
 	DebugPortWrite("KM:VMMTEST:ADDRESS:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:ALIAS:BEFORE\n");
+	if (!RunVmmPhysicalAliasTests())
+		Halt();
+	DebugPortWrite("KM:VMMTEST:ALIAS:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
