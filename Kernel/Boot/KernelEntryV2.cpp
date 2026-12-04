@@ -81,9 +81,13 @@ namespace
 	bool ValidateBootTransitionInputs(
 		const WINOS_BOOT_INFO* boot_info,
 		uint64_t page_table_root_physical,
-		uint64_t kernel_stack_top,
-		uint64_t physical_address_limit_exclusive)
+		uint64_t kernel_stack_top)
 	{
+		uint64_t physical_address_limit_exclusive = 0;
+		if (!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
+			&physical_address_limit_exclusive))
+			return false;
+
 		constexpr uint64_t PageSize = 4096;
 		constexpr uint64_t PageMask = PageSize - 1;
 		constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
@@ -2374,13 +2378,9 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t page_table_root_physical,
 	uint64_t kernel_stack_top)
 {
-	uint64_t physical_address_limit = 0;
-	if (!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
-		&physical_address_limit) ||
-		!RunBootTransitionPreflightTests() ||
+	if (!RunBootTransitionPreflightTests() ||
 		!ValidateBootTransitionInputs(
-			boot_info, page_table_root_physical, kernel_stack_top,
-			physical_address_limit))
+			boot_info, page_table_root_physical, kernel_stack_top))
 		Halt();
 
 	const unsigned __int64 cr4 = __readcr4();
