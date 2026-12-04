@@ -1110,9 +1110,9 @@ namespace
 			// editing page tables does not invalidate those cached translations
 			// or the recursive aliases used to inspect the original hierarchy.
 			__invlpg(reinterpret_cast<void*>(Base));
-			__invlpg(reinterpret_cast<void*>(pdpt_table));
-			__invlpg(reinterpret_cast<void*>(pd_table));
-			__invlpg(reinterpret_cast<void*>(pt_table));
+			__invlpg(const_cast<uint64_t*>(pdpt_table));
+			__invlpg(const_cast<uint64_t*>(pd_table));
+			__invlpg(const_cast<uint64_t*>(pt_table));
 
 			uint64_t original_translation = 0;
 			const bool original_restored =
