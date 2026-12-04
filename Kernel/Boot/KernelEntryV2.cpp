@@ -593,7 +593,10 @@ namespace
 		};
 
 		WINOS_MEMORY_REGION regions[2] = { baseline[0], baseline[1] };
-		alignas(4096) uint8_t valid_bitmap[4096]{};
+		// Keep the 4 KiB test bitmap out of the kernel stack. MSVC emits
+		// __chkstk for large stack frames, which this freestanding kernel
+		// intentionally does not link against.
+		static alignas(4096) uint8_t valid_bitmap[4096]{};
 		Check("valid-map", regions, 2, sizeof(WINOS_MEMORY_REGION),
 			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), true);
 		Check("null-regions", nullptr, 2, sizeof(WINOS_MEMORY_REGION),
