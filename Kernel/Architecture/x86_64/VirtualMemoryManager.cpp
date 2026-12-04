@@ -257,11 +257,12 @@ namespace WinOS::Architecture::X86_64
             if (mapping_is_executable && (entry & PageFlags::NoExecute))
                 return false;
 
-            // Parent permissions participate in the effective leaf permission.
-            // Preserve unrelated hardware bits while ensuring this mapping's
-            // writable/user requirements are not blocked by an existing table.
+            // Existing hierarchy permissions are authoritative. Promoting
+            // Writable/User here could activate dormant permission bits in
+            // descendant leaves, changing access to mappings unrelated to this
+            // request. Fail closed instead of widening an existing subtree.
             if ((entry & required_parent_flags) != required_parent_flags)
-                parent[index] = entry | required_parent_flags;
+                return false;
 
             *child = GetTable(virtual_address, child_level);
             return *child != nullptr;
@@ -350,12 +351,12 @@ namespace WinOS::Architecture::X86_64
             }
         }
 
-        // Intermediate entries must permit writes and user access whenever
-        // the leaf mapping requires those permissions. Leaf flags still decide
-        // the final access level for each individual page.
+        // Existing parent permissions are never widened by MapPage.
+        // Require Writable/User only when the requested leaf needs them.
+        // NX is inherited and may be added only to newly-created levels.
         const uint64_t parent_flags =
-            PageFlags::Writable |
-            (flags & (PageFlags::User | PageFlags::NoExecute));
+            flags & (PageFlags::Writable | PageFlags::User |
+                     PageFlags::NoExecute);
 
         uint64_t* pdpt_table = nullptr;
         if (!EnsureTable(m_root, pml4, virtual_address, 2,
