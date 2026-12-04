@@ -1887,13 +1887,29 @@ extern "C" [[noreturn]] void KernelStartV2(
 	constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
 
 	if (boot_info == nullptr ||
+		(reinterpret_cast<uintptr_t>(boot_info) % alignof(WINOS_BOOT_INFO)) != 0 ||
+		!IsCanonicalAddress(reinterpret_cast<uint64_t>(boot_info)) ||
+		reinterpret_cast<uint64_t>(boot_info) >
+			UINT64_MAX - sizeof(WINOS_BOOT_INFO) ||
+		!IsCanonicalAddress(
+			reinterpret_cast<uint64_t>(boot_info) + sizeof(WINOS_BOOT_INFO) - 1) ||
 		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 		boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
 		boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
 		boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
 		boot_info->Flags != 0 || boot_info->Reserved != 0 ||
 		boot_info->ArchitectureDataAddress == 0 ||
-		boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
+		boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE) ||
+		(boot_info->ArchitectureDataAddress %
+			alignof(WINOS_BOOT_X86_64_STATE)) != 0 ||
+		boot_info->ArchitectureDataAddress >
+			UINT64_MAX - sizeof(WINOS_BOOT_X86_64_STATE) ||
+		!IsCanonicalAddress(boot_info->ArchitectureDataAddress) ||
+		!IsCanonicalAddress(boot_info->ArchitectureDataAddress +
+			sizeof(WINOS_BOOT_X86_64_STATE) - 1) ||
+		(boot_info->ArchitectureDataAddress >> 48) !=
+		((boot_info->ArchitectureDataAddress +
+			sizeof(WINOS_BOOT_X86_64_STATE) - 1) >> 48))
 		Halt();
 
 	const auto* state =
