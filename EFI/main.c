@@ -1423,6 +1423,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	 */
 
 	BOOLEAN BootServicesExited = FALSE;
+	BOOLEAN ExitBootServicesAttempted = FALSE;
 
 	for (UINTN Attempt = 0; Attempt < 16; ++Attempt)
 	{
@@ -1438,6 +1439,15 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (Status == EFI_BUFFER_TOO_SMALL)
 		{
+			/*
+			 * After the first ExitBootServices attempt, firmware may have
+			 * partially shut down Boot Services. Only GetMemoryMap and
+			 * ExitBootServices may be called from that point onward, so
+			 * buffer growth is no longer a legal recovery path.
+			 */
+			if (ExitBootServicesAttempted)
+				while (TRUE) __halt();
+
 			if (CurrentMapSize > (UINTN)-1 - 4096)
 			{
 				DEBUG_PRINT(ERROR, L"Memory map capacity overflow!");
@@ -1568,6 +1578,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			WINOS_FRAMEBUFFER_MAPPED |
 			WINOS_FRAMEBUFFER_WRITABLE;
 
+		ExitBootServicesAttempted = TRUE;
 		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
 
 		if (!EFI_ERROR(Status))
