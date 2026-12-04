@@ -159,6 +159,10 @@ Do not assume these systems are production-ready. Validate them before designing
 
 
 
+## Current duplicate-map permission regression
+
+A review of `VirtualMemoryManager::MapPage()` found that duplicate mappings were detected only after `EnsureTable()` had a chance to promote Writable/User permissions on existing parent entries. This could make an existing sibling user mapping accessible even though the duplicate request itself returned failure. The VMM now checks an already-present path for a mapped leaf before changing any parent entry, so duplicate-map rejection is side-effect free. The permission regression suite also temporarily removes User permission from the shared PML4 parent, attempts a duplicate map with User requested, and verifies the operation is rejected without restoring parent permission or exposing the existing sibling user leaf. This change and its regression test are implemented but await Release x64 build and QEMU/OVMF validation.
+
 ## Current VMM edge-case validation
 
 `Kernel/Boot/KernelEntryV2.cpp` now contains `RunVmmAddressEdgeTests()`, a focused follow-on to the existing VMM mapping and permission suites. It tests mapping and translating an upper-half canonical address, both the first and final byte offsets in that page, unmapping and verifying the translation disappears, preserving the caller's output value when translation fails, and rejecting map/translate/unmap operations in the recursive PML4 slot. The suite emits named `KM:VMMTEST:PASS/FAIL` assertions between `KM:VMMTEST:ADDRESS:BEFORE` and `KM:VMMTEST:ADDRESS:COMPLETE`. The user confirmed the Release x64 build and QEMU/OVMF boot pass. The upper-half canonical mapping, first/last-byte translations, unmap verification, failed-translation output preservation, recursive-slot operation rejection, and physical-page cleanup all passed.
