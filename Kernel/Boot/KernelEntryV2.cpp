@@ -1920,6 +1920,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmParentPermissionContractTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMMTEST:PARENT:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:DORMANT:BEFORE\n");
+	if (!RunVmmDormantPermissionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMMTEST:DORMANT:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
