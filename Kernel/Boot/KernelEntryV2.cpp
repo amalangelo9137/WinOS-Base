@@ -1882,12 +1882,63 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t page_table_root_physical,
 	uint64_t kernel_stack_top)
 {
+	constexpr uint64_t PageSize = 4096;
+	constexpr uint64_t PageMask = PageSize - 1;
+	constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
 
 	if (boot_info == nullptr ||
-		kernel_stack_top == 0 || (kernel_stack_top & 0xFULL) != 0 ||
-		page_table_root_physical == 0 ||
-		(page_table_root_physical & 0xFFF) != 0 ||
-		(page_table_root_physical & ~0x000FFFFFFFFFF000ULL) != 0)
+		boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+		boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+		boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+		boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+		boot_info->Flags != 0 || boot_info->Reserved != 0 ||
+		boot_info->ArchitectureDataAddress == 0 ||
+		boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
+		Halt();
+
+	const auto* state =
+		reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+			boot_info->ArchitectureDataAddress);
+	if (state->Flags != 0 ||
+		state->RecursiveMappingIndex == 0 ||
+		state->RecursiveMappingIndex > 511 ||
+		state->PageTableRootPhysicalAddress != page_table_root_physical ||
+		state->PageTableRootPhysicalAddress == 0 ||
+		(state->PageTableRootPhysicalAddress & PageMask) != 0 ||
+		(state->PageTableRootPhysicalAddress & ~AddressMask) != 0 ||
+		(state->PageTableRootVirtualAddress & PageMask) != 0 ||
+		!IsCanonicalAddress(state->PageTableRootVirtualAddress))
+		Halt();
+
+	// Validate both stack ranges before loading the new CR3 or switching RSP.
+	// The later VMM checks are too late to protect this transition itself.
+	if (state->StackSize < PageSize ||
+		(state->StackBase & PageMask) != 0 ||
+		(state->StackSize & PageMask) != 0 ||
+		state->StackBase > UINT64_MAX - state->StackSize ||
+		!IsCanonicalAddress(state->StackBase) ||
+		!IsCanonicalAddress(state->StackBase + state->StackSize - 1) ||
+		(state->StackBase >> 48) !=
+			((state->StackBase + state->StackSize - 1) >> 48))
+		Halt();
+
+	if (state->KernelStackBase == 0 ||
+		state->KernelStackSize < PageSize ||
+		(state->KernelStackBase & PageMask) != 0 ||
+		(state->KernelStackSize & PageMask) != 0 ||
+		state->KernelStackBase > UINT64_MAX - state->KernelStackSize)
+		Halt();
+
+	const uint64_t kernel_stack_end =
+		state->KernelStackBase + state->KernelStackSize;
+	if (kernel_stack_top != kernel_stack_end ||
+		(kernel_stack_top & 0xFULL) != 0 ||
+		!IsCanonicalAddress(state->KernelStackBase) ||
+		!IsCanonicalAddress(kernel_stack_end - 1) ||
+		!IsCanonicalAddress(kernel_stack_top) ||
+		(state->KernelStackBase >> 48) !=
+			((kernel_stack_end - 1) >> 48) ||
+		(state->KernelStackBase >> 48) != (kernel_stack_top >> 48))
 		Halt();
 
 	const unsigned __int64 cr4 = __readcr4();
