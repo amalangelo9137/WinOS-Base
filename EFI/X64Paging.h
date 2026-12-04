@@ -115,9 +115,15 @@ static BOOLEAN WinOSX64MapPage(
     const UINT64 Existing = Pt[PtIndex];
     if ((Existing & 1ULL) != 0)
     {
-        if ((Existing & WINOS_X64_ADDRESS_MASK) != PhysicalAddress)
+        /*
+         * Permit only an exact duplicate mapping. Merging flags here could
+         * silently broaden permissions (for example, read-only to writable).
+         * EFI pool allocations may share a page, but current handoff ranges
+         * map those shared pages with identical flags.
+         */
+        if ((Existing & WINOS_X64_ADDRESS_MASK) != PhysicalAddress ||
+            (Existing & ~WINOS_X64_ADDRESS_MASK) != Flags)
             return FALSE;
-        Pt[PtIndex] = Existing | Flags;
         return TRUE;
     }
 
