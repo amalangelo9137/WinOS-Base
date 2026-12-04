@@ -77,6 +77,8 @@ namespace WinOS::Architecture::X86_64
         if (physical_address_limit_exclusive < (1ULL << 36) ||
             physical_address_limit_exclusive > (1ULL << 52) ||
             (physical_address_limit_exclusive & (PageSize - 1)) != 0 ||
+            (physical_address_limit_exclusive &
+                (physical_address_limit_exclusive - 1)) != 0 ||
             boot_info == nullptr ||
             boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
             boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
