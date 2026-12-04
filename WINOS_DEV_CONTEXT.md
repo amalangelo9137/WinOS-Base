@@ -283,3 +283,31 @@ Implementation commit: `e42061bc50feaa7fa6a5d6c315cdb4aa985b5963` (`Validate EFI
 Next Phase 0 audit item: inspect descriptor attributes and the reserved/reclaimable region lifetime contract, especially whether protocol v3 should preserve EFI attributes and define when loader/ACPI memory may safely be reclaimed.
 
 Validation update: user supplied a clean Release x64 QEMU/OVMF boot log after EFI descriptor-version validation. Firmware reported descriptor version 0x1 and descriptor size 48, and proceeded to handoff. Boot preflight, framebuffer preflight (14 cases), PMM preflight (20 cases), all VMM suites, memory permission audit, framebuffer/pixel initialization, and CPU permission fault tests all passed; final marker was `KM:CPU:FAULTTEST:COMPLETE`. This confirms the normal QEMU/OVMF path. Unsupported descriptor-version rejection and induced `ExitBootServices()` failure/retry paths remain untested; no new real-hardware validation is claimed.
+
+## EFI memory attributes and region-lifetime audit
+
+Reviewed `TranslateEfiMemoryMap()`, `WINOS_MEMORY_REGION`, the PMM, and the x86-64 EFI page-table adapter.
+
+### Attribute handling
+
+- EFI descriptor `Attribute` is currently discarded; the producer writes `WINOS_MEMORY_REGION.Attributes = 0`.
+- Protocol v3 explicitly requires `Attributes == 0` and `Reserved == 0`; the PMM rejects nonzero values. This is internally consistent, not a producer/consumer mismatch.
+- EFI attribute bits are firmware-specification values, not a portable WinOS attribute contract. Copying them raw into a firmware-independent ABI would couple non-EFI producers and other architectures to EFI definitions.
+- The current PMM only frees `WINOS_MEMORY_USABLE` regions and does not use attributes to create mappings. Therefore discarding attributes does not currently make reserved/MMIO/reclaimable memory allocatable.
+- The EFI x86-64 handoff maps the framebuffer with the page-table Cache Disable (PCD) bit set and verifies that bit. It does not derive a write-combining or other cache policy from EFI descriptor attributes. This is a conservative current framebuffer policy, not a general device-memory cache policy.
+- General MMIO/device mapping and runtime-service support need an architecture-neutral WinOS memory-attribute vocabulary, plus architecture-specific translation to page-table/cache controls. Do not place raw EFI attribute constants in the generic protocol.
+
+### Ownership and reclamation
+
+- `EfiConventionalMemory` is the only EFI type translated to `WINOS_MEMORY_USABLE`; this is the only type the current PMM makes allocatable.
+- Boot-services code/data are classified as bootloader-reclaimable, but the PMM does not reclaim that type. Reclaiming requires a producer contract proving the bootloader has stopped using every such allocation and that the kernel has retained/copied all needed handoff data.
+- ACPI reclaimable memory remains reserved from the PMM. It must not be released until the kernel has parsed and retained all required ACPI tables and knows the table ranges are no longer needed.
+- ACPI NVS, runtime code/data, loader code/data, persistent memory, reserved, unknown, and other unhandled EFI types fall through to reserved. No current kernel reclaim path releases them.
+- MMIO and port-space descriptors are classified as MMIO and are not returned by the PMM. A future device manager must separately validate and map device ranges with the appropriate architecture cache policy.
+- The PMM's `FreePage()` only accepts pages belonging to `WINOS_MEMORY_USABLE`; there is no generic reclaim API for bootloader- or ACPI-reclaimable ranges.
+
+### Decision
+
+No code or boot-ABI change is warranted in this audit. Keep protocol v3's `Attributes == 0` rule for now. When driver/device mapping and memory reclamation are designed, introduce explicitly defined WinOS attributes and ownership/lifetime transitions in a deliberate protocol revision; translate EFI attributes in the EFI adapter rather than leaking EFI constants into generic kernel code. The current conservative behavior is preferable to prematurely freeing memory or guessing cache modes.
+
+Static source review only. No new build, QEMU test, or real-hardware validation was performed for this audit. Existing QEMU/OVMF validation of the descriptor-version guard remains recorded separately.
