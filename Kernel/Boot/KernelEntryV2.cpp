@@ -1055,6 +1055,92 @@ namespace
 				"nonpresent-pt-entry-restored");
 		}
 
+		// A non-present entry is not an active mapping. MapPage may replace
+		// stale contents at any level with a fresh table (or fresh leaf), but
+		// must not mistake the stale address/permission bits for a live entry.
+		auto RemapThroughNonPresentEntry = [&](volatile uint64_t* entry,
+			const char* map_name, const char* translation_name,
+			const char* effective_name, const char* unmap_name,
+			const char* restored_name, const char* free_name)
+		{
+			uint64_t replacement_physical = 0;
+			if (!PhysicalMemory.AllocatePage(&replacement_physical))
+			{
+				Check(map_name, false);
+				Check(translation_name, false);
+				Check(effective_name, false);
+				Check(unmap_name, false);
+				Check(restored_name, false);
+				Check(free_name, false);
+				return;
+			}
+
+			const uint64_t original = *entry;
+			const uint64_t stale = (original & ~PageFlags::Present) |
+				PageFlags::Writable | PageFlags::User |
+				PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
+			*entry = stale;
+
+			const bool mapped_replacement =
+				VirtualMemory.MapPage(Base, replacement_physical, TestFlags);
+			Check(map_name, mapped_replacement);
+
+			uint64_t translated = SentinelAddress;
+			const bool translated_replacement = mapped_replacement &&
+				VirtualMemory.Translate(Base, &translated) &&
+				translated == replacement_physical;
+			Check(translation_name, translated_replacement);
+
+			uint64_t effective_flags = SentinelFlags;
+			const bool effective_permissions = mapped_replacement &&
+				VirtualMemory.QueryEffectivePageFlags(Base, &effective_flags) &&
+				effective_flags == TestFlags;
+			Check(effective_name, effective_permissions);
+
+			const bool unmapped_replacement = mapped_replacement &&
+				VirtualMemory.UnmapPage(Base);
+			Check(unmap_name, unmapped_replacement);
+
+			// Restore the original parent/leaf entry so the original test mapping
+			// remains reachable after this isolated replacement check.
+			*entry = original;
+			uint64_t original_translation = 0;
+			const bool original_restored =
+				VirtualMemory.Translate(Base, &original_translation) &&
+				original_translation == physical;
+			Check(restored_name, original_restored);
+			Check(free_name, PhysicalMemory.FreePage(replacement_physical));
+		};
+
+		RemapThroughNonPresentEntry(&root[pml4_index],
+			"nonpresent-pml4-remap-accepted",
+			"nonpresent-pml4-remap-translation",
+			"nonpresent-pml4-remap-effective-flags",
+			"nonpresent-pml4-remap-unmap",
+			"nonpresent-pml4-remap-original-restored",
+			"nonpresent-pml4-remap-physical-free");
+		RemapThroughNonPresentEntry(&pdpt_table[pdpt_index],
+			"nonpresent-pdpt-remap-accepted",
+			"nonpresent-pdpt-remap-translation",
+			"nonpresent-pdpt-remap-effective-flags",
+			"nonpresent-pdpt-remap-unmap",
+			"nonpresent-pdpt-remap-original-restored",
+			"nonpresent-pdpt-remap-physical-free");
+		RemapThroughNonPresentEntry(&pd_table[pd_index],
+			"nonpresent-pd-remap-accepted",
+			"nonpresent-pd-remap-translation",
+			"nonpresent-pd-remap-effective-flags",
+			"nonpresent-pd-remap-unmap",
+			"nonpresent-pd-remap-original-restored",
+			"nonpresent-pd-remap-physical-free");
+		RemapThroughNonPresentEntry(&pt_table[pt_index],
+			"nonpresent-pt-remap-accepted",
+			"nonpresent-pt-remap-translation",
+			"nonpresent-pt-remap-effective-flags",
+			"nonpresent-pt-remap-unmap",
+			"nonpresent-pt-remap-original-restored",
+			"nonpresent-pt-remap-physical-free");
+
 		uint64_t restored = 0;
 		Check("nonpresent-original-mapping-survives",
 			VirtualMemory.Translate(Base, &restored) && restored == physical);
