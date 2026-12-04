@@ -574,7 +574,8 @@ namespace
 		};
 
 		bool success = true;
-		auto Check = [&success](
+		uint64_t test_physical_address_limit = 1ULL << 52;
+		auto Check = [&success, &test_physical_address_limit](
 			const char* name,
 			const WINOS_MEMORY_REGION* regions,
 			size_t count,
