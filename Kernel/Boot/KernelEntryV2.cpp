@@ -621,6 +621,10 @@ namespace
 		static alignas(4096) uint8_t valid_bitmap[4096]{};
 		Check("valid-map", regions, 2, sizeof(WINOS_MEMORY_REGION),
 			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), true);
+		test_physical_address_limit = 0x00210000ULL;
+		Check("valid-map-with-reduced-physical-limit", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), true);
 		test_physical_address_limit = 0;
 		Check("zero-physical-address-limit", regions, 2,
 			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
