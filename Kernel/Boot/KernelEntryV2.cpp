@@ -315,6 +315,10 @@ namespace
 			!ValidateBootTransitionInputs(&info, root, stack_top));
 
 		state = original_state;
+		state.KernelStackBase = 0;
+		Check("zero-kernel-stack-base",
+			!ValidateBootTransitionInputs(&info, root, stack_top));
+		state = original_state;
 		state.KernelStackSize = 0;
 		Check("empty-kernel-stack",
 			!ValidateBootTransitionInputs(&info, root, stack_top));
