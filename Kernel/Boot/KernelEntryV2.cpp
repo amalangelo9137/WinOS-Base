@@ -234,7 +234,10 @@ namespace
 			PageFlags::Present | PageFlags::Writable;
 
 		uint64_t translated_address = 0;
-		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address))
+		uint64_t observed_flags = 0;
+		if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
+			VirtualMemory.QueryPageFlags(TestVirtualAddress, &observed_flags) ||
+			VirtualMemory.QueryPageFlags(TestVirtualAddress, nullptr))
 			return false;
 
 		uint64_t physical_address = 0;
@@ -265,6 +268,9 @@ namespace
 		if (!VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags))
 			success = false;
 		if (VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags))
+			success = false;
+		if (!VirtualMemory.QueryPageFlags(TestVirtualAddress, &observed_flags) ||
+			observed_flags != TestFlags)
 			success = false;
 		if (!VirtualMemory.Translate(
 			TestVirtualAddress + TestOffset, &translated_address) ||
@@ -475,6 +481,9 @@ namespace
 		if (!VirtualMemory.MapPage(
 			TestVirtualAddress, physical_address, PageFlags::Present))
 			success = false;
+		if (!VirtualMemory.QueryPageFlags(TestVirtualAddress, &observed_flags) ||
+			observed_flags != PageFlags::Present)
+			success = false;
 		if (!VirtualMemory.Translate(
 			TestVirtualAddress + TestOffset, &translated_address) ||
 			translated_address != physical_address + TestOffset)
@@ -486,6 +495,9 @@ namespace
 		if (!VirtualMemory.MapPage(
 			TestVirtualAddress, physical_address,
 			PageFlags::Present | PageFlags::NoExecute))
+			success = false;
+		if (!VirtualMemory.QueryPageFlags(TestVirtualAddress, &observed_flags) ||
+			observed_flags != (PageFlags::Present | PageFlags::NoExecute))
 			success = false;
 		if (!VirtualMemory.Translate(
 			TestVirtualAddress + TestOffset, &translated_address) ||
