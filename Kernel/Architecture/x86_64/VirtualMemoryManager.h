@@ -31,6 +31,7 @@ namespace WinOS::Architecture::X86_64
         bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
         bool UnmapPage(uint64_t virtual_address);
         bool Translate(uint64_t virtual_address, uint64_t* physical_address) const;
+        bool QueryPageFlags(uint64_t virtual_address, uint64_t* flags) const;
 
         bool IsInitialized() const { return m_initialized; }
         uint64_t GetRecursiveMappingIndex() const { return m_recursive_index; }
