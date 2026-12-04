@@ -812,6 +812,49 @@ namespace
 				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
 				flags == (PageFlags::Present | PageFlags::User));
 
+		// A duplicate request must not promote an ancestor and expose an
+		// existing user leaf that was restricted by that ancestor.
+		const auto* duplicate_state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		const bool duplicate_state_valid =
+			boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			duplicate_state != nullptr &&
+			duplicate_state->PageTableRootVirtualAddress != 0;
+		Check("duplicate-test-architecture-state", duplicate_state_valid);
+
+		if (supervisor_mapped && user_mapped && duplicate_state_valid)
+		{
+			auto* root = reinterpret_cast<volatile uint64_t*>(
+				duplicate_state->PageTableRootVirtualAddress);
+			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+			const uint64_t original_parent = root[pml4_index];
+			const uint64_t supervisor_parent =
+				original_parent & ~PageFlags::User;
+			root[pml4_index] = supervisor_parent;
+
+			Check("duplicate-test-user-leaf-restricted",
+				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
+				flags == PageFlags::Present);
+
+			const bool duplicate_rejected =
+				!VirtualMemory.MapPage(
+					supervisor_va, physical_b,
+					PageFlags::Present | PageFlags::User);
+			Check("duplicate-user-map-rejected", duplicate_rejected);
+			Check("duplicate-rejection-preserves-parent",
+				root[pml4_index] == supervisor_parent);
+			Check("duplicate-rejection-keeps-sibling-restricted",
+				VirtualMemory.QueryEffectivePageFlags(user_va, &flags) &&
+				flags == PageFlags::Present);
+
+			root[pml4_index] = original_parent;
+			Check("duplicate-test-parent-restored",
+				root[pml4_index] == original_parent);
+		}
+
 		if (supervisor_mapped)
 			Check("supervisor-first-unmap", VirtualMemory.UnmapPage(supervisor_va));
 		if (user_mapped)
