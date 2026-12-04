@@ -54,6 +54,10 @@ static BOOLEAN WinOSX64AllocateTable(
 
     const EFI_PHYSICAL_ADDRESS Physical =
         Tables->PagesPhysical + Tables->PagesUsed * WINOS_X64_PAGE_SIZE;
+    if (Physical >= WinOSX64MaxPhysicalAddressExclusive ||
+        WINOS_X64_PAGE_SIZE >
+            WinOSX64MaxPhysicalAddressExclusive - Physical)
+        return FALSE;
     ++Tables->PagesUsed;
 
     UINT64* Memory = (UINT64*)(UINTN)Physical;
