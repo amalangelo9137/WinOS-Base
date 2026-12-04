@@ -1077,6 +1077,165 @@ namespace
 		return success;
 	}
 
+
+	bool RunVmmParentPermissionContractTests(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
+		constexpr uint64_t ReadWriteNx =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t UserReadOnlyExecutable =
+			PageFlags::Present | PageFlags::User;
+		constexpr uint64_t LargePageBit = 1ULL << 7;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		const bool state_valid =
+			boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			state != nullptr &&
+			state->RecursiveMappingIndex > 0 &&
+			state->RecursiveMappingIndex < 512 &&
+			state->PageTableRootVirtualAddress != 0;
+		Check("parent-contract-architecture-state", state_valid);
+		if (!state_valid)
+			return false;
+
+		uint64_t physical_a = 0;
+		uint64_t physical_b = 0;
+		if (!PhysicalMemory.AllocatePage(&physical_a))
+			return VmmTestCheck("parent-contract-allocate-a", false);
+		if (!PhysicalMemory.AllocatePage(&physical_b))
+		{
+			PhysicalMemory.FreePage(physical_a);
+			return VmmTestCheck("parent-contract-allocate-b", false);
+		}
+
+		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+		auto* root = reinterpret_cast<volatile uint64_t*>(
+			state->PageTableRootVirtualAddress);
+		const uint64_t original_parent = root[pml4_index];
+		const bool parent_valid =
+			(original_parent & PageFlags::Present) != 0 &&
+			(original_parent & LargePageBit) == 0 &&
+			(original_parent & PageFlags::NoExecute) == 0;
+		Check("parent-contract-existing-pml4-valid", parent_valid);
+
+		if (!parent_valid)
+		{
+			Check("parent-contract-physical-free-a", PhysicalMemory.FreePage(physical_a));
+			Check("parent-contract-physical-free-b", PhysicalMemory.FreePage(physical_b));
+			return false;
+		}
+
+		uint64_t flags = 0;
+		bool mapped_a = false;
+		bool mapped_b = false;
+
+		// A read-only sibling must remain read-only when MapPage promotes
+		// the shared parent Writable bit for a new mapping.
+		mapped_a = VirtualMemory.MapPage(Base + 16 * Page, physical_a,
+			ReadOnlyExecutable);
+		Check("parent-contract-writable-sibling-map", mapped_a);
+		if (mapped_a)
+		{
+			root[pml4_index] = original_parent & ~PageFlags::Writable;
+			Check("parent-contract-writable-parent-restricted",
+				(root[pml4_index] & PageFlags::Writable) == 0);
+			mapped_b = VirtualMemory.MapPage(Base + 17 * Page, physical_b,
+				ReadOnlyExecutable);
+			Check("parent-contract-writable-promotion-map", mapped_b);
+			Check("parent-contract-writable-parent-promoted",
+				(root[pml4_index] & PageFlags::Writable) != 0);
+			Check("parent-contract-readonly-sibling-stays-readonly",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 16 * Page, &flags) && flags == PageFlags::Present);
+			if (mapped_b)
+				Check("parent-contract-promoted-leaf-readonly",
+					VirtualMemory.QueryEffectivePageFlags(
+						Base + 17 * Page, &flags) && flags == PageFlags::Present);
+		}
+		root[pml4_index] = original_parent;
+		if (mapped_a)
+			Check("parent-contract-writable-sibling-unmap",
+				VirtualMemory.UnmapPage(Base + 16 * Page));
+		if (mapped_b)
+			Check("parent-contract-writable-new-leaf-unmap",
+				VirtualMemory.UnmapPage(Base + 17 * Page));
+
+		// User promotion must not expose an existing supervisor-only leaf.
+		mapped_a = VirtualMemory.MapPage(Base + 18 * Page, physical_a,
+			ReadOnlyExecutable);
+		Check("parent-contract-supervisor-sibling-map", mapped_a);
+		if (mapped_a)
+		{
+			root[pml4_index] = original_parent & ~PageFlags::User;
+			Check("parent-contract-user-parent-restricted",
+				(root[pml4_index] & PageFlags::User) == 0);
+			mapped_b = VirtualMemory.MapPage(Base + 19 * Page, physical_b,
+				UserReadOnlyExecutable);
+			Check("parent-contract-user-promotion-map", mapped_b);
+			Check("parent-contract-user-parent-promoted",
+				(root[pml4_index] & PageFlags::User) != 0);
+			Check("parent-contract-supervisor-sibling-stays-supervisor",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 18 * Page, &flags) && flags == PageFlags::Present);
+			if (mapped_b)
+				Check("parent-contract-user-leaf-effective",
+					VirtualMemory.QueryEffectivePageFlags(
+						Base + 19 * Page, &flags) &&
+					flags == UserReadOnlyExecutable);
+		}
+		root[pml4_index] = original_parent;
+		if (mapped_a)
+			Check("parent-contract-supervisor-sibling-unmap",
+				VirtualMemory.UnmapPage(Base + 18 * Page));
+		if (mapped_b)
+			Check("parent-contract-user-new-leaf-unmap",
+				VirtualMemory.UnmapPage(Base + 19 * Page));
+
+		// NX inherited from a parent must block executable leaves, while
+		// writable/NX leaves remain valid beneath that same parent.
+		root[pml4_index] = original_parent | PageFlags::NoExecute;
+		Check("parent-contract-nx-parent-rejects-executable",
+			!VirtualMemory.MapPage(Base + 20 * Page, physical_a,
+				ReadOnlyExecutable));
+		Check("parent-contract-nx-parent-preserved",
+			root[pml4_index] ==
+				(original_parent | PageFlags::NoExecute));
+		mapped_a = VirtualMemory.MapPage(Base + 21 * Page, physical_a,
+			ReadWriteNx);
+		Check("parent-contract-nx-parent-allows-rw-nx", mapped_a);
+		if (mapped_a)
+			Check("parent-contract-nx-leaf-effective",
+				VirtualMemory.QueryEffectivePageFlags(
+					Base + 21 * Page, &flags) && flags == ReadWriteNx);
+		root[pml4_index] = original_parent;
+		if (mapped_a)
+			Check("parent-contract-nx-leaf-unmap",
+				VirtualMemory.UnmapPage(Base + 21 * Page));
+
+		Check("parent-contract-parent-restored",
+			root[pml4_index] == original_parent);
+		Check("parent-contract-physical-free-a",
+			PhysicalMemory.FreePage(physical_a));
+		Check("parent-contract-physical-free-b",
+			PhysicalMemory.FreePage(physical_b));
+		return success;
+	}
+
 	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
