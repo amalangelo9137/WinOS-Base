@@ -251,6 +251,58 @@ namespace
 		if (VirtualMemory.UnmapPage(TestVirtualAddress))
 			success = false;
 
+		// Two virtual pages must retain independent translations and lifetimes.
+		constexpr uint64_t SecondVirtualAddress =
+			TestVirtualAddress + VirtualMemoryManager::PageSize;
+		constexpr uint64_t SecondTestOffset = VirtualMemoryManager::PageSize - 1;
+		uint64_t second_physical_address = 0;
+		if (!PhysicalMemory.AllocatePage(&second_physical_address))
+		{
+			success = false;
+		}
+		else
+		{
+			const bool first_page_mapped =
+				VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags);
+			const bool second_page_mapped =
+				VirtualMemory.MapPage(SecondVirtualAddress,
+					second_physical_address, TestFlags);
+			if (!first_page_mapped || !second_page_mapped)
+				success = false;
+
+			if (first_page_mapped &&
+				(!VirtualMemory.Translate(TestVirtualAddress + TestOffset,
+					&translated_address) ||
+					translated_address != physical_address + TestOffset))
+				success = false;
+
+			if (second_page_mapped &&
+				(!VirtualMemory.Translate(
+					SecondVirtualAddress + SecondTestOffset, &translated_address) ||
+					translated_address != second_physical_address + SecondTestOffset))
+				success = false;
+
+			if (first_page_mapped && !VirtualMemory.UnmapPage(TestVirtualAddress))
+				success = false;
+
+			// Removing the first leaf must not affect the adjacent mapping.
+			if (second_page_mapped &&
+				(!VirtualMemory.Translate(
+					SecondVirtualAddress + SecondTestOffset, &translated_address) ||
+					translated_address != second_physical_address + SecondTestOffset))
+				success = false;
+
+			if (second_page_mapped && !VirtualMemory.UnmapPage(SecondVirtualAddress))
+				success = false;
+
+			if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
+				VirtualMemory.Translate(SecondVirtualAddress, &translated_address))
+				success = false;
+
+			if (!PhysicalMemory.FreePage(second_physical_address))
+				success = false;
+		}
+
 		// Read-only executable mappings are valid under W^X.
 		if (!VirtualMemory.MapPage(
 			TestVirtualAddress, physical_address, PageFlags::Present))
