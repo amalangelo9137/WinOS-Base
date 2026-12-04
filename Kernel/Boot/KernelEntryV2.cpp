@@ -37,6 +37,27 @@ namespace
 		}
 	}
 
+	bool RunCpuPermissionPrerequisiteTest()
+	{
+		constexpr unsigned long EferMsr = 0xC0000080UL;
+		constexpr uint64_t Cr0WriteProtect = 1ULL << 16;
+		constexpr uint64_t EferNoExecuteEnable = 1ULL << 11;
+
+		const uint64_t cr0 = __readcr0();
+		const uint64_t efer = __readmsr(EferMsr);
+		const bool write_protect_enabled = (cr0 & Cr0WriteProtect) != 0;
+		const bool no_execute_enabled = (efer & EferNoExecuteEnable) != 0;
+
+		DebugPortWrite(write_protect_enabled
+			? "KM:CPU:PERMISSIONS:PASS CR0.WP\n"
+			: "KM:CPU:PERMISSIONS:FAIL CR0.WP\n");
+		DebugPortWrite(no_execute_enabled
+			? "KM:CPU:PERMISSIONS:PASS EFER.NXE\n"
+			: "KM:CPU:PERMISSIONS:FAIL EFER.NXE\n");
+
+		return write_protect_enabled && no_execute_enabled;
+	}
+
 	WinOS::Memory::PhysicalMemoryManager PhysicalMemory;
 	WinOS::Architecture::X86_64::VirtualMemoryManager VirtualMemory;
 
@@ -798,6 +819,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DebugPortWrite("KM:IDT:BEFORE\n");
 	InitIDT();
 	DebugPortWrite("KM:IDT:OK\n");
+	DebugPortWrite("KM:CPU:PERMISSIONS:BEFORE\n");
+	if (!RunCpuPermissionPrerequisiteTest())
+		Halt();
+	DebugPortWrite("KM:CPU:PERMISSIONS:OK\n");
 	DebugPortWrite("KM:PMM:BEFORE\n");
 	if (!PhysicalMemory.Initialize(boot_info))
 		Halt();
