@@ -388,6 +388,51 @@ namespace
 				VirtualMemory.Translate(CrossPdptVirtualAddress, &translated_address))
 				success = false;
 
+			// Cross a 512 GiB boundary to exercise a separate PML4 branch.
+			constexpr uint64_t CrossPml4VirtualAddress =
+				TestVirtualAddress + (1ULL << 39);
+			constexpr uint64_t CrossPml4TestOffset = 0x2D1;
+			const bool base_pml4_page_mapped =
+				VirtualMemory.MapPage(TestVirtualAddress, physical_address, TestFlags);
+			const bool cross_pml4_page_mapped =
+				VirtualMemory.MapPage(CrossPml4VirtualAddress,
+					second_physical_address, TestFlags);
+			if (!base_pml4_page_mapped || !cross_pml4_page_mapped)
+				success = false;
+
+			if (base_pml4_page_mapped &&
+				(!VirtualMemory.Translate(TestVirtualAddress + TestOffset,
+					&translated_address) ||
+					translated_address != physical_address + TestOffset))
+				success = false;
+
+			if (cross_pml4_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossPml4VirtualAddress + CrossPml4TestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossPml4TestOffset))
+				success = false;
+
+			if (base_pml4_page_mapped &&
+				!VirtualMemory.UnmapPage(TestVirtualAddress))
+				success = false;
+
+			// Removing one PML4 branch must leave the other branch intact.
+			if (cross_pml4_page_mapped &&
+				(!VirtualMemory.Translate(
+					CrossPml4VirtualAddress + CrossPml4TestOffset,
+					&translated_address) ||
+					translated_address != second_physical_address + CrossPml4TestOffset))
+				success = false;
+
+			if (cross_pml4_page_mapped &&
+				!VirtualMemory.UnmapPage(CrossPml4VirtualAddress))
+				success = false;
+
+			if (VirtualMemory.Translate(TestVirtualAddress, &translated_address) ||
+				VirtualMemory.Translate(CrossPml4VirtualAddress, &translated_address))
+				success = false;
+
 			if (!PhysicalMemory.FreePage(second_physical_address))
 				success = false;
 		}
