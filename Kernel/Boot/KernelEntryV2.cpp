@@ -190,7 +190,8 @@ namespace
 		const uint64_t stack_top =
 			state.KernelStackBase + state.KernelStackSize;
 		bool success = true;
-		auto Check = [&success](const char* name, bool passed)
+		uint64_t test_physical_address_limit = 1ULL << 52;
+		auto Check = [&success, &test_physical_address_limit](const char* name, bool passed)
 		{
 			DebugPortWrite(passed ? "KM:BOOTPREFLIGHT:PASS " :
 				"KM:BOOTPREFLIGHT:FAIL ");
@@ -582,7 +583,8 @@ namespace
 			WinOS::Memory::PhysicalMemoryManager manager;
 			const bool initialized = manager.Initialize(
 				regions, count, stride, bitmap_virtual,
-				bitmap_physical, bitmap_size);
+				bitmap_physical, bitmap_size,
+				test_physical_address_limit);
 			const bool passed = initialized == expected &&
 				(!expected || manager.IsInitialized());
 			DebugPortWrite(passed ? "KM:PMMPREFLIGHT:PASS " :
@@ -599,6 +601,18 @@ namespace
 		static alignas(4096) uint8_t valid_bitmap[4096]{};
 		Check("valid-map", regions, 2, sizeof(WINOS_MEMORY_REGION),
 			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), true);
+		test_physical_address_limit = 0;
+		Check("zero-physical-address-limit", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00200000ULL, sizeof(valid_bitmap), false);
+		test_physical_address_limit = 0x00110000ULL;
+		regions[1] = { 0x00110000ULL, 0x00001000ULL,
+			WINOS_MEMORY_RESERVED, 0, 0 };
+		Check("memory-map-exceeds-physical-address-limit", regions, 2,
+			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
+			0x00110000ULL, sizeof(valid_bitmap), false);
+		regions[1] = baseline[1];
+		test_physical_address_limit = 1ULL << 52;
 		Check("null-regions", nullptr, 2, sizeof(WINOS_MEMORY_REGION),
 			valid_bitmap, 0x00200000ULL, sizeof(valid_bitmap), false);
 		Check("zero-region-count", regions, 0, sizeof(WINOS_MEMORY_REGION),
@@ -2398,7 +2412,12 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		Halt();
 	DebugPortWrite("KM:CPU:PERMISSIONS:OK\n");
 	DebugPortWrite("KM:PMM:BEFORE\n");
-	if (!PhysicalMemory.Initialize(boot_info))
+	uint64_t physical_address_limit = 0;
+	if (!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
+		&physical_address_limit))
+		Halt();
+	DebugPortWrite("KM:CPU:PHYSADDR:OK\\n");
+	if (!PhysicalMemory.Initialize(boot_info, physical_address_limit))
 		Halt();
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
@@ -2410,7 +2429,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		Halt();
 	DebugPortWrite("KM:PMMTEST:OK\n");
 	DebugPortWrite("KM:VMM:BEFORE\n");
-	if (!VirtualMemory.Initialize(boot_info))
+	if (!VirtualMemory.Initialize(boot_info, physical_address_limit))
 		Halt();
 
 	DrawStatusPixel(boot_info->Framebuffer, 2);
