@@ -583,6 +583,8 @@ namespace
 	}
 
 
+	bool VmmTestCheck(const char* name, bool passed);
+
     bool RunVmmAddressEdgeTests()
     {
         using namespace WinOS::Architecture::X86_64;
