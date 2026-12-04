@@ -60,7 +60,9 @@ namespace WinOS::Architecture::X86_64
         __invlpg(reinterpret_cast<void*>(virtual_address));
     }
 
-    bool VirtualMemoryManager::Initialize(const WINOS_BOOT_INFO* boot_info)
+    bool VirtualMemoryManager::Initialize(
+        const WINOS_BOOT_INFO* boot_info,
+        uint64_t physical_address_limit_exclusive)
     {
         m_initialized = false;
         m_root = nullptr;
@@ -69,9 +71,13 @@ namespace WinOS::Architecture::X86_64
         m_pool_size = 0;
         m_next_pool_offset = 0;
         m_root_physical = 0;
+        m_physical_address_limit_exclusive = 0;
         m_recursive_index = 0;
 
-        if (boot_info == nullptr ||
+        if (physical_address_limit_exclusive < (1ULL << 36) ||
+            physical_address_limit_exclusive > (1ULL << 52) ||
+            (physical_address_limit_exclusive & (PageSize - 1)) != 0 ||
+            boot_info == nullptr ||
             boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
             boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
             boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
@@ -144,6 +150,8 @@ namespace WinOS::Architecture::X86_64
 
         if ((pool_physical & ~AddressMask) != 0 ||
             ((pool_end - PageSize) & ~AddressMask) != 0 ||
+            pool_physical >= physical_address_limit_exclusive ||
+            pool_end > physical_address_limit_exclusive ||
             (root_physical & ~AddressMask) != 0 ||
             root_physical < pool_physical ||
             root_physical > pool_end - PageSize ||
@@ -175,6 +183,7 @@ namespace WinOS::Architecture::X86_64
         m_pool_physical = pool_physical;
         m_pool_size = arena.PageTablePoolSize;
         m_root_physical = root_physical;
+        m_physical_address_limit_exclusive = physical_address_limit_exclusive;
         m_root = root;
         m_recursive_index = static_cast<uint16_t>(state->RecursiveMappingIndex);
         m_next_pool_offset = 0;
@@ -298,6 +307,7 @@ namespace WinOS::Architecture::X86_64
             (virtual_address & PoolAlignmentMask) != 0 ||
             (physical_address & PoolAlignmentMask) != 0 ||
             (physical_address & ~AddressMask) != 0 ||
+            physical_address >= m_physical_address_limit_exclusive ||
             (flags & ~AllowedFlags) != 0 ||
             (flags & PageFlags::Present) == 0 ||
             ((flags & PageFlags::Writable) != 0 &&
