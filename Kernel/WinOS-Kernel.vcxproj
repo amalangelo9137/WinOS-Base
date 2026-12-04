@@ -34,6 +34,7 @@
     <ClInclude Include="HIDs\HIDs.h" />
     <ClInclude Include="Memory\PhysicalMemoryManager.h" />
     <ClInclude Include="Architecture\x86_64\VirtualMemoryManager.h" />
+    <ClInclude Include="Architecture\x86_64\PhysicalAddressPolicy.h" />
     <ClInclude Include="WinOSBaseAssets\WinOS-Logo.h" />
     <ClInclude Include="WinOSBaseAssets\WinOS-Throbber.h" />
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
