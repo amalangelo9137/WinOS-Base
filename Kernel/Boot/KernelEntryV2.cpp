@@ -4,6 +4,7 @@
 
 #include "../../Boot/WinOSBootProtocol.h"
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
+#include "../Architecture/x86_64/PhysicalAddressPolicy.h"
 #include "../Memory/PhysicalMemoryManager.h"
 
 #include "../CrucialInternals/GDT.h"
@@ -423,7 +424,8 @@ namespace
 			WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
 
 		bool success = true;
-		auto Check = [&success](const char* name, bool passed)
+		uint64_t test_physical_address_limit = 1ULL << 52;
+		auto Check = [&success, &test_physical_address_limit](const char* name, bool passed)
 		{
 			DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
 				"KM:FBPREFLIGHT:FAIL ");
@@ -2416,7 +2418,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
 		&physical_address_limit))
 		Halt();
-	DebugPortWrite("KM:CPU:PHYSADDR:OK\\n");
+	DebugPortWrite("KM:CPU:PHYSADDR:OK\n");
 	if (!PhysicalMemory.Initialize(boot_info, physical_address_limit))
 		Halt();
 
