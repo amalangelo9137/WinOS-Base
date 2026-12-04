@@ -26,7 +26,9 @@ namespace WinOS::Architecture::X86_64
     public:
         static constexpr uint64_t PageSize = 4096;
 
-        bool Initialize(const WINOS_BOOT_INFO* boot_info);
+        bool Initialize(
+            const WINOS_BOOT_INFO* boot_info,
+            uint64_t physical_address_limit_exclusive);
 
         bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
         bool UnmapPage(uint64_t virtual_address);
@@ -53,6 +55,7 @@ namespace WinOS::Architecture::X86_64
         uint64_t m_pool_size = 0;
         uint64_t m_next_pool_offset = 0;
         uint64_t m_root_physical = 0;
+        uint64_t m_physical_address_limit_exclusive = 0;
         uint16_t m_recursive_index = 0;
         bool m_initialized = false;
 
