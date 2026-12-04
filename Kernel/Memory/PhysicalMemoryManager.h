@@ -32,7 +32,8 @@ namespace WinOS::Memory
             size_t region_stride,
             void* bitmap_virtual_address,
             uint64_t bitmap_physical_address,
-            uint64_t bitmap_size);
+            uint64_t bitmap_size,
+            uint64_t physical_address_limit_exclusive);
 
         bool AllocatePage(uint64_t* physical_address);
         bool FreePage(uint64_t physical_address);
