@@ -770,7 +770,7 @@ namespace
         uint64_t write_test_physical = 0;
         if (!PhysicalMemory.AllocatePage(&write_test_physical))
         {
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-wp-page\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-wp-page\n");
             return false;
         }
 
@@ -778,7 +778,7 @@ namespace
             write_test_va, write_test_physical, PageFlags::Present))
         {
             PhysicalMemory.FreePage(write_test_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-readonly-page\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-readonly-page\n");
             return false;
         }
 
@@ -789,7 +789,7 @@ namespace
         {
             VirtualMemory.UnmapPage(write_test_va);
             PhysicalMemory.FreePage(write_test_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-wp-fault\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-wp-fault\n");
             return false;
         }
 
@@ -797,8 +797,8 @@ namespace
             reinterpret_cast<volatile uint8_t*>(write_test_va));
         const bool write_fault_observed = CompleteExpectedPageFault();
         DebugPortWrite(write_fault_observed
-            ? "KM:CPU:FAULTTEST:PASS CR0-WP\\n"
-            : "KM:CPU:FAULTTEST:FAIL CR0-WP-NOT-ENFORCED\\n");
+            ? "KM:CPU:FAULTTEST:PASS CR0-WP\n"
+            : "KM:CPU:FAULTTEST:FAIL CR0-WP-NOT-ENFORCED\n");
 
         const bool write_unmapped = VirtualMemory.UnmapPage(write_test_va);
         const bool write_freed = PhysicalMemory.FreePage(write_test_physical);
@@ -810,7 +810,7 @@ namespace
         uint64_t code_physical = 0;
         if (!PhysicalMemory.AllocatePage(&code_physical))
         {
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-nx-page\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-nx-page\n");
             return false;
         }
 
@@ -820,7 +820,7 @@ namespace
             code_write_va, code_physical, writable_nx_flags))
         {
             PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-code-write-alias\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-code-write-alias\n");
             return false;
         }
 
@@ -832,7 +832,7 @@ namespace
         {
             VirtualMemory.UnmapPage(code_write_va);
             PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL prepare-nx-target\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL prepare-nx-target\n");
             return false;
         }
 
@@ -843,15 +843,15 @@ namespace
         {
             VirtualMemory.UnmapPage(nx_target_va);
             PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-nx-fault\\n");
+            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-nx-fault\n");
             return false;
         }
 
         TriggerNxExecutionFault(reinterpret_cast<void*>(nx_target_va));
         const bool nx_fault_observed = CompleteExpectedPageFault();
         DebugPortWrite(nx_fault_observed
-            ? "KM:CPU:FAULTTEST:PASS EFER-NXE\\n"
-            : "KM:CPU:FAULTTEST:FAIL NX-NOT-ENFORCED\\n");
+            ? "KM:CPU:FAULTTEST:PASS EFER-NXE\n"
+            : "KM:CPU:FAULTTEST:FAIL NX-NOT-ENFORCED\n");
 
         const bool nx_unmapped = VirtualMemory.UnmapPage(nx_target_va);
         const bool code_freed = PhysicalMemory.FreePage(code_physical);
@@ -960,10 +960,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
 
-DebugPortWrite("KM:CPU:FAULTTEST:BEFORE\\n");
+DebugPortWrite("KM:CPU:FAULTTEST:BEFORE\n");
 	if (!RunCpuPermissionFaultTests())
 		Halt();
-	DebugPortWrite("KM:CPU:FAULTTEST:COMPLETE\\n");
+	DebugPortWrite("KM:CPU:FAULTTEST:COMPLETE\n");
 
 #if defined(WINOS_ENABLE_INT3_TEST)
 	DebugPortWrite("KM:INT3:BEFORE\n");
