@@ -32,6 +32,9 @@ CHAR8* gEfiCallerBaseName = "WinOS";
 #define WARN L"!"
 #define ERROR L"X"
 
+/* UEFI specification EFI_MEMORY_DESCRIPTOR_VERSION currently supported. */
+#define WINOS_EFI_MEMORY_DESCRIPTOR_VERSION 1U
+
 BOOT_CONFIG BootConfig;
 
 typedef struct WINOS_PE_BASE_RELOCATION
@@ -1261,6 +1264,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE)
 			__halt();
 	}
+	if (DVer != WINOS_EFI_MEMORY_DESCRIPTOR_VERSION ||
+		DSize < sizeof(EFI_MEMORY_DESCRIPTOR))
+	{
+		DEBUG_PRINT(ERROR, L"Unsupported EFI memory-map descriptor version or size (version 0x%x, size %u)! ",
+			DVer, DSize);
+		while (TRUE) __halt();
+	}
 
 	DEBUG_PRINT(INFO, L"Memory map size obtained - required size %u bytes, descriptor size %u bytes and descriptor version 0x%x.",
 		MMapSize, DSize, DVer);
@@ -1359,6 +1369,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE)
 			__halt();
 	}
+	if (DVer != WINOS_EFI_MEMORY_DESCRIPTOR_VERSION ||
+		DSize < sizeof(EFI_MEMORY_DESCRIPTOR))
+	{
+		DEBUG_PRINT(ERROR, L"Unsupported EFI memory-map descriptor version or size (version 0x%x, size %u)! ",
+			DVer, DSize);
+		while (TRUE) __halt();
+	}
 
 	DEBUG_PRINT(INFO, L"Memory map retrieved @ %p, %u bytes used, descriptor size %u bytes, descriptor version 0x%x and map key %u.",
 		MMap, MMapSize, DSize, DVer, MMapKey);
@@ -1449,6 +1466,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (Status == EFI_BUFFER_TOO_SMALL)
 		{
+			if (DVer != WINOS_EFI_MEMORY_DESCRIPTOR_VERSION ||
+				DSize < sizeof(EFI_MEMORY_DESCRIPTOR))
+				while (TRUE) __halt();
+
 			/*
 			 * After the first ExitBootServices attempt, firmware may have
 			 * partially shut down Boot Services. Only GetMemoryMap and
@@ -1549,6 +1570,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		{
 			if (!ExitBootServicesAttempted)
 				DEBUG_PRINT(ERROR, L"GetMemoryMap failed before ExitBootServices! %r", Status);
+			while (TRUE) __halt();
+		}
+		if (DVer != WINOS_EFI_MEMORY_DESCRIPTOR_VERSION ||
+			DSize < sizeof(EFI_MEMORY_DESCRIPTOR))
+		{
+			if (!ExitBootServicesAttempted)
+				DEBUG_PRINT(ERROR, L"Unsupported EFI memory-map descriptor version or size!");
 			while (TRUE) __halt();
 		}
 
