@@ -310,6 +310,46 @@ namespace WinOS::Architecture::X86_64
         if (pml4 == m_recursive_index)
             return false;
 
+        // Reject an existing leaf before EnsureTable can promote permissions
+        // on any ancestor. A failed duplicate request must be side-effect free.
+        const uint64_t existing_pml4_entry = m_root[pml4];
+        if (existing_pml4_entry & PageFlags::Present)
+        {
+            if (existing_pml4_entry & EntryLargePage)
+                return false;
+
+            const uint64_t* existing_pdpt_table =
+                GetTable(virtual_address, 2);
+            if (existing_pdpt_table == nullptr)
+                return false;
+
+            const uint64_t existing_pdpt_entry =
+                existing_pdpt_table[pdpt];
+            if (existing_pdpt_entry & PageFlags::Present)
+            {
+                if (existing_pdpt_entry & EntryLargePage)
+                    return false;
+
+                const uint64_t* existing_pd_table =
+                    GetTable(virtual_address, 1);
+                if (existing_pd_table == nullptr)
+                    return false;
+
+                const uint64_t existing_pd_entry = existing_pd_table[pd];
+                if (existing_pd_entry & PageFlags::Present)
+                {
+                    if (existing_pd_entry & EntryLargePage)
+                        return false;
+
+                    const uint64_t* existing_pt_table =
+                        GetTable(virtual_address, 0);
+                    if (existing_pt_table == nullptr ||
+                        (existing_pt_table[pt] & PageFlags::Present))
+                        return false;
+                }
+            }
+        }
+
         // Intermediate entries must permit writes and user access whenever
         // the leaf mapping requires those permissions. Leaf flags still decide
         // the final access level for each individual page.
