@@ -15,7 +15,8 @@ LoadIDT endp
 ;   [RSP + 0] = vector number
 ;   [RSP + 8] = error code (zero when the CPU did not push one)
 ; The common entry saves all general-purpose registers and passes a pointer
-; to the normalized frame to ExceptionDispatch. It never returns via IRETQ.
+; to the normalized frame to ExceptionDispatch. IRETQ is used only when the
+; dispatcher verifies an explicitly armed expected page fault.
 EXCEPTION_SAVE_REGS macro
     push rax
     push rcx
