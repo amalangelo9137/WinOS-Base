@@ -758,6 +758,146 @@ namespace
 		return success;
 	}
 
+	bool RunVmmLargePageRejectionTests(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t LargePageBit = 1ULL << 7;
+		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		const bool state_valid =
+			boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			state != nullptr &&
+			state->RecursiveMappingIndex > 0 &&
+			state->RecursiveMappingIndex < 512 &&
+			state->PageTableRootVirtualAddress != 0;
+		Check("large-page-test-architecture-state", state_valid);
+		if (!state_valid)
+			return false;
+
+		uint64_t physical = 0;
+		if (!PhysicalMemory.AllocatePage(&physical))
+			return VmmTestCheck("large-page-test-allocate", false);
+
+		const bool mapped = VirtualMemory.MapPage(Base, physical, TestFlags);
+		Check("large-page-test-base-map", mapped);
+		if (!mapped)
+		{
+			Check("large-page-test-physical-free",
+				PhysicalMemory.FreePage(physical));
+			return false;
+		}
+
+		const uint64_t recursive_index = state->RecursiveMappingIndex;
+		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
+		const size_t pd_index = (Base >> 21) & 0x1FFULL;
+
+		auto RecursiveAddress = [recursive_index](
+			size_t pml4, size_t pdpt, size_t pd, unsigned level) -> uint64_t
+		{
+			uint64_t address = 0;
+			switch (level)
+			{
+			case 2:
+				address = (recursive_index << 39) |
+					(recursive_index << 30) |
+					(recursive_index << 21) | (pml4 << 12);
+				break;
+			case 1:
+				address = (recursive_index << 39) |
+					(recursive_index << 30) |
+					(pml4 << 21) | (pdpt << 12);
+				break;
+			default:
+				return 0;
+			}
+		if (address & (1ULL << 47))
+			address |= 0xFFFF000000000000ULL;
+		return address;
+		};
+
+		auto* root = reinterpret_cast<volatile uint64_t*>(
+			state->PageTableRootVirtualAddress);
+		auto* pdpt_table = reinterpret_cast<volatile uint64_t*>(
+			RecursiveAddress(pml4_index, pdpt_index, pd_index, 2));
+		auto* pd_table = reinterpret_cast<volatile uint64_t*>(
+			RecursiveAddress(pml4_index, pdpt_index, pd_index, 1));
+		Check("large-page-test-table-addresses",
+			pdpt_table != nullptr && pd_table != nullptr);
+		if (pdpt_table == nullptr || pd_table == nullptr)
+		{
+			Check("large-page-test-base-unmap", VirtualMemory.UnmapPage(Base));
+			Check("large-page-test-physical-free",
+				PhysicalMemory.FreePage(physical));
+			return false;
+		}
+
+		auto RejectOperations = [&](volatile uint64_t* entry,
+			const char* prefix)
+		{
+			const uint64_t original = *entry;
+			*entry = original | LargePageBit;
+
+			uint64_t translated = 0xA55AA55AA55AA55AULL;
+			uint64_t flags = 0x5AA55AA55AA55AAULL;
+			const bool map_rejected =
+				!VirtualMemory.MapPage(Base + Page, physical, TestFlags);
+			const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
+			const bool translate_rejected =
+				!VirtualMemory.Translate(Base, &translated) &&
+				translated == 0xA55AA55AA55AA55AULL;
+			const bool leaf_flags_rejected =
+				!VirtualMemory.QueryPageFlags(Base, &flags) &&
+				flags == 0x5AA55AA55AA55AAULL;
+			const bool effective_flags_rejected =
+				!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
+				flags == 0x5AA55AA55AA55AAULL;
+
+			*entry = original;
+
+			Check(prefix, map_rejected);
+			Check("large-page-unmap-rejected", unmap_rejected);
+			Check("large-page-translate-rejected", translate_rejected);
+			Check("large-page-leaf-query-rejected", leaf_flags_rejected);
+			Check("large-page-effective-query-rejected", effective_flags_rejected);
+		};
+
+		const uint64_t original_pml4 = root[pml4_index];
+		RejectOperations(&root[pml4_index], "large-page-pml4-map-rejected");
+		Check("large-page-pml4-restored",
+			root[pml4_index] == original_pml4);
+
+		const uint64_t original_pdpt = pdpt_table[pdpt_index];
+		RejectOperations(&pdpt_table[pdpt_index], "large-page-pdpt-map-rejected");
+		Check("large-page-pdpt-restored",
+			pdpt_table[pdpt_index] == original_pdpt);
+
+		const uint64_t original_pd = pd_table[pd_index];
+		RejectOperations(&pd_table[pd_index], "large-page-pd-map-rejected");
+		Check("large-page-pd-restored",
+			pd_table[pd_index] == original_pd);
+
+		Check("large-page-base-unmap", VirtualMemory.UnmapPage(Base));
+		Check("large-page-physical-free", PhysicalMemory.FreePage(physical));
+		return success;
+	}
+
 	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -1273,6 +1413,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmPhysicalAliasTests())
 		Halt();
 	DebugPortWrite("KM:VMMTEST:ALIAS:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:LARGEPAGE:BEFORE\n");
+	if (!RunVmmLargePageRejectionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMMTEST:LARGEPAGE:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
