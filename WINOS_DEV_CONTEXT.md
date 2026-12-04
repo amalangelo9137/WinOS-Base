@@ -157,3 +157,10 @@ Do not assume these systems are production-ready. Validate them before designing
 5. Expand the SDK only as real kernel interfaces become available.
 6. Continue WinOS-Editor development without conflating it with WinOS-Studio.
 
+
+
+## Current VMM edge-case validation
+
+`Kernel/Boot/KernelEntryV2.cpp` now contains `RunVmmAddressEdgeTests()`, a focused follow-on to the existing VMM mapping and permission suites. It tests mapping and translating an upper-half canonical address, both the first and final byte offsets in that page, unmapping and verifying the translation disappears, preserving the caller's output value when translation fails, and rejecting map/translate/unmap operations in the recursive PML4 slot. The suite emits named `KM:VMMTEST:PASS/FAIL` assertions between `KM:VMMTEST:ADDRESS:BEFORE` and `KM:VMMTEST:ADDRESS:COMPLETE`. This is implemented but awaits Release x64 build and QEMU/OVMF validation.
+
+The current VMM parent-entry contract remains: intermediate entries must be present and writable for writable leaf mappings; user access is enabled on the required branch only when a user leaf is added; supervisor-only leaves remain supervisor-only because the leaf User bit is clear; and NX at any ancestor blocks execution. `EnsureTable` may promote missing Writable/User bits but must not clear inherited NX. The current EFI handoff supplies writable, supervisor-only, NX-clear parent entries, while leaf mappings carry the individual code/data permissions. Any future loader or address-space design that supplies mixed pre-existing parent permissions must preserve and revalidate this contract.
