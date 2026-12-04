@@ -39,6 +39,10 @@ namespace WinOS::Architecture::X86_64
 
         bool IsInitialized() const { return m_initialized; }
         uint64_t GetRecursiveMappingIndex() const { return m_recursive_index; }
+        uint64_t GetPhysicalAddressLimit() const
+        {
+            return m_physical_address_limit_exclusive;
+        }
 
     private:
         static constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
