@@ -209,7 +209,7 @@ namespace
 		// Reject unaligned and out-of-range frees without changing allocation state.
 		if (PhysicalMemory.FreePage(first_physical_address + 1))
 			success = false;
-		if (PhysicalMemory.FreePage(0x000FFFFFFFFFF000ULL))
+		if (PhysicalMemory.FreePage(UINT64_MAX & ~0xFFFULL))
 			success = false;
 
 		if (!PhysicalMemory.FreePage(first_physical_address))
