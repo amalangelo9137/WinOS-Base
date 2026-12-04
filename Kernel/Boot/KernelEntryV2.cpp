@@ -573,8 +573,6 @@ namespace
 		constexpr uint64_t Base = 0x0000600000000000ULL;
 		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
 		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
-		constexpr uint64_t ReadOnlyNx =
-			PageFlags::Present | PageFlags::NoExecute;
 		constexpr uint64_t ReadWriteNx =
 			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
 
