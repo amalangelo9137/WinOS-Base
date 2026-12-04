@@ -763,6 +763,16 @@ namespace
 		if (VirtualMemory.MapPage(
 			TestVirtualAddress, 0x0010000000000000ULL, TestFlags))
 			success = false;
+		const uint64_t physical_address_limit =
+			VirtualMemory.GetPhysicalAddressLimit();
+		const uint64_t limit_test_virtual_address =
+			TestVirtualAddress + 2 * VirtualMemoryManager::PageSize;
+		if (physical_address_limit == 0 ||
+			VirtualMemory.MapPage(limit_test_virtual_address,
+				physical_address_limit, TestFlags) ||
+			VirtualMemory.Translate(limit_test_virtual_address,
+				&translated_address))
+			success = false;
 		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
 			success = false;
 		if (VirtualMemory.MapPage(
