@@ -266,12 +266,58 @@ ExceptionCommonEntry proc
     sub rsp, 32
     mov rcx, r12
     call ExceptionDispatch
+    test al, al
+    jz ExceptionHaltLoop
+
+    ; Only an explicitly armed, verified test page fault may resume.
+    mov rsp, r12
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    add rsp, 16 ; Discard normalized vector and error code.
+    iretq
 
 ExceptionHaltLoop:
     cli
     hlt
     jmp ExceptionHaltLoop
 ExceptionCommonEntry endp
+
+; Controlled permission-fault probes. The recovery procedures are selected
+; only by the armed expected-page-fault dispatcher.
+public TriggerWriteProtectionFault
+TriggerWriteProtectionFault proc
+    mov byte ptr [rcx], 0A5h
+    jmp WriteProtectionFaultRecovery
+TriggerWriteProtectionFault endp
+
+public WriteProtectionFaultRecovery
+WriteProtectionFaultRecovery proc
+    ret
+WriteProtectionFaultRecovery endp
+
+public TriggerNxExecutionFault
+TriggerNxExecutionFault proc
+    call rcx
+    jmp NxExecutionFaultRecovery
+TriggerNxExecutionFault endp
+
+public NxExecutionFaultRecovery
+NxExecutionFaultRecovery proc
+    ret
+NxExecutionFaultRecovery endp
 
 ; --- EXISTING EXTERNAL IRQ STUBS (unchanged behavior) ---
 SAVE_REGS macro
