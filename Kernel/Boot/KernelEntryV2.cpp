@@ -919,6 +919,166 @@ namespace
 		return success;
 	}
 
+
+	bool RunVmmNonPresentEntryTests(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
+		constexpr uint64_t SentinelAddress = 0xA55AA55AA55AA55AULL;
+		constexpr uint64_t SentinelFlags = 0x5AA55AA55AA55AAULL;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info != nullptr ? boot_info->ArchitectureDataAddress : 0);
+		const bool state_valid =
+			boot_info != nullptr &&
+			boot_info->ArchitectureDataAddress != 0 &&
+			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
+			state != nullptr &&
+			state->RecursiveMappingIndex > 0 &&
+			state->RecursiveMappingIndex < 512 &&
+			state->PageTableRootVirtualAddress != 0;
+		Check("nonpresent-test-architecture-state", state_valid);
+		if (!state_valid)
+			return false;
+
+		uint64_t physical = 0;
+		if (!PhysicalMemory.AllocatePage(&physical))
+			return VmmTestCheck("nonpresent-test-allocate", false);
+
+		const bool mapped = VirtualMemory.MapPage(Base, physical, TestFlags);
+		Check("nonpresent-test-base-map", mapped);
+		if (!mapped)
+		{
+			Check("nonpresent-test-physical-free",
+				PhysicalMemory.FreePage(physical));
+			return false;
+		}
+
+		const uint64_t recursive = state->RecursiveMappingIndex;
+		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
+		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
+		const size_t pd_index = (Base >> 21) & 0x1FFULL;
+		const size_t pt_index = (Base >> 12) & 0x1FFULL;
+
+		auto RecursiveAddress = [recursive](
+			size_t pml4, size_t pdpt, size_t pd, unsigned level) -> uint64_t
+		{
+			uint64_t address = 0;
+			switch (level)
+			{
+			case 2:
+				address = (recursive << 39) | (recursive << 30) |
+					(recursive << 21) | (pml4 << 12);
+				break;
+			case 1:
+				address = (recursive << 39) | (recursive << 30) |
+					(pml4 << 21) | (pdpt << 12);
+				break;
+			case 0:
+				address = (recursive << 39) | (pml4 << 30) |
+					(pdpt << 21) | (pd << 12);
+				break;
+			default:
+				return 0;
+			}
+			if (address & (1ULL << 47))
+				address |= 0xFFFF000000000000ULL;
+			return address;
+		};
+
+		auto* root = reinterpret_cast<volatile uint64_t*>(
+			state->PageTableRootVirtualAddress);
+		auto* pdpt_table = reinterpret_cast<volatile uint64_t*>(
+			RecursiveAddress(pml4_index, pdpt_index, pd_index, 2));
+		auto* pd_table = reinterpret_cast<volatile uint64_t*>(
+			RecursiveAddress(pml4_index, pdpt_index, pd_index, 1));
+		auto* pt_table = reinterpret_cast<volatile uint64_t*>(
+			RecursiveAddress(pml4_index, pdpt_index, pd_index, 0));
+		Check("nonpresent-test-table-addresses",
+			pdpt_table != nullptr && pd_table != nullptr && pt_table != nullptr);
+
+		if (pdpt_table != nullptr && pd_table != nullptr && pt_table != nullptr)
+		{
+			auto RejectNonPresent = [&](volatile uint64_t* entry,
+				const char* unmap_name, const char* translate_name,
+				const char* leaf_name, const char* effective_name,
+				const char* preserved_name)
+			{
+				const uint64_t original = *entry;
+				const uint64_t stale = (original & ~PageFlags::Present) |
+					PageFlags::Writable | PageFlags::User |
+					PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
+				*entry = stale;
+
+				uint64_t translated = SentinelAddress;
+				uint64_t flags = SentinelFlags;
+				const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
+				const bool translate_rejected =
+					!VirtualMemory.Translate(Base, &translated) &&
+					translated == SentinelAddress;
+				const bool leaf_rejected =
+					!VirtualMemory.QueryPageFlags(Base, &flags) &&
+					flags == SentinelFlags;
+				const bool effective_rejected =
+					!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
+					flags == SentinelFlags;
+				const bool entry_unchanged = *entry == stale;
+
+				*entry = original;
+				Check(unmap_name, unmap_rejected);
+				Check(translate_name, translate_rejected);
+				Check(leaf_name, leaf_rejected);
+				Check(effective_name, effective_rejected);
+				Check(preserved_name, entry_unchanged && *entry == original);
+			};
+
+			RejectNonPresent(&root[pml4_index],
+				"nonpresent-pml4-unmap-rejected",
+				"nonpresent-pml4-translate-rejected",
+				"nonpresent-pml4-leaf-query-rejected",
+				"nonpresent-pml4-effective-query-rejected",
+				"nonpresent-pml4-entry-restored");
+			RejectNonPresent(&pdpt_table[pdpt_index],
+				"nonpresent-pdpt-unmap-rejected",
+				"nonpresent-pdpt-translate-rejected",
+				"nonpresent-pdpt-leaf-query-rejected",
+				"nonpresent-pdpt-effective-query-rejected",
+				"nonpresent-pdpt-entry-restored");
+			RejectNonPresent(&pd_table[pd_index],
+				"nonpresent-pd-unmap-rejected",
+				"nonpresent-pd-translate-rejected",
+				"nonpresent-pd-leaf-query-rejected",
+				"nonpresent-pd-effective-query-rejected",
+				"nonpresent-pd-entry-restored");
+			RejectNonPresent(&pt_table[pt_index],
+				"nonpresent-pt-unmap-rejected",
+				"nonpresent-pt-translate-rejected",
+				"nonpresent-pt-leaf-query-rejected",
+				"nonpresent-pt-effective-query-rejected",
+				"nonpresent-pt-entry-restored");
+		}
+
+		uint64_t restored = 0;
+		Check("nonpresent-original-mapping-survives",
+			VirtualMemory.Translate(Base, &restored) && restored == physical);
+		Check("nonpresent-base-unmap", VirtualMemory.UnmapPage(Base));
+		Check("nonpresent-physical-free", PhysicalMemory.FreePage(physical));
+		return success;
+	}
+
 	bool RunVmmPermissionRegressionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
