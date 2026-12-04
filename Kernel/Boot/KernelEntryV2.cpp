@@ -928,7 +928,6 @@ namespace
 		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
 		constexpr uint64_t TestFlags =
 			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
-		constexpr uint64_t AddressMask = 0x000FFFFFFFFFF000ULL;
 		constexpr uint64_t SentinelAddress = 0xA55AA55AA55AA55AULL;
 		constexpr uint64_t SentinelFlags = 0x5AA55AA55AA55AAULL;
 
@@ -1598,6 +1597,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmLargePageRejectionTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMMTEST:LARGEPAGE:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:NONPRESENT:BEFORE\n");
+	if (!RunVmmNonPresentEntryTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMMTEST:NONPRESENT:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:BEFORE\n");
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
