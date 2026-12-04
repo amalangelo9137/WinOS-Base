@@ -11,6 +11,9 @@
 
 namespace
 {
+	volatile const uint64_t PermissionAuditReadOnlyData = 0x524F444154415749ULL;
+	volatile uint64_t PermissionAuditWritableData = 0x5752444154415749ULL;
+
 	constexpr unsigned short SerialPort = 0x3F8;
 
 	void SerialInitialize()
@@ -858,6 +861,113 @@ namespace
         return nx_fault_observed && nx_unmapped && code_freed;
     }
 
+
+    bool RunMemoryRegionPermissionAudit(const WINOS_BOOT_INFO* boot_info)
+    {
+        using namespace WinOS::Architecture::X86_64;
+
+        constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
+        constexpr uint64_t ReadOnlyNx =
+            PageFlags::Present | PageFlags::NoExecute;
+        constexpr uint64_t ReadWriteNx =
+            PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+        constexpr uint64_t PageMask = VirtualMemoryManager::PageSize - 1;
+
+        bool success = true;
+        auto Check = [&success](const char* name, uint64_t address,
+                                uint64_t size, uint64_t expected_flags)
+        {
+            bool passed = size != 0 && address <= UINT64_MAX - size;
+            uint64_t first_page = address & ~PageMask;
+            uint64_t last_page = 0;
+            if (passed)
+                last_page = (address + size - 1) & ~PageMask;
+
+            if (passed)
+            {
+                for (uint64_t page = first_page;; page += VirtualMemoryManager::PageSize)
+                {
+                    uint64_t effective_flags = 0;
+                    if (!VirtualMemory.QueryEffectivePageFlags(page, &effective_flags) ||
+                        effective_flags != expected_flags)
+                    {
+                        passed = false;
+                        break;
+                    }
+                    if (page == last_page)
+                        break;
+                    if (page > UINT64_MAX - VirtualMemoryManager::PageSize)
+                    {
+                        passed = false;
+                        break;
+                    }
+                }
+            }
+
+            if (!VmmTestCheck(name, passed))
+                success = false;
+        };
+
+        if (boot_info == nullptr ||
+            boot_info->ArchitectureDataAddress == 0 ||
+            boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
+        {
+            DebugPortWrite("KM:MEMPERM:FAIL boot-state
+");
+            return false;
+        }
+
+        const auto* state =
+            reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+                boot_info->ArchitectureDataAddress);
+
+        Check("kernel-code", reinterpret_cast<uint64_t>(&RunMemoryRegionPermissionAudit),
+            1, ReadOnlyExecutable);
+        (void)PermissionAuditReadOnlyData;
+        Check("kernel-read-only-data",
+            reinterpret_cast<uint64_t>(&PermissionAuditReadOnlyData),
+            sizeof(PermissionAuditReadOnlyData), ReadOnlyNx);
+        (void)PermissionAuditWritableData;
+        Check("kernel-writable-data",
+            reinterpret_cast<uint64_t>(&PermissionAuditWritableData),
+            sizeof(PermissionAuditWritableData), ReadWriteNx);
+
+        volatile uint64_t stack_probe = 0;
+        Check("active-kernel-stack",
+            reinterpret_cast<uint64_t>(&stack_probe), sizeof(stack_probe), ReadWriteNx);
+
+        Check("boot-info",
+            reinterpret_cast<uint64_t>(boot_info), sizeof(*boot_info), ReadWriteNx);
+        if (boot_info->MemoryMapCount != 0 &&
+            boot_info->MemoryMapEntrySize != 0 &&
+            boot_info->MemoryMapCount <=
+                UINT64_MAX / boot_info->MemoryMapEntrySize)
+        {
+            Check("memory-map", boot_info->MemoryMapAddress,
+                boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize,
+                ReadWriteNx);
+        }
+        else
+        {
+            Check("memory-map", 0, 0, ReadWriteNx);
+        }
+
+        Check("architecture-state", boot_info->ArchitectureDataAddress,
+            sizeof(WINOS_BOOT_X86_64_STATE), ReadWriteNx);
+        Check("bootstrap-arena", boot_info->BootstrapMemory.VirtualAddress,
+            boot_info->BootstrapMemory.Size, ReadWriteNx);
+        Check("firmware-stack", state->StackBase, state->StackSize, ReadWriteNx);
+        Check("dedicated-kernel-stack", state->KernelStackBase,
+            state->KernelStackSize, ReadWriteNx);
+        Check("framebuffer", boot_info->Framebuffer.VirtualAddress,
+            boot_info->Framebuffer.Size, ReadWriteNx);
+
+        DebugPortWrite(success ? "KM:MEMPERM:OK
+" : "KM:MEMPERM:FAIL
+");
+        return success;
+    }
+
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
@@ -949,6 +1059,9 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:COMPLETE\n");
+	DebugPortWrite("KM:MEMPERM:BEFORE\n");
+	if (!RunMemoryRegionPermissionAudit(boot_info))
+		Halt();
 	DebugPortWrite("KM:FB:BEFORE\n");
 	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
