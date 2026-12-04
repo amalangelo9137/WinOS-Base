@@ -209,9 +209,21 @@ namespace
 
 		bool success = true;
 
+		// Reject invalid virtual/physical alignment and unsupported addresses.
 		if (VirtualMemory.MapPage(TestVirtualAddress + 1, physical_address, TestFlags))
 			success = false;
+		if (VirtualMemory.MapPage(TestVirtualAddress, physical_address + 1, TestFlags))
+			success = false;
+		if (VirtualMemory.MapPage(
+			TestVirtualAddress, 0x0010000000000000ULL, TestFlags))
+			success = false;
 		if (VirtualMemory.MapPage(0x0000800000000000ULL, physical_address, TestFlags))
+			success = false;
+		if (VirtualMemory.MapPage(
+			TestVirtualAddress, physical_address, PageFlags::Writable | PageFlags::NoExecute))
+			success = false;
+		if (VirtualMemory.MapPage(
+			TestVirtualAddress, physical_address, TestFlags | (1ULL << 9)))
 			success = false;
 		if (VirtualMemory.MapPage(
 			TestVirtualAddress, physical_address, WritableExecutableFlags))
@@ -226,7 +238,11 @@ namespace
 			success = false;
 		if (VirtualMemory.Translate(TestVirtualAddress, nullptr))
 			success = false;
+		if (VirtualMemory.Translate(0x0000800000000000ULL, &translated_address))
+			success = false;
 		if (VirtualMemory.UnmapPage(TestVirtualAddress + 1))
+			success = false;
+		if (VirtualMemory.UnmapPage(0x0000800000000000ULL))
 			success = false;
 		if (!VirtualMemory.UnmapPage(TestVirtualAddress))
 			success = false;
