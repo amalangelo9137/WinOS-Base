@@ -257,3 +257,27 @@ Known limitations / follow-ups:
 - The current audit is static source review plus the previously reported successful QEMU/OVMF normal-path run. It does not add a new build, retry-failure test, or real-hardware validation.
 
 Next Phase 0 audit item: validate EFI descriptor version and the complete set of memory-type translation decisions, then decide whether protocol v3 should define explicit reclaimability/lifetime semantics before any reclaim path is implemented.
+
+## EFI memory descriptor version and type-translation audit
+
+The EFI loader captures `DescriptorVersion` from `GetMemoryMap()`. Previously it did not validate the version before interpreting descriptors. Updated `EFI/main.c` to accept only UEFI memory descriptor version 1 and require `DescriptorSize >= sizeof(EFI_MEMORY_DESCRIPTOR)`:
+- After the initial size query, before using the descriptor stride to size protocol storage.
+- After the initial populated map query, before scanning descriptors to size the bootstrap arena.
+- On each retry `EFI_BUFFER_TOO_SMALL` response, before using the returned descriptor size to grow storage.
+- After each successful retry map query, before translating descriptors or attempting `ExitBootServices()`.
+
+Unsupported descriptor versions or undersized descriptors now fail closed. No protocol ABI changes were made.
+
+The memory-type translation was reviewed as a complete switch policy:
+- `EfiConventionalMemory` -> `WINOS_MEMORY_USABLE`.
+- `EfiBootServicesCode/Data` -> `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`.
+- `EfiACPIReclaimMemory` -> `WINOS_MEMORY_ACPI_RECLAIMABLE`.
+- `EfiMemoryMappedIO/PortSpace` -> `WINOS_MEMORY_MMIO`.
+- `EfiUnusableMemory` -> `WINOS_MEMORY_BAD`.
+- All other EFI memory types (including loader/runtime/persistent/unknown types) -> `WINOS_MEMORY_RESERVED`.
+
+This policy is deliberately conservative: only conventional memory is released to the current PMM. The reclaimable classifications are not currently reclaimed. Runtime, loader, persistent, reserved, and unknown types remain unavailable rather than being incorrectly exposed as ordinary RAM. EFI descriptor attributes are currently not propagated into protocol region attributes; the protocol currently zeroes those attributes, so cacheability/runtime semantic handling remains outside this PMM contract and should be designed before adding device mappings or runtime-service support.
+
+Implementation commit: `e42061bc50feaa7fa6a5d6c315cdb4aa985b5963` (`Validate EFI memory descriptor version`). Source re-fetch verified all four validation points and the version constant. Static review only; Release x64 build and QEMU/OVMF validation are pending user confirmation. No real-hardware validation is claimed.
+
+Next Phase 0 audit item: inspect descriptor attributes and the reserved/reclaimable region lifetime contract, especially whether protocol v3 should preserve EFI attributes and define when loader/ACPI memory may safely be reclaimed.
