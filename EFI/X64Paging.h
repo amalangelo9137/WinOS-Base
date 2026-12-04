@@ -5,7 +5,26 @@
 #define WINOS_X64_PAGE_SIZE 4096ULL
 #define WINOS_X64_PAGE_MASK (WINOS_X64_PAGE_SIZE - 1)
 #define WINOS_X64_ADDRESS_MASK 0x000FFFFFFFFFF000ULL
-#define WINOS_X64_MAX_PHYSICAL_ADDRESS 0x0010000000000000ULL
+static UINT64 WinOSX64MaxPhysicalAddressExclusive = 0x0010000000000000ULL;
+
+static BOOLEAN WinOSX64DetectPhysicalAddressLimit(UINT64* Limit)
+{
+    if (Limit == NULL)
+        return FALSE;
+
+    UINT32 Eax = 0, Ebx = 0, Ecx = 0, Edx = 0;
+    AsmCpuid(0x80000000U, &Eax, &Ebx, &Ecx, &Edx);
+    if (Eax < 0x80000008U)
+        return FALSE;
+
+    AsmCpuid(0x80000008U, &Eax, &Ebx, &Ecx, &Edx);
+    const UINT32 PhysicalAddressBits = Eax & 0xFFU;
+    if (PhysicalAddressBits < 36U || PhysicalAddressBits > 52U)
+        return FALSE;
+
+    *Limit = 1ULL << PhysicalAddressBits;
+    return TRUE;
+}
 #define WINOS_X64_RECURSIVE_INDEX 510U
 #define WINOS_X64_INITIAL_TABLE_PAGES 128U
 
@@ -84,7 +103,7 @@ static BOOLEAN WinOSX64MapPage(
         !WinOSX64IsCanonical(VirtualAddress) ||
         (VirtualAddress & WINOS_X64_PAGE_MASK) != 0 ||
         (PhysicalAddress & WINOS_X64_PAGE_MASK) != 0 ||
-        PhysicalAddress >= WINOS_X64_MAX_PHYSICAL_ADDRESS ||
+        PhysicalAddress >= WinOSX64MaxPhysicalAddressExclusive ||
         (PhysicalAddress & ~WINOS_X64_ADDRESS_MASK) != 0 ||
         (Flags & ~0x80000000000001FFULL) != 0 ||
         (Flags & 1ULL) == 0 ||
