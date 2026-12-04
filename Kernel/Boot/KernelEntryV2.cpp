@@ -645,7 +645,7 @@ namespace
 				state->PageTableRootVirtualAddress);
 			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 			const uint64_t original_parent = root[pml4_index];
-			const bool parent_present =
+			bool parent_present =
 				(original_parent & PageFlags::Present) != 0 &&
 				(original_parent & EntryLargePage) == 0 &&
 				(original_parent & PageFlags::NoExecute) == 0;
