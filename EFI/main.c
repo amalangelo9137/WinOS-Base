@@ -1466,7 +1466,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			if (!WinOSX64MapRange(&X64PageTables,
 				(UINT64)(UINTN)WinOSMemoryRegions,
 				(UINT64)(UINTN)WinOSMemoryRegions,
-				WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION), 0x3ULL))
+				WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
+                0x3ULL | (1ULL << 63)))
 			{
 				DEBUG_PRINT(ERROR, L"Failed to map the expanded WinOS memory-region array!");
 				while (TRUE)
