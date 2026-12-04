@@ -1422,6 +1422,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	 * occurs between a successful GetMemoryMap and ExitBootServices.
 	 */
 
+	/* Snapshot GOP-owned data before the first ExitBootServices call. */
+	WINOS_FRAMEBUFFER HandoffFramebuffer;
+	InitializeWinOSFramebuffer(&HandoffFramebuffer, GOP);
+	HandoffFramebuffer.VirtualAddress = HandoffFramebuffer.PhysicalAddress;
+	HandoffFramebuffer.Flags = WINOS_FRAMEBUFFER_PRESENT |
+		WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
+
 	BOOLEAN BootServicesExited = FALSE;
 	BOOLEAN ExitBootServicesAttempted = FALSE;
 
@@ -1537,7 +1544,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (EFI_ERROR(Status))
 		{
-			DEBUG_PRINT(ERROR, L"GetMemoryMap failed during ExitBootServices retry! %r", Status);
+			if (!ExitBootServicesAttempted)
+				DEBUG_PRINT(ERROR, L"GetMemoryMap failed before ExitBootServices! %r", Status);
 			while (TRUE) __halt();
 		}
 
@@ -1554,7 +1562,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		if (!TranslateEfiMemoryMap(MMap, CurrentMapSize, DSize,
 			WinOSMemoryRegions, WinOSRegionCapacity, &WinOSRegionCount))
 		{
-			DEBUG_PRINT(ERROR, L"Failed to translate EFI memory map to WinOS regions!");
+			if (!ExitBootServicesAttempted)
+				DEBUG_PRINT(ERROR, L"Failed to translate EFI memory map to WinOS regions!");
 
 			while (TRUE)
 				__halt();
@@ -1570,13 +1579,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		WinOSBootInfo->BootstrapMemory = BootstrapMemory;
 		WinOSBootInfo->ArchitectureDataAddress = (UINT64)(UINTN)X64State;
 		WinOSBootInfo->ArchitectureDataSize = sizeof(WINOS_BOOT_X86_64_STATE);
-		InitializeWinOSFramebuffer(&WinOSBootInfo->Framebuffer, GOP);
-		WinOSBootInfo->Framebuffer.VirtualAddress =
-			WinOSBootInfo->Framebuffer.PhysicalAddress;
-		WinOSBootInfo->Framebuffer.Flags =
-			WINOS_FRAMEBUFFER_PRESENT |
-			WINOS_FRAMEBUFFER_MAPPED |
-			WINOS_FRAMEBUFFER_WRITABLE;
+		WinOSBootInfo->Framebuffer = HandoffFramebuffer;
 
 		ExitBootServicesAttempted = TRUE;
 		Status = gBS->ExitBootServices(ImageHandle, MMapKey);
@@ -1589,8 +1592,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 		if (Status != EFI_INVALID_PARAMETER)
 		{
-			DEBUG_PRINT(ERROR, L"ExitBootServices failed! %r", Status);
-
+			/* Boot Services may be partially shut down; do not log here. */
 			while (TRUE)
 				__halt();
 		}
@@ -1598,8 +1600,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (!BootServicesExited)
 	{
-		DEBUG_PRINT(ERROR, L"ExitBootServices exhausted its retry limit!!!");
-
+		/* At least one ExitBootServices attempt has occurred; no firmware logging. */
 		while (TRUE)
 			__halt();
 	}
