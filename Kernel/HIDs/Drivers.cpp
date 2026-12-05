@@ -227,7 +227,6 @@ extern "C" void InitMouse() {
 	MouseWrite(0xF4);
 	MouseRead();
 
-	SyncBootMouseState();
 	MouseStateDirty = true;
 }
 
