@@ -16,6 +16,7 @@
  * - Consumers validate magic, version, sizes, ranges and flags before use.
  */
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -159,6 +160,43 @@ typedef struct WINOS_BOOT_INFO {
     uint64_t ArchitectureDataAddress;
     uint64_t ArchitectureDataSize;
 } WINOS_BOOT_INFO;
+
+/*
+ * Protocol v3 ABI guards. These checks intentionally work in both C and C++
+ * without relying on compiler-specific static-assert syntax.
+ */
+#define WINOS_BOOT_ABI_ASSERT(Name, Expression) \
+    typedef char WINOS_BOOT_ABI_ASSERT_##Name[(Expression) ? 1 : -1]
+
+WINOS_BOOT_ABI_ASSERT(uint64_size, sizeof(uint64_t) == 8);
+WINOS_BOOT_ABI_ASSERT(uint32_size, sizeof(uint32_t) == 4);
+
+WINOS_BOOT_ABI_ASSERT(memory_region_size, sizeof(WINOS_MEMORY_REGION) == 32);
+WINOS_BOOT_ABI_ASSERT(memory_region_attributes_offset,
+    offsetof(WINOS_MEMORY_REGION, Attributes) == 24);
+
+WINOS_BOOT_ABI_ASSERT(framebuffer_size, sizeof(WINOS_FRAMEBUFFER) == 64);
+WINOS_BOOT_ABI_ASSERT(framebuffer_flags_offset,
+    offsetof(WINOS_FRAMEBUFFER, Flags) == 40);
+WINOS_BOOT_ABI_ASSERT(framebuffer_masks_offset,
+    offsetof(WINOS_FRAMEBUFFER, RedMask) == 48);
+
+WINOS_BOOT_ABI_ASSERT(bootstrap_memory_size,
+    sizeof(WINOS_BOOTSTRAP_MEMORY) == 56);
+WINOS_BOOT_ABI_ASSERT(x86_64_state_size,
+    sizeof(WINOS_BOOT_X86_64_STATE) == 56);
+WINOS_BOOT_ABI_ASSERT(x86_64_state_recursive_index_offset,
+    offsetof(WINOS_BOOT_X86_64_STATE, RecursiveMappingIndex) == 48);
+
+WINOS_BOOT_ABI_ASSERT(boot_info_size, sizeof(WINOS_BOOT_INFO) == 184);
+WINOS_BOOT_ABI_ASSERT(boot_info_framebuffer_offset,
+    offsetof(WINOS_BOOT_INFO, Framebuffer) == 48);
+WINOS_BOOT_ABI_ASSERT(boot_info_bootstrap_memory_offset,
+    offsetof(WINOS_BOOT_INFO, BootstrapMemory) == 112);
+WINOS_BOOT_ABI_ASSERT(boot_info_architecture_data_offset,
+    offsetof(WINOS_BOOT_INFO, ArchitectureDataAddress) == 168);
+
+#undef WINOS_BOOT_ABI_ASSERT
 
 #ifdef __cplusplus
 } /* extern "C" */
