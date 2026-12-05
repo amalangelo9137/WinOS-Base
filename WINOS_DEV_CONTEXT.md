@@ -1,6 +1,6 @@
 # WinOS-Base Development Context
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 This document records the current architecture, implementation boundaries, and development workflow. Repository code remains the source of truth for what is implemented.
 
@@ -379,3 +379,6 @@ Source changes and project references were reviewed and re-fetched. The kernel p
 - VMM basic suite: `KM:VMMTEST:PHYSADDR:PASS` confirms a physical mapping at the exclusive limit is rejected.
 
 Do not treat this architecture-boundary implementation as validated until a clean Release|x64 build and QEMU/OVMF boot complete all existing suites. The CPUID-reported limit on the tested virtual machine should be recorded from the EFI log; no fixed width should be assumed in the validation report.
+
+
+Validation update (Dec 5, 2026): user supplied a clean Release x64 QEMU/OVMF boot log after the explicit x86-64 physical-address-limit implementation. EFI reported the detected exclusive limit as `0x10000000000` (1 TiB). The kernel reported `KM:CPU:PHYSADDR:OK`; boot preflight passed both `physical-address-limit-detected` and `root-at-cpu-physical-limit`; PMM preflight passed `valid-map-with-reduced-physical-limit`, `zero-physical-address-limit`, and `memory-map-exceeds-physical-address-limit`; and VMM passed `KM:VMMTEST:PHYSADDR:PASS`. All boot-protocol and framebuffer preflights, PMM basic/input tests, VMM address/alias/large-page/non-present/remap/parent/dormant/permission suites, effective-memory-permission inventory, framebuffer initialization/pixel checkpoints, and controlled CPU permission-fault tests also passed. The run ended at `KM:CPU:FAULTTEST:COMPLETE`. This validates the normal Release x64 QEMU/OVMF path on the reported virtual CPU. It does not test unsupported CPUID widths, induced EFI `ExitBootServices()` retry failures, or a new real-hardware run.
