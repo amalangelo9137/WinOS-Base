@@ -754,3 +754,22 @@ Direct current-branch fetch verification:
 Important: this is source-level verification only. The user's supplied QEMU/OVMF log validates the graphics integration immediately before this removal, not these new edits. A fresh Release x64 build and QEMU/OVMF boot are required before considering fallback retirement runtime-validated. Expected existing v3 and graphics test markers should remain, including `KM:GRAPHICS:PASS descriptor-state`, `x-boundary`, and `y-boundary`.
 
 The legacy `Kernel/CrucialInternals/PMM.h` and `VMM.h` files may now be dead code; audit their remaining references and project exposure separately before deleting or migrating them. Do not remove them in this change without confirming all consumers.
+
+
+### Legacy PMM/VMM retirement — Dec 5, 2026
+
+This supersedes earlier context statements that the `CrucialInternals` PMM/VMM remained reachable through the legacy boot fallback.
+
+Changes committed:
+- `5c93377` — migrated the dormant HDA driver header away from `CrucialInternals/VMM.h` to the active `WinOS::Architecture::X86_64::VirtualMemoryManager` API. Its MMIO mapping now requests Present + Writable + CacheDisable + NoExecute and rejects an unaligned BAR base. The HDA driver still has no active initialization/call site; this is interface migration, not hardware validation.
+- `963f111` — removed legacy PMM/VMM header entries from `Kernel/WinOS-Kernel.vcxproj`.
+- `2814c83` — deleted `Kernel/CrucialInternals/PMM.h`, which parsed UEFI memory descriptor prefixes and used an identity-mapped bitmap.
+- `18f1855` — deleted `Kernel/CrucialInternals/VMM.h`, which assumed identity-mapped page-table pointers and used the legacy PMM.
+
+Current boundary:
+- The only active PMM implementation is `Kernel/Memory/PhysicalMemoryManager.h/.cpp`, consuming WinOS protocol memory-region records.
+- The active x86-64 VMM is `Kernel/Architecture/x86_64/VirtualMemoryManager.h/.cpp`, using the protocol's recursive mapping and bootstrap page-table pool.
+- The audio driver header now names the active VMM type and no longer includes the retired header. The HDA implementation is still draft/inactive and needs a separate hardware-driver review before activation.
+- Direct current-branch fetches verified the two deleted headers return 404, the audio header has no legacy VMM include or `MapMemory()` call, the project file no longer lists the deleted headers, and the active PMM/VMM sources contain no legacy boot-payload references.
+
+No build or runtime validation has been performed for these changes. In particular, the HDA mapping adaptation is source-only and must not be interpreted as tested hardware support. Next validation remains a fresh Release x64 build and QEMU/OVMF boot. Continue with the remaining repository-wide Phase 0 source/project/documentation audit after that validation.
