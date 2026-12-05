@@ -27,8 +27,6 @@
     <ClInclude Include="CrucialInternals\IDT.h" />
     <ClInclude Include="CrucialInternals\MathFunctions.h" />
     <ClInclude Include="CrucialInternals\PCI.h" />
-    <ClInclude Include="CrucialInternals\PMM.h" />
-    <ClInclude Include="CrucialInternals\VMM.h" />
     <ClInclude Include="Drivers\Audio\AudioDriver.h" />
     <ClInclude Include="Graphics\Graphics.h" />
     <ClInclude Include="HIDs\HIDs.h" />
