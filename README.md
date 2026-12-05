@@ -26,7 +26,7 @@ Current implementation includes:
 
 - UEFI application entry point and firmware interaction.
 - Graphics Output Protocol (GOP) information retrieval.
-- Boot configuration preparation.
+- WinOS Boot Protocol v3 handoff preparation.
 - File-loading infrastructure.
 - Kernel handoff work.
 
@@ -123,7 +123,7 @@ The diagram describes the intended relationship between the components; it does 
 | WinOS-SDK | C++ public headers |
 | WinOS-Editor | C#, WPF, AvalonEdit, clangd |
 
-LLVM/clangd is used for C++ language analysis and .wdll building in the editor. Visual Studio is the primary solution and project environment.
+LLVM/clangd is used for C++ language analysis. The editor's current framework build path emits an ELF64 shared-object intermediate; `.wdll` packaging and runtime loading are not implemented yet. Visual Studio is the primary solution and project environment.
 
 ## Repository layout
 
