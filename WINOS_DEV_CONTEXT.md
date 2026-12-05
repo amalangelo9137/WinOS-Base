@@ -432,3 +432,22 @@ User completed a clean Release x64 build and QEMU/OVMF boot after the boot-entry
 - Final marker: `KM:CPU:FAULTTEST:COMPLETE`.
 
 This validates the recent boot-entry dispatch and preflight changes on the normal Release x64 QEMU/OVMF path. It does not validate malformed unmapped-but-canonical boot pointers, an induced EFI `ExitBootServices()` retry failure, or real hardware. No real-hardware result is claimed.
+
+
+## Protocol v3 ABI layout guards
+
+Reviewed all protocol-v3 structure definitions and their active producer/consumer uses. Added C/C++-compatible compile-time layout guards to `Boot/WinOSBootProtocol.h` using `offsetof` and fixed-width size checks.
+
+Pinned layouts:
+- `WINOS_MEMORY_REGION`: 32 bytes; `Attributes` offset 24.
+- `WINOS_FRAMEBUFFER`: 64 bytes; `Flags` offset 40; channel masks begin at offset 48.
+- `WINOS_BOOTSTRAP_MEMORY`: 56 bytes.
+- `WINOS_BOOT_X86_64_STATE`: 56 bytes; recursive index offset 48.
+- `WINOS_BOOT_INFO`: 184 bytes; framebuffer offset 48, bootstrap arena offset 112, architecture-state address offset 168.
+
+These assertions make unexpected compiler packing/alignment changes fail at compile time rather than silently changing the handoff ABI. They do not change any structure fields, offsets, or the protocol version.
+
+Implementation:
+- `972eb17e5b22ab3eafb71ff716941770997c594c` — `Lock protocol v3 ABI layouts`.
+
+Static re-fetch verified the assertions are present. A clean Release x64 build is pending; no compiler or runtime pass is claimed for this commit yet.
