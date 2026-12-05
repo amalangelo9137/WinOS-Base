@@ -13,8 +13,13 @@ namespace WinOS::Graphics
 
 		if (descriptor.Flags != RequiredFlags || descriptor.Reserved != 0 ||
 			descriptor.PhysicalAddress == 0 || descriptor.VirtualAddress == 0 ||
+			(descriptor.PhysicalAddress & 3) != 0 ||
+			(descriptor.VirtualAddress & 3) != 0 ||
 			descriptor.Width == 0 || descriptor.Height == 0 ||
-			descriptor.PixelsPerScanLine < descriptor.Width)
+			descriptor.PixelsPerScanLine < descriptor.Width ||
+			descriptor.Size == 0 ||
+			descriptor.PhysicalAddress > UINT64_MAX - descriptor.Size ||
+			descriptor.VirtualAddress > UINT64_MAX - descriptor.Size)
 			return false;
 
 		if (descriptor.PixelsPerScanLine > UINT64_MAX / descriptor.Height)
