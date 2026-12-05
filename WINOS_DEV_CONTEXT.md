@@ -453,3 +453,32 @@ Implementation:
 Clean Release x64 build and QEMU/OVMF validation update (Dec 5, 2026): user supplied the successful boot log after the ABI-guard change. The compile-time layout guards therefore compiled successfully in the Release x64 build. The QEMU/OVMF run passed the full boot-protocol preflight (including derived transition-value extraction and all negative-path cases), framebuffer descriptor preflight, CPU physical-address policy checks, PMM input/basic tests, all VMM address/alias/large-page/non-present/remap/parent/dormant/permission suites, effective-memory-permission inventory, framebuffer initialization and pixel checkpoints, and controlled CPU permission-fault tests. The final marker was `KM:CPU:FAULTTEST:COMPLETE`. This validates the normal Release x64 QEMU/OVMF path with the ABI guards present; it does not establish real-hardware validation or test every malformed pointer/firmware failure scenario.
 
 Next Phase 0 item: continue the protocol-v3 producer/consumer contract audit at the EFI adapter boundary. Verify that every field and range promised by `WINOS_BOOT_INFO` is populated consistently, every required range is mapped with the permissions expected by the kernel, and no firmware-only assumptions leak into the generic protocol. Keep this as a source audit first; only make narrow changes where a concrete mismatch is found.
+
+
+## Protocol v3 EFI producer/consumer contract audit
+
+Reviewed `Boot/WinOSBootProtocol.h`, the EFI translation and handoff path in `EFI/main.c`, the x86-64 page-table builder in `EFI/X64Paging.h`, the protocol PMM initialization path, and the kernel's boot-transition/framebuffer validation.
+
+### Producer population and mapping
+
+- EFI initializes the protocol header with the v3 magic/version, full header size, x86-64 architecture, and zeroed reserved fields.
+- The translated memory-region array is populated from the final EFI memory map. Each entry receives a WinOS memory classification, zero reserved/attribute fields, and physical base/length values. The kernel consumes this WinOS array; it does not need the raw EFI descriptor buffer after `ExitBootServices()`.
+- The producer fills the bootstrap arena descriptor, x86-64 state, and framebuffer descriptor. The active root is the first page of the page-table pool; its virtual address points to the arena mapping of that same page. The recursive mapping index is supplied.
+- Before handoff, the EFI mapper establishes and audits mappings for the kernel image, complete bootstrap arena, boot-info structure, architecture state, translated region-array capacity, firmware-stack transition range, dedicated kernel stack, external page-table allocation, and framebuffer. The dedicated kernel stack is RW/NX, and its adjacent guard pages are checked unmapped. The framebuffer mapping is writable and cache-disabled.
+- The raw EFI memory-map buffer is used by the producer to translate the map and complete `ExitBootServices()`; it is not exposed as the protocol's memory map. The protocol points to the separate translated `WINOS_MEMORY_REGION` array, which is explicitly mapped for the kernel.
+- The kernel PMM validates the protocol header, memory-map address/count/stride arithmetic, region metadata and ranges, bootstrap bitmap backing, and physical-address limit before adopting the supplied bitmap. The x86-64 transition validator checks the architecture-state range and stack/root contract before reading transition values.
+
+### Contract limitation found: framebuffer is mandatory today
+
+The protocol header says `Framebuffer.Flags == 0` means unavailable, which leaves room in the ABI for a producer without a framebuffer. The current x86-64 implementation does not yet support that case:
+- `PrepareWinOSX64Handoff()` rejects the handoff if GOP is absent or its pixel format is unsupported.
+- The kernel's `KernelMainV2()` unconditionally validates the framebuffer and uses it for staged diagnostics.
+- The memory-permission audit also expects the framebuffer mapping to exist.
+
+This is a current implementation limitation, not an ABI layout defect. Do not silently treat the framebuffer as optional in the current x86-64 boot path. A future headless-capable revision must coordinate the EFI producer, kernel initialization, diagnostics, and tests before allowing the unavailable descriptor.
+
+### Audit result
+
+No producer/consumer field-population or required-range mapping mismatch was found in the inspected protocol-v3 path. No code or ABI change was made. Keep the current framebuffer-required behavior explicit until headless boot is implemented deliberately.
+
+Source audit only; the user's latest Release x64 QEMU/OVMF run validates the normal GOP-present path, but does not test missing GOP or unsupported pixel formats. No new build or runtime test was performed for this documentation-only audit.
