@@ -21,7 +21,7 @@ namespace WinOS::Graphics
 		BltOnly,
 		// Maximum allowed value
 		FormatMax
-	}; // straight from the efi definition, names edited, same as Shared.h
+	}; // mirrors the relevant UEFI GOP pixel-format values
 
 	struct PixelBitmask {
 		uint32_t RMask;
