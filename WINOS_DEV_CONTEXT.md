@@ -895,3 +895,15 @@ No project configuration or build behavior was changed.
 - Verified each new file byte-for-byte against its old path before deleting the old path; verified all old paths return not found.
 - Updated README repository tree to show `Kernel/Architecture/x86_64/`.
 - This is an organizational move only. No GDT/IDT behavior, descriptors, interrupt vectors, assembly logic, or ABI was intentionally changed. A fresh Release x64 build and QEMU/OVMF run are still required to validate the updated project paths.
+
+
+## Post-relocation Release x64 QEMU validation — 2026-12-05
+
+- The user supplied a fresh Release | x64 QEMU/OVMF boot log after the GDT/IDT source relocation into `Kernel/Architecture/x86_64/`.
+- The relocated descriptor-table code initialized successfully: `KM:GDT:OK` and `KM:IDT:OK`.
+- Boot protocol preflight and framebuffer preflight suites completed. Graphics SDK descriptor and bounds tests passed.
+- CPU permission prerequisites passed (`CR0.WP`, `EFER.NXE`). PMM initialization and all PMM preflight checks passed.
+- VMM initialization and address, alias, large-page, non-present, parent-contract, dormant-permission, and permission regression suites passed.
+- Memory permission audit passed for kernel code/data, active stack, boot info, memory map, architecture state, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer.
+- Framebuffer initialization and pixel write completed. QEMU-only controlled CPU permission-fault tests passed for CR0.WP and EFER.NXE; final marker was `KM:CPU:FAULTTEST:COMPLETE`.
+- This is user-supplied Release x64 QEMU/OVMF validation of the relocated source paths and current kernel test suite. It is not a new real-hardware validation and does not validate dormant HDA/PCI functionality or a non-EFI bootloader.
