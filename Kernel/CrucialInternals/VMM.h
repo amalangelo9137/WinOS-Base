@@ -1,5 +1,6 @@
 #pragma once
-#include "Shared.h"
+#include <stddef.h>
+#include <stdint.h>
 #include "PMM.h"
 #include <intrin.h>
 
