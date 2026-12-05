@@ -672,14 +672,9 @@ The WDLL architecture is platform- and architecture-neutral. Its module model, m
 
 ### 15.1 Supported architecture families
 
-The initial supported architecture targets are:
+The initial implementation target is **x86-64**. **AArch64 / ARM64 is a planned future target**, not part of the current implementation or initial WDLL runtime commitment. AArch32 / ARM32 is a possible later target, but is not currently planned. Other processor architectures are not currently targeted. Adding a target requires a defined ABI profile and implementation support; it must not require redesigning the architecture-neutral WDLL model.
 
-- **x86-64**.
-- **ARM 64-bit (AArch64 / ARM64)**.
-
-AArch32 / ARM32 is a possible future target, but is not part of the initial support commitment. Other processor architectures are not currently targeted. Adding a target requires a defined ABI profile and implementation support; it must not require redesigning the architecture-neutral WDLL model.
-
-Both initial targets use 64-bit execution environments and may use ELF64, but they have distinct machine identifiers, calling conventions, relocation rules, processor features, and ABI profiles. An x86-64 WDLL binary is not executable on AArch64, or vice versa. A module must identify its target architecture and ABI profile, and the loader must reject unsupported or mismatched targets before execution.
+Future x86-64 and AArch64 targets will use distinct machine identifiers, calling conventions, relocation rules, processor features, and ABI profiles. An x86-64 WDLL binary is not executable on AArch64, or vice versa. A module must identify its target architecture and ABI profile, and the loader must reject unsupported or mismatched targets before execution.
 
 ### 15.2 Architecture-specific ABI profiles
 
@@ -695,7 +690,7 @@ The SDK, compiler/toolchain, Editor build and packaging pipeline, loader, and ru
 
 ### 15.3 Binary format and packaging portability
 
-ELF64 ET_DYN is the initial executable representation for both initial targets, using the architecture-appropriate ELF machine type and relocation model. ELF is an initial implementation choice, not a mandatory property of the architecture-neutral WDLL specification.
+ELF64 ET_DYN is the proposed initial executable representation for the x86-64 target, using the x86-64 ELF machine type and relocation model. A future AArch64 target will require its own supported ELF machine type and relocation model. ELF is an implementation choice, not a mandatory property of the architecture-neutral WDLL specification.
 
 For the initial format, WinOS-specific metadata is intended to be embedded in an ELF note. The note must be discoverable through loadable program-header information and must not depend solely on section headers, which may be absent from a runtime image. The exact note identity, encoding, alignment, and validation rules remain open binary-format work.
 
@@ -751,11 +746,10 @@ The WinOS implementation may be configured for the resources and facilities of e
 | Function return values | Every cross-WDLL function returns fixed-width `WINOS_STATUS`; additional results use explicit output parameters |
 | Parameter direction | Every parameter explicitly declares `in`, `out`, or `inout`; direction is not inferred |
 | Caller initialization and output requirements | Caller initializes `inout`; pure `out` inputs are ignored; `out` is optional and nullable by default; null means not requested; `required out` must be non-null and written before success |
-| Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise |
-| Output parameters on failure | out and inout contents are undefined on failure unless the interface explicitly guarantees otherwise; insufficient-capacity may guarantee a required-size output |
+| Output parameters on failure | `out` and `inout` contents are undefined on failure unless the interface explicitly guarantees otherwise; insufficient-capacity may guarantee a required-size output |
 | Output buffers | Explicit byte capacity; no writes beyond capacity; no partial output on insufficient capacity |
 | Buffer size queries | Null pointer plus zero capacity only when explicitly supported; required byte size returned without output writes |
-| WDLL executable representation | Architecture-specific ELF64 ET_DYN binaries for the initial x86-64 and AArch64 targets; the `.wdll` file is the ELF file itself, with WinOS metadata embedded in a program-header-discoverable ELF note and no outer wrapper |
+| WDLL executable representation | Proposed x86-64 ELF64 ET_DYN; `.wdll` is intended to be the ELF file itself, with WinOS metadata embedded in a program-header-discoverable ELF note and no outer wrapper |
 | Module metadata | Identity, target, ABI, imports, exports, dependencies, public class and inheritance metadata, lifecycle contract |
 | Module loading | Validate, resolve dependencies, map, relocate, link, protect memory, initialize, then publish as loaded |
 | Loader responsibilities | Kernel supplies memory-management mechanisms; loader/runtime manages format validation, linking, dependencies, and lifecycle; exact privilege boundary remains open |
@@ -787,7 +781,7 @@ The following are deliberately not frozen by this draft:
 2. **Canonical interface type definitions:** boolean and floating-point representations are defined in Section 7.4; bitfield layout is defined in Section 7.5; canonical structure and pointer alignment rules are defined in Sections 7.2 and 7.3; maximum supported alignment remains open; extensible structures use the `struct_size` and append-only rules in Section 7.3.
 3. **Pointer and buffer contract:** nullability is non-null by default and nullable use must be explicit; read-only by default with writable access explicitly declared; pointers are borrowed for the call by default; all pointer lengths are measured in bytes; alignment requirements are explicit; retained-pointer protocols and ownership-transfer mechanisms require explicit contracts; remaining validity rules must be specified.
 4. **Function ABI details:** remaining target calling-convention details, exact status-code registry, and advanced memory ownership/retained-pointer protocols. Output-buffer capacity, size queries, and insufficient-capacity behavior are defined in Section 12.
-5. **WDLL binary-format details:** exact WinOS metadata note name/type and encoding, supported ELF feature subset for x86-64 and AArch64, package layout, and complete validation rules. The current direction is architecture-specific ELF64 ET_DYN binaries with an embedded WinOS ELF note.
+5. **WDLL binary-format details:** exact WinOS metadata note name/type and encoding, supported x86-64 ELF feature subset, package layout, and complete validation rules. A future AArch64 target will require a separately specified feature subset.
 6. **Object linking details:** exact supported relocation types, import/export encoding, symbol-resolution scope, circular-dependency policy, and the boundary between kernel loader mechanisms and runtime module-management policy.
 7. **WDEXE binary format:** encoding, target identity, optional arguments/configuration, and compatibility rules.
 8. **Invocation lifecycle:** synchronous/asynchronous invocation, thread/context requirements, cancellation, return handling, and activity creation. Callback execution context, concurrency, and reentrancy are declared by each callback interface; subsystem-specific scheduling and synchronization guarantees remain to be defined.
@@ -795,4 +789,4 @@ The following are deliberately not frozen by this draft:
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
 
-12. **Architecture-specific implementation details:** finalize the x86-64 and AArch64 ABI profiles, exact ELF machine/feature subsets and relocation support, and the embedded ELF-note identity/encoding. AArch32 remains a possible later target, not an initial requirement.\n\nThese items should be designed before implementing the loader/runtime ABI. The editor package builder and loader/runtime must implement the same finalized specification. The current repository state remains preliminary; these architecture decisions do not imply that a functional WDLL builder or loader already exists.
+12. **Future architecture support:** define the AArch64 ABI profile, ELF machine/feature subset, relocation support, and embedded ELF-note compatibility before enabling that target. AArch32 remains a possible later target.\n\nThese items should be designed before implementing the loader/runtime ABI. The editor package builder and loader/runtime must implement the same finalized specification. The current repository state remains preliminary; these architecture decisions do not imply that a functional WDLL builder or loader already exists.
