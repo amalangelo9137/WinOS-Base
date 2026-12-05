@@ -30,7 +30,7 @@ namespace WinOS::Architecture::X86_64
             const WINOS_BOOT_INFO* boot_info,
             uint64_t physical_address_limit_exclusive);
 
-        // Builds and validates a separate hierarchy without changing CR3.
+        // Builds and validates a separate hierarchy, then activates it explicitly.
         bool BuildKernelOwnedAddressSpace();
         bool ValidateKernelOwnedAddressSpace();
         bool ActivateKernelOwnedAddressSpace();
@@ -85,7 +85,7 @@ namespace WinOS::Architecture::X86_64
         uint16_t m_recursive_index = 0;
         bool m_initialized = false;
 
-        // Candidate state remains separate until a later CR3-switch phase.
+        // Candidate hierarchy state is retained for ownership tracking after activation.
         uint64_t* m_kernel_root = nullptr;
         uint64_t m_kernel_root_physical = 0;
         uint16_t m_kernel_recursive_index = 0;
