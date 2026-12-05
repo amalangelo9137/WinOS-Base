@@ -585,3 +585,17 @@ Created `WINOS_BOOTLOADER_CONFORMANCE_X64.md` as a separate source-derived contr
 No protocol-v3 fields, layouts, magic, or version were changed. No kernel code or project files were changed. This was source inspection and documentation only; no build, QEMU run, or non-EFI boot test was performed.
 
 Verified document blob SHA: `5e9212cb89383503f02a26c3e814ec34e53c5c53`.
+
+
+### x86-64 producer conformance — memory-map and paging-pool refinement (Dec 5, 2026)
+
+Rechecked the new conformance document against the current PMM and VMM implementations and the EFI page-table builder. Expanded `WINOS_BOOTLOADER_CONFORMANCE_X64.md` with implementation-backed requirements:
+- The recursive PML4 entry must be present, writable, NX, non-large-page, and point back to the active root.
+- The root physical address must be inside the declared page-table pool; its virtual address must match the corresponding offset in the arena mapping. The pool and bitmap backing cannot overlap.
+- The PMM requires a nonempty, aligned, canonical memory-region array with a valid stride; defined memory types; zero reserved/attribute fields; nonempty ranges with page-aligned, non-overlapping extents; and a highest physical end within the CPU limit.
+- The map need not be sorted or gap-free. Uncovered pages remain reserved because the bitmap starts fully allocated and only explicitly USABLE ranges are freed.
+- Bitmap backing must be large enough for the map's highest physical end and lie wholly inside one non-USABLE region. Only USABLE memory is currently allocatable; BOOTLOADER_RECLAIMABLE and ACPI_RECLAIMABLE are not automatically reclaimed.
+
+The current EFI translation maps conventional memory to USABLE, boot-services code/data to BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to ACPI_RECLAIMABLE, MMIO to MMIO, unusable memory to BAD, and remaining types to RESERVED.
+
+No code or ABI changes. Source review and documentation only; no build or runtime test. Conformance document re-fetched and verified at blob SHA `5108ecd2bde35ce74e451acfbc83e27f38f8758f`.
