@@ -1,7 +1,7 @@
 #pragma once
 
 #include <WinOS/Graphics/Graphics.h>
-#include <Shared.h>
+#include "../../Boot/LegacyBootConfig.h"
 
 namespace WinOS::Graphics
 {
