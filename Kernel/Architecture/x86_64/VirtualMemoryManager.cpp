@@ -320,8 +320,8 @@ namespace WinOS::Architecture::X86_64
 
             if (level == 0)
             {
-                // Leaf entries must match byte-for-byte. This also preserves
-                // framebuffer cache-disable and all per-page permission bits.
+                // Leaf entries must match in all mapping-policy bits. This
+                // preserves framebuffer cache policy and per-page permissions.
                 // Hardware may set Accessed and Dirty independently in
                 // either hierarchy while the kernel continues executing. They
                 // are not mapping-policy differences and must not fail cloning.
