@@ -2416,6 +2416,88 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
 extern "C" [[noreturn]] void WinOSX64EnterKernelStack(
 	const WINOS_BOOT_INFO* boot_info, uint64_t kernel_stack_top);
 
+bool RunKernelOwnedAddressSpaceSmokeTests(const WINOS_BOOT_INFO* boot_info)
+{
+    if (boot_info == nullptr ||
+        !VirtualMemory.IsKernelOwnedAddressSpaceActive() ||
+        VirtualMemory.GetRecursiveMappingIndex() !=
+            VirtualMemory.GetKernelOwnedRecursiveMappingIndex())
+        return false;
+
+    volatile uint8_t stack_marker = 0;
+    const uint64_t addresses[] =
+    {
+        reinterpret_cast<uint64_t>(&RunKernelOwnedAddressSpaceSmokeTests),
+        reinterpret_cast<uint64_t>(&stack_marker),
+        reinterpret_cast<uint64_t>(boot_info),
+        boot_info->ArchitectureDataAddress,
+        boot_info->BootstrapMemory.VirtualAddress,
+        boot_info->Framebuffer.VirtualAddress
+    };
+
+    for (const uint64_t address : addresses)
+    {
+        uint64_t physical_address = 0;
+        if (address == 0 ||
+            !VirtualMemory.Translate(address, &physical_address) ||
+            physical_address != address)
+            return false;
+    }
+
+    uint64_t code_flags = 0;
+    uint64_t stack_flags = 0;
+    uint64_t boot_info_flags = 0;
+    uint64_t framebuffer_flags = 0;
+    if (!VirtualMemory.QueryPageFlags(addresses[0], &code_flags) ||
+        !VirtualMemory.QueryPageFlags(addresses[1], &stack_flags) ||
+        !VirtualMemory.QueryPageFlags(addresses[2], &boot_info_flags) ||
+        !VirtualMemory.QueryPageFlags(addresses[5], &framebuffer_flags))
+        return false;
+
+    constexpr uint64_t Present = 1ULL;
+    constexpr uint64_t Writable = 1ULL << 1;
+    constexpr uint64_t CacheDisable = 1ULL << 4;
+    constexpr uint64_t NoExecute = 1ULL << 63;
+
+    const bool code_policy =
+        (code_flags & Present) != 0 &&
+        (code_flags & (Writable | NoExecute)) == 0;
+    const bool stack_policy =
+        (stack_flags & (Present | Writable | NoExecute)) ==
+            (Present | Writable | NoExecute);
+    const bool boot_info_policy =
+        (boot_info_flags & (Present | Writable | NoExecute)) ==
+            (Present | Writable | NoExecute);
+    const bool framebuffer_policy =
+        (framebuffer_flags & (Present | Writable | CacheDisable | NoExecute)) ==
+            (Present | Writable | CacheDisable | NoExecute);
+
+    DebugPortWrite(code_policy
+        ? "KM:VMM:OWNERSHIP:PASS kernel-code
+"
+        : "KM:VMM:OWNERSHIP:FAIL kernel-code
+");
+    DebugPortWrite(stack_policy
+        ? "KM:VMM:OWNERSHIP:PASS active-stack
+"
+        : "KM:VMM:OWNERSHIP:FAIL active-stack
+");
+    DebugPortWrite(boot_info_policy
+        ? "KM:VMM:OWNERSHIP:PASS boot-info
+"
+        : "KM:VMM:OWNERSHIP:FAIL boot-info
+");
+    DebugPortWrite(framebuffer_policy
+        ? "KM:VMM:OWNERSHIP:PASS framebuffer-policy
+"
+        : "KM:VMM:OWNERSHIP:FAIL framebuffer-policy
+");
+
+    return code_policy && stack_policy &&
+        boot_info_policy && framebuffer_policy;
+}
+
+
 /*
  * The kernel PE entry dispatches here while the firmware page tables are
  * still active. This function lives in the kernel image, so its next
@@ -2555,6 +2637,13 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!VirtualMemory.ValidateKernelOwnedAddressSpace())
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:VALIDATED\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:SWITCH:BEFORE\n");
+	if (!VirtualMemory.ActivateKernelOwnedAddressSpace())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:SWITCHED\n");
+	if (!RunKernelOwnedAddressSpaceSmokeTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:OK\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
