@@ -95,7 +95,9 @@ For WINOS_BOOT_X86_64_STATE:
 - PageTableRootPhysicalAddress must be nonzero, page-aligned, within the CPU physical-address limit, and identify the active PML4 root that the kernel will install.
 - PageTableRootVirtualAddress must be a canonical, page-aligned, writable virtual mapping of that same physical root page.
 - The root page must be inside the producer-supplied page-table pool in the bootstrap arena.
-- RecursiveMappingIndex must be in the range 1 through 511. The producer must install a recursive PML4 mapping at that index before entry.
+- RecursiveMappingIndex must be in the range 1 through 511. The producer must install a recursive PML4 mapping at that index before entry. The current VMM checks that the recursive entry is present, writable, non-executable, not a large-page entry, and points back to PageTableRootPhysicalAddress.
+- The root physical address must lie inside the declared page-table pool, and PageTableRootVirtualAddress must equal the pool virtual base plus the root's offset within the pool. The pool must be page-aligned, large enough for at least one page, and wholly inside the bootstrap arena and supported physical-address range.
+- The bitmap backing and page-table pool must not overlap. The root page is reserved for the active root; other live page-table pages must remain outside the pool, while unused pool pages are reserved for VMM allocations.
 - Flags must be zero.
 - StackBase and StackSize describe a page-aligned, nonempty, canonical virtual range. The current validator requires at least one page and checks range overflow. The range must remain mapped and writable while the kernel is still executing on the incoming stack and across the CR3 transition.
 - KernelStackBase and KernelStackSize describe a page-aligned, nonempty, canonical virtual range. Their sum must not overflow, and the exclusive end must be 16-byte aligned. The current validator requires at least one page.
@@ -142,9 +144,16 @@ The bootstrap arena must satisfy the v3 header's requirements:
 - every other live page-table page used at handoff outside the pool;
 - unused pool pages reserved for kernel page-table allocation.
 
-The PMM validates structural properties and the producer-supplied backing storage. A non-EFI producer must not rely on the kernel interpreting firmware-specific memory descriptors.
+The PMM's current producer-facing memory-map checks are more specific:
+- MemoryMapCount must be nonzero. The entry stride must be at least sizeof(WINOS_MEMORY_REGION), be a multiple of the structure alignment, and the array address must be suitably aligned and canonical for the full count/stride span.
+- Every entry must use a defined memory type from WINOS_MEMORY_USABLE through WINOS_MEMORY_BAD. Reserved and Attributes fields must be zero. Zero-length entries are ignored; nonempty ranges must have non-overflowing ends, page-aligned bases and lengths, and must not overlap one another.
+- The map need not be sorted or gap-free. The PMM initializes all pages as reserved and frees pages only inside entries explicitly classified WINOS_MEMORY_USABLE. Uncovered gaps therefore remain unavailable. Every page marked USABLE must genuinely be safe for immediate allocation.
+- The highest described physical end must be nonzero and no greater than the detected physical-address limit. The map's highest end determines bitmap coverage.
+- The bitmap must be large enough to cover every page up to that highest end. Its physical backing must be page-aligned and contained wholly within one non-USABLE region. The rounded backing range must fit inside the bootstrap arena and must not overlap the page-table pool.
 
-This document does not yet define a complete memory-map policy for every possible platform. Physical coverage, unknown/reserved ranges, reclaim timing, and retention of all loader-owned allocations remain subjects for a broader protocol-conformance specification.
+The current EFI adapter maps conventional memory to USABLE, boot-services code/data to BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to ACPI_RECLAIMABLE, MMIO to MMIO, unusable memory to BAD, and other EFI memory types to RESERVED. The PMM currently frees only USABLE pages; BOOTLOADER_RECLAIMABLE and ACPI_RECLAIMABLE are not automatically reclaimed after handoff. An external producer must preserve that conservative behavior and must not classify its own still-live image, stack, tables, metadata, or allocations as USABLE.
+
+This is the current consumer behavior, not a complete cross-platform memory-map policy. The protocol still needs a future normative definition for physical coverage, unknown/reserved ranges, reclaim timing, and retention/release of all loader-owned allocations.
 
 ## 9. Current limitations and non-claims
 
