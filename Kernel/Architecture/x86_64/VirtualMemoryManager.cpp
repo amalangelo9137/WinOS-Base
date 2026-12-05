@@ -322,7 +322,13 @@ namespace WinOS::Architecture::X86_64
             {
                 // Leaf entries must match byte-for-byte. This also preserves
                 // framebuffer cache-disable and all per-page permission bits.
-                if (source_entry != destination_entry ||
+                // Hardware may set Accessed and Dirty independently in
+                // either hierarchy while the kernel continues executing. They
+                // are not mapping-policy differences and must not fail cloning.
+                constexpr uint64_t HardwareUpdatedLeafBits =
+                    (1ULL << 5) | (1ULL << 6);
+                if (((source_entry ^ destination_entry) &
+                     ~HardwareUpdatedLeafBits) != 0 ||
                     *mapped_page_count == UINT64_MAX)
                     return false;
                 ++(*mapped_page_count);
@@ -331,8 +337,8 @@ namespace WinOS::Architecture::X86_64
 
             if ((source_entry & EntryLargePage) != 0 ||
                 (destination_entry & EntryLargePage) != 0 ||
-                (source_entry & ~AddressMask) !=
-                    (destination_entry & ~AddressMask))
+                ((source_entry & ~(AddressMask | (1ULL << 5))) !=
+                 (destination_entry & ~(AddressMask | (1ULL << 5)))))
                 return false;
 
             size_t child_pml4 = pml4_index;
