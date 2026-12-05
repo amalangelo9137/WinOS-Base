@@ -4,6 +4,17 @@ namespace WinOS::Graphics
 {
 	static Framebuffer gFramebuffer{};
 
+	static bool IsContiguousMask(uint32_t mask)
+	{
+		if (mask == 0)
+			return false;
+
+		while ((mask & 1U) == 0)
+			mask >>= 1;
+
+		return (mask & (mask + 1U)) == 0;
+	}
+
 	bool Initialize(const WINOS_FRAMEBUFFER& descriptor)
 	{
 		constexpr uint32_t RequiredFlags =
@@ -54,7 +65,10 @@ namespace WinOS::Graphics
 		};
 		if (format == PixelFormat::BitMask)
 		{
-			if (bitmask.RMask == 0 || bitmask.GMask == 0 || bitmask.BMask == 0 ||
+			if (!IsContiguousMask(bitmask.RMask) ||
+				!IsContiguousMask(bitmask.GMask) ||
+				!IsContiguousMask(bitmask.BMask) ||
+				(bitmask.ResMask != 0 && !IsContiguousMask(bitmask.ResMask)) ||
 				(bitmask.RMask & bitmask.GMask) != 0 ||
 				(bitmask.RMask & bitmask.BMask) != 0 ||
 				(bitmask.GMask & bitmask.BMask) != 0 ||
