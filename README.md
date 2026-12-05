@@ -142,6 +142,8 @@ WinOS-Base/
 |-- Kernel/
 |   |-- WinOS-Kernel.vcxproj
 |   |-- main.cpp
+|   |-- Architecture/
+|   |   |-- x86_64/
 |   |-- CrucialInternals/
 |   |-- Graphics/
 |   |-- AJXS/
