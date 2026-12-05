@@ -2635,6 +2635,14 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DebugPortWrite("KM:VMM:OWNERSHIP:SWITCHED\n");
 	if (!RunKernelOwnedAddressSpaceSmokeTests(boot_info))
 		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:BEFORE\n");
+	if (!RunVmmAddressEdgeTests())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:BEFORE\n");
+	if (!RunVmmPhysicalAliasTests())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:OK\n");
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:OK\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	DrawStatusPixel(boot_info->Framebuffer, 3);
