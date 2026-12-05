@@ -382,3 +382,41 @@ Do not treat this architecture-boundary implementation as validated until a clea
 
 
 Validation update (Dec 5, 2026): user supplied a clean Release x64 QEMU/OVMF boot log after the explicit x86-64 physical-address-limit implementation. EFI reported the detected exclusive limit as `0x10000000000` (1 TiB). The kernel reported `KM:CPU:PHYSADDR:OK`; boot preflight passed both `physical-address-limit-detected` and `root-at-cpu-physical-limit`; PMM preflight passed `valid-map-with-reduced-physical-limit`, `zero-physical-address-limit`, and `memory-map-exceeds-physical-address-limit`; and VMM passed `KM:VMMTEST:PHYSADDR:PASS`. All boot-protocol and framebuffer preflights, PMM basic/input tests, VMM address/alias/large-page/non-present/remap/parent/dormant/permission suites, effective-memory-permission inventory, framebuffer initialization/pixel checkpoints, and controlled CPU permission-fault tests also passed. The run ended at `KM:CPU:FAULTTEST:COMPLETE`. This validates the normal Release x64 QEMU/OVMF path on the reported virtual CPU. It does not test unsupported CPUID widths, induced EFI `ExitBootServices()` retry failures, or a new real-hardware run.
+
+
+## Phase 0 project-boundary and boot-entry validation audit
+
+Reviewed `WinOS.sln`, the EFI/Kernel/SDK project files, all translation units listed in `Kernel/WinOS-Kernel.vcxproj`, the legacy PMM/VMM headers, `Kernel/main.cpp`, and `Boot/WinOSBootProtocol.h`.
+
+### Project and dependency boundary
+
+- EFI and Kernel are separate native projects. EFI links the EDK II UEFI entry-point/library dependencies; the kernel project does not link those EFI libraries.
+- The active protocol-v3 kernel path includes the WinOS-owned `Boot/WinOSBootProtocol.h`, x86-64 architecture policy, generic PMM, and x86-64 VMM. The inspected active v3 implementation does not include UEFI headers or call UEFI boot services.
+- The EFI producer owns firmware descriptor parsing and translates firmware memory information into `WINOS_MEMORY_REGION` entries.
+- The legacy `BOOT_CONFIG` fallback remains an explicit compatibility exception: `Kernel/main.cpp` includes `Shared.h`, and `Kernel/CrucialInternals/PMM.h` still interprets the legacy memory map through a UEFI-shaped descriptor prefix. The legacy VMM also depends on that legacy PMM. These headers are not used by the protocol-v3 initialization path, but they remain compiled and the fallback remains reachable. Do not describe the entire kernel project as free of legacy EFI-shaped dependencies until that fallback is retired or redesigned.
+- The SDK project remains a utility/header project in the current solution; this audit does not claim a complete public SDK surface.
+- No project-reference or linker dependency from Kernel to EFI was found.
+
+### Boot-entry validation gap and correction
+
+The audit found that `KernelMain` previously dereferenced the protocol-v3 architecture-state pointer to obtain the CR3 root and kernel-stack top before calling `KernelStartV2`. That meant the full boot-transition preflight could reject malformed state pointers only after the dispatch code had already dereferenced them.
+
+Updated the entry path:
+
+- `Kernel/main.cpp` now rejects a null, non-8-byte-aligned, noncanonical, or boundary-crossing boot-argument pointer before reading its 64-bit signature.
+- The retired protocol-v2 magic is still rejected explicitly.
+- For protocol v3, `KernelMain` now passes only the boot-info pointer to `KernelStartV2`; it no longer reads architecture-state fields itself.
+- `KernelStartV2` runs the transition preflight and validates the full boot-info and architecture-state ranges, metadata, root physical address, firmware stack, and dedicated kernel stack before reading the state again to derive the CR3 root and stack top.
+- The validator retains its argument-comparison mode for existing negative-path tests and adds a derived-values mode for the new entry flow. The suite now includes `valid-contract-derived-transition-values`.
+
+The pointer checks establish alignment, canonical form, and arithmetic safety; they cannot independently prove that a canonical address is mapped and readable. The boot-producer contract must still guarantee that the supplied boot-info and architecture-state ranges are mapped during handoff.
+
+Implementation commits:
+- `6f6bf7deaf0588e21b670f0142a87c63a10021e5` — validate boot argument before protocol dispatch.
+- `d89fea882b15cc06305253aa0327a7069d879b38` — validate protocol before reading transition state.
+- `9ed8425c0739d9f9b39247b11feb2648aba5614a` — validate derived kernel stack top during preflight.
+- `a4c4f96a984b66ae19e3d06661f0822f67cee25e` — test validated transition-value extraction.
+
+Static source re-fetch verified the updated dispatch, validator, derived CR3/stack extraction, and new preflight assertion. No build or QEMU/OVMF run has yet been performed for these boot-entry changes; clean Release x64 build and QEMU/OVMF validation are pending. No real-hardware validation is claimed.
+
+Follow-up: decide when to remove the legacy `BOOT_CONFIG` fallback and its EFI-shaped PMM/VMM headers. Keep it intact until the compatibility policy is explicitly changed; it is not part of the current protocol-v3 path.
