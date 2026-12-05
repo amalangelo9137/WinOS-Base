@@ -131,6 +131,9 @@ LLVM/clangd is used for C++ language analysis. The editor's current framework bu
 
 WinOS-Base/
 |
+|-- Boot/
+|   |-- WinOSBootProtocol.h
+|
 |-- EFI/
 |   |-- WinOS-EFI.vcxproj
 |   |-- main.c
