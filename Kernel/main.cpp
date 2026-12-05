@@ -10,7 +10,7 @@
 #include "CrucialInternals/VMM.h"
 
 // shared between uefi app and kernel
-#include "Shared.h"
+#include "../Boot/LegacyBootConfig.h"
 #include "../Boot/WinOSBootProtocol.h"
 
 #include "Graphics/Graphics.h"
