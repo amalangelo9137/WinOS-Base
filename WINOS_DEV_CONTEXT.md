@@ -696,3 +696,27 @@ Inspected the current graphics implementation and protocol-v3 kernel entry after
 Implication: the HID driver's new bounds lookup is safe when the legacy graphics object has been initialized; on the active v3 path the SDK framebuffer object remains empty. Before enabling HID under v3, add a protocol-neutral graphics initialization path that consumes the validated WinOS framebuffer descriptor, then route both legacy and v3 initialization through the same SDK framebuffer state. Do not reintroduce a dependency on `BOOT_CONFIG`.
 
 No further code change was made for this finding. Source inspection only; no build or runtime test.
+
+
+### Protocol-neutral graphics initialization — Dec 5, 2026
+
+Implemented a single SDK framebuffer initializer that consumes the producer-neutral `WINOS_FRAMEBUFFER` descriptor rather than the legacy `BOOT_CONFIG` / GOP-shaped structure.
+
+Changes:
+- `Kernel/Graphics/Graphics.h` now depends on `Boot/WinOSBootProtocol.h` and declares `Initialize(const WINOS_FRAMEBUFFER&)`; it no longer includes `LegacyBootConfig.h`.
+- `Kernel/Graphics/Graphics.cpp` validates the descriptor flags/reserved field, nonzero and aligned physical/virtual addresses, nonzero dimensions, pixel stride, physical/virtual range overflow, required buffer size, supported pixel format, and bitmask consistency before publishing the static SDK framebuffer state.
+- Active protocol-v3 `KernelMainV2` initializes the SDK graphics state immediately after framebuffer descriptor preflight and emits `KM:GRAPHICS:SDK:OK` on success. This happens before HID can rely on `GetFramebuffer()`.
+- The legacy `BOOT_CONFIG` fallback now converts its GOP snapshot into a `WINOS_FRAMEBUFFER` descriptor in `Kernel/main.cpp` and calls the same initializer. EFI-specific field translation remains isolated in that compatibility adapter.
+- The graphics implementation and internal header no longer depend on `LegacyBootConfig.h`.
+
+Commits:
+- `4939170` — neutral graphics initializer
+- `d0ae575` — remove legacy payload from graphics interface
+- `4a2f27e` — initialize graphics on protocol-v3 path
+- `c972900` — adapt legacy fallback to neutral descriptor
+- `3f76dcd` — correct graphics debug marker newline
+- `46784b7` — harden descriptor address/range validation
+
+Direct re-fetch verified the updated files and confirmed the v3 initializer call and legacy adapter are present. This is source-level verification only: no Visual Studio build or QEMU/OVMF runtime test has yet been performed for these graphics changes. The previous successful QEMU log predates this change and must not be treated as validation of it.
+
+Remaining graphics follow-up: consider routing the initial diagnostic pixel writes through the SDK `WritePixel()` API and add focused validation tests for the neutral initializer. The current v3 descriptor preflight remains the primary runtime validation gate. HID initialization itself is still not active.
