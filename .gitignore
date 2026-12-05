@@ -9,3 +9,6 @@ WinOS.zip
 
 # User-specific Visual Studio settings
 *.user
+# Local QEMU firmware and debug output
+/Build/OVMF_X64.fd
+/Build/VirtualDrive/kernel-debug.log
