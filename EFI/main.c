@@ -11,7 +11,6 @@
 #include <Protocol/SimpleFileSystem.h>
 #include <intrin.h>
 
-#include "Boot/LegacyBootConfig.h"
 #include "Boot/WinOSBootProtocol.h"
 #include <Base.h>
 #include <Library/BaseLib.h>
@@ -34,8 +33,6 @@ CHAR8* gEfiCallerBaseName = "WinOS";
 
 /* UEFI specification EFI_MEMORY_DESCRIPTOR_VERSION currently supported. */
 #define WINOS_EFI_MEMORY_DESCRIPTOR_VERSION 1U
-
-BOOT_CONFIG BootConfig;
 
 typedef struct WINOS_PE_BASE_RELOCATION
 {
@@ -686,61 +683,6 @@ static void* LoadFileIntoRAM(EFI_FILE* Directory, CHAR16* Path, UINTN* LoadedSiz
 	return FileBuffer;
 }
 
-/// <summary>
-/// Build boot configurations (init).
-/// </summary>
-static void BuildBootConfig(EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP) {
-	DEBUG_PRINT(INFO, L"Building BootConfig...");
-
-	BootConfig.GOPExports.FBAddress = GOP->Mode->FrameBufferBase;
-	DEBUG_PRINT(INFO, L"Framebuffer Address: 0x%lx", BootConfig.GOPExports.FBAddress);
-	BootConfig.GOPExports.FBSize = GOP->Mode->FrameBufferSize;
-	DEBUG_PRINT(INFO, L"Framebuffer Size: %lu bytes", BootConfig.GOPExports.FBSize);
-
-	BootConfig.GOPExports.HorizontalResolution = GOP->Mode->Info->HorizontalResolution;
-	DEBUG_PRINT(INFO, L"Horizontal Resolution: %u px", BootConfig.GOPExports.HorizontalResolution);
-	BootConfig.GOPExports.VerticalResolution = GOP->Mode->Info->VerticalResolution;
-	DEBUG_PRINT(INFO, L"Vertical Resolution: %u px", BootConfig.GOPExports.VerticalResolution);
-	BootConfig.GOPExports.PixelsPerScanLine = GOP->Mode->Info->PixelsPerScanLine;
-	DEBUG_PRINT(INFO, L"Pixels Per Scan Line: %u px", BootConfig.GOPExports.PixelsPerScanLine);
-
-	BootConfig.GOPExports.PixelBitmask.RMask =
-		GOP->Mode->Info->PixelInformation.RedMask;
-
-	BootConfig.GOPExports.PixelBitmask.GMask =
-		GOP->Mode->Info->PixelInformation.GreenMask;
-
-	BootConfig.GOPExports.PixelBitmask.BMask =
-		GOP->Mode->Info->PixelInformation.BlueMask;
-
-	BootConfig.GOPExports.PixelBitmask.ResMask =
-		GOP->Mode->Info->PixelInformation.ReservedMask;
-
-	switch (GOP->Mode->Info->PixelFormat) {
-	case PixelRedGreenBlueReserved8BitPerColor:
-		BootConfig.GOPExports.PixelFormat = RGB8Bit;
-		break;
-
-	case PixelBlueGreenRedReserved8BitPerColor:
-		BootConfig.GOPExports.PixelFormat = BGR8Bit;
-		break;
-
-	case PixelBitMask:
-		BootConfig.GOPExports.PixelFormat = BitMask;
-		break;
-
-	case PixelBltOnly:
-		BootConfig.GOPExports.PixelFormat = BltOnly;
-		break;
-
-	default:
-		BootConfig.GOPExports.PixelFormat = FormatMax;
-		break;
-	}
-
-	DEBUG_PRINT(INFO, L"Succesfully built BootConfig!");
-}
-
 EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* SystemTable)
 {
 	EFI_STATUS Status;
@@ -853,41 +795,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	}
 
 	DEBUG_PRINT(INFO, L"Root directory position reset!");
-
-	//
-	// ------------------------------------------------------------
-	// Build BootConfig
-	// ------------------------------------------------------------
-	//
-
-	BuildBootConfig(GOP);
-
-	//
-	// ------------------------------------------------------------
-	// 11. Load font
-	// ------------------------------------------------------------
-	//
-
-	DEBUG_PRINT(INFO, L"Loading font @ \\font.psf (deprecated)");
-
-	void* FontFileBuffer = LoadFileIntoRAM(
-		RootDir,
-		L"font.psf",
-		NULL
-	);
-
-	if (FontFileBuffer == NULL)
-	{
-		DEBUG_PRINT(INFO, L"Failed to load font @ \\font.psf");
-
-		RootDir->Close(RootDir);
-
-		// no return coz deprecated
-	}
-
-	BootConfig.Font = (PSF1_HEADER*)FontFileBuffer;
-
-	DEBUG_PRINT(INFO, L"Font loaded @ %p", FontFileBuffer);
 
 	//
 	// ------------------------------------------------------------
@@ -1424,19 +1331,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	//
 	// ------------------------------------------------------------
-	// 23. Store memory map in BootConfig
-	// ------------------------------------------------------------
-	//
-
-	BootConfig.MemMap = (void*)MMap;
-	BootConfig.MemMapSize = (uint64_t)MMapSize;
-	BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
-
-	DEBUG_PRINT(INFO, L"BootConfig memory map configured! memory map %p, memory map size %llu and descriptor size %llu.",
-		BootConfig.MemMap, BootConfig.MemMapSize, BootConfig.MemMapDescriptorSize);
-
-	//
-	// ------------------------------------------------------------
 	// 24. Exit UEFI Boot Services
 	// ------------------------------------------------------------
 	//
@@ -1594,10 +1488,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		 * After GetMemoryMap, use only local memory operations and assignments
 		 * before ExitBootServices. Do not print or call other Boot Services.
 		 */
-
-		BootConfig.MemMap = (void*)MMap;
-		BootConfig.MemMapSize = (uint64_t)CurrentMapSize;
-		BootConfig.MemMapDescriptorSize = (uint64_t)DSize;
 
 		UINTN WinOSRegionCount = 0;
 		if (!TranslateEfiMemoryMap(MMap, CurrentMapSize, DSize,
