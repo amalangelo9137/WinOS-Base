@@ -160,15 +160,18 @@ namespace
 
 		const uint64_t kernel_stack_end =
 			state->KernelStackBase + state->KernelStackSize;
+		const uint64_t validated_kernel_stack_top =
+			check_transition_arguments ? kernel_stack_top : kernel_stack_end;
 		if ((check_transition_arguments &&
 				kernel_stack_top != kernel_stack_end) ||
-			(kernel_stack_end & 0xFULL) != 0 ||
+			(validated_kernel_stack_top & 0xFULL) != 0 ||
 			!IsCanonicalAddress(state->KernelStackBase) ||
 			!IsCanonicalAddress(kernel_stack_end - 1) ||
-			!IsCanonicalAddress(kernel_stack_top) ||
+			!IsCanonicalAddress(validated_kernel_stack_top) ||
 			(state->KernelStackBase >> 48) !=
 				((kernel_stack_end - 1) >> 48) ||
-			(state->KernelStackBase >> 48) != (kernel_stack_top >> 48))
+			(state->KernelStackBase >> 48) !=
+				(validated_kernel_stack_top >> 48))
 			return false;
 
 		return true;
