@@ -28,7 +28,7 @@ namespace WinOS::Graphics
 		uint32_t GMask;
 		uint32_t BMask;
 		uint32_t ResMask;
-	}; // straight from the efi definition, names edited, same as Shared.h
+	}; // mirrors the relevant UEFI GOP bit-mask fields
 
 	// here we have the whole framebuffer shared to the editor gng :)
 	struct Framebuffer
