@@ -670,3 +670,15 @@ Direct re-fetch verification confirmed all migrated source files include the int
 Important boundary: this is a header ownership cleanup, not retirement of the legacy boot path. `BOOT_CONFIG`, legacy PMM/VMM, old graphics initialization, and HID mouse synchronization still exist; they now depend on an explicitly named compatibility header. Protocol-v3 structures and initialization are unchanged.
 
 No build or runtime test was performed. The user must run Release x64 build before treating the include migration as compile-validated.
+
+
+### HID mouse / legacy payload decoupling — Dec 5, 2026
+
+Removed the HID driver's direct dependency on `GlobalConfig` and `BOOT_CONFIG`:
+- Deleted the legacy mouse-state synchronization helper that wrote coordinates/buttons into `BOOT_CONFIG::Mouse`.
+- Mouse screen-bound clamping now reads dimensions from the public `WinOS::Graphics::GetFramebuffer()` interface when a framebuffer is available. Without an initialized framebuffer, the handler leaves coordinates unclamped rather than consulting the legacy GOP snapshot.
+- `Kernel/HIDs/Drivers.cpp` now includes the public SDK graphics interface directly, not the legacy internal graphics header, so it does not transitively include `Boot/LegacyBootConfig.h`.
+
+The legacy `MOUSE_STATE` type and `BOOT_CONFIG::Mouse` field remain in the compatibility header for now; they are no longer synchronized by the HID driver and can be considered for removal when the legacy fallback is retired. `GlobalConfig` remains in `Kernel/main.cpp` solely for the legacy fallback path.
+
+Verified current `Drivers.cpp` blob SHA: `6a9db604fd9061a1da0fb65a51cad3d79f3b7ed2`. No build or runtime test was performed.
