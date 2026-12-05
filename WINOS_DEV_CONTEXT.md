@@ -920,3 +920,12 @@ No project configuration or build behavior was changed.
 - The README still correctly identifies WinOS-Base as early alpha 1.0.0a, distinguishes WinOS-Editor from future WinOS-Studio, and states that WDLL packaging/runtime loading are not implemented. No release version bump is appropriate during this audit.
 - The WDLL specification remains a draft proposal. The x86-64 bootloader conformance document remains source-derived and does not claim an implemented external loader or AArch64 entry path.
 - No kernel behavior, protocol ABI, or project configuration was changed in this reconciliation. The user-supplied Release x64 QEMU/OVMF log validates the descriptor-table relocation and current test suite; physical-hardware validation remains outstanding.
+
+
+## Physical-validation safety gate — 2026-12-05
+
+- Source review found that `RunCpuPermissionFaultTests()` was called unconditionally at the end of kernel initialization. It deliberately triggers a supervisor write-protection page fault and an NX instruction-fetch page fault. These tests are appropriate for QEMU/OVMF regression testing but must not run during the planned physical-machine validation.
+- Commit `66cd612` wraps both the test function and its invocation in `#if defined(WINOS_ENABLE_CPU_FAULT_TESTS)`. The default path emits `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`; enabling the macro runs the intentional fault tests. The macro must only be enabled for QEMU/OVMF, never for a physical machine.
+- README now documents this restriction. No project configuration defines the macro by default.
+- This source change has not yet been compiled or boot-tested. Before any physical-machine test, the user must build Release | x64 and confirm in QEMU/OVMF that the boot completes with `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` and no `KM:CPU:FAULTTEST:BEFORE` marker.
+- The previously reported QEMU log validates the pre-guard implementation's fault-test behavior. It does not validate this new opt-in guard or the default skip path.
