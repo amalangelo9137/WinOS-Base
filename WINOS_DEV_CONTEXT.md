@@ -843,7 +843,7 @@ No real-machine reboot is requested at this point.
 
 #### Remaining dormant-driver and source-layout observations
 
-- `Kernel/CrucialInternals/GDT.*` and `IDT.*` were actively used x86-64 architecture mechanisms stored under a generic directory. This organizational debt was resolved on 2026-12-05 by moving their C++, headers, and MASM sources into `Kernel/Architecture/x86_64/` and updating all active includes and project entries. The move changes source paths only; the user must confirm a fresh Release x64 build before it is considered build-validated.
+- `Kernel/CrucialInternals/GDT.*` and `IDT.*` were actively used x86-64 architecture mechanisms stored under a generic directory. This organizational debt was resolved on 2026-12-05 by moving their C++, headers, and MASM sources into `Kernel/Architecture/x86_64/` and updating all active includes and project entries. A subsequent user-supplied fresh Release x64 QEMU/OVMF log confirmed both `KM:GDT:OK` and `KM:IDT:OK`; see the post-relocation validation section below.
 - `Kernel/CrucialInternals/PCI.h` is currently included only by the dormant HDA header. No active PCI scanner call site was found. Its port-I/O implementation is an x86-specific hardware backend, not a generic PCI subsystem contract.
 - `Kernel/HIDs/Drivers.cpp` is compiled, but `InitMouse()` has no current call site. The active entry path initializes GDT and IDT, but does not initialize the PS/2 mouse driver. Do not describe mouse hardware support as active runtime functionality yet.
 - `Kernel/Drivers/Audio/AudioDriver.h` remains listed in the project but is not included by a translation unit. The HDA driver and PCI header therefore remain dormant declarations, not validated active drivers.
@@ -907,3 +907,16 @@ No project configuration or build behavior was changed.
 - Memory permission audit passed for kernel code/data, active stack, boot info, memory map, architecture state, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer.
 - Framebuffer initialization and pixel write completed. QEMU-only controlled CPU permission-fault tests passed for CR0.WP and EFER.NXE; final marker was `KM:CPU:FAULTTEST:COMPLETE`.
 - This is user-supplied Release x64 QEMU/OVMF validation of the relocated source paths and current kernel test suite. It is not a new real-hardware validation and does not validate dormant HDA/PCI functionality or a non-EFI bootloader.
+
+
+## Final Phase 0 source/project consistency reconciliation — 2026-12-05
+
+- Repository-wide GitHub code searches for `BOOT_CONFIG`, `LegacyBootConfig`, `Shared.h`, the retired `CrucialInternals/PMM.h` and `VMM.h`, and old GDT/IDT paths found stale historical descriptions only in this development-context document. No active source/project dependency was found by those searches.
+- The stale findings earlier in this document describing the reachable BOOT_CONFIG fallback, legacy EFI-shaped PMM/VMM, and Shared.h as active dependencies are historical audit snapshots. They were superseded by the Dec 5 removals. Current main-branch `Kernel/main.cpp`, `EFI/main.c`, active protocol header, PMM/VMM sources, and project files are the current authority.
+- Search for UEFI boot-services table access found the UEFI service dependency in `EFI/main.c` and its configured EFI support libraries in `WinOS.props`; no kernel source match was returned. This is consistent with the intended EFI-producer / WinOS-protocol-kernel boundary.
+- Re-verified the solution configuration mapping: Release | x64 maps EFI, kernel, and SDK to Release configurations and the editor to Release | Any CPU. The EFI Release post-build copies `WinOS-EFI.efi` to `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`; the kernel Release post-build copies `WinOS-Kernel.bin` to `Build/VirtualDrive/KERNEL`.
+- Debug solution mappings are not a fresh-boot validation path: EFI maps to Release | x64 while the kernel maps to Debug | x64, and the kernel Debug configuration has no post-build copy step. A stale Release kernel can remain in the virtual-drive fixture after Debug builds.
+- `WinOS.props` launches QEMU/OVMF with the debug-port logfile at `Build/VirtualDrive/kernel-debug.log`; it does not include a `-serial` argument. README now documents Release | x64 as the validated boot configuration and explains the Debug caveat.
+- The README still correctly identifies WinOS-Base as early alpha 1.0.0a, distinguishes WinOS-Editor from future WinOS-Studio, and states that WDLL packaging/runtime loading are not implemented. No release version bump is appropriate during this audit.
+- The WDLL specification remains a draft proposal. The x86-64 bootloader conformance document remains source-derived and does not claim an implemented external loader or AArch64 entry path.
+- No kernel behavior, protocol ABI, or project configuration was changed in this reconciliation. The user-supplied Release x64 QEMU/OVMF log validates the descriptor-table relocation and current test suite; physical-hardware validation remains outstanding.
