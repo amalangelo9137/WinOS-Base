@@ -2456,7 +2456,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		Halt();
 	if (!WinOS::Graphics::Initialize(boot_info->Framebuffer))
 		Halt();
-	DebugPortWrite("KM:GRAPHICS:SDK:OK\\n");
+	DebugPortWrite("KM:GRAPHICS:SDK:OK\n");
 
 	DrawStatusPixel(boot_info->Framebuffer, 0);
 	DebugPortWrite("KM:GDT:BEFORE\n");
