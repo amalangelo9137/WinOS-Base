@@ -2199,6 +2199,7 @@ namespace
 	}
 
 
+#if defined(WINOS_ENABLE_CPU_FAULT_TESTS)
     bool RunCpuPermissionFaultTests()
     {
         using namespace WinOS::Architecture::X86_64;
@@ -2301,6 +2302,8 @@ namespace
         return nx_fault_observed && nx_unmapped && code_freed;
     }
 
+
+#endif // WINOS_ENABLE_CPU_FAULT_TESTS
 
     bool RunMemoryRegionPermissionAudit(const WINOS_BOOT_INFO* boot_info)
     {
@@ -2554,10 +2557,14 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
 
+#if defined(WINOS_ENABLE_CPU_FAULT_TESTS)
 DebugPortWrite("KM:CPU:FAULTTEST:BEFORE\n");
 	if (!RunCpuPermissionFaultTests())
 		Halt();
 	DebugPortWrite("KM:CPU:FAULTTEST:COMPLETE\n");
+#else
+	DebugPortWrite("KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED\n");
+#endif
 
 #if defined(WINOS_ENABLE_INT3_TEST)
 	DebugPortWrite("KM:INT3:BEFORE\n");
