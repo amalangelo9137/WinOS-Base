@@ -257,7 +257,15 @@ The EFI, kernel, SDK, and editor projects have different build requirements. A s
 
 The intended OS test environment is a virtualized UEFI machine using QEMU and OVMF. This allows boot experiments without changing the host machine's boot configuration.
 
-The boot and testing instructions are still being developed. Consult the project configuration and release notes for the current state before attempting to boot a build.
+#### Currently validated boot configuration
+
+For a fresh bootable kernel image, select **Release | x64** in Visual Studio. The EFI and kernel projects both have Release | x64 configurations, and their post-build steps copy the EFI application and kernel image into the tracked `Build/VirtualDrive` fixture.
+
+Do not use a Debug solution configuration as evidence of a fresh boot. The current solution maps Debug configurations differently across projects, and the kernel Debug configuration does not perform the Release kernel-image copy step. A QEMU boot after a Debug build could therefore load an older kernel image left in the virtual drive.
+
+The repository's current Visual Studio debugger launch configuration uses QEMU with OVMF and writes kernel debug-port output to `Build/VirtualDrive/kernel-debug.log`. It does not require a separate serial-console argument.
+
+A successful build is not proof of a successful boot. Confirm the debug log and visible QEMU result when validating a change.
 
 ## Contributing
 
