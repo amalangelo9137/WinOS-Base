@@ -1,5 +1,6 @@
-#include "../../Boot/LegacyBootConfig.h"
+#include "../Graphics/Graphics.h"
 #include <intrin.h>
+#include <limits.h>
 
 #include "HIDs.h"
 
@@ -16,16 +17,6 @@ static KeyboardInputEvent KeyboardQueue[32] = {};
 static volatile uint32_t KeyboardReadIndex = 0;
 static volatile uint32_t KeyboardWriteIndex = 0;
 
-extern "C" BOOT_CONFIG* GlobalConfig;
-
-static void SyncBootMouseState() {
-	if (GlobalConfig == nullptr || GlobalConfig->Mouse == nullptr) return;
-
-	GlobalConfig->Mouse->X = MouseX;
-	GlobalConfig->Mouse->Y = MouseY;
-	GlobalConfig->Mouse->Left = MouseLeftDown;
-	GlobalConfig->Mouse->Right = false;
-}
 
 static void MouseWait(uint8_t type) {
 	uint32_t timeout = 100000;
@@ -140,14 +131,19 @@ extern "C" void MouseHandler() {
 	MouseX += (int)MousePacket[1];
 	MouseY -= (int)MousePacket[2];
 
-	if (GlobalConfig != nullptr) {
+	const auto& framebuffer = WinOS::Graphics::GetFramebuffer();
+	if (framebuffer.Address != nullptr &&
+		framebuffer.Width != 0 && framebuffer.Height != 0) {
+		const int maxX = framebuffer.Width - 1 > INT_MAX
+			? INT_MAX : static_cast<int>(framebuffer.Width - 1);
+		const int maxY = framebuffer.Height - 1 > INT_MAX
+			? INT_MAX : static_cast<int>(framebuffer.Height - 1);
+
 		if (MouseX < 0) MouseX = 0;
 		if (MouseY < 0) MouseY = 0;
-		if (MouseX > (int)GlobalConfig->GOPExports.HorizontalResolution - 1) MouseX = (int)GlobalConfig->GOPExports.HorizontalResolution - 1;
-		if (MouseY > (int)GlobalConfig->GOPExports.VerticalResolution - 1) MouseY = (int)GlobalConfig->GOPExports.VerticalResolution - 1;
+		if (MouseX > maxX) MouseX = maxX;
+		if (MouseY > maxY) MouseY = maxY;
 	}
-
-	SyncBootMouseState();
 	MouseStateDirty = true;
 }
 
