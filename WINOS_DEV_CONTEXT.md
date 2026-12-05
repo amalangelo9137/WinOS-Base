@@ -534,3 +534,38 @@ Current-source references re-fetched:
 - `Kernel/Memory/PhysicalMemoryManager.cpp` blob SHA: `0f9d65c10e35b28eb15b436c46311357b580466c`.
 
 No producer/consumer mismatch requiring a code change was found in this re-verification. The earlier limitation remains: framebuffer-less handoff is represented in the ABI but is not supported by the current x86-64 boot path. The audit also does not prove behavior under an induced `ExitBootServices()` retry failure, buffer-growth failure, unsupported firmware descriptor version, or unsupported GOP format. This is source review only; it is not a new build or runtime validation.
+
+
+## Phase 0 — non-EFI bootloader readiness audit (source review)
+
+Reviewed the v3 protocol header, x86-64 transition validator/entry path, protocol PMM consumer, and EFI page-table handoff implementation. This audit asks whether a second, non-EFI producer could implement the existing contract without relying on undocumented EFI behavior.
+
+### What is already producer-neutral
+
+- The protocol header explicitly describes a WinOS-owned handoff ABI; its addresses are fixed-width 64-bit values rather than native pointer-sized fields.
+- The memory map uses WinOS memory classifications and a declared entry stride. The PMM validates the stride, count arithmetic, virtual range, region metadata, alignment, overlap, and physical-address limit rather than parsing EFI descriptors.
+- Bootstrap bitmap and page-table storage are supplied by the producer. The kernel does not select arbitrary physical addresses and cast them into pointers.
+- The x86-64 state describes the active page-table root, its virtual access address, recursive mapping index, retained transition stack, and dedicated kernel stack. The VMM accesses page-table levels through the recursive mapping rather than assuming arbitrary physical memory is identity-mapped.
+- The handoff has no EFI handle, system-table pointer, memory-descriptor type, or Boot Services dependency in the v3 structures or active v3 initialization path.
+
+### Gaps before calling the contract a complete external-loader specification
+
+1. **Entry CPU state and calling convention are not fully specified.** The current kernel PE entry is reached through the EFI application's x86-64 function-call environment. The protocol header does not define the required entry register state, stack alignment/shadow-space rules, preserved registers, or whether interrupts must be disabled before entering the kernel. A non-EFI loader must not guess these from the current EFI implementation.
+2. **Paging-mode requirements are partly implicit.** The kernel rejects LA57 and PCID in CR4 and expects four-level paging plus a valid recursive PML4 slot. These are implementation requirements, but the public x86-64 state comments do not yet define the complete required CR0/CR3/CR4/EFER state, canonical-address width, or page-size assumptions as a normative checklist.
+3. **The transition-stack semantics need sharper wording.** StackBase/StackSize describe a retained firmware stack range, but a non-EFI producer has no firmware stack. The ABI should describe this as a producer/loader transition stack (or explicitly define whether it is optional) in a future version. Do not reinterpret or rename fields in v3 because that would alter the approved contract.
+4. **Architecture extensibility is declared ahead of implementation.** WINOS_BOOT_ARCH_AARCH64 exists, but v3 only defines WINOS_BOOT_X86_64_STATE, and the current kernel entry rejects every architecture other than x86-64. The enum value is not evidence that AArch64 boot is implemented.
+5. **Memory-region policy is not yet a full loader conformance spec.** The kernel enforces important structural constraints, but the protocol documentation should eventually define producer obligations for complete physical coverage, treatment of unclassified/reserved ranges, reclaim timing for bootloader-owned memory, ordering expectations, and which allocations must remain reserved after handoff.
+6. **Framebuffer is currently mandatory in practice.** Although the descriptor can encode unavailable, PrepareWinOSX64Handoff() rejects absent/unsupported GOP and KernelMainV2() unconditionally validates and uses the framebuffer. A non-EFI producer must currently provide a supported mapped, writable framebuffer or it cannot use this kernel path.
+
+### Readiness verdict
+
+A non-EFI x86-64 loader can target the existing v3 data structures in principle, provided it reproduces the current x86-64 handoff mappings and transition state. However, v3 is currently a working internal ABI, not yet a sufficiently precise, independently implementable loader specification. The largest blocker is the undocumented machine-entry contract, followed by implicit paging requirements and the firmware-specific wording of the transition stack.
+
+### Recommended follow-up (no ABI change now)
+
+- Keep protocol v3 frozen while writing a separate x86-64 producer-conformance document that records the exact current entry contract from the assembly transition stub and kernel checks.
+- Define explicit requirements for CPU mode, paging, CR4/EFER features, interrupt state, stack/calling convention, mapped ranges, and framebuffer availability.
+- In a future protocol revision, replace firmware-specific terminology with producer-neutral terminology and add an architecture-specific state definition only when that architecture's kernel entry is implemented.
+- Do not add an AArch64 producer or change the architecture enum merely to make the header appear more complete.
+
+Source audit only. No code, ABI, or project-file changes were made, and no new build or runtime test was performed.
