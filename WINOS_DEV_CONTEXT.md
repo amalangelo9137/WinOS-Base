@@ -734,3 +734,23 @@ Graphics validation refinement:
 - `Kernel/Graphics/Graphics.cpp` now requires each RGB channel mask, and any nonzero reserved mask, to be contiguous in addition to being non-overlapping. This matches the current `PackChannel()` conversion algorithm, which scales a contiguous field after shifting it to bit zero; accepting sparse masks would have produced incorrect colors.
 - Commit `8a0d781` — `Validate contiguous framebuffer channel masks`; verified source SHA `8197be957b6e848172bb52892465c67731199f78`.
 - Still awaiting user-side Release x64 build and QEMU/OVMF validation for all graphics integration changes.
+
+
+### Legacy BOOT_CONFIG fallback retirement — Dec 5, 2026
+
+The legacy boot payload and kernel fallback have now been removed. This supersedes earlier context entries that described the fallback as still reachable.
+
+Changes committed:
+- `2efa044` — `Kernel/main.cpp` now accepts only `WINOS_BOOT_PROTOCOL_MAGIC`; unknown signatures halt. Removed the legacy `BOOT_CONFIG*` cast, `GlobalConfig`, old PMM/VMM initialization, legacy graphics adapter, and old logo/MTRR/cache-remapping path. The v3 pointer validation, relocation-anchor read, and `KernelStartV2()` handoff remain.
+- `33432fc` — EFI no longer constructs `BOOT_CONFIG`. Removed `BuildBootConfig()`, deprecated PSF font loading, and legacy memory-map fields; EFI continues to prepare and pass `WINOS_BOOT_INFO` after `ExitBootServices()`.
+- `216f56c` and `a6f5f2c` — removed the legacy header from both Visual Studio project files.
+- `dde36a2` — deleted `Boot/LegacyBootConfig.h`.
+
+Direct current-branch fetch verification:
+- `Kernel/main.cpp`, `EFI/main.c`, `Kernel/Graphics/Graphics.h`, `Kernel/Graphics/Graphics.cpp`, and both project files contain no `BOOT_CONFIG`, `BootConfig`, `LegacyBootConfig`, `GlobalConfig`, or `GOPExports` references.
+- `Boot/LegacyBootConfig.h` returns 404 (deleted).
+- The active protocol-v3 path remains the sole kernel entry route.
+
+Important: this is source-level verification only. The user's supplied QEMU/OVMF log validates the graphics integration immediately before this removal, not these new edits. A fresh Release x64 build and QEMU/OVMF boot are required before considering fallback retirement runtime-validated. Expected existing v3 and graphics test markers should remain, including `KM:GRAPHICS:PASS descriptor-state`, `x-boundary`, and `y-boundary`.
+
+The legacy `Kernel/CrucialInternals/PMM.h` and `VMM.h` files may now be dead code; audit their remaining references and project exposure separately before deleting or migrating them. Do not remove them in this change without confirming all consumers.
