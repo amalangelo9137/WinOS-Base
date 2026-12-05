@@ -11,7 +11,7 @@
 #include <Protocol/SimpleFileSystem.h>
 #include <intrin.h>
 
-#include "Shared.h"
+#include "Boot/LegacyBootConfig.h"
 #include "Boot/WinOSBootProtocol.h"
 #include <Base.h>
 #include <Library/BaseLib.h>
