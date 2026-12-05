@@ -787,3 +787,56 @@ After retiring the legacy payload and PMM/VMM headers, a current-branch source/p
 GitHub's code-search index still returns stale excerpts from earlier revisions for some queries. All conclusions above were checked against direct current-branch file fetches where applicable; do not treat cached search excerpts as current source.
 
 This is a source-boundary audit, not a build. The next gate is still a fresh Visual Studio 2026 Release x64 build and QEMU/OVMF run after the legacy PMM/VMM and HDA-header migration.
+
+### Phase 0 validation and project-baseline follow-up — Dec 5, 2026
+
+This entry supersedes the earlier pending-validation notes in the preceding audit sections.
+
+#### Post-retirement Release x64 QEMU/OVMF validation
+
+The user supplied a fresh Release x64 QEMU/OVMF boot log after removal of the legacy `BOOT_CONFIG` entry path and legacy PMM/VMM headers.
+
+The log reaches `KM:CPU:FAULTTEST:COMPLETE` and confirms:
+- Protocol-v3 boot preflight suite complete, including derived transition-value extraction.
+- Framebuffer descriptor preflight complete.
+- SDK graphics initialization and descriptor/bounds tests pass.
+- GDT, IDT, CR0.WP and EFER.NXE prerequisites pass.
+- PMM initialization, PMM preflight and PMM self-test pass.
+- VMM initialization and address, alias, large-page, non-present, parent, dormant-permission and permission suites pass.
+- Memory-permission audit passes for all listed ranges.
+- Framebuffer and pixel checks pass.
+- Controlled CPU permission-fault tests pass in QEMU/OVMF.
+
+This validates the Release x64 build and current logged kernel path after the legacy fallback and PMM/VMM retirement. It is a VM result, not a real-hardware result.
+
+Important qualification: `Kernel/Drivers/Audio/AudioDriver.h` is listed as a project header but no current translation unit includes it. Therefore the successful kernel build does **not** prove that the dormant HDA header compiles or that HDA hardware works. Its VMM API migration remains source-level only and must be separately reviewed before activation.
+
+#### Solution and project configuration audit
+
+Re-fetched `WinOS.sln`, EFI, kernel, SDK and editor project files, shared property sheets, and the kernel compile-flags file.
+
+- The solution contains WinOS-EFI, WinOS-Kernel, WinOS-SDK and WinOS-Editor. WinOS-Studio is not present, as intended.
+- Release|x64 maps all four projects to their Release|x64 / Release|Any CPU configurations and is the validated OS boot configuration.
+- The solution's Debug configurations are not a coherent boot-validation configuration: EFI maps to Release|x64, while the kernel maps to Debug|x64. The Debug kernel configuration does not define the Release PE entrypoint/link settings or the post-build copy of the kernel into `Build/VirtualDrive/KERNEL`. A Debug solution build can therefore leave a stale Release kernel in the virtual-drive fixture. Do not use Debug builds to claim a fresh OS boot.
+- WinOS-SDK is a header-only Visual C++ utility project.
+- WinOS-Editor is a WPF `net10.0-windows` project. Its framework build path currently emits an ELF64 ET_DYN intermediate; it does not package .wdll files or provide a runtime loader.
+- Every source, header, assembly and compile-flags path listed in the current kernel project file was directly fetched and verified to exist.
+- `WinOS.props` retains the QEMU debug-port output argument and does not add a `-serial` argument.
+- The repository tracks a prepared `Build/VirtualDrive/` test fixture. Do not blanket-ignore or delete it as generated output.
+
+#### Documentation and repository hygiene
+
+- Commit `4565843` corrected README claims about the legacy boot configuration and WDLL packaging/runtime status.
+- Commit `ce109bd` corrected the Getting Started toolchain requirement so it no longer claims that .wdll building is implemented.
+- Commit `46e93c1` added `Boot/WinOSBootProtocol.h` to the documented repository layout.
+- Commit `4389004` added exact ignore rules for the local `Build/OVMF_X64.fd` firmware image and `Build/VirtualDrive/kernel-debug.log`, without ignoring the tracked virtual-drive fixture.
+- These README and ignore changes were re-fetched after commit.
+
+#### Remaining Phase 0 work
+
+- Finish the source/project boundary audit and reconcile any remaining stale architecture documentation.
+- Review dormant driver headers separately; do not treat project header listing as compilation or hardware validation.
+- Prepare the final Phase 0 audit/release-baseline summary.
+- Schedule one bundled real-machine validation session only after the remaining source-level work is complete. QEMU remains the routine regression environment.
+
+No real-machine reboot is requested at this point.
