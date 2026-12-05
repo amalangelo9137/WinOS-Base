@@ -682,3 +682,17 @@ Removed the HID driver's direct dependency on `GlobalConfig` and `BOOT_CONFIG`:
 The legacy `MOUSE_STATE` type and `BOOT_CONFIG::Mouse` field remain in the compatibility header for now; they are no longer synchronized by the HID driver and can be considered for removal when the legacy fallback is retired. `GlobalConfig` remains in `Kernel/main.cpp` solely for the legacy fallback path.
 
 Verified current `Drivers.cpp` blob SHA: `6a9db604fd9061a1da0fb65a51cad3d79f3b7ed2`. No build or runtime test was performed.
+
+
+### Graphics / protocol-v3 integration boundary recheck — Dec 5, 2026
+
+Inspected the current graphics implementation and protocol-v3 kernel entry after removing HID's `GlobalConfig` dependency:
+- `Kernel/Graphics/Graphics.cpp::Initialize(const BOOT_CONFIG*)` is called only by the legacy fallback in `Kernel/main.cpp`.
+- The public SDK `WinOS::Graphics::GetFramebuffer()` / `WritePixel()` API is backed by the static framebuffer initialized by that legacy `Initialize` function.
+- The active protocol-v3 `KernelMainV2` validates `WINOS_FRAMEBUFFER` and draws its diagnostic pixels directly from the boot-info descriptor. It does not initialize the SDK graphics framebuffer object.
+- `WritePixel()` has no production kernel call site in the current source; its only separate call site found is the SDK graphics header test.
+- `InitMouse()` likewise has no current call site. The HID driver is compiled, but this audit found no active initialization path for it.
+
+Implication: the HID driver's new bounds lookup is safe when the legacy graphics object has been initialized; on the active v3 path the SDK framebuffer object remains empty. Before enabling HID under v3, add a protocol-neutral graphics initialization path that consumes the validated WinOS framebuffer descriptor, then route both legacy and v3 initialization through the same SDK framebuffer state. Do not reintroduce a dependency on `BOOT_CONFIG`.
+
+No further code change was made for this finding. Source inspection only; no build or runtime test.
