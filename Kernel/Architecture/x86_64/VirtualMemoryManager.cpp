@@ -77,6 +77,7 @@ namespace WinOS::Architecture::X86_64
         m_kernel_root_physical = 0;
         m_kernel_recursive_index = 0;
         m_kernel_owned_mapped_page_count = 0;
+        m_kernel_owned_active = false;
 
         if (physical_address_limit_exclusive < (1ULL << 36) ||
             physical_address_limit_exclusive > (1ULL << 52) ||
@@ -465,6 +466,61 @@ namespace WinOS::Architecture::X86_64
             return false;
 
         m_kernel_owned_mapped_page_count = mapped_page_count;
+        return true;
+    }
+
+    bool VirtualMemoryManager::ActivateKernelOwnedAddressSpace()
+    {
+        constexpr uint64_t Cr4PageGlobalEnable = 1ULL << 7;
+        constexpr uint64_t Cr4La57 = 1ULL << 12;
+        constexpr uint64_t Cr4Pcide = 1ULL << 17;
+
+        if (!m_initialized || m_kernel_root == nullptr ||
+            m_kernel_root_physical == 0 ||
+            m_kernel_recursive_index == 0 ||
+            m_kernel_recursive_index > 511 ||
+            m_kernel_owned_mapped_page_count == 0 ||
+            m_kernel_owned_active ||
+            m_root_physical == m_kernel_root_physical ||
+            (__readcr3() & AddressMask) != m_root_physical)
+            return false;
+
+        // The current implementation deliberately supports four-level paging
+        // without PCIDs. Refuse to switch if the CPU state has drifted.
+        const uint64_t cr4 = __readcr4();
+        if ((cr4 & (Cr4La57 | Cr4Pcide)) != 0)
+            return false;
+
+        const uint64_t expected_recursive_entry =
+            (m_kernel_root_physical & AddressMask) |
+            PageFlags::Present |
+            PageFlags::Writable |
+            PageFlags::NoExecute;
+        if (m_kernel_root[m_kernel_recursive_index] !=
+            expected_recursive_entry)
+            return false;
+
+        // All mappings, including this function and its current stack, were
+        // cloned and validated before this point. Keep interrupts disabled
+        // across the root change and flush global translations when enabled.
+        _disable();
+        if ((cr4 & Cr4PageGlobalEnable) != 0)
+            __writecr4(cr4 & ~Cr4PageGlobalEnable);
+
+        __writecr3(m_kernel_root_physical);
+
+        if ((cr4 & Cr4PageGlobalEnable) != 0)
+            __writecr4(cr4);
+
+        if ((__readcr3() & AddressMask) != m_kernel_root_physical)
+            return false;
+
+        // From here onward the candidate hierarchy is the active authority.
+        // Its bootstrap-pool mappings preserve the allocator's backing memory.
+        m_root = m_kernel_root;
+        m_root_physical = m_kernel_root_physical;
+        m_recursive_index = m_kernel_recursive_index;
+        m_kernel_owned_active = true;
         return true;
     }
 
