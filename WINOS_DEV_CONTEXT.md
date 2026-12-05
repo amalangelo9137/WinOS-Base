@@ -482,3 +482,37 @@ This is a current implementation limitation, not an ABI layout defect. Do not si
 No producer/consumer field-population or required-range mapping mismatch was found in the inspected protocol-v3 path. No code or ABI change was made. Keep the current framebuffer-required behavior explicit until headless boot is implemented deliberately.
 
 Source audit only; the user's latest Release x64 QEMU/OVMF run validates the normal GOP-present path, but does not test missing GOP or unsupported pixel formats. No new build or runtime test was performed for this documentation-only audit.
+
+
+## Phase 0 — P0.3 architecture-boundary audit (source review)
+
+Reviewed the kernel entry dispatcher, legacy shared contract, legacy PMM/VMM, graphics and HID implementations, PCI/audio headers, and both native project files.
+
+### Confirmed separation
+
+- The EFI project is a separate native project and links EDK II libraries. The kernel project does not list EFI libraries or an EFI project dependency.
+- The active protocol-v3 initialization path uses `Boot/WinOSBootProtocol.h`, the WinOS generic PMM, and the x86-64 VMM backend. The v3 kernel path does not parse EFI memory descriptors or call UEFI boot services.
+- The EFI producer remains responsible for translating firmware memory descriptors into WinOS memory-region records.
+- The protocol-v3 PMM is generic with respect to the bootloader's source memory-map format. The x86-64 page-table implementation and CPU-specific transition code are explicitly architecture-specific in behavior, although some architecture-specific files remain under the legacy `CrucialInternals` directory.
+
+### Remaining legacy coupling and architectural placement
+
+1. **Reachable legacy boot path:** `Kernel/main.cpp` still includes `Shared.h`, the legacy PMM/VMM, and legacy graphics API. If the boot magic is not v3, it dispatches to the legacy `BOOT_CONFIG` path. This keeps the old path reachable and makes the kernel's public entry contract broader than the new WinOS protocol.
+2. **EFI-shaped memory model:** `Kernel/CrucialInternals/PMM.h` defines and parses a UEFI memory-descriptor prefix, assumes conventional memory is identity-mapped, and allocates its bitmap from that identity mapping. `Kernel/CrucialInternals/VMM.h` takes the active CR3 directly and uses identity-mapped page-table pointers. These are legacy assumptions and must not be reused as generic kernel interfaces.
+3. **Mixed-purpose shared header:** root `Shared.h` contains legacy `BOOT_CONFIG`/GOP/mouse/assets/font structures and WDLL format declarations. These are unrelated contracts and should not remain bundled in the long-term kernel/EFI boundary.
+4. **Legacy graphics dependency:** `Kernel/Graphics/Graphics.h/.cpp` accepts `BOOT_CONFIG` and translates its GOP-shaped fields into the SDK framebuffer structure. The protocol-v3 path currently bypasses this API and performs direct framebuffer writes.
+5. **Hardware-specific drivers:** `Kernel/HIDs/Drivers.cpp` uses x86 port I/O for the legacy PS/2 controller and synchronizes mouse state through `GlobalConfig`/ `BOOT_CONFIG`. `Kernel/CrucialInternals/PCI.h` uses legacy x86 PCI configuration ports. The Intel HDA header builds on those interfaces and assumes identity-mapped MMIO. These are hardware/architecture backends, not portable kernel interfaces.
+6. **Architecture code placement:** GDT/IDT implementation and assembly still live under `CrucialInternals`; they are x86-64 mechanisms and belong behind an architecture-owned boundary. Their current location is organizational debt, not evidence of an EFI dependency.
+7. **Build inclusion:** the kernel project compiles legacy graphics and HID translation units and lists the legacy PMM/VMM and PCI headers. The fallback path in `main.cpp` instantiates the legacy PMM/VMM and invokes legacy graphics initialization. Thus these are not merely abandoned files sitting outside the build.
+
+### Recommended migration order
+
+- Keep the working protocol-v3 path unchanged while retiring the legacy boot fallback deliberately; do not delete `BOOT_CONFIG` while compiled consumers still reference it.
+- Split the old boot payload from WDLL declarations before removing the legacy header, so the two contracts can evolve independently.
+- Remove or redesign the legacy PMM/VMM and graphics consumers as part of retiring the fallback; do not adapt their EFI-shaped assumptions into the v3 interfaces.
+- Separate generic device-facing interfaces from x86-64 implementations for PS/2, PCI configuration access, and MMIO mapping. Keep hardware drivers out of the boot protocol.
+- Relocate GDT/IDT and their assembly into the x86-64 architecture area only when project-file paths and all references can be updated atomically.
+
+### P0.3 audit result
+
+The active v3 boot path has a meaningful bootloader-independent contract, but the complete kernel project is not yet architecturally clean: the reachable legacy entry path and compiled legacy subsystems remain. No source code was changed during this audit. The next safe implementation step is to make the v3 entry contract exclusive and retire the legacy fallback together with its dependent code, but that is a coordinated change requiring a clean Release x64 build and QEMU/OVMF validation. This source review does not claim that change has been implemented or tested.
