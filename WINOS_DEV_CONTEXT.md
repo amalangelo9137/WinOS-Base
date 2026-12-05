@@ -874,3 +874,14 @@ Earlier Phase 0 entries described a fixed 52-bit ceiling embedded in the generic
 A remaining architecture-boundary limitation is that `PhysicalMemoryManager.cpp` still implements `IsCanonicalVirtualRange()` using 48-bit x86-64 canonical-address rules. The PMM also assumes 4 KiB pages. This is acceptable for the only current kernel target, x86-64 four-level paging, but means the PMM is not yet architecture-neutral for a future AArch64 port. Keep this explicitly tracked; do not claim full architecture independence based only on removal of the physical-address constant.
 
 No code change was made for this reconciliation. The current x86-64 Release QEMU/OVMF validation remains the relevant verified target.
+
+#### Editor host platform versus framework target clarification
+
+Re-fetched `Editor/WinOS-Editor.csproj`, `Editor/ToolchainConfig.cs`, and `Editor/BuildManager.cs`.
+
+- `Platforms>AnyCPU;ARM64</Platforms>` in the WPF editor project describes the editor application's .NET build platforms / host architecture configuration. It does not establish an ARM64 WinOS kernel or WDLL target.
+- The framework compiler target remains explicitly `x86_64-unknown-none-elf` in `ToolchainConfig.Target`.
+- The current build manager compiles supported C/C++ translation units, skips assembly files, links an ELF64 shared-object intermediate, and explicitly leaves .wdll packaging as a later stage.
+- Therefore, ARM64 appearing in the editor project configuration must not be cited as evidence of ARM64 framework support. The WDLL draft was corrected to state x86-64 first and AArch64 as a future target.
+
+No project configuration or build behavior was changed.
