@@ -4,91 +4,74 @@ namespace WinOS::Graphics
 {
 	static Framebuffer gFramebuffer{};
 
-	bool Initialize(const BOOT_CONFIG* config)
+	bool Initialize(const WINOS_FRAMEBUFFER& descriptor)
 	{
-		// some checks
-		if (config == nullptr) return false;
-		else if (config->GOPExports.FBAddress == 0) return false;
-		else if (config->GOPExports.HorizontalResolution == 0 || config->GOPExports.VerticalResolution == 0) return false;
-		else if (config->GOPExports.PixelsPerScanLine < config->GOPExports.HorizontalResolution) return false;
+		constexpr uint32_t RequiredFlags =
+			WINOS_FRAMEBUFFER_PRESENT |
+			WINOS_FRAMEBUFFER_MAPPED |
+			WINOS_FRAMEBUFFER_WRITABLE;
 
-		uint64_t requiredSize =
-			(uint64_t)config->GOPExports.PixelsPerScanLine *
-			config->GOPExports.VerticalResolution * 4; // Frame Buffer size = Pixels Per Scan Line * Height Pixels * 4
-
-		if (config->GOPExports.FBSize < requiredSize)
+		if (descriptor.Flags != RequiredFlags || descriptor.Reserved != 0 ||
+			descriptor.PhysicalAddress == 0 || descriptor.VirtualAddress == 0 ||
+			descriptor.Width == 0 || descriptor.Height == 0 ||
+			descriptor.PixelsPerScanLine < descriptor.Width)
 			return false;
 
-		// pixel format validation
-		switch (config->GOPExports.PixelFormat)
-		{
-		case RGB8Bit:
-		case BGR8Bit:
-		case BitMask:
-			break;
-
-		case BltOnly:
-		case FormatMax:
-		default:
+		if (descriptor.PixelsPerScanLine > UINT64_MAX / descriptor.Height)
 			return false;
-		}
+		const uint64_t pixelCount =
+			static_cast<uint64_t>(descriptor.PixelsPerScanLine) * descriptor.Height;
+		if (pixelCount > UINT64_MAX / sizeof(uint32_t) ||
+			descriptor.Size < pixelCount * sizeof(uint32_t))
+			return false;
 
-		// a bit of safety, coz we are converting stuff
 		PixelFormat format;
-
-		switch (config->GOPExports.PixelFormat)
+		switch (descriptor.PixelFormat)
 		{
-		case RGB8Bit:
+		case WINOS_PIXEL_FORMAT_RGB_RESERVED_8:
 			format = PixelFormat::RGB8Bit;
 			break;
-
-		case BGR8Bit:
+		case WINOS_PIXEL_FORMAT_BGR_RESERVED_8:
 			format = PixelFormat::BGR8Bit;
 			break;
-
-		case BitMask:
+		case WINOS_PIXEL_FORMAT_BIT_MASK:
 			format = PixelFormat::BitMask;
 			break;
-
 		default:
 			return false;
 		}
 
 		PixelBitmask bitmask{
-			config->GOPExports.PixelBitmask.RMask,
-			config->GOPExports.PixelBitmask.GMask,
-			config->GOPExports.PixelBitmask.BMask,
-			config->GOPExports.PixelBitmask.ResMask
+			descriptor.RedMask,
+			descriptor.GreenMask,
+			descriptor.BlueMask,
+			descriptor.ReservedMask
 		};
-
 		if (format == PixelFormat::BitMask)
 		{
-			if (bitmask.RMask == 0 ||
-				bitmask.GMask == 0 ||
-				bitmask.BMask == 0)
-				return false;
-
-			if ((bitmask.RMask & bitmask.GMask) ||
-				(bitmask.RMask & bitmask.BMask) ||
-				(bitmask.GMask & bitmask.BMask) ||
-				(bitmask.ResMask & (bitmask.RMask | bitmask.GMask | bitmask.BMask)))
+			if (bitmask.RMask == 0 || bitmask.GMask == 0 || bitmask.BMask == 0 ||
+				(bitmask.RMask & bitmask.GMask) != 0 ||
+				(bitmask.RMask & bitmask.BMask) != 0 ||
+				(bitmask.GMask & bitmask.BMask) != 0 ||
+				(bitmask.ResMask & (bitmask.RMask | bitmask.GMask | bitmask.BMask)) != 0)
 				return false;
 		}
+		else if (bitmask.RMask != 0 || bitmask.GMask != 0 ||
+			bitmask.BMask != 0 || bitmask.ResMask != 0)
+		{
+			return false;
+		}
 
-		// checks successful, continue init
-		Framebuffer tmp{
-			(uint32_t*)config->GOPExports.FBAddress,
-			config->GOPExports.FBSize,
-			config->GOPExports.HorizontalResolution,
-			config->GOPExports.VerticalResolution,
-			config->GOPExports.PixelsPerScanLine,
+		Framebuffer candidate{
+			reinterpret_cast<uint32_t*>(descriptor.VirtualAddress),
+			descriptor.Size,
+			descriptor.Width,
+			descriptor.Height,
+			descriptor.PixelsPerScanLine,
 			format,
 			bitmask
 		};
-
-		// update def
-		gFramebuffer = tmp;
-
+		gFramebuffer = candidate;
 		return true;
 	}
 
