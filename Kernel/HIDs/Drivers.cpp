@@ -1,4 +1,4 @@
-#include "Shared.h"
+#include "../../Boot/LegacyBootConfig.h"
 #include <intrin.h>
 
 #include "HIDs.h"
