@@ -720,3 +720,11 @@ Commits:
 Direct re-fetch verified the updated files and confirmed the v3 initializer call and legacy adapter are present. This is source-level verification only: no Visual Studio build or QEMU/OVMF runtime test has yet been performed for these graphics changes. The previous successful QEMU log predates this change and must not be treated as validation of it.
 
 Remaining graphics follow-up: consider routing the initial diagnostic pixel writes through the SDK `WritePixel()` API and add focused validation tests for the neutral initializer. The current v3 descriptor preflight remains the primary runtime validation gate. HID initialization itself is still not active.
+
+
+Graphics follow-up appended to the same integration work:
+- Added boot-time SDK graphics API checks in `Kernel/Boot/KernelEntryV2.cpp`: the active framebuffer state must match the validated descriptor, and `WritePixel()` must reject coordinates exactly at the width and height boundaries.
+- Changed the center diagnostic white pixel to use `WinOS::Graphics::WritePixel()` rather than writing the framebuffer directly. This exercises the SDK pixel conversion/write path on the v3 boot route.
+- Debug markers: `KM:GRAPHICS:PASS descriptor-state`, `KM:GRAPHICS:PASS x-boundary`, `KM:GRAPHICS:PASS y-boundary`; a failed check halts boot. The marker newline escapes were re-fetched and corrected to single C escape sequences.
+- Latest `Kernel/Boot/KernelEntryV2.cpp` SHA: `f8f644c3a9b8c76cdf3d26269d49383b5161d725`.
+- This remains unbuilt/unrun until the user performs a fresh Release x64 build and QEMU/OVMF boot.
