@@ -18,9 +18,7 @@
 extern "C" void InitGDT();
 extern "C" void InitIDT();
 extern "C" [[noreturn]] void KernelStartV2(
-	const WINOS_BOOT_INFO* boot_info,
-	uint64_t page_table_root_physical,
-	uint64_t kernel_stack_top);
+	const WINOS_BOOT_INFO* boot_info);
 
 extern "C" BOOT_CONFIG* GlobalConfig = nullptr;
 
@@ -47,6 +45,11 @@ static uint64_t ReadMSR(uint32_t msr) {
 // Writes a 64-bit value to a CPU Model-Specific Register
 static void WriteMSR(uint32_t msr, uint64_t value) {
 	__writemsr(msr, (unsigned __int64)value);
+}
+
+static bool IsCanonicalBootArgumentAddress(uint64_t address) {
+	const uint64_t upper = address >> 48;
+	return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
 }
 
 constexpr auto MTRR_CAP_MSR = 0xFE;
@@ -93,32 +96,31 @@ extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
 		for (;;) __halt();
 	}
 
-	// Recognize both protocol signatures so an older v2 handoff is rejected
-	// explicitly instead of being mistaken for the legacy BOOT_CONFIG layout.
+	// Validate the pointer's basic address form before reading even the
+	// protocol signature. The full structure and all nested pointers are
+	// validated by KernelStartV2 before any transition data is consumed.
+	const uint64_t boot_argument_address =
+		reinterpret_cast<uint64_t>(boot_argument);
+	if ((boot_argument_address & (alignof(uint64_t) - 1)) != 0 ||
+		boot_argument_address > UINT64_MAX - (sizeof(uint64_t) - 1) ||
+		!IsCanonicalBootArgumentAddress(boot_argument_address) ||
+		!IsCanonicalBootArgumentAddress(
+			boot_argument_address + sizeof(uint64_t) - 1) ||
+		(boot_argument_address >> 48) !=
+			((boot_argument_address + sizeof(uint64_t) - 1) >> 48)) {
+		for (;;) __halt();
+	}
+
+	// Reject the retired v2 protocol explicitly. Protocol v3 is handed to
+	// the transition validator without pre-reading architecture state here.
 	const uint64_t boot_magic =
 		*reinterpret_cast<const uint64_t*>(boot_argument);
-	if (boot_magic == WINOS_BOOT_PROTOCOL_MAGIC ||
-		boot_magic == WINOS_BOOT_PROTOCOL_MAGIC_V2) {
-		const auto* boot_info =
-			reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument);
-		if (boot_magic != WINOS_BOOT_PROTOCOL_MAGIC ||
-			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
-			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
-			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
-			boot_info->ArchitectureDataAddress == 0 ||
-			boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE)) {
-			for (;;) __halt();
-		}
-
-		const auto* state =
-			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
-				boot_info->ArchitectureDataAddress);
-		if (state->KernelStackBase == 0 || state->KernelStackSize == 0 ||
-			state->KernelStackBase > UINT64_MAX - state->KernelStackSize) {
-			for (;;) __halt();
-		}
-		KernelStartV2(boot_info, state->PageTableRootPhysicalAddress,
-			state->KernelStackBase + state->KernelStackSize);
+	if (boot_magic == WINOS_BOOT_PROTOCOL_MAGIC_V2) {
+		for (;;) __halt();
+	}
+	if (boot_magic == WINOS_BOOT_PROTOCOL_MAGIC) {
+		KernelStartV2(
+			reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument));
 	}
 
 	BOOT_CONFIG* config = static_cast<BOOT_CONFIG*>(boot_argument);
