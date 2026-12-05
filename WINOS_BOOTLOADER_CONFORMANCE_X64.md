@@ -1,0 +1,173 @@
+# WinOS x86-64 Boot Producer Conformance — Protocol v3
+
+Status: source-derived conformance document for the current x86-64 kernel path. This document does not change the protocol ABI and does not claim that a non-EFI loader has been implemented or tested.
+
+## 1. Scope and status
+
+This document records the machine-entry and mapping requirements observable in the current kernel sources. It is intended to let a future non-EFI producer target the existing protocol-v3 handoff without guessing at EFI-specific behavior.
+
+The current implementation supports:
+- x86-64 long mode with four-level paging;
+- the Microsoft x64 calling convention at the PE kernel entry and the internal stack-switch call;
+- a producer-supplied active page-table root and recursive PML4 mapping;
+- a mapped, writable framebuffer in one of the formats accepted by the kernel.
+
+The current implementation does not provide an AArch64 entry path. The WINOS_BOOT_ARCH_AARCH64 enum value must not be treated as an implemented target.
+
+This is a source-derived contract, not yet a separately versioned normative protocol specification. Where this document distinguishes an observed kernel check from a producer-side recommendation, the distinction is intentional.
+
+## 2. Entry-point invocation
+
+The kernel PE image's configured entry symbol is KernelMain. The current EFI producer loads and relocates the PE image, computes its entry-point address, and invokes it as a function taking one pointer argument.
+
+A producer must therefore:
+1. Load the kernel PE image and apply its supported base relocations when it is not loaded at its preferred image base.
+2. Map the image sections so that the entry code and its required data are accessible at their relocated virtual addresses.
+3. Invoke the PE entry using the Microsoft x64 ABI.
+4. Pass a pointer to the protocol-v3 WINOS_BOOT_INFO in RCX.
+
+At the function-call boundary, the Microsoft x64 ABI requires the caller to provide the 32-byte home/shadow space and the required stack alignment. The normal nonvolatile-register preservation rules apply. The kernel's C/C++ entry declaration is an ordinary x64 function declaration, not a custom register protocol.
+
+The entry path first validates the boot-argument pointer's basic alignment and canonical-address form, reads the protocol magic, rejects the retired v2 magic, and dispatches v3 to KernelStartV2. A v3 producer must not pass a pointer that is merely numerically canonical: the complete boot-info object must actually be readable under the page tables active at entry.
+
+## 3. CPU and paging state
+
+### 3.1 Required execution mode
+
+The current entry code is compiled for x86-64 and assumes that it is already executing in 64-bit mode with paging active. It does not establish long mode from real mode or compatibility mode.
+
+The address checks use 48-bit canonical-address rules. The current virtual-memory implementation is four-level paging, not five-level paging.
+
+### 3.2 CR4 restrictions and handling
+
+Before installing the producer's root, KernelStartV2 reads CR4 and halts if either:
+- CR4.LA57 (bit 12) is set;
+- CR4.PCIDE (bit 17) is set.
+
+If CR4.PGE (bit 7) is set, the kernel temporarily clears it around the CR3 write and restores it afterward to discard stale global translations.
+
+A producer must supply a four-level paging configuration and must enter with LA57 and PCIDE clear. The current code does not support PCID-tagged address spaces.
+
+### 3.3 CR0 and EFER
+
+The kernel's CPU-permission prerequisite test requires:
+- CR0.WP (bit 16) set;
+- EFER.NXE (bit 11) set.
+
+These are checked after the kernel has switched to its dedicated stack and initialized its descriptor tables. The current transition code does not enable either feature on behalf of the producer. A producer must have them enabled before handing off.
+
+Paging and protected execution must remain enabled throughout the handoff. The producer must not enter with a CPU state that would make the current 64-bit kernel mappings or NX page attributes invalid.
+
+### 3.4 Interrupt state
+
+The current KernelStartV2 path performs boot preflight work before executing _disable(). It then disables maskable interrupts immediately before changing CR3. The source does not establish a complete interrupt-controller or NMI policy at the handoff boundary.
+
+For a robust external producer, entering with maskable interrupts disabled is the conservative choice. This is a producer-side safety recommendation, not a check currently enforced at the PE entry. NMI behavior remains outside the documented v3 contract.
+
+## 4. Address-space and mapping obligations
+
+The producer's page tables must remain active and usable while the kernel validates the handoff and prepares to switch roots.
+
+The following must be mapped and accessible under the incoming address space:
+- the kernel PE image, including the entry path and code/data touched before the CR3 switch;
+- the complete WINOS_BOOT_INFO object;
+- the complete architecture-state object;
+- the complete memory-region array described by MemoryMapAddress, MemoryMapCount, and MemoryMapEntrySize;
+- the complete bootstrap arena at its declared virtual address;
+- the retained producer transition-stack range described by StackBase and StackSize;
+- the framebuffer range, when supplied.
+
+The same critical objects must remain accessible after the kernel installs PageTableRootPhysicalAddress as CR3. In particular, the kernel continues executing at its existing image virtual address immediately after the CR3 write. The boot-info and architecture-state data are read again after the switch, and the assembly transition stub then switches to the dedicated kernel stack.
+
+The kernel's permission audit expects the following effective mappings:
+- kernel code: present, read-only, executable;
+- kernel read-only data: present, read-only, non-executable;
+- kernel writable data: present, writable, non-executable;
+- boot info, memory map, architecture state, bootstrap arena, transition stack, and dedicated kernel stack: present, writable, non-executable;
+- framebuffer: present, writable, non-executable.
+
+The audit checks effective page permissions, not merely leaf-entry bits. Parent paging entries must not accidentally widen access or hide required permissions.
+
+## 5. x86-64 architecture state
+
+For WINOS_BOOT_X86_64_STATE:
+
+- PageTableRootPhysicalAddress must be nonzero, page-aligned, within the CPU physical-address limit, and identify the active PML4 root that the kernel will install.
+- PageTableRootVirtualAddress must be a canonical, page-aligned, writable virtual mapping of that same physical root page.
+- The root page must be inside the producer-supplied page-table pool in the bootstrap arena.
+- RecursiveMappingIndex must be in the range 1 through 511. The producer must install a recursive PML4 mapping at that index before entry.
+- Flags must be zero.
+- StackBase and StackSize describe a page-aligned, nonempty, canonical virtual range. The current validator requires at least one page and checks range overflow. The range must remain mapped and writable while the kernel is still executing on the incoming stack and across the CR3 transition.
+- KernelStackBase and KernelStackSize describe a page-aligned, nonempty, canonical virtual range. Their sum must not overflow, and the exclusive end must be 16-byte aligned. The current validator requires at least one page.
+- The dedicated kernel stack must be mapped writable and non-executable. The current EFI producer allocates a 64 KiB usable stack with one unmapped guard page on each side. The validator does not require exactly 64 KiB, but the current producer's guard-page arrangement is the established implementation pattern.
+
+The current source uses the stack base and end as virtual addresses for validation and mapping checks. Do not assume that supplying a physical address alone is sufficient.
+
+## 6. Assembly stack transition and internal call ABI
+
+The current transition stub is Kernel/Architecture/x86_64/Stack.asm.
+
+Its observed behavior is:
+1. Receives WINOS_BOOT_INFO* in RCX.
+2. Receives the exclusive top of the dedicated kernel stack in RDX.
+3. Saves the boot-info pointer temporarily in RAX.
+4. Replaces RSP with the supplied stack top and rounds it down to a 16-byte boundary.
+5. Reserves 32 bytes of Microsoft x64 shadow space.
+6. Restores the boot-info pointer to RCX and calls KernelMainV2.
+7. If that call returns, disables interrupts and enters a permanent halt loop.
+
+The stack top passed by KernelStartV2 is computed as KernelStackBase + KernelStackSize. The kernel validates that this exclusive top is canonical and 16-byte aligned before using it.
+
+The stub does not preserve or return to the producer's incoming stack. It is a one-way transition. The producer must not expect the kernel entry to return.
+
+## 7. Framebuffer requirement in the current implementation
+
+Although protocol v3 can represent an unavailable framebuffer, the current x86-64 kernel path requires one:
+- KernelMainV2 unconditionally validates and uses the framebuffer.
+- The descriptor must advertise PRESENT, MAPPED, and WRITABLE, with no unknown flags.
+- The virtual address must be canonical and 4-byte aligned; the declared span must cover the stride multiplied by height and the 32-bit pixel storage.
+- The pixel format must be RGB-reserved-8, BGR-reserved-8, or bit-mask with at least one color mask set.
+
+A non-EFI producer targeting the current kernel must provide a mapped, writable framebuffer matching these checks. A headless boot path requires a future kernel change and is not part of this conformance target.
+
+## 8. Memory map and bootstrap storage
+
+The producer must supply the WinOS memory-region array, not an EFI descriptor array. Each entry uses the v3 WINOS_MEMORY_REGION layout and WinOS memory-type classifications.
+
+The bootstrap arena must satisfy the v3 header's requirements:
+- one contiguous, page-aligned physical allocation;
+- a corresponding mapped virtual range, read/write for the initial handoff;
+- valid bitmap and page-table-pool offsets and sizes;
+- the active root inside the page-table pool;
+- every other live page-table page used at handoff outside the pool;
+- unused pool pages reserved for kernel page-table allocation.
+
+The PMM validates structural properties and the producer-supplied backing storage. A non-EFI producer must not rely on the kernel interpreting firmware-specific memory descriptors.
+
+This document does not yet define a complete memory-map policy for every possible platform. Physical coverage, unknown/reserved ranges, reclaim timing, and retention of all loader-owned allocations remain subjects for a broader protocol-conformance specification.
+
+## 9. Current limitations and non-claims
+
+- No non-EFI bootloader has been implemented or validated by this source audit.
+- No AArch64 entry implementation exists in the current kernel path.
+- No headless/framebuffer-optional boot path exists in the current x86-64 initialization.
+- The source review does not prove behavior for every possible CPU feature combination or firmware/loader environment.
+- The document records current implementation requirements; it does not amend protocol-v3 structure layouts, field meanings, magic, or version.
+
+## 10. Source basis
+
+The contract above was derived from these current main sources:
+- Boot/WinOSBootProtocol.h
+- EFI/main.c
+- EFI/X64Paging.h
+- Kernel/main.cpp
+- Kernel/Boot/KernelEntryV2.cpp
+- Kernel/Architecture/x86_64/Stack.asm
+- Kernel/WinOS-Kernel.vcxproj
+
+Key implementation details to re-check when this document is revised:
+- the PE entry symbol and calling convention in the kernel project;
+- the CR4 checks and CR3 transition in KernelStartV2;
+- the register/stack behavior in Stack.asm;
+- the post-switch mapping/permission checks in KernelMainV2;
+- the producer's actual mapping and framebuffer setup in EFI/main.c.
