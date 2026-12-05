@@ -1,5 +1,5 @@
 #pragma once
-#include "Shared.h"
+#include <stdint.h>
 #include <intrin.h>
 
 class PciScanner {
