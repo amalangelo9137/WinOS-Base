@@ -1310,9 +1310,9 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			state != nullptr &&
-			state->RecursiveMappingIndex > 0 &&
-			state->RecursiveMappingIndex < 512 &&
-			state->PageTableRootVirtualAddress != 0;
+			VirtualMemory.GetRecursiveMappingIndex() > 0 &&
+			VirtualMemory.GetRecursiveMappingIndex() < 512 &&
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("large-page-test-architecture-state", state_valid);
 		if (!state_valid)
 			return false;
@@ -1330,7 +1330,7 @@ namespace
 			return false;
 		}
 
-		const uint64_t recursive_index = state->RecursiveMappingIndex;
+		const uint64_t recursive_index = VirtualMemory.GetRecursiveMappingIndex();
 		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
 		const size_t pd_index = (Base >> 21) & 0x1FFULL;
@@ -1360,7 +1360,7 @@ namespace
 		};
 
 		auto* root = reinterpret_cast<volatile uint64_t*>(
-			state->PageTableRootVirtualAddress);
+			VirtualMemory.GetRootVirtualAddress());
 		auto* pdpt_table = reinterpret_cast<volatile uint64_t*>(
 			RecursiveAddress(pml4_index, pdpt_index, pd_index, 2));
 		auto* pd_table = reinterpret_cast<volatile uint64_t*>(
@@ -1472,9 +1472,9 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			state != nullptr &&
-			state->RecursiveMappingIndex > 0 &&
-			state->RecursiveMappingIndex < 512 &&
-			state->PageTableRootVirtualAddress != 0;
+			VirtualMemory.GetRecursiveMappingIndex() > 0 &&
+			VirtualMemory.GetRecursiveMappingIndex() < 512 &&
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("nonpresent-test-architecture-state", state_valid);
 		if (!state_valid)
 			return false;
@@ -1492,7 +1492,7 @@ namespace
 			return false;
 		}
 
-		const uint64_t recursive = state->RecursiveMappingIndex;
+		const uint64_t recursive = VirtualMemory.GetRecursiveMappingIndex();
 		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
 		const size_t pd_index = (Base >> 21) & 0x1FFULL;
@@ -1525,7 +1525,7 @@ namespace
 		};
 
 		auto* root = reinterpret_cast<volatile uint64_t*>(
-			state->PageTableRootVirtualAddress);
+			VirtualMemory.GetRootVirtualAddress());
 		auto* pdpt_table = reinterpret_cast<volatile uint64_t*>(
 			RecursiveAddress(pml4_index, pdpt_index, pd_index, 2));
 		auto* pd_table = reinterpret_cast<volatile uint64_t*>(
@@ -1729,9 +1729,9 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			state != nullptr &&
-			state->RecursiveMappingIndex > 0 &&
-			state->RecursiveMappingIndex < 512 &&
-			state->PageTableRootVirtualAddress != 0;
+			VirtualMemory.GetRecursiveMappingIndex() > 0 &&
+			VirtualMemory.GetRecursiveMappingIndex() < 512 &&
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("parent-contract-architecture-state", state_valid);
 		if (!state_valid)
 			return false;
@@ -1748,7 +1748,7 @@ namespace
 
 		const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 		auto* root = reinterpret_cast<volatile uint64_t*>(
-			state->PageTableRootVirtualAddress);
+			VirtualMemory.GetRootVirtualAddress());
 		const uint64_t original_parent = root[pml4_index];
 		const bool parent_valid =
 			(original_parent & PageFlags::Present) != 0 &&
@@ -1881,9 +1881,9 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			state != nullptr &&
-			state->RecursiveMappingIndex > 0 &&
-			state->RecursiveMappingIndex < 512 &&
-			state->PageTableRootVirtualAddress != 0;
+			VirtualMemory.GetRecursiveMappingIndex() > 0 &&
+			VirtualMemory.GetRecursiveMappingIndex() < 512 &&
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("dormant-permission-architecture-state", state_valid);
 		if (!state_valid)
 			return false;
@@ -1902,7 +1902,7 @@ namespace
 		const size_t pdpt_index = (Base >> 30) & 0x1FFULL;
 		const size_t pd_index = (Base >> 21) & 0x1FFULL;
 		auto* root = reinterpret_cast<volatile uint64_t*>(
-			state->PageTableRootVirtualAddress);
+			VirtualMemory.GetRootVirtualAddress());
 		const uint64_t original_parent = root[pml4_index];
 		const bool parent_valid =
 			(original_parent & PageFlags::Present) != 0 &&
@@ -1917,7 +1917,7 @@ namespace
 		}
 
 		uint64_t pt_address =
-			(static_cast<uint64_t>(state->RecursiveMappingIndex) << 39) |
+			(static_cast<uint64_t>(VirtualMemory.GetRecursiveMappingIndex()) << 39) |
 			(static_cast<uint64_t>(pml4_index) << 30) |
 			(static_cast<uint64_t>(pdpt_index) << 21) |
 			(static_cast<uint64_t>(pd_index) << 12);
@@ -2079,15 +2079,15 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			state != nullptr &&
-			state->RecursiveMappingIndex > 0 &&
-			state->RecursiveMappingIndex < 512 &&
-			state->PageTableRootVirtualAddress != 0;
+			VirtualMemory.GetRecursiveMappingIndex() > 0 &&
+			VirtualMemory.GetRecursiveMappingIndex() < 512 &&
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("parent-test-architecture-state", state_valid);
 
 		if (state_valid)
 		{
 			auto* root = reinterpret_cast<volatile uint64_t*>(
-				state->PageTableRootVirtualAddress);
+				VirtualMemory.GetRootVirtualAddress());
 			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 			const uint64_t original_parent = root[pml4_index];
 			bool parent_present =
@@ -2158,13 +2158,13 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			permission_state != nullptr &&
-			permission_state->PageTableRootVirtualAddress != 0;
+			permission_VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("permission-parent-state-valid", permission_state_valid);
 
 		if (supervisor_mapped && permission_state_valid)
 		{
 			auto* root = reinterpret_cast<volatile uint64_t*>(
-				permission_state->PageTableRootVirtualAddress);
+				permission_VirtualMemory.GetRootVirtualAddress());
 			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 			const uint64_t original_parent = root[pml4_index];
 			const uint64_t supervisor_parent =
@@ -2643,6 +2643,30 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmPhysicalAliasTests())
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:BEFORE\n");
+	if (!RunVmmBasicTest())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:BEFORE\n");
+	if (!RunVmmLargePageRejectionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:BEFORE\n");
+	if (!RunVmmNonPresentEntryTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:BEFORE\n");
+	if (!RunVmmParentPermissionContractTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:BEFORE\n");
+	if (!RunVmmDormantPermissionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:BEFORE\n");
+	if (!RunVmmPermissionRegressionTests(boot_info))
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:OK\n");
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:OK\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	DrawStatusPixel(boot_info->Framebuffer, 3);
