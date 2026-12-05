@@ -611,3 +611,25 @@ Re-searched current source references and re-fetched the shared header and compi
 - Legacy `Kernel/CrucialInternals/PMM.h` parses the UEFI memory-descriptor prefix and identity-maps bitmap/page-table physical addresses. Legacy `VMM.h` reads CR3 directly and assumes identity-mapped page-table pointers. These must not be retained as protocol-v3 generic memory managers.
 
 Safe removal order remains: first separate WDLL declarations from the legacy shared payload header; then decouple or retire HID mouse-state synchronization and legacy graphics; then remove the BOOT_CONFIG fallback from Kernel/main.cpp together with legacy PMM/VMM consumers; finally remove stale project includes/compilation entries and validate a clean Release x64 build plus QEMU/OVMF protocol-v3 tests. This is a dependency audit only; no source code was changed.
+
+
+### WDLL / Shared.h separation audit — Dec 5, 2026
+
+Re-fetched `Shared.h`, searched the repository for every WDLL symbol and legacy payload type, and inspected the WDLL specification, editor build manager, and direct `Shared.h` consumers.
+
+Findings:
+- `WDLL_HEADER`, `WDLL_MAGIC`, `WDLL_FORMAT_VERSION`, and `WDLL_ARCHITECTURE` have no code consumers anywhere in the current repository. Their only occurrences are the preliminary declarations in `Shared.h` and explanatory text in `docs/architecture/WDLL-Specification.md`.
+- The WDLL specification is explicitly a draft proposal / not implemented. It describes the current compiler output as an ELF64 shared object (ET_DYN), while `Editor/BuildManager.cs` confirms the editor currently emits a `.elf` and explicitly says packaging into `.wdll` is a later stage. The kernel has no WDLL loader, relocation/linking, symbol resolution, or lifecycle implementation.
+- Therefore the current `WDLL_HEADER` is not yet a stable producer/consumer ABI. Moving it unchanged into a public SDK header would prematurely imply a finalized binary contract. Preserve it as preliminary design material until the container format and package layout are finalized; then publish a versioned SDK format header with explicit size/offset assertions and documented endianness/alignment rules.
+- `Shared.h` itself is a legacy cross-boundary payload header: EFI owns a global `BOOT_CONFIG`; the legacy kernel fallback consumes it; graphics exposes `Initialize(const BOOT_CONFIG*)`; HID mouse synchronization writes the old mouse object and clamps against GOP dimensions.
+- Other current `Shared.h` includes are transitive integer-type dependencies in HID, PCI, VMM/PMM, and audio headers. They should use the appropriate standard fixed-width integer include or their actual owning interface rather than retaining the entire legacy payload header.
+- The asset/font/GOP/mouse declarations are currently only materially consumed by the EFI producer and legacy fallback paths. Repository search found no code use of the WDLL declarations outside their own header.
+
+Recommended split, without changing behavior:
+1. Keep the old payload declarations in a clearly named temporary compatibility header (for example `Boot/LegacyBootConfig.h`) while the fallback exists.
+2. Update EFI and the legacy kernel/graphics/HID consumers to include that header explicitly.
+3. Replace incidental `Shared.h` includes used only for integer types with `<stdint.h>` (and `<stdbool.h>` only where C needs it).
+4. Remove root `Shared.h` after all references are gone; do not move the current WDLL header definition into the SDK yet.
+5. When WDLL packaging becomes real, define the stable file/container ABI in a dedicated SDK-owned header and add compile-time layout guards plus producer/loader conformance tests.
+
+No code was changed. This is a source/reference audit only; no build or runtime test was performed.
