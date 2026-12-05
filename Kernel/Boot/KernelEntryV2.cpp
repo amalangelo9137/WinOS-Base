@@ -527,14 +527,14 @@ namespace
 			!WinOS::Graphics::WritePixel(0, descriptor.Height, 0x00FFFFFF);
 
 		DebugPortWrite(descriptor_matches
-			? "KM:GRAPHICS:PASS descriptor-state\\n"
-			: "KM:GRAPHICS:FAIL descriptor-state\\n");
+			? "KM:GRAPHICS:PASS descriptor-state\n"
+			: "KM:GRAPHICS:FAIL descriptor-state\n");
 		DebugPortWrite(rejects_x_edge
-			? "KM:GRAPHICS:PASS x-boundary\\n"
-			: "KM:GRAPHICS:FAIL x-boundary\\n");
+			? "KM:GRAPHICS:PASS x-boundary\n"
+			: "KM:GRAPHICS:FAIL x-boundary\n");
 		DebugPortWrite(rejects_y_edge
-			? "KM:GRAPHICS:PASS y-boundary\\n"
-			: "KM:GRAPHICS:FAIL y-boundary\\n");
+			? "KM:GRAPHICS:PASS y-boundary\n"
+			: "KM:GRAPHICS:FAIL y-boundary\n");
 		return descriptor_matches && rejects_x_edge && rejects_y_edge;
 	}
 	void DrawStatusPixel(const WINOS_FRAMEBUFFER& framebuffer, uint32_t stage)
