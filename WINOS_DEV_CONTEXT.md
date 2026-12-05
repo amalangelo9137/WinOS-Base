@@ -728,3 +728,9 @@ Graphics follow-up appended to the same integration work:
 - Debug markers: `KM:GRAPHICS:PASS descriptor-state`, `KM:GRAPHICS:PASS x-boundary`, `KM:GRAPHICS:PASS y-boundary`; a failed check halts boot. The marker newline escapes were re-fetched and corrected to single C escape sequences.
 - Latest `Kernel/Boot/KernelEntryV2.cpp` SHA: `f8f644c3a9b8c76cdf3d26269d49383b5161d725`.
 - This remains unbuilt/unrun until the user performs a fresh Release x64 build and QEMU/OVMF boot.
+
+
+Graphics validation refinement:
+- `Kernel/Graphics/Graphics.cpp` now requires each RGB channel mask, and any nonzero reserved mask, to be contiguous in addition to being non-overlapping. This matches the current `PackChannel()` conversion algorithm, which scales a contiguous field after shifting it to bit zero; accepting sparse masks would have produced incorrect colors.
+- Commit `8a0d781` — `Validate contiguous framebuffer channel masks`; verified source SHA `8197be957b6e848172bb52892465c67731199f78`.
+- Still awaiting user-side Release x64 build and QEMU/OVMF validation for all graphics integration changes.
