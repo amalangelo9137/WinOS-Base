@@ -929,3 +929,50 @@ No project configuration or build behavior was changed.
 - README now documents this restriction. No project configuration defines the macro by default.
 - This source change has not yet been compiled or boot-tested. Before any physical-machine test, the user must build Release | x64 and confirm in QEMU/OVMF that the boot completes with `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` and no `KM:CPU:FAULTTEST:BEFORE` marker.
 - The previously reported QEMU log validates the pre-guard implementation's fault-test behavior. It does not validate this new opt-in guard or the default skip path.
+
+## Phase 0 closure — repository audit and release baseline — 2026-12-05
+
+Phase 0 is closed. This section supersedes earlier "Remaining Phase 0 work" and "physical validation outstanding" notes above; those entries are historical snapshots from before the final validation.
+
+### Final committed build fixture
+
+- Commit `183f4a34310df334d0309873981a0d810e2c8395` (`debug`) is the current tip of `main`.
+- It commits the refreshed EFI application at `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI` (40,224 bytes), the refreshed kernel at `Build/VirtualDrive/KERNEL` (76,288 bytes), and `Build/VirtualDrive/kernel-serial.log` (17,150 bytes).
+- The serial log records the kernel image load as 76,288 bytes, matching the committed kernel fixture size.
+- The committed QEMU/OVMF log completes boot preflight, framebuffer preflight, graphics SDK, GDT, IDT, CPU permission prerequisites, PMM, VMM, memory-permission audit, and framebuffer pixel-write checkpoints. It contains no failure marker.
+- The final `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` marker is expected. This confirms the deliberate CPU fault tests are disabled in the default build used for physical validation.
+
+### Final physical-machine check
+
+- After the refreshed EFI and kernel were boot-tested on physical hardware, the user confirmed that the machine booted far enough to display all six framebuffer test pixels.
+- The physical machine did not provide additional serial/debug diagnostics. Therefore, the physical result verifies the boot-to-framebuffer path and all six visible pixel writes, but does not independently verify every internal PMM/VMM/permission test. Those detailed suites are covered by the committed QEMU/OVMF log.
+- No deliberate CPU fault tests were enabled or run on physical hardware.
+- No further hardware reboot is required to close Phase 0.
+
+### Phase 0 exit assessment
+
+Completed:
+- Repository and project-boundary audit.
+- Removal of the legacy `BOOT_CONFIG` fallback and legacy shared-header dependency.
+- Retirement of the obsolete EFI-shaped PMM/VMM headers.
+- Protocol-v3 ABI layout guards and boot-entry/preflight validation.
+- EFI producer and non-EFI consumer-boundary audit, with current x86-64 conformance requirements documented.
+- Graphics SDK integration and framebuffer descriptor validation.
+- x86-64 GDT/IDT source placement and project-file consistency.
+- Release | x64 project/solution configuration review and tracked boot-fixture reconciliation.
+- README, WDLL-status, architecture-target, and repository-hygiene corrections.
+- Fresh Release x64 QEMU/OVMF validation after source relocation and the CPU fault-test safety gate.
+- Physical boot-to-framebuffer validation with all six pixels visible.
+
+### Explicit carry-forward items for later phases
+
+These are known scope limitations, not Phase 0 blockers:
+- A non-EFI bootloader has not been implemented or tested; the x64 conformance document is source-derived and is not yet a complete normative third-party loader specification.
+- The current kernel boot path is x86-64, four-level paging, 48-bit canonical virtual addressing, 4 KiB pages, and requires a supported mapped writable framebuffer. AArch64 and headless boot are not implemented.
+- Memory-map policy details needed for a fully portable external-loader contract remain future specification work.
+- PCI/HDA and mouse paths remain dormant or uninitialized; their presence in project files does not establish working hardware drivers.
+- WDLL packaging, loading, linking, and runtime execution remain unimplemented; the WDLL document is a draft.
+- WinOS-Editor framework build workflow and SDK interfaces remain under development.
+- The solution Debug configuration is not a valid fresh-boot validation configuration. Use Release | x64 and verify the resulting boot/log.
+
+**Disposition:** Phase 0 — Repository audit and release baseline — complete. Proceed to Phase 1 — Bootloader-independent architecture — without claiming that future-phase capabilities above are already implemented.
