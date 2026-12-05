@@ -2548,6 +2548,13 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DebugPortWrite("KM:MEMPERM:BEFORE\n");
 	if (!RunMemoryRegionPermissionAudit(boot_info))
 		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:BEFORE\n");
+	if (!VirtualMemory.BuildKernelOwnedAddressSpace())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:BUILT\n");
+	if (!VirtualMemory.ValidateKernelOwnedAddressSpace())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:VALIDATED\n");
 	DebugPortWrite("KM:FB:BEFORE\n");
 	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
