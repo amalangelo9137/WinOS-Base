@@ -2473,25 +2473,17 @@ bool RunKernelOwnedAddressSpaceSmokeTests(const WINOS_BOOT_INFO* boot_info)
             (Present | Writable | CacheDisable | NoExecute);
 
     DebugPortWrite(code_policy
-        ? "KM:VMM:OWNERSHIP:PASS kernel-code
-"
-        : "KM:VMM:OWNERSHIP:FAIL kernel-code
-");
+        ? "KM:VMM:OWNERSHIP:PASS kernel-code\n"
+        : "KM:VMM:OWNERSHIP:FAIL kernel-code\n");
     DebugPortWrite(stack_policy
-        ? "KM:VMM:OWNERSHIP:PASS active-stack
-"
-        : "KM:VMM:OWNERSHIP:FAIL active-stack
-");
+        ? "KM:VMM:OWNERSHIP:PASS active-stack\n"
+        : "KM:VMM:OWNERSHIP:FAIL active-stack\n");
     DebugPortWrite(boot_info_policy
-        ? "KM:VMM:OWNERSHIP:PASS boot-info
-"
-        : "KM:VMM:OWNERSHIP:FAIL boot-info
-");
+        ? "KM:VMM:OWNERSHIP:PASS boot-info\n"
+        : "KM:VMM:OWNERSHIP:FAIL boot-info\n");
     DebugPortWrite(framebuffer_policy
-        ? "KM:VMM:OWNERSHIP:PASS framebuffer-policy
-"
-        : "KM:VMM:OWNERSHIP:FAIL framebuffer-policy
-");
+        ? "KM:VMM:OWNERSHIP:PASS framebuffer-policy\n"
+        : "KM:VMM:OWNERSHIP:FAIL framebuffer-policy\n");
 
     return code_policy && stack_policy &&
         boot_info_policy && framebuffer_policy;
