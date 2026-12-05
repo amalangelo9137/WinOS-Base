@@ -73,6 +73,10 @@ namespace WinOS::Architecture::X86_64
         m_root_physical = 0;
         m_physical_address_limit_exclusive = 0;
         m_recursive_index = 0;
+        m_kernel_root = nullptr;
+        m_kernel_root_physical = 0;
+        m_kernel_recursive_index = 0;
+        m_kernel_owned_mapped_page_count = 0;
 
         if (physical_address_limit_exclusive < (1ULL << 36) ||
             physical_address_limit_exclusive > (1ULL << 52) ||
@@ -190,6 +194,271 @@ namespace WinOS::Architecture::X86_64
         m_recursive_index = static_cast<uint16_t>(state->RecursiveMappingIndex);
         m_next_pool_offset = 0;
         m_initialized = true;
+        return true;
+    }
+
+
+    bool VirtualMemoryManager::CloneTable(
+        const uint64_t* source,
+        uint64_t* destination,
+        unsigned level,
+        size_t pml4_index,
+        size_t pdpt_index,
+        size_t pd_index)
+    {
+        if (source == nullptr || destination == nullptr || level > 3)
+            return false;
+
+        for (size_t index = 0; index < 512; ++index)
+        {
+            // The source recursive entry is an address-space implementation
+            // detail, not a mapping to reproduce in the candidate hierarchy.
+            if (level == 3 && index == m_recursive_index)
+                continue;
+
+            const uint64_t entry = source[index];
+            if ((entry & PageFlags::Present) == 0)
+            {
+                destination[index] = entry;
+                continue;
+            }
+
+            // At PT level bit 7 is PAT, not a large-page marker.
+            if (level == 0)
+            {
+                destination[index] = entry;
+                continue;
+            }
+
+            // This builder deliberately supports the existing 4 KiB-only
+            // hierarchy. Do not reinterpret 1 GiB or 2 MiB mappings.
+            if ((entry & EntryLargePage) != 0)
+                return false;
+
+            size_t child_pml4 = pml4_index;
+            size_t child_pdpt = pdpt_index;
+            size_t child_pd = pd_index;
+            if (level == 3)
+                child_pml4 = index;
+            else if (level == 2)
+                child_pdpt = index;
+            else
+                child_pd = index;
+
+            const uint64_t source_child_address = MakeRecursiveAddress(
+                m_recursive_index,
+                child_pml4,
+                child_pdpt,
+                child_pd,
+                level - 1);
+            if (source_child_address == 0)
+                return false;
+
+            auto* source_child =
+                reinterpret_cast<const uint64_t*>(source_child_address);
+            uint64_t* destination_child = nullptr;
+            uint64_t destination_child_physical = 0;
+            if (!AllocateTable(&destination_child, &destination_child_physical))
+                return false;
+
+            // Preserve every non-address bit, including effective permissions,
+            // cache policy, accessed state and NX.
+            destination[index] =
+                (entry & ~AddressMask) |
+                (destination_child_physical & AddressMask);
+
+            if (!CloneTable(
+                source_child,
+                destination_child,
+                level - 1,
+                child_pml4,
+                child_pdpt,
+                child_pd))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool VirtualMemoryManager::CompareTables(
+        const uint64_t* source,
+        const uint64_t* destination,
+        unsigned level,
+        size_t pml4_index,
+        size_t pdpt_index,
+        size_t pd_index,
+        uint64_t* mapped_page_count) const
+    {
+        if (source == nullptr || destination == nullptr ||
+            mapped_page_count == nullptr || level > 3)
+            return false;
+
+        for (size_t index = 0; index < 512; ++index)
+        {
+            // Ignore the old and new recursive slots; they intentionally differ.
+            if (level == 3 &&
+                (index == m_recursive_index ||
+                 index == m_kernel_recursive_index))
+                continue;
+
+            const uint64_t source_entry = source[index];
+            const uint64_t destination_entry = destination[index];
+            const bool source_present =
+                (source_entry & PageFlags::Present) != 0;
+            const bool destination_present =
+                (destination_entry & PageFlags::Present) != 0;
+
+            if (source_present != destination_present)
+                return false;
+
+            if (!source_present)
+            {
+                if (source_entry != destination_entry)
+                    return false;
+                continue;
+            }
+
+            if (level == 0)
+            {
+                // Leaf entries must match byte-for-byte. This also preserves
+                // framebuffer cache-disable and all per-page permission bits.
+                if (source_entry != destination_entry ||
+                    *mapped_page_count == UINT64_MAX)
+                    return false;
+                ++(*mapped_page_count);
+                continue;
+            }
+
+            if ((source_entry & EntryLargePage) != 0 ||
+                (destination_entry & EntryLargePage) != 0 ||
+                (source_entry & ~AddressMask) !=
+                    (destination_entry & ~AddressMask))
+                return false;
+
+            size_t child_pml4 = pml4_index;
+            size_t child_pdpt = pdpt_index;
+            size_t child_pd = pd_index;
+            if (level == 3)
+                child_pml4 = index;
+            else if (level == 2)
+                child_pdpt = index;
+            else
+                child_pd = index;
+
+            const uint64_t source_child_address = MakeRecursiveAddress(
+                m_recursive_index,
+                child_pml4,
+                child_pdpt,
+                child_pd,
+                level - 1);
+            if (source_child_address == 0)
+                return false;
+
+            const uint64_t destination_child_physical =
+                destination_entry & AddressMask;
+            if (destination_child_physical < m_pool_physical)
+                return false;
+
+            const uint64_t destination_child_offset =
+                destination_child_physical - m_pool_physical;
+            if ((destination_child_offset & (PageSize - 1)) != 0 ||
+                destination_child_offset > m_pool_size - PageSize)
+                return false;
+
+            const auto* source_child =
+                reinterpret_cast<const uint64_t*>(source_child_address);
+            const auto* destination_child =
+                reinterpret_cast<const uint64_t*>(
+                    m_pool_virtual + destination_child_offset);
+
+            if (!CompareTables(
+                source_child,
+                destination_child,
+                level - 1,
+                child_pml4,
+                child_pdpt,
+                child_pd,
+                mapped_page_count))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool VirtualMemoryManager::BuildKernelOwnedAddressSpace()
+    {
+        if (!m_initialized || m_kernel_root != nullptr)
+            return false;
+
+        uint64_t* candidate_root = nullptr;
+        uint64_t candidate_root_physical = 0;
+        if (!AllocateTable(&candidate_root, &candidate_root_physical))
+            return false;
+
+        // Deep-copy every live table. Sharing lower-level provider tables would
+        // leave the kernel's address space dependent on boot-provider storage.
+        if (!CloneTable(m_root, candidate_root, 3, 0, 0, 0))
+            return false;
+
+        uint16_t candidate_recursive_index = 0;
+        bool recursive_slot_found = false;
+        for (uint16_t index = 1; index <= 511; ++index)
+        {
+            if (index == m_recursive_index || candidate_root[index] != 0)
+                continue;
+
+            candidate_recursive_index = index;
+            recursive_slot_found = true;
+            break;
+        }
+
+        if (!recursive_slot_found)
+            return false;
+
+        candidate_root[candidate_recursive_index] =
+            (candidate_root_physical & AddressMask) |
+            PageFlags::Present |
+            PageFlags::Writable |
+            PageFlags::NoExecute;
+
+        m_kernel_root = candidate_root;
+        m_kernel_root_physical = candidate_root_physical;
+        m_kernel_recursive_index = candidate_recursive_index;
+        m_kernel_owned_mapped_page_count = 0;
+        return true;
+    }
+
+    bool VirtualMemoryManager::ValidateKernelOwnedAddressSpace()
+    {
+        if (!m_initialized || m_kernel_root == nullptr ||
+            m_kernel_root_physical == 0 ||
+            m_kernel_recursive_index == 0 ||
+            m_kernel_recursive_index > 511 ||
+            m_kernel_recursive_index == m_recursive_index)
+            return false;
+
+        const uint64_t expected_recursive_entry =
+            (m_kernel_root_physical & AddressMask) |
+            PageFlags::Present |
+            PageFlags::Writable |
+            PageFlags::NoExecute;
+        if (m_kernel_root[m_kernel_recursive_index] !=
+            expected_recursive_entry)
+            return false;
+
+        uint64_t mapped_page_count = 0;
+        if (!CompareTables(
+            m_root,
+            m_kernel_root,
+            3,
+            0,
+            0,
+            0,
+            &mapped_page_count) ||
+            mapped_page_count == 0)
+            return false;
+
+        m_kernel_owned_mapped_page_count = mapped_page_count;
         return true;
     }
 
