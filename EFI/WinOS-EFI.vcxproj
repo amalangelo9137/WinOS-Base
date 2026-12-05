@@ -13,6 +13,7 @@
     <ClInclude Include="Debug.h" />
     <ClInclude Include="X64Paging.h" />
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
+    <ClInclude Include="..\Boot\LegacyBootConfig.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <Keyword>Win32Proj</Keyword>
