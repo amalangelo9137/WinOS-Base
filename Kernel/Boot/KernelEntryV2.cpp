@@ -8,8 +8,8 @@
 #include "../Memory/PhysicalMemoryManager.h"
 #include "../Graphics/Graphics.h"
 
-#include "../CrucialInternals/GDT.h"
-#include "../CrucialInternals/IDT.h"
+#include "../Architecture/x86_64/GDT.h"
+#include "../Architecture/x86_64/IDT.h"
 
 namespace
 {
