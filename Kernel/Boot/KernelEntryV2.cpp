@@ -505,21 +505,37 @@ namespace
 		return success;
 	}
 
-	void DrawInitialPixel(const WINOS_FRAMEBUFFER& framebuffer)
+	bool DrawInitialPixel(const WINOS_FRAMEBUFFER& framebuffer)
 	{
-		const uint64_t x = framebuffer.Width / 2;
-		const uint64_t y = framebuffer.Height / 2;
-		const uint64_t pixel_index =
-			y * framebuffer.PixelsPerScanLine + x;
-		uint32_t pixel = 0x00FFFFFF;
-		if (framebuffer.PixelFormat == WINOS_PIXEL_FORMAT_BIT_MASK)
-			pixel = framebuffer.RedMask |
-			framebuffer.GreenMask |
-			framebuffer.BlueMask;
+		const uint32_t x = framebuffer.Width / 2;
+		const uint32_t y = framebuffer.Height / 2;
+		return WinOS::Graphics::WritePixel(x, y, 0x00FFFFFF);
+	}
 
-		auto* pixels = reinterpret_cast<volatile uint32_t*>(
-			framebuffer.VirtualAddress);
-		pixels[pixel_index] = pixel;
+	bool RunGraphicsApiTests(const WINOS_FRAMEBUFFER& descriptor)
+	{
+		const auto& active = WinOS::Graphics::GetFramebuffer();
+		const bool descriptor_matches =
+			active.Address == reinterpret_cast<uint32_t*>(descriptor.VirtualAddress) &&
+			active.Size == descriptor.Size &&
+			active.Width == descriptor.Width &&
+			active.Height == descriptor.Height &&
+			active.PixelsPerScanLine == descriptor.PixelsPerScanLine;
+		const bool rejects_x_edge =
+			!WinOS::Graphics::WritePixel(descriptor.Width, 0, 0x00FFFFFF);
+		const bool rejects_y_edge =
+			!WinOS::Graphics::WritePixel(0, descriptor.Height, 0x00FFFFFF);
+
+		DebugPortWrite(descriptor_matches
+			? "KM:GRAPHICS:PASS descriptor-state\\n"
+			: "KM:GRAPHICS:FAIL descriptor-state\\n");
+		DebugPortWrite(rejects_x_edge
+			? "KM:GRAPHICS:PASS x-boundary\\n"
+			: "KM:GRAPHICS:FAIL x-boundary\\n");
+		DebugPortWrite(rejects_y_edge
+			? "KM:GRAPHICS:PASS y-boundary\\n"
+			: "KM:GRAPHICS:FAIL y-boundary\\n");
+		return descriptor_matches && rejects_x_edge && rejects_y_edge;
 	}
 	void DrawStatusPixel(const WINOS_FRAMEBUFFER& framebuffer, uint32_t stage)
 	{
@@ -2457,6 +2473,8 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!WinOS::Graphics::Initialize(boot_info->Framebuffer))
 		Halt();
 	DebugPortWrite("KM:GRAPHICS:SDK:OK\n");
+	if (!RunGraphicsApiTests(boot_info->Framebuffer))
+		Halt();
 
 	DrawStatusPixel(boot_info->Framebuffer, 0);
 	DebugPortWrite("KM:GDT:BEFORE\n");
@@ -2531,7 +2549,8 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
 	DebugPortWrite("KM:PIXEL:BEFORE\n");
-	DrawInitialPixel(boot_info->Framebuffer);
+	if (!DrawInitialPixel(boot_info->Framebuffer))
+		Halt();
 	DrawStatusPixel(boot_info->Framebuffer, 4);
 	DebugPortWrite("KM:PIXEL:AFTER\n");
 
