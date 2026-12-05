@@ -773,3 +773,17 @@ Current boundary:
 - Direct current-branch fetches verified the two deleted headers return 404, the audio header has no legacy VMM include or `MapMemory()` call, the project file no longer lists the deleted headers, and the active PMM/VMM sources contain no legacy boot-payload references.
 
 No build or runtime validation has been performed for these changes. In particular, the HDA mapping adaptation is source-only and must not be interpreted as tested hardware support. Next validation remains a fresh Release x64 build and QEMU/OVMF boot. Continue with the remaining repository-wide Phase 0 source/project/documentation audit after that validation.
+
+
+### Post-retirement source boundary audit — Dec 5, 2026
+
+After retiring the legacy payload and PMM/VMM headers, a current-branch source/project check found:
+- The kernel entry file and both kernel graphics files contain no `BOOT_CONFIG`, `LegacyBootConfig`, `Shared.h`, or old GOP payload references.
+- Both Visual Studio project files no longer list `LegacyBootConfig.h`, `CrucialInternals/PMM.h`, or `CrucialInternals/VMM.h`.
+- The active protocol header and protocol PMM/VMM files contain no EFI/UEFI type references.
+- Repository search for UEFI headers and protocol includes finds UEFI headers only in `EFI/main.c`; firmware service-table access is confined to EFI loader/support files (`EFI/main.c`, `EFI/X64Paging.h`, `EFI/Debug.h`). No `Uefi.h` include was found.
+- `README.md` contains no references to the deleted legacy payload or PMM/VMM headers.
+
+GitHub's code-search index still returns stale excerpts from earlier revisions for some queries. All conclusions above were checked against direct current-branch file fetches where applicable; do not treat cached search excerpts as current source.
+
+This is a source-boundary audit, not a build. The next gate is still a fresh Visual Studio 2026 Release x64 build and QEMU/OVMF run after the legacy PMM/VMM and HDA-header migration.
