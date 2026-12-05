@@ -30,6 +30,23 @@ namespace WinOS::Architecture::X86_64
             const WINOS_BOOT_INFO* boot_info,
             uint64_t physical_address_limit_exclusive);
 
+        // Builds and validates a separate hierarchy without changing CR3.
+        bool BuildKernelOwnedAddressSpace();
+        bool ValidateKernelOwnedAddressSpace();
+
+        uint64_t GetKernelOwnedRootPhysicalAddress() const
+        {
+            return m_kernel_root_physical;
+        }
+        uint64_t GetKernelOwnedRecursiveMappingIndex() const
+        {
+            return m_kernel_recursive_index;
+        }
+        uint64_t GetKernelOwnedMappedPageCount() const
+        {
+            return m_kernel_owned_mapped_page_count;
+        }
+
         bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
         bool UnmapPage(uint64_t virtual_address);
         bool Translate(uint64_t virtual_address, uint64_t* physical_address) const;
@@ -63,6 +80,12 @@ namespace WinOS::Architecture::X86_64
         uint16_t m_recursive_index = 0;
         bool m_initialized = false;
 
+        // Candidate state remains separate until a later CR3-switch phase.
+        uint64_t* m_kernel_root = nullptr;
+        uint64_t m_kernel_root_physical = 0;
+        uint16_t m_kernel_recursive_index = 0;
+        uint64_t m_kernel_owned_mapped_page_count = 0;
+
         static bool IsCanonical(uint64_t address);
         static uint64_t MakeRecursiveAddress(
             uint16_t recursive_index,
@@ -74,6 +97,21 @@ namespace WinOS::Architecture::X86_64
 
         uint64_t* GetTable(uint64_t virtual_address, unsigned target_level) const;
         bool AllocateTable(uint64_t** table, uint64_t* physical_address);
+        bool CloneTable(
+            const uint64_t* source,
+            uint64_t* destination,
+            unsigned level,
+            size_t pml4_index,
+            size_t pdpt_index,
+            size_t pd_index);
+        bool CompareTables(
+            const uint64_t* source,
+            const uint64_t* destination,
+            unsigned level,
+            size_t pml4_index,
+            size_t pdpt_index,
+            size_t pd_index,
+            uint64_t* mapped_page_count) const;
         bool EnsureTable(uint64_t* parent, size_t index, uint64_t virtual_address,
                          unsigned child_level, uint64_t parent_flags, uint64_t** child);
     };
