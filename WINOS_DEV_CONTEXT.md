@@ -420,3 +420,15 @@ Implementation commits:
 Static source re-fetch verified the updated dispatch, validator, derived CR3/stack extraction, and new preflight assertion. No build or QEMU/OVMF run has yet been performed for these boot-entry changes; clean Release x64 build and QEMU/OVMF validation are pending. No real-hardware validation is claimed.
 
 Follow-up: decide when to remove the legacy `BOOT_CONFIG` fallback and its EFI-shaped PMM/VMM headers. Keep it intact until the compatibility policy is explicitly changed; it is not part of the current protocol-v3 path.
+
+
+### Boot-entry dispatch and derived transition-value QEMU validation
+
+User completed a clean Release x64 build and QEMU/OVMF boot after the boot-entry validation changes. The log confirms:
+- `KM:BOOTPREFLIGHT:PASS valid-contract-derived-transition-values`.
+- All boot protocol and transition preflight negative-path cases passed, ending with `KM:BOOTPREFLIGHT:COMPLETE`.
+- CPU physical-address detection, PMM physical-limit tests, and `KM:VMMTEST:PHYSADDR:PASS` passed.
+- Framebuffer descriptor preflight, PMM preflight/basic tests, all VMM address/alias/large-page/non-present/parent/dormant/permission suites, memory-region permission checks, framebuffer initialization/pixel checkpoints, and CPU permission fault tests passed.
+- Final marker: `KM:CPU:FAULTTEST:COMPLETE`.
+
+This validates the recent boot-entry dispatch and preflight changes on the normal Release x64 QEMU/OVMF path. It does not validate malformed unmapped-but-canonical boot pointers, an induced EFI `ExitBootServices()` retry failure, or real hardware. No real-hardware result is claimed.
