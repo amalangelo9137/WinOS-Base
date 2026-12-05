@@ -843,7 +843,7 @@ No real-machine reboot is requested at this point.
 
 #### Remaining dormant-driver and source-layout observations
 
-- `Kernel/CrucialInternals/GDT.*` and `IDT.*` are actively used by the kernel entry path, but are x86-64 architecture mechanisms currently stored under a generic `CrucialInternals` directory. Their assembly stubs are listed in the kernel project. Consider relocating them under `Architecture/x86_64/` during a deliberate source-layout pass; this is organizational work and should not be mixed into a functional kernel change without a build.
+- `Kernel/CrucialInternals/GDT.*` and `IDT.*` were actively used x86-64 architecture mechanisms stored under a generic directory. This organizational debt was resolved on 2026-12-05 by moving their C++, headers, and MASM sources into `Kernel/Architecture/x86_64/` and updating all active includes and project entries. The move changes source paths only; the user must confirm a fresh Release x64 build before it is considered build-validated.
 - `Kernel/CrucialInternals/PCI.h` is currently included only by the dormant HDA header. No active PCI scanner call site was found. Its port-I/O implementation is an x86-specific hardware backend, not a generic PCI subsystem contract.
 - `Kernel/HIDs/Drivers.cpp` is compiled, but `InitMouse()` has no current call site. The active entry path initializes GDT and IDT, but does not initialize the PS/2 mouse driver. Do not describe mouse hardware support as active runtime functionality yet.
 - `Kernel/Drivers/Audio/AudioDriver.h` remains listed in the project but is not included by a translation unit. The HDA driver and PCI header therefore remain dormant declarations, not validated active drivers.
@@ -885,3 +885,13 @@ Re-fetched `Editor/WinOS-Editor.csproj`, `Editor/ToolchainConfig.cs`, and `Edito
 - Therefore, ARM64 appearing in the editor project configuration must not be cited as evidence of ARM64 framework support. The WDLL draft was corrected to state x86-64 first and AArch64 as a future target.
 
 No project configuration or build behavior was changed.
+
+
+## x86-64 descriptor-table source placement — 2026-12-05
+
+- Moved `GDT.cpp`, `GDT.h`, and `GDT-assembly.asm` from `Kernel/CrucialInternals/` to `Kernel/Architecture/x86_64/`.
+- Moved `IDT.cpp`, `IDT.h`, and `IDT-assembly.asm` to the same architecture-owned directory.
+- Updated `Kernel/Boot/KernelEntryV2.cpp` includes and all six corresponding entries in `Kernel/WinOS-Kernel.vcxproj`.
+- Verified each new file byte-for-byte against its old path before deleting the old path; verified all old paths return not found.
+- Updated README repository tree to show `Kernel/Architecture/x86_64/`.
+- This is an organizational move only. No GDT/IDT behavior, descriptors, interrupt vectors, assembly logic, or ABI was intentionally changed. A fresh Release x64 build and QEMU/OVMF run are still required to validate the updated project paths.
