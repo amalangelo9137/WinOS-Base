@@ -646,3 +646,27 @@ Verified:
 - `docs/architecture/WDLL-Specification.md` blob SHA: `070f388b2add260ab2f137bacb4c67b448d63bb8`
 
 Commits: `125ff183` (remove unused declaration), `0a1d493e` (document format status). This was a declaration/documentation cleanup only; no build or runtime test was performed. The remaining `Shared.h` content is still the legacy EFI/BOOT_CONFIG payload and its consumers have not yet been migrated.
+
+
+### Legacy payload header isolation — Dec 5, 2026
+
+Migrated the legacy cross-boundary payload definitions out of root `Shared.h` into `Boot/LegacyBootConfig.h`. Updated the actual EFI and legacy-kernel consumers to include the new path:
+- `EFI/main.c`
+- `Kernel/main.cpp`
+- `Kernel/Graphics/Graphics.h`
+- `Kernel/HIDs/Drivers.cpp`
+
+Removed incidental dependencies on the legacy payload header from files that only needed fixed-width integer/size types:
+- `Kernel/HIDs/HIDs.h`
+- `Kernel/CrucialInternals/PCI.h`
+- `Kernel/CrucialInternals/PMM.h`
+- `Kernel/CrucialInternals/VMM.h`
+- `Kernel/Drivers/Audio/AudioDriver.h`
+
+Added `Boot/LegacyBootConfig.h` to both EFI and Kernel Visual Studio project header lists. Removed the root `Shared.h` entry from README's repository tree and removed stale `Shared.h` references from SDK framebuffer comments. Root `Shared.h` is now deleted.
+
+Direct re-fetch verification confirmed all migrated source files include the intended replacement and no longer include `Shared.h`. The repository code-search index still returned stale pre-migration matches, so verification relied on direct current-branch file fetches rather than those cached search excerpts.
+
+Important boundary: this is a header ownership cleanup, not retirement of the legacy boot path. `BOOT_CONFIG`, legacy PMM/VMM, old graphics initialization, and HID mouse synchronization still exist; they now depend on an explicitly named compatibility header. Protocol-v3 structures and initialization are unchanged.
+
+No build or runtime test was performed. The user must run Release x64 build before treating the include migration as compile-validated.
