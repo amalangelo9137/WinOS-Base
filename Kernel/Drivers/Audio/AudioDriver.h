@@ -1,5 +1,5 @@
 #pragma once
-#include "Shared.h"
+#include <stdint.h>
 #include "../../CrucialInternals/PCI.h"
 #include "../../CrucialInternals/VMM.h"
 
