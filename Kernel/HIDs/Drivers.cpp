@@ -1,4 +1,4 @@
-#include "../Graphics/Graphics.h"
+#include <WinOS/Graphics/Graphics.h>
 #include <intrin.h>
 #include <limits.h>
 
