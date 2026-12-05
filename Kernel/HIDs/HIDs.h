@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Shared.h"
+#include <stdint.h>
 
 enum KeyboardInputType : uint8_t {
     KeyboardInputNone = 0,
