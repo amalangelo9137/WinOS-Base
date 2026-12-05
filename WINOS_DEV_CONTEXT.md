@@ -633,3 +633,16 @@ Recommended split, without changing behavior:
 5. When WDLL packaging becomes real, define the stable file/container ABI in a dedicated SDK-owned header and add compile-time layout guards plus producer/loader conformance tests.
 
 No code was changed. This is a source/reference audit only; no build or runtime test was performed.
+
+
+### WDLL declaration removal — Dec 5, 2026
+
+Following the consumer audit, removed the unused preliminary `WDLL_HEADER`, `WDLL_MAGIC`, `WDLL_FORMAT_VERSION`, and `WDLL_ARCHITECTURE` declarations from root `Shared.h`. Repository-wide code search found no consumers; only the header and WDLL draft documentation referenced them. The declarations were deliberately not moved into the SDK because the container ABI is not finalized.
+
+Updated `docs/architecture/WDLL-Specification.md` to reflect that no stable WDLL container header is currently published and that the future format must define its complete header, manifest/payload layout, alignment, bounds, architecture identifiers, and compatibility rules.
+
+Verified:
+- `Shared.h` blob SHA: `23fa6196f486300ab76904cf4114a661a5ff252b`
+- `docs/architecture/WDLL-Specification.md` blob SHA: `070f388b2add260ab2f137bacb4c67b448d63bb8`
+
+Commits: `125ff183` (remove unused declaration), `0a1d493e` (document format status). This was a declaration/documentation cleanup only; no build or runtime test was performed. The remaining `Shared.h` content is still the legacy EFI/BOOT_CONFIG payload and its consumers have not yet been migrated.
