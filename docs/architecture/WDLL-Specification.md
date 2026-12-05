@@ -789,4 +789,6 @@ The following are deliberately not frozen by this draft:
 10. **Driver contract:** registration, device matching, resource ownership, capabilities, and isolation.
 11. **Trust model:** module provenance, signature policy, privilege assignment, and failure containment.
 
-12. **Future architecture support:** define the AArch64 ABI profile, ELF machine/feature subset, relocation support, and embedded ELF-note compatibility before enabling that target. AArch32 remains a possible later target.\n\nThese items should be designed before implementing the loader/runtime ABI. The editor package builder and loader/runtime must implement the same finalized specification. The current repository state remains preliminary; these architecture decisions do not imply that a functional WDLL builder or loader already exists.
+12. **Future architecture support:** define the AArch64 ABI profile, ELF machine/feature subset, relocation support, and embedded ELF-note compatibility before enabling that target. AArch32 remains a possible later target.
+
+These items should be designed before implementing the loader/runtime ABI. The editor package builder and loader/runtime must implement the same finalized specification. The current repository state remains preliminary; these architecture decisions do not imply that a functional WDLL builder or loader already exists.
