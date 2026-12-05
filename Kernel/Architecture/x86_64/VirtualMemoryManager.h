@@ -33,6 +33,11 @@ namespace WinOS::Architecture::X86_64
         // Builds and validates a separate hierarchy without changing CR3.
         bool BuildKernelOwnedAddressSpace();
         bool ValidateKernelOwnedAddressSpace();
+        bool ActivateKernelOwnedAddressSpace();
+        bool IsKernelOwnedAddressSpaceActive() const
+        {
+            return m_kernel_owned_active;
+        }
 
         uint64_t GetKernelOwnedRootPhysicalAddress() const
         {
@@ -85,6 +90,7 @@ namespace WinOS::Architecture::X86_64
         uint64_t m_kernel_root_physical = 0;
         uint16_t m_kernel_recursive_index = 0;
         uint64_t m_kernel_owned_mapped_page_count = 0;
+        bool m_kernel_owned_active = false;
 
         static bool IsCanonical(uint64_t address);
         static uint64_t MakeRecursiveAddress(
