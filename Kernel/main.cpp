@@ -22,6 +22,43 @@ extern "C" [[noreturn]] void KernelStartV2(
 
 extern "C" BOOT_CONFIG* GlobalConfig = nullptr;
 
+static bool InitializeLegacyGraphics(const BOOT_CONFIG* config)
+{
+	if (config == nullptr) return false;
+
+	WINOS_FRAMEBUFFER descriptor{};
+	descriptor.PhysicalAddress = config->GOPExports.FBAddress;
+	descriptor.VirtualAddress = config->GOPExports.FBAddress;
+	descriptor.Size = config->GOPExports.FBSize;
+	descriptor.Width = config->GOPExports.HorizontalResolution;
+	descriptor.Height = config->GOPExports.VerticalResolution;
+	descriptor.PixelsPerScanLine = config->GOPExports.PixelsPerScanLine;
+	descriptor.Flags = WINOS_FRAMEBUFFER_PRESENT |
+		WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
+
+	switch (config->GOPExports.PixelFormat)
+	{
+	case RGB8Bit:
+		descriptor.PixelFormat = WINOS_PIXEL_FORMAT_RGB_RESERVED_8;
+		break;
+	case BGR8Bit:
+		descriptor.PixelFormat = WINOS_PIXEL_FORMAT_BGR_RESERVED_8;
+		break;
+	case BitMask:
+		descriptor.PixelFormat = WINOS_PIXEL_FORMAT_BIT_MASK;
+		break;
+	default:
+		return false;
+	}
+
+	descriptor.RedMask = config->GOPExports.PixelBitmask.RMask;
+	descriptor.GreenMask = config->GOPExports.PixelBitmask.GMask;
+	descriptor.BlueMask = config->GOPExports.PixelBitmask.BMask;
+	descriptor.ReservedMask = config->GOPExports.PixelBitmask.ResMask;
+	return WinOS::Graphics::Initialize(descriptor);
+}
+
+
 // logo res
 constexpr auto LOGO_TARGET_WIDTH = 256;
 constexpr auto LOGO_TARGET_HEIGHT = 256;
@@ -139,7 +176,9 @@ extern "C" __declspec(dllexport) void KernelMain(void* boot_argument) {
 	}
 	VMM.Initialize();
 
-	WinOS::Graphics::Initialize(config);
+	if (!InitializeLegacyGraphics(config)) {
+		for (;;) __halt();
+	}
 	const auto& framebuffer = WinOS::Graphics::GetFramebuffer();
 
 	// Framebuffer configuration tracking variables
