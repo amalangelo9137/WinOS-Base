@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "../../CrucialInternals/PCI.h"
-#include "../../CrucialInternals/VMM.h"
+#include "../../Architecture/x86_64/VirtualMemoryManager.h"
 
 // Intel HDA Controller Register Offsets
 #define HDA_REG_GCAP      0x00   // Global Capabilities (RO)
@@ -42,16 +42,25 @@ public:
     HDADriver() : m_MMIOBase(nullptr), m_Initialized(false) {}
 
     // Maps the hardware registers and brings the controller out of reset
-    bool Initialize(uint8_t bus, uint8_t slot, uint8_t func, VirtualMemoryManager& vmm) {
+    bool Initialize(uint8_t bus, uint8_t slot, uint8_t func, WinOS::Architecture::X86_64::VirtualMemoryManager& vmm) {
         // 1. Grab the 64-bit physical address from the PCI configuration space BARs
         uint64_t phys_base = PciScanner::GetPciBar64(bus, slot, func);
         if (phys_base == 0) return false;
 
-        // 2. Map the physical hardware BAR into virtual address space using identity mapping
-        if (!vmm.MapMemory((void*)phys_base, (void*)phys_base)) {
+        // 2. Map the controller register page as supervisor RW+NX MMIO.
+        constexpr uint64_t page_size = WinOS::Architecture::X86_64::VirtualMemoryManager::PageSize;
+        if ((phys_base & (page_size - 1)) != 0) return false;
+
+        constexpr uint64_t mmio_flags =
+            WinOS::Architecture::X86_64::PageFlags::Present |
+            WinOS::Architecture::X86_64::PageFlags::Writable |
+            WinOS::Architecture::X86_64::PageFlags::CacheDisable |
+            WinOS::Architecture::X86_64::PageFlags::NoExecute;
+
+        if (!vmm.MapPage(phys_base, phys_base, mmio_flags)) {
             return false;
         }
-        m_MMIOBase = (uint8_t*)phys_base;
+        m_MMIOBase = reinterpret_cast<uint8_t*>(phys_base);
 
         // 3. Initiate Intel HDA Hardware Controller Reset Sequence
         uint32_t gctl = Read32(HDA_REG_GCTL);
