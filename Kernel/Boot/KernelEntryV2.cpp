@@ -214,6 +214,8 @@ namespace
 
 		Check("valid-contract",
 			ValidateBootTransitionInputs(&info, root, stack_top));
+		Check("valid-contract-derived-transition-values",
+			ValidateBootTransitionInputs(&info, 0, 0, false));
 		Check("null-boot-info",
 			!ValidateBootTransitionInputs(nullptr, root, stack_top));
 		Check("unaligned-boot-info",
