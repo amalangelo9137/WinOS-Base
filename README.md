@@ -159,7 +159,6 @@ WinOS-Base/
 |-- Build/
 |   |-- VirtualDrive/
 |
-|-- Shared.h
 |-- WinOS.sln
 
 ```
