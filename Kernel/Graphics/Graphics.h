@@ -1,10 +1,10 @@
 #pragma once
 
 #include <WinOS/Graphics/Graphics.h>
-#include "../../Boot/LegacyBootConfig.h"
+#include "../../Boot/WinOSBootProtocol.h"
 
 namespace WinOS::Graphics
 {
-	// Internal kernel initialization using the EFI-to-kernel boot contract.
-	bool Initialize(const BOOT_CONFIG* config);
+	// Initialize the SDK framebuffer from the producer-neutral boot descriptor.
+	bool Initialize(const WINOS_FRAMEBUFFER& descriptor);
 }
