@@ -81,7 +81,8 @@ namespace
 	bool ValidateBootTransitionInputs(
 		const WINOS_BOOT_INFO* boot_info,
 		uint64_t page_table_root_physical,
-		uint64_t kernel_stack_top)
+		uint64_t kernel_stack_top,
+		bool check_transition_arguments = true)
 	{
 		uint64_t physical_address_limit_exclusive = 0;
 		if (!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
@@ -129,7 +130,8 @@ namespace
 		if (state->Flags != 0 ||
 			state->RecursiveMappingIndex == 0 ||
 			state->RecursiveMappingIndex > 511 ||
-			state->PageTableRootPhysicalAddress != page_table_root_physical ||
+			(check_transition_arguments &&
+				state->PageTableRootPhysicalAddress != page_table_root_physical) ||
 			state->PageTableRootPhysicalAddress == 0 ||
 			(state->PageTableRootPhysicalAddress & PageMask) != 0 ||
 			(state->PageTableRootPhysicalAddress & ~AddressMask) != 0 ||
@@ -158,8 +160,9 @@ namespace
 
 		const uint64_t kernel_stack_end =
 			state->KernelStackBase + state->KernelStackSize;
-		if (kernel_stack_top != kernel_stack_end ||
-			(kernel_stack_top & 0xFULL) != 0 ||
+		if ((check_transition_arguments &&
+				kernel_stack_top != kernel_stack_end) ||
+			(kernel_stack_end & 0xFULL) != 0 ||
 			!IsCanonicalAddress(state->KernelStackBase) ||
 			!IsCanonicalAddress(kernel_stack_end - 1) ||
 			!IsCanonicalAddress(kernel_stack_top) ||
@@ -2394,14 +2397,21 @@ extern "C" [[noreturn]] void WinOSX64EnterKernelStack(
  * instruction remains mapped after loading the producer's CR3.
  */
 extern "C" [[noreturn]] void KernelStartV2(
-	const WINOS_BOOT_INFO* boot_info,
-	uint64_t page_table_root_physical,
-	uint64_t kernel_stack_top)
+	const WINOS_BOOT_INFO* boot_info)
 {
 	if (!RunBootTransitionPreflightTests() ||
-		!ValidateBootTransitionInputs(
-			boot_info, page_table_root_physical, kernel_stack_top))
+		!ValidateBootTransitionInputs(boot_info, 0, 0, false))
 		Halt();
+
+	// The validator has now checked the boot-info and architecture-state
+	// ranges before either structure is dereferenced for transition values.
+	const auto* state =
+		reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+			boot_info->ArchitectureDataAddress);
+	const uint64_t page_table_root_physical =
+		state->PageTableRootPhysicalAddress;
+	const uint64_t kernel_stack_top =
+		state->KernelStackBase + state->KernelStackSize;
 
 	const unsigned __int64 cr4 = __readcr4();
 	// This VMM currently supports four-level paging without PCIDs.
