@@ -61,6 +61,10 @@ namespace WinOS::Architecture::X86_64
 
         bool IsInitialized() const { return m_initialized; }
         uint64_t GetRecursiveMappingIndex() const { return m_recursive_index; }
+        uint64_t GetRootVirtualAddress() const
+        {
+            return reinterpret_cast<uint64_t>(m_root);
+        }
         uint64_t GetPhysicalAddressLimit() const
         {
             return m_physical_address_limit_exclusive;
