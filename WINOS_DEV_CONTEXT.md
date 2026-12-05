@@ -516,3 +516,21 @@ Reviewed the kernel entry dispatcher, legacy shared contract, legacy PMM/VMM, gr
 ### P0.3 audit result
 
 The active v3 boot path has a meaningful bootloader-independent contract, but the complete kernel project is not yet architecturally clean: the reachable legacy entry path and compiled legacy subsystems remain. No source code was changed during this audit. The next safe implementation step is to make the v3 entry contract exclusive and retire the legacy fallback together with its dependent code, but that is a coordinated change requiring a clean Release x64 build and QEMU/OVMF validation. This source review does not claim that change has been implemented or tested.
+
+
+### EFI adapter audit — current-source re-verification (Dec 5, 2026)
+
+Re-fetched the current `main` sources and rechecked the producer path in `EFI/main.c` against the v3 ABI and kernel consumers:
+
+- The producer queries and validates the EFI descriptor version/stride, allocates the translated region array before the final map query, and translates the refreshed map into fixed-layout `WINOS_MEMORY_REGION` records. Firmware descriptor fields are not copied into the protocol beyond the WinOS classification and physical range.
+- The `ExitBootServices()` loop refreshes the map key on each attempt. Between a successful `GetMemoryMap()` and the corresponding exit call, it performs only local translation/structure writes and the exit call; it does not log or allocate. If the map buffer is too small before the first exit attempt, it grows both buffers and maps the replacement region array. If growth is needed after an exit attempt, it fails closed rather than calling other Boot Services.
+- The final boot-info fields are populated from the refreshed map and preallocated storage immediately before `ExitBootServices()`. The framebuffer descriptor is snapshotted before the retry loop, and the current handoff advertises it as present, mapped, and writable only when GOP data is supported.
+- `PrepareWinOSX64Handoff()` maps and verifies the image, arena, boot-info, architecture state, translated region-array capacity, firmware transition stack, dedicated kernel stack, external page-table pages, and framebuffer. It verifies the dedicated stack as writable/non-executable and checks the adjacent guard pages are unmapped. The framebuffer mapping is writable and uses the cache-disable page attribute.
+- The kernel PMM consumes only the translated WinOS region array and producer-supplied bitmap backing; the x86-64 transition path consumes the architecture-specific state. This preserves the intended split between generic protocol data and architecture-specific transition data.
+
+Current-source references re-fetched:
+- `EFI/main.c` blob SHA: `accdfb1c7d9507b154f4dcb6f2154d938c52a7a4`.
+- `Boot/WinOSBootProtocol.h` blob SHA: `e4eb38a7b200f7fa66013a53c54ddf6f06f3a57e`.
+- `Kernel/Memory/PhysicalMemoryManager.cpp` blob SHA: `0f9d65c10e35b28eb15b436c46311357b580466c`.
+
+No producer/consumer mismatch requiring a code change was found in this re-verification. The earlier limitation remains: framebuffer-less handoff is represented in the ABI but is not supported by the current x86-64 boot path. The audit also does not prove behavior under an induced `ExitBootServices()` retry failure, buffer-growth failure, unsupported firmware descriptor version, or unsupported GOP format. This is source review only; it is not a new build or runtime validation.
