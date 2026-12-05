@@ -505,13 +505,13 @@ Kernel-provided hardware infrastructure may still exist where required (for exam
 
 The repository currently contains only preliminary WDLL-related work:
 
-- `Shared.h` defines a preliminary `WDLL_HEADER`.
+- The former preliminary `WDLL_HEADER` declaration was removed from legacy `Shared.h` because it had no code consumers and did not define a complete container ABI.
 - `Editor/BuildManager.cs` compiles freestanding C/C++ sources and links an ELF64 shared object (`ET_DYN`).
 - The editor does not yet package the ELF output into a functional WDLL.
 - The kernel does not yet implement a WDLL loader, relocation/linking, symbol resolution, or module lifecycle.
 - A WDEXE format and invocation runtime are not implemented.
 
-The existing preliminary header is not a finalized binary specification. The ELF build output is not yet a loadable WinOS module simply because it is a shared object.
+No stable WDLL container header is currently published in the SDK. The ELF build output is not yet a loadable WinOS module simply because it is a shared object. A future container specification must define the complete header, manifest, payload layout, alignment, bounds, architecture identifiers, and compatibility rules before a public binary-format header is introduced.
 
 ## 12. Output buffer contract
 
