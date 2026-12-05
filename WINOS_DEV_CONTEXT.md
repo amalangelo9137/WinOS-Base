@@ -569,3 +569,19 @@ A non-EFI x86-64 loader can target the existing v3 data structures in principle,
 - Do not add an AArch64 producer or change the architecture enum merely to make the header appear more complete.
 
 Source audit only. No code, ABI, or project-file changes were made, and no new build or runtime test was performed.
+
+
+### x86-64 boot producer conformance document — Dec 5, 2026
+
+Inspected the actual kernel transition assembly and entry path before documenting the external-loader contract:
+- `Kernel/Architecture/x86_64/Stack.asm` receives the boot-info pointer in RCX and exclusive dedicated-stack top in RDX, aligns RSP to 16 bytes, reserves 32-byte Microsoft x64 shadow space, calls `KernelMainV2`, and halts permanently if it returns.
+- The PE entry symbol is `KernelMain`; `Kernel/main.cpp` dispatches protocol v3 to `KernelStartV2`.
+- `KernelStartV2` rejects CR4.LA57 and CR4.PCIDE, temporarily clears CR4.PGE around CR3 installation when necessary, and disables maskable interrupts immediately before the CR3 transition.
+- The later CPU permission prerequisite requires CR0.WP and EFER.NXE. The source does not enable those features for the producer.
+- The post-switch kernel path checks effective mappings for image sections, handoff structures, bootstrap arena, transition stack, dedicated stack, and framebuffer. The current initialization path requires a supported mapped/writable framebuffer despite the ABI's unavailable-framebuffer representation.
+
+Created `WINOS_BOOTLOADER_CONFORMANCE_X64.md` as a separate source-derived contract. It documents the current PE entry calling convention, paging/CPU prerequisites, mapping obligations, x86-64 architecture-state requirements, stack-switch behavior, framebuffer requirement, and current limitations. It distinguishes observed kernel checks from conservative producer-side recommendations.
+
+No protocol-v3 fields, layouts, magic, or version were changed. No kernel code or project files were changed. This was source inspection and documentation only; no build, QEMU run, or non-EFI boot test was performed.
+
+Verified document blob SHA: `5e9212cb89383503f02a26c3e814ec34e53c5c53`.
