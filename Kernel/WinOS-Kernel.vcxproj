@@ -8,8 +8,8 @@
     <ClCompile Include="AJXS\Bits\Bits.cpp" />
     <ClCompile Include="AJXS\Math\Math.cpp" />
     <ClCompile Include="AJXS\Math\Memory\Memory.cpp" />
-    <ClCompile Include="CrucialInternals\GDT.cpp" />
-    <ClCompile Include="CrucialInternals\IDT.cpp" />
+    <ClCompile Include="Architecture\x86_64\GDT.cpp" />
+    <ClCompile Include="Architecture\x86_64\IDT.cpp" />
     <ClCompile Include="CrucialInternals\MathFunctions.cpp" />
     <ClCompile Include="Graphics\Graphics.cpp" />
     <ClCompile Include="HIDs\Drivers.cpp" />
@@ -23,8 +23,8 @@
     <ClInclude Include="AJXS\Bits\Bits.h" />
     <ClInclude Include="AJXS\Math\Math.h" />
     <ClInclude Include="AJXS\Math\Memory\Memory.h" />
-    <ClInclude Include="CrucialInternals\GDT.h" />
-    <ClInclude Include="CrucialInternals\IDT.h" />
+    <ClInclude Include="Architecture\x86_64\GDT.h" />
+    <ClInclude Include="Architecture\x86_64\IDT.h" />
     <ClInclude Include="CrucialInternals\MathFunctions.h" />
     <ClInclude Include="CrucialInternals\PCI.h" />
     <ClInclude Include="Drivers\Audio\AudioDriver.h" />
@@ -38,8 +38,8 @@
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
   </ItemGroup>
   <ItemGroup>
-    <MASM Include="CrucialInternals\GDT-assembly.asm" />
-    <MASM Include="CrucialInternals\IDT-assembly.asm" />
+    <MASM Include="Architecture\x86_64\GDT-assembly.asm" />
+    <MASM Include="Architecture\x86_64\IDT-assembly.asm" />
     <MASM Include="Architecture\x86_64\Stack.asm" />
   </ItemGroup>
   <ItemGroup><Text Include="compile_flags.txt" /></ItemGroup>
