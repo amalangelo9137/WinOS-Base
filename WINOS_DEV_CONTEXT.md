@@ -599,3 +599,15 @@ Rechecked the new conformance document against the current PMM and VMM implement
 The current EFI translation maps conventional memory to USABLE, boot-services code/data to BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to ACPI_RECLAIMABLE, MMIO to MMIO, unusable memory to BAD, and remaining types to RESERVED.
 
 No code or ABI changes. Source review and documentation only; no build or runtime test. Conformance document re-fetched and verified at blob SHA `5108ecd2bde35ce74e451acfbc83e27f38f8758f`.
+
+
+### Legacy boot-payload dependency recheck — Dec 5, 2026
+
+Re-searched current source references and re-fetched the shared header and compiled consumers. The legacy fallback removal boundary is confirmed:
+- `Kernel/main.cpp` owns the v2/legacy dispatch and defines `GlobalConfig`; its fallback branch instantiates legacy PMM/VMM, calls legacy graphics initialization, and reads GOP fields.
+- `Kernel/Graphics/Graphics.cpp` and its header expose initialization from `BOOT_CONFIG`; the active v3 path bypasses this API.
+- `Kernel/HIDs/Drivers.cpp` is the only other live `GlobalConfig` consumer found. It writes legacy mouse coordinates/buttons through `GlobalConfig->Mouse` and clamps coordinates using GOP resolution. The PS/2 input implementation itself is separate from the boot-payload coupling.
+- Root `Shared.h` currently combines legacy asset/font/mouse/GOP/BOOT_CONFIG definitions with WDLL format declarations. Removing its legacy payload definitions before splitting WDLL declarations would break unrelated WDLL consumers.
+- Legacy `Kernel/CrucialInternals/PMM.h` parses the UEFI memory-descriptor prefix and identity-maps bitmap/page-table physical addresses. Legacy `VMM.h` reads CR3 directly and assumes identity-mapped page-table pointers. These must not be retained as protocol-v3 generic memory managers.
+
+Safe removal order remains: first separate WDLL declarations from the legacy shared payload header; then decouple or retire HID mouse-state synchronization and legacy graphics; then remove the BOOT_CONFIG fallback from Kernel/main.cpp together with legacy PMM/VMM consumers; finally remove stale project includes/compilation entries and validate a clean Release x64 build plus QEMU/OVMF protocol-v3 tests. This is a dependency audit only; no source code was changed.
