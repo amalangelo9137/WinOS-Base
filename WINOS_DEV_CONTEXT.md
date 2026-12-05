@@ -848,3 +848,29 @@ No real-machine reboot is requested at this point.
 - `Kernel/HIDs/Drivers.cpp` is compiled, but `InitMouse()` has no current call site. The active entry path initializes GDT and IDT, but does not initialize the PS/2 mouse driver. Do not describe mouse hardware support as active runtime functionality yet.
 - `Kernel/Drivers/Audio/AudioDriver.h` remains listed in the project but is not included by a translation unit. The HDA driver and PCI header therefore remain dormant declarations, not validated active drivers.
 - These are recorded as Phase 0 source-boundary findings. No driver activation or source relocation was performed.
+
+### Phase 0 architecture-target and PMM policy reconciliation — Dec 5, 2026
+
+#### WDLL target roadmap correction
+
+Reconciled `docs/architecture/WDLL-Specification.md` with the current WinOS-Base roadmap:
+- x86-64 is the initial implementation target.
+- AArch64 / ARM64 is a planned future target, not an initial implemented or runtime-supported target.
+- The proposed initial WDLL executable representation is x86-64 ELF64 ET_DYN. AArch64 will need a separately defined ABI profile, ELF machine/feature subset, and relocation support before enablement.
+- The draft remains a proposal. No WDLL package builder, loader, or runtime is implemented.
+
+Commit: `d21f365` — `Align WDLL target roadmap with x86-64-first implementation`.
+
+This corrects the earlier draft wording that described both x86-64 and AArch64 as initial supported targets. It does not remove the architecture-neutral design goal.
+
+#### Physical-address audit reconciliation
+
+Earlier Phase 0 entries described a fixed 52-bit ceiling embedded in the generic PMM. That finding is superseded by the Dec 4 architecture-policy implementation:
+- `Kernel/Architecture/x86_64/PhysicalAddressPolicy.h` queries CPUID extended leaf `0x80000008`, validates the reported width (36–52 bits), and returns an exclusive physical-address limit.
+- `Kernel/Boot/KernelEntryV2.cpp` obtains this limit before PMM initialization and passes it into the PMM and VMM.
+- `EFI/X64Paging.h` has a corresponding EFI-side CPUID policy because EFI is a separate C project.
+- The generic PMM no longer owns a fixed 52-bit physical-address ceiling.
+
+A remaining architecture-boundary limitation is that `PhysicalMemoryManager.cpp` still implements `IsCanonicalVirtualRange()` using 48-bit x86-64 canonical-address rules. The PMM also assumes 4 KiB pages. This is acceptable for the only current kernel target, x86-64 four-level paging, but means the PMM is not yet architecture-neutral for a future AArch64 port. Keep this explicitly tracked; do not claim full architecture independence based only on removal of the physical-address constant.
+
+No code change was made for this reconciliation. The current x86-64 Release QEMU/OVMF validation remains the relevant verified target.
