@@ -840,3 +840,11 @@ Re-fetched `WinOS.sln`, EFI, kernel, SDK and editor project files, shared proper
 - Schedule one bundled real-machine validation session only after the remaining source-level work is complete. QEMU remains the routine regression environment.
 
 No real-machine reboot is requested at this point.
+
+#### Remaining dormant-driver and source-layout observations
+
+- `Kernel/CrucialInternals/GDT.*` and `IDT.*` are actively used by the kernel entry path, but are x86-64 architecture mechanisms currently stored under a generic `CrucialInternals` directory. Their assembly stubs are listed in the kernel project. Consider relocating them under `Architecture/x86_64/` during a deliberate source-layout pass; this is organizational work and should not be mixed into a functional kernel change without a build.
+- `Kernel/CrucialInternals/PCI.h` is currently included only by the dormant HDA header. No active PCI scanner call site was found. Its port-I/O implementation is an x86-specific hardware backend, not a generic PCI subsystem contract.
+- `Kernel/HIDs/Drivers.cpp` is compiled, but `InitMouse()` has no current call site. The active entry path initializes GDT and IDT, but does not initialize the PS/2 mouse driver. Do not describe mouse hardware support as active runtime functionality yet.
+- `Kernel/Drivers/Audio/AudioDriver.h` remains listed in the project but is not included by a translation unit. The HDA driver and PCI header therefore remain dormant declarations, not validated active drivers.
+- These are recorded as Phase 0 source-boundary findings. No driver activation or source relocation was performed.
