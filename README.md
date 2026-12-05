@@ -233,7 +233,7 @@ The current development setup targets Windows and uses:
 
 - Visual Studio with the C++ and .NET desktop development components required by the solution.
 - The [VisualUefi](https://github.com/ionescu007/VisualUefi) environment for UEFI development.
-- LLVM / clangd for C++ language analysis and .wdll building.
+- LLVM / clangd for C++ language analysis and the editor's current ELF64 framework-build intermediate.
 - QEMU and OVMF for virtual-machine testing.
 
 Exact workload and toolchain requirements may vary with the selected project and configuration.
