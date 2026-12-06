@@ -198,11 +198,11 @@ The current EFI source uses both page allocations and pool allocations:
 
 - The kernel image is allocated with `AllocatePages` as `EfiLoaderCode`.
 - The bootstrap arena is allocated with `AllocatePages` as `EfiLoaderData`.
-- The dedicated kernel stack and its guard pages are allocated together with `AllocatePages`. The usable stack pages and unmapped guard pages must be represented by separate descriptors (or another precisely specified representation), because a single nonzero `VirtualBase` cannot truthfully describe a virtual range containing unmapped guard pages.
+- The dedicated kernel stack and its guard pages are allocated together with `AllocatePages`. The producer inventory now represents the lower guard, usable stack, and upper guard as three separate descriptors.
 - The extra producer page-table storage is allocated separately by the x86-64 page-table setup.
-- Boot info, memory-map storage, architecture state and several temporary metadata objects use `AllocatePool`.
+- Boot info, the WinOS memory-region array, architecture state, and the resource descriptor array now use exact page-backed allocations. The EFI memory-map scratch buffer and temporary metadata still use `AllocatePool`; pool-backed live storage is not individually inventoried and remains reserved.
 
-The v4 EFI producer must track the exact page extents of its page allocations and describe them without overlap. Pool-backed objects must be grouped by their actual page backing into non-overlapping `PRODUCER_METADATA` extents; they must not be represented as individually page-aligned object descriptors. The resource descriptor array's own backing pages must also be represented, normally as `PRODUCER_METADATA`; if it shares pages with other pool objects, the shared pages appear once in the coalesced descriptor. Temporary pool objects already freed before handoff must not be described as live resources. A page containing both a live object and a freed object remains described as live until every object sharing that page is no longer needed.
+The current producer tracks the exact page extents of its page allocations and describes them without overlap. It deliberately leaves pool-backed live storage untracked and reserved rather than guessing the pool allocator's backing pages. The page-backed resource descriptor array describes its own backing pages. Temporary pool objects already freed before handoff are not described as live resources. If a future producer begins tracking pool-backed resources, it must first coalesce shared backing pages into non-overlapping extents and retain each page until every object sharing it is no longer needed.
 
 The EFI producer must construct the final resource array and all its backing allocations before the final `GetMemoryMap` / `ExitBootServices` attempt. If any allocation changes the firmware memory map, the producer must reacquire the map and rebuild the translated memory map and resource metadata before retrying `ExitBootServices`.
 
@@ -238,17 +238,17 @@ The initial proposal review identified three rules that must be treated as norma
 2. **Unknown resource kinds:** the initial v4 revision rejects unknown kinds. It does not both reject unknown descriptors and silently retain a non-required unknown descriptor; the former is the consistent fail-closed rule.
 3. **Self-description and guard pages:** the descriptor array must describe its own backing pages, and the usable kernel stack must not claim that unmapped guard pages share its mapped virtual range. Pool pages are coalesced, and guard pages are represented separately.
 
-These points are normative constraints for the eventual producer and consumer implementation, not optional optimizations.
+These points are normative constraints. The current EFI producer implements page-backed self-description, separate guard-page descriptors, and the v4-only translation policy internally; v4 header emission and kernel consumption remain gated.
 
 ## 14. Explicit non-goals
 
 This design does not:
 
 - Modify protocol v3 or its current 184-byte structure.
-- Implement the EFI v4 producer or kernel v4 consumer.
-- Change the PMM's current reclaim behavior.
+- Expose the internal resource inventory through a v4 boot-info header or enable v4 handoff to the current v3-only kernel.
+- Implement the kernel v4 consumer or change the PMM's current reclaim behavior.
 - Reclaim the current separate 128-page producer page-table allocation.
-- Claim that the current EFI producer tracks all resource extents required for v4.
+- Claim that the current EFI producer tracks pool-backed or every possible producer resource extent.
 - Define a general ownership-transfer handshake after boot.
 - Define DMA/IOMMU ownership, runtime firmware services, ACPI table lifetime, or device-memory reclamation.
 - Change the current x86-64 entry ABI, PE image format, or framebuffer requirement.
