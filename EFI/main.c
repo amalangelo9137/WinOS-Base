@@ -121,6 +121,175 @@ static EFI_STATUS AllocateLoaderPages(
 	return EFI_SUCCESS;
 }
 
+#define WINOS_EFI_BOOT_RESOURCE_CAPACITY 16U
+
+static BOOLEAN IsCanonicalX64Range(UINT64 Base, UINT64 Size)
+{
+	if (Size == 0 || Base > UINT64_MAX - (Size - 1))
+		return FALSE;
+	const UINT64 End = Base + Size - 1;
+	const BOOLEAN BaseLow = (Base >> 48) == 0 && (Base & (1ULL << 47)) == 0;
+	const BOOLEAN BaseHigh = (Base >> 48) == 0xFFFFULL && (Base & (1ULL << 47)) != 0;
+	const BOOLEAN EndLow = (End >> 48) == 0 && (End & (1ULL << 47)) == 0;
+	const BOOLEAN EndHigh = (End >> 48) == 0xFFFFULL && (End & (1ULL << 47)) != 0;
+	return (BaseLow && EndLow) || (BaseHigh && EndHigh);
+}
+
+static BOOLEAN AppendBootResource(
+	WINOS_BOOT_RESOURCE* Resources, UINTN Capacity, UINTN* Count,
+	UINT64 PhysicalBase, UINT64 VirtualBase, UINT64 Size,
+	WINOS_BOOT_RESOURCE_KIND Kind,
+	WINOS_BOOT_RESOURCE_OWNERSHIP Ownership,
+	WINOS_BOOT_RESOURCE_RELEASE_CONDITION ReleaseCondition)
+{
+	if (Resources == NULL || Count == NULL || *Count >= Capacity ||
+		Size == 0 || (PhysicalBase & (EFI_PAGE_SIZE - 1)) != 0 ||
+		(Size & (EFI_PAGE_SIZE - 1)) != 0 ||
+		PhysicalBase > UINT64_MAX - Size ||
+		PhysicalBase + Size > WinOSX64MaxPhysicalAddressExclusive)
+		return FALSE;
+	if (VirtualBase != 0 &&
+		((VirtualBase & (EFI_PAGE_SIZE - 1)) != 0 ||
+		 !IsCanonicalX64Range(VirtualBase, Size)))
+		return FALSE;
+
+	WINOS_BOOT_RESOURCE* Resource = &Resources[*Count];
+	SetMem(Resource, sizeof(*Resource), 0);
+	Resource->PhysicalBase = PhysicalBase;
+	Resource->VirtualBase = VirtualBase;
+	Resource->Size = Size;
+	Resource->Kind = (UINT32)Kind;
+	Resource->Ownership = (UINT32)Ownership;
+	Resource->ReleaseCondition = (UINT32)ReleaseCondition;
+	++(*Count);
+	return TRUE;
+}
+
+static BOOLEAN ValidateBootResourceMap(
+	const WINOS_BOOT_RESOURCE* Resources, UINTN Count)
+{
+	if (Resources == NULL || Count == 0 ||
+		Count > WINOS_EFI_BOOT_RESOURCE_CAPACITY)
+		return FALSE;
+
+	for (UINTN Index = 0; Index < Count; ++Index)
+	{
+		const WINOS_BOOT_RESOURCE* Current = &Resources[Index];
+		if (Current->Size == 0 ||
+			(Current->PhysicalBase & (EFI_PAGE_SIZE - 1)) != 0 ||
+			(Current->Size & (EFI_PAGE_SIZE - 1)) != 0 ||
+			Current->PhysicalBase > UINT64_MAX - Current->Size ||
+			Current->PhysicalBase + Current->Size > WinOSX64MaxPhysicalAddressExclusive ||
+			Current->Kind < WINOS_BOOT_RESOURCE_KERNEL_IMAGE ||
+			Current->Kind > WINOS_BOOT_RESOURCE_OTHER ||
+			Current->Ownership < WINOS_BOOT_OWNERSHIP_PRODUCER ||
+			Current->Ownership > WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY ||
+			Current->ReleaseCondition > WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE ||
+			Current->Flags != 0 || Current->Reserved != 0)
+			return FALSE;
+		if (Current->VirtualBase != 0 &&
+			((Current->VirtualBase & (EFI_PAGE_SIZE - 1)) != 0 ||
+			 !IsCanonicalX64Range(Current->VirtualBase, Current->Size)))
+			return FALSE;
+
+		for (UINTN OtherIndex = Index + 1; OtherIndex < Count; ++OtherIndex)
+		{
+			const WINOS_BOOT_RESOURCE* Other = &Resources[OtherIndex];
+			if (Current->PhysicalBase < Other->PhysicalBase + Other->Size &&
+				Other->PhysicalBase < Current->PhysicalBase + Current->Size)
+				return FALSE;
+			if (Current->VirtualBase != 0 && Other->VirtualBase != 0 &&
+				Current->VirtualBase < Other->VirtualBase + Other->Size &&
+				Other->VirtualBase < Current->VirtualBase + Current->Size)
+				return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+static BOOLEAN BuildBootResourceMap(
+	WINOS_BOOT_RESOURCE* Resources, UINTN Capacity, UINTN* ResourceCount,
+	EFI_PHYSICAL_ADDRESS KernelBase, UINTN KernelPages,
+	EFI_PHYSICAL_ADDRESS KernelRawBase, UINTN KernelRawPages,
+	const WINOS_BOOTSTRAP_MEMORY* Arena,
+	EFI_PHYSICAL_ADDRESS KernelStackAllocationBase, UINTN KernelStackSize,
+	const WINOS_BOOT_X86_64_STATE* State, const WINOS_X64_PAGE_TABLES* Tables,
+	EFI_PHYSICAL_ADDRESS BootInfoPhysical, UINTN BootInfoPages,
+	EFI_PHYSICAL_ADDRESS MemoryRegionsPhysical, UINTN MemoryRegionsPages,
+	EFI_PHYSICAL_ADDRESS ArchitectureStatePhysical, UINTN ArchitectureStatePages,
+	EFI_PHYSICAL_ADDRESS ResourceMapPhysical, UINTN ResourceMapPages)
+{
+	const UINT64 PageSize = EFI_PAGE_SIZE;
+	if (Resources == NULL || ResourceCount == NULL || Arena == NULL ||
+		State == NULL || Tables == NULL || KernelPages == 0 ||
+		KernelRawPages == 0 || KernelStackSize == 0 ||
+		(KernelStackSize & (PageSize - 1)) != 0 ||
+		Tables->PagesCount == 0 || Arena->Size == 0 ||
+		BootInfoPages == 0 || MemoryRegionsPages == 0 ||
+		ArchitectureStatePages == 0 || ResourceMapPages == 0 ||
+		KernelStackAllocationBase > UINT64_MAX - PageSize ||
+		KernelStackAllocationBase + PageSize > UINT64_MAX - KernelStackSize)
+		return FALSE;
+
+	const UINT64 KernelStackBase = KernelStackAllocationBase + PageSize;
+	const UINT64 KernelStackUpperGuard = KernelStackBase + KernelStackSize;
+	const UINT64 KernelImageSize = (UINT64)KernelPages * PageSize;
+	const UINT64 KernelRawSize = (UINT64)KernelRawPages * PageSize;
+	const UINT64 PageTableSize = (UINT64)Tables->PagesCount * PageSize;
+	const UINT64 BootInfoSize = (UINT64)BootInfoPages * PageSize;
+	const UINT64 MemoryRegionsSize = (UINT64)MemoryRegionsPages * PageSize;
+	const UINT64 ArchitectureStateSize = (UINT64)ArchitectureStatePages * PageSize;
+	const UINT64 ResourceMapSize = (UINT64)ResourceMapPages * PageSize;
+	*ResourceCount = 0;
+
+#define WINOS_ADD_RESOURCE(P, V, S, K, O, R) \
+	if (!AppendBootResource(Resources, Capacity, ResourceCount, (P), (V), (S), (K), (O), (R))) return FALSE
+
+	WINOS_ADD_RESOURCE(KernelBase, KernelBase, KernelImageSize,
+		WINOS_BOOT_RESOURCE_KERNEL_IMAGE, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(KernelRawBase, 0, KernelRawSize,
+		WINOS_BOOT_RESOURCE_OTHER, WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	WINOS_ADD_RESOURCE(State->StackBase, State->StackBase, State->StackSize,
+		WINOS_BOOT_RESOURCE_PRODUCER_STACK, WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_STACK_TRANSITION);
+
+	/* The two guard pages are physically reserved but unmapped. */
+	WINOS_ADD_RESOURCE(KernelStackAllocationBase, 0, PageSize,
+		WINOS_BOOT_RESOURCE_OTHER, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(KernelStackBase, KernelStackBase, KernelStackSize,
+		WINOS_BOOT_RESOURCE_OTHER, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(KernelStackUpperGuard, 0, PageSize,
+		WINOS_BOOT_RESOURCE_OTHER, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+
+	WINOS_ADD_RESOURCE(Tables->PagesPhysical, Tables->PagesPhysical, PageTableSize,
+		WINOS_BOOT_RESOURCE_PRODUCER_PAGE_TABLES, WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_ADDRESS_SPACE_TRANSITION);
+	WINOS_ADD_RESOURCE(BootInfoPhysical, BootInfoPhysical, BootInfoSize,
+		WINOS_BOOT_RESOURCE_BOOT_INFO, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(MemoryRegionsPhysical, MemoryRegionsPhysical, MemoryRegionsSize,
+		WINOS_BOOT_RESOURCE_MEMORY_MAP, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(ArchitectureStatePhysical, ArchitectureStatePhysical, ArchitectureStateSize,
+		WINOS_BOOT_RESOURCE_ARCHITECTURE_STATE, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	WINOS_ADD_RESOURCE(Arena->PhysicalAddress, Arena->VirtualAddress, Arena->Size,
+		WINOS_BOOT_RESOURCE_BOOTSTRAP_ARENA, WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	/* The resource array describes its own complete backing allocation. */
+	WINOS_ADD_RESOURCE(ResourceMapPhysical, ResourceMapPhysical, ResourceMapSize,
+		WINOS_BOOT_RESOURCE_PRODUCER_METADATA, WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+
+#undef WINOS_ADD_RESOURCE
+	return ValidateBootResourceMap(Resources, *ResourceCount);
+}
+
 static uint32_t TranslateEfiMemoryType(UINT32 Type)
 {
 	switch (Type)
@@ -1379,6 +1548,65 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE)
 			__halt();
 	}
+
+
+	/*
+	 * Construct and validate the v4 resource inventory in parallel with
+	 * the existing v3 handoff. The v3-only kernel remains the active target.
+	 */
+	EFI_PHYSICAL_ADDRESS ResourceMapPhysical = 0;
+	UINTN ResourceMapPages = 0;
+	const UINTN ResourceMapBytes =
+		WINOS_EFI_BOOT_RESOURCE_CAPACITY * sizeof(WINOS_BOOT_RESOURCE);
+	if (!CalculateLoaderPageCount(ResourceMapBytes, &ResourceMapPages))
+		while (TRUE) __halt();
+
+	Status = AllocateLoaderPages(ResourceMapPages, &ResourceMapPhysical);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to allocate page-backed boot resource map: %r", Status);
+		while (TRUE) __halt();
+	}
+
+	WINOS_BOOT_RESOURCE* BootResources =
+		(WINOS_BOOT_RESOURCE*)(UINTN)ResourceMapPhysical;
+	const UINTN ResourceMapAllocationSize = ResourceMapPages * EFI_PAGE_SIZE;
+	SetMem(BootResources, ResourceMapAllocationSize, 0);
+
+	const UINT64 ResourceMapReadWrite = 0x3ULL | (1ULL << 63);
+	if (!WinOSX64MapRange(&X64PageTables,
+		ResourceMapPhysical, ResourceMapPhysical,
+		ResourceMapAllocationSize, ResourceMapReadWrite) ||
+		!WinOSX64VerifyRangePermissions(&X64PageTables,
+			ResourceMapPhysical, ResourceMapAllocationSize,
+			TRUE, TRUE, FALSE))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to map or verify the boot resource map!");
+		while (TRUE) __halt();
+	}
+
+	UINTN KernelRawPages = 0;
+	if (!CalculateLoaderPageCount(KernelFileSize, &KernelRawPages))
+		while (TRUE) __halt();
+
+	UINTN BootResourceCount = 0;
+	if (!BuildBootResourceMap(
+		BootResources, WINOS_EFI_BOOT_RESOURCE_CAPACITY, &BootResourceCount,
+		KernelBase, KernelPages,
+		(EFI_PHYSICAL_ADDRESS)(UINTN)KernelRaw, KernelRawPages,
+		&BootstrapMemory, KernelStackAllocationBase, KernelStackSize,
+		X64State, &X64PageTables,
+		WinOSBootInfoPhysical, WinOSBootInfoPages,
+		WinOSMemoryRegionsPhysical, WinOSRegionPages,
+		X64StatePhysical, X64StatePages,
+		ResourceMapPhysical, ResourceMapPages))
+	{
+		DEBUG_PRINT(ERROR, L"Boot resource inventory failed validation!");
+		while (TRUE) __halt();
+	}
+
+	DEBUG_PRINT(INFO, L"Validated %u boot resource descriptors; protocol v3 remains active.",
+		BootResourceCount);
 
 	//
 	// ------------------------------------------------------------
