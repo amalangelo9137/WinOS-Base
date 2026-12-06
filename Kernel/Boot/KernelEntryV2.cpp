@@ -732,6 +732,48 @@ namespace
 			sizeof(WINOS_MEMORY_REGION), valid_bitmap,
 			0x00300000ULL, sizeof(valid_bitmap), false);
 
+		/*
+		 * A bitmap may span adjacent non-USABLE entries. Use a 256 MiB
+		 * highest-address marker so the required bitmap occupies two pages.
+		 */
+		static alignas(4096) uint8_t split_bitmap[8192]{};
+		WINOS_MEMORY_REGION split_reserved[4] =
+		{
+			{ 0x00100000ULL, 0x00010000ULL, WINOS_MEMORY_USABLE, 0, 0 },
+			{ 0x00201000ULL, 0x00001000ULL,
+				WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, 0, 0 },
+			{ 0x00200000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 },
+			{ 0x0FFFF000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 }
+		};
+		Check("bitmap-spans-adjacent-nonusable-regions",
+			split_reserved, 4, sizeof(WINOS_MEMORY_REGION),
+			split_bitmap, 0x00200000ULL, sizeof(split_bitmap), true);
+
+		WINOS_MEMORY_REGION split_with_gap[4] =
+		{
+			{ 0x00100000ULL, 0x00010000ULL, WINOS_MEMORY_USABLE, 0, 0 },
+			{ 0x00200000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 },
+			{ 0x00202000ULL, 0x00001000ULL,
+				WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, 0, 0 },
+			{ 0x0FFFF000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 }
+		};
+		Check("bitmap-backing-gap-rejected", split_with_gap, 4,
+			sizeof(WINOS_MEMORY_REGION), split_bitmap,
+			0x00200000ULL, sizeof(split_bitmap), false);
+
+		WINOS_MEMORY_REGION split_with_usable[5] =
+		{
+			{ 0x00100000ULL, 0x00010000ULL, WINOS_MEMORY_USABLE, 0, 0 },
+			{ 0x00200000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 },
+			{ 0x00201000ULL, 0x00001000ULL, WINOS_MEMORY_USABLE, 0, 0 },
+			{ 0x00202000ULL, 0x00001000ULL,
+				WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, 0, 0 },
+			{ 0x0FFFF000ULL, 0x00001000ULL, WINOS_MEMORY_RESERVED, 0, 0 }
+		};
+		Check("bitmap-backing-usable-page-rejected", split_with_usable, 5,
+			sizeof(WINOS_MEMORY_REGION), split_bitmap,
+			0x00200000ULL, sizeof(split_bitmap), false);
+
 		DebugPortWrite(success
 			? "KM:PMMPREFLIGHT:COMPLETE\n"
 			: "KM:PMMPREFLIGHT:FAILURE\n");
