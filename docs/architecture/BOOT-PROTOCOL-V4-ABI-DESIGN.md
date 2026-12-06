@@ -108,7 +108,7 @@ Kinds describe purpose only. They do not encode EFI memory types, protocol handl
 
 A producer may use multiple descriptors of the same kind. A resource kind does not imply ownership or a release condition.
 
-Unknown kinds must be rejected by a consumer performing a complete v4 ownership audit. They must never be treated as automatically reclaimable.
+Unknown kinds are invalid in the initial v4 revision and cause the handoff to be rejected. A future protocol revision may add kinds explicitly; an older v4 consumer must not guess their meaning.
 
 ## 6. Ownership values
 
@@ -162,6 +162,8 @@ Rules:
 6. Reclamation may add pages to the PMM only when the physical-memory map permits that class of memory to be reclaimed and the kernel has proved the descriptor's release gate.
 7. The PMM must not free a page that intersects any still-live resource extent.
 
+For the EFI producer, v4 must define an explicit translation policy for loader allocations: EFI `EfiLoaderData` pages that are fully inventoried by v4 resource descriptors may be translated to `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`, while kernel image pages and any untracked loader allocation remain `WINOS_MEMORY_RESERVED`. The resource descriptors then gate when those reclaimable pages may actually enter the PMM. This is a v4 producer policy; it does not alter the existing v3 translation. A v4 producer must not mark a page reclaimable unless its complete page extent is represented by a validated descriptor and all allocations sharing that page are accounted for.
+
 A descriptor is page-granular because the PMM manages pages. Firmware pool suballocations must not be emitted as overlapping descriptors. The producer must coalesce allocations sharing backing pages into a single non-overlapping page extent, normally classified as `PRODUCER_METADATA`, and use the most conservative release condition needed by any object in that extent. The producer must not claim a page as independently reclaimable while another allocation sharing that page remains live.
 
 This coalescing rule is especially important for EFI `AllocatePool` allocations, which are not guaranteed to be page-aligned or independently page-backed. The common ABI describes page extents, not the pool allocator's internal objects.
@@ -188,7 +190,7 @@ Before dereferencing any descriptor, validate the v4 header and the complete des
 
 The consumer must also impose a reasonable implementation limit on descriptor count before allocating or copying the array. Count and stride arithmetic must be validated before applying that limit or reading entries.
 
-Malformed or ambiguous descriptors fail closed. A required resource that cannot be validated rejects the handoff. A non-required unknown resource must remain reserved and cannot be automatically reclaimed.
+Malformed or ambiguous descriptors fail closed. A required resource that cannot be validated rejects the handoff. Unknown resource kinds are invalid under the initial v4 specification; the consumer rejects the handoff rather than silently ignoring an entry.
 
 ## 10. Current EFI producer mapping
 
@@ -196,11 +198,11 @@ The current EFI source uses both page allocations and pool allocations:
 
 - The kernel image is allocated with `AllocatePages` as `EfiLoaderCode`.
 - The bootstrap arena is allocated with `AllocatePages` as `EfiLoaderData`.
-- The dedicated kernel stack and its guard pages are allocated together with `AllocatePages`.
+- The dedicated kernel stack and its guard pages are allocated together with `AllocatePages`. The usable stack pages and unmapped guard pages must be represented by separate descriptors (or another precisely specified representation), because a single nonzero `VirtualBase` cannot truthfully describe a virtual range containing unmapped guard pages.
 - The extra producer page-table storage is allocated separately by the x86-64 page-table setup.
 - Boot info, memory-map storage, architecture state and several temporary metadata objects use `AllocatePool`.
 
-The v4 EFI producer must track the exact page extents of its page allocations and describe them without overlap. Pool-backed objects must be grouped by their actual page backing into non-overlapping `PRODUCER_METADATA` extents; they must not be represented as individually page-aligned object descriptors. Temporary pool objects already freed before handoff must not be described as live resources.
+The v4 EFI producer must track the exact page extents of its page allocations and describe them without overlap. Pool-backed objects must be grouped by their actual page backing into non-overlapping `PRODUCER_METADATA` extents; they must not be represented as individually page-aligned object descriptors. The resource descriptor array's own backing pages must also be represented, normally as `PRODUCER_METADATA`; if it shares pages with other pool objects, the shared pages appear once in the coalesced descriptor. Temporary pool objects already freed before handoff must not be described as live resources. A page containing both a live object and a freed object remains described as live until every object sharing that page is no longer needed.
 
 The EFI producer must construct the final resource array and all its backing allocations before the final `GetMemoryMap` / `ExitBootServices` attempt. If any allocation changes the firmware memory map, the producer must reacquire the map and rebuild the translated memory map and resource metadata before retrying `ExitBootServices`.
 
@@ -228,7 +230,17 @@ The eventual shared header should assert, in both C and C++ builds:
 
 These assertions belong with the implementation commit, not as an unreviewed modification to the current protocol header.
 
-## 13. Explicit non-goals
+## 13. ABI review findings and required decisions
+
+The initial proposal review identified three rules that must be treated as normative before implementation:
+
+1. **EFI memory-map translation:** the current v3 EFI translator maps `EfiBootServicesCode/Data` to bootloader-reclaimable, but maps `EfiLoaderCode/Data` through the default reserved case. Since current kernel, stack, arena, page-table and protocol allocations use loader allocation types, a v4 producer cannot reclaim inventoried loader pages unless it adds the explicit v4 translation policy in Section 8. The v3 translator remains unchanged.
+2. **Unknown resource kinds:** the initial v4 revision rejects unknown kinds. It does not both reject unknown descriptors and silently retain a non-required unknown descriptor; the former is the consistent fail-closed rule.
+3. **Self-description and guard pages:** the descriptor array must describe its own backing pages, and the usable kernel stack must not claim that unmapped guard pages share its mapped virtual range. Pool pages are coalesced, and guard pages are represented separately.
+
+These points are required constraints for the eventual ABI implementation, not optional optimizations.
+
+## 14. Explicit non-goals
 
 This design does not:
 
@@ -241,7 +253,7 @@ This design does not:
 - Define DMA/IOMMU ownership, runtime firmware services, ACPI table lifetime, or device-memory reclamation.
 - Change the current x86-64 entry ABI, PE image format, or framebuffer requirement.
 
-## 14. Source basis
+## 15. Source basis
 
 The design was checked against the current `main` branch versions of:
 
