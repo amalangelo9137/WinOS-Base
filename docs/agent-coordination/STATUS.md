@@ -4,51 +4,51 @@ Last updated: 2026-12-06
 
 ## Repository baseline
 
-- Repository: `amalangelo9137/WinOS-Base`, branch `main`.
-- Active handoff: protocol v3. v3 ABI/behavior unchanged.
-- v4 ABI declarations and EFI-side resource inventory/translation exist for validation only.
+- Repository: `amalangelo9137/WinOS-Base`, shared branch `main`.
+- Active handoff: protocol v3; v3 ABI/behavior unchanged.
+- EFI-side v4 resource inventory and translation are validation-only.
 - Kernel v4 consumer, v4 handoff emission, and resource reclamation are not implemented.
+- Human owner has no Git CLI; GitHub `main` is the shared source of truth.
 
-## Current implementation
+## Last Claude checkpoint
 
-**Phase 1.3.5e — EFI memory-region array growth lifecycle**
+Claude reviewed Phase 1.3.5e. Its report did not establish an exact local baseline because Git was unavailable. ChatGPT cross-checked the findings against live GitHub source.
 
-- Added a two-pass identity-range unmap helper.
-- Growth path now removes/verifies old identity mappings before freeing old array pages, then maps/verifies replacement storage and rebuilds resource descriptors.
-- User reports normal QEMU boot and all six pixels pass.
-- The normal boot result does not establish that the growth branch was exercised; a forced-growth test is still required.
-- No ABI, active v3 handoff, PMM reclamation, or v4 enablement changes.
+### Review conclusions
 
-Relevant source commits:
-- `61a0f40e689762c88f4d86a825494e1f980d874e`
-- `e3a405e1e2e1afacb5b93dab38d79796d08d90bd`
-- `3064b3114f6287063c520f98fd6df3ad0c8c33c8`
+- **Confirmed and fixed:** PMM previously required the bitmap backing to fit inside one non-USABLE region. It now accepts contiguous coverage across adjacent non-USABLE entries, independent of region ordering, while rejecting gaps and USABLE entries.
+- **Already fixed / stale duplicate:** the old region-array identity mapping is cleared and verified before its pages are freed. Claude's report later repeated the obsolete stale-mapping finding despite confirming the fix in Focus A.
+- **Incorrect detail:** Claude said the unmap helper executes `invlpg`; current source does not. This is not required in the EFI growth path because the provider page tables are not active in CR3.
+- **Rejected:** the claimed v4 output-capacity defect. The bound is descriptor capacity plus at most two split boundaries per non-overlapping resource.
+- **Unproven:** the claim that allocated resource extents may legitimately appear as `EfiConventionalMemory`. Keep coverage validation strict pending specification-backed evidence.
+- **Known limitation, not current failure:** PMM does not reclaim `BOOTLOADER_RECLAIMABLE`; v4 handoff/reclamation remain disabled.
 
-## Claude review cadence
+## Current implementation task — 1 of 3
 
-- Review after every three completed logical implementation tasks.
-- Do not count individual commits, documentation-only edits, or tiny fixes within one task.
-- Current review request: user is asking Claude to re-review Phase 1.3.5e now; see `CURRENT-TASK.md`.
-- After this review, reset the task counter and list each subsequent completed task below.
+**PMM bitmap backing across adjacent non-USABLE regions**
 
-### Tasks since last consolidated review
+- `PhysicalMemoryManager::Initialize` now advances a cursor across the bitmap's physical page range and requires every byte to be covered by non-USABLE regions.
+- It handles unsorted, disjoint region arrays.
+- Kernel preflight tests cover:
+  - adjacent RESERVED + BOOTLOADER_RECLAIMABLE entries (accept);
+  - a gap (reject);
+  - a USABLE segment inside the backing range (reject).
+- Source commits:
+  - `aa91c7aff6f6a68bcf6b05337984068803885dc3`
+  - `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`
+- User build/QEMU validation pending.
 
-1. Phase 1.3.5d — conservative v4 memory-map translation and non-fatal validation fallback (six-pixel boot confirmed).
-2. Phase 1.3.5e — verified identity-range unmapping and safe region-array replacement ordering (six-pixel normal boot confirmed; growth path still needs forced test).
-3. Pending — next implementation task.
+## Outstanding
 
-## Immediate next actions
-
-1. Obtain Claude's concise review against the actual current local HEAD.
-2. Compare findings against the live GitHub source; resolve concrete issues.
-3. Force and test the memory-map growth path before declaring Phase 1.3.5e fully validated.
-4. Continue implementation; request the next consolidated review after three logical tasks.
+- Force EFI memory-map buffer growth and exercise the unmap/free/remap path. A normal boot does not prove this branch ran.
+- Do not enable v4 handoff or resource reclamation.
+- Next Claude review after two more completed logical implementation tasks.
 
 ## Working rules
 
 - Human owner runs local builds/tests and makes final scope/architecture decisions.
 - ChatGPT owns implementation unless the human explicitly delegates a bounded task.
 - Claude is an independent reviewer by default, not a concurrent source editor.
-- Keep coordination docs short. Link to detailed architecture docs rather than copying them.
-- Always state exact reviewed SHA and dirty status; never infer local state from GitHub.
+- Keep coordination docs short and link detailed architecture documents instead of copying them.
+- Do not assume Git is installed locally. Report unavailable metadata honestly.
 - No new branches by default; continue on `main`.
