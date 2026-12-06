@@ -21,9 +21,17 @@ Last updated: 2026-12-06
 - Resource reclamation: not implemented.
 - Latest Phase 1.3.5d local build/QEMU result: awaiting user report.
 
+## Latest implementation
+
+- Commit: `7d2d446bfb112b6a7b07ea448fcaa1c859c14b31`
+- v4 memory-map translation failure is now non-fatal while v3 remains active.
+- Failure is retained in a volatile local diagnostic flag; no firmware logging occurs between final GetMemoryMap and ExitBootServices.
+- v3 translation failure remains fatal.
+- Local compile and QEMU boot test are pending.
+
 ## Immediate next action
 
-Run the independent architecture audit described in `CURRENT-TASK.md`. Record the exact HEAD SHA first. Do not edit source files during the review.
+Build WinOS-EFI and boot QEMU. Confirm the existing six-pixel test still passes. Then proceed to stale mapping and PMM bitmap findings.
 
 ## Workflow
 
