@@ -1,6 +1,6 @@
 # WinOS Boot Protocol v4 — Resource Descriptor ABI Design
 
-Status: ABI declarations implemented in the shared header. EFI producer, kernel v4 consumer, and resource-release behavior remain unimplemented.
+Status: ABI declarations implemented in the shared header. The EFI producer now builds and validates an internal page-backed resource inventory, but does not expose it through the active v3 handoff. The v4 header producer, kernel v4 consumer, v4 memory-map translation, and resource-release behavior remain unimplemented.
 
 ## 1. Design goals
 
