@@ -24,6 +24,10 @@ Continue the migration in small stages:
 - Never reclaim a range merely because it is labelled bootloader-reclaimable; prove all references and mappings are gone.
 - Avoid broad rewrites. Preserve the known-good six-pixel boot path.
 
-### Awaiting second-architect review
+### Response to second-architect review — 2026-12-06
 
-No second-architect findings have been received yet. Add the reviewed commit SHA and respond to each finding in `DECISIONS.md`.
+Accepted the finding that validation-only v4 translation must not halt the active v3 boot. Implemented in commit `7d2d446bfb112b6a7b07ea448fcaa1c859c14b31`.
+
+Rejected the claimed insufficient capacity: each non-overlapping resource contributes at most two split boundaries, so descriptor count + 2 × resource count is the conservative upper bound for this split strategy.
+
+The EFI descriptor-type concern remains unconfirmed; do not weaken validation without specification-backed evidence. PMM reclamation remains deliberately out of scope.
