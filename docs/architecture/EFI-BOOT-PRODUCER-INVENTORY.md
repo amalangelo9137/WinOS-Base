@@ -20,9 +20,9 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 | Dedicated kernel stack allocation | `AllocatePages`, `EfiLoaderData`; 16 usable pages plus two guard pages | Usable 64 KiB stack remains active after handoff; guard pages remain unmapped | Three non-overlapping descriptors: lower guard, usable stack, upper guard. Do not describe all 18 pages with one nonzero virtual base |
 | Separate EFI page-table storage | `AllocatePages`, `EfiLoaderData`; 128 pages | Provider-created page-table storage; mapped identity; kernel clones mappings and switches CR3 | Exact extent; producer-owned; release after address-space transition, subject to kernel dependency audit |
 | EFI memory-map buffer | `AllocatePool`, `EfiLoaderData` | Used by EFI producer to obtain final map; not consumed by the kernel after handoff | Leave untracked and reserved in the first v4 producer; do not guess its pool backing extent |
-| v3 boot-info object | `AllocatePool`, `EfiLoaderData` | Kernel reads it throughout current v3 boot and PMM/VMM initialization | Replace with page-backed v4 boot-info storage before describing it |
-| WinOS memory-region array | `AllocatePool`, `EfiLoaderData` | Kernel and PMM retain references to the array | Replace with page-backed v4 storage; kernel-owned or producer-owned with a non-reclaiming release policy until the consumer copies it and drops all references |
-| x86-64 architecture state | `AllocatePool`, `EfiLoaderData` | Read by the kernel during entry validation and transition | Replace with page-backed v4 storage; release only after the consumer proves all state fields are consumed |
+| v3 boot-info object | `AllocatePages`, `EfiLoaderData` (one page) | Kernel reads it throughout current v3 boot and PMM/VMM initialization | Exact page extent is now available; v3 structure and handoff remain unchanged |
+| WinOS memory-region array | `AllocatePages`, `EfiLoaderData` (page-rounded capacity) | Kernel and PMM retain references to the array | Exact page extent is now available; do not reclaim while the current PMM retains its pointer |
+| x86-64 architecture state | `AllocatePages`, `EfiLoaderData` (one page) | Read by the kernel during entry validation and transition | Exact page extent is now available; release only after the consumer proves all state fields are consumed |
 | EFI file-info buffer | `AllocatePool`, `EfiLoaderData` | Freed inside `LoadFileIntoRAM` before handoff | Not a live handoff resource |
 | Temporary/replaced memory-map and region buffers | `AllocatePool`, `EfiLoaderData` | Old buffers are freed if map capacity grows | Only final live allocations matter; untracked pool backing remains reserved |
 | Resource descriptor array (not yet implemented) | To be page-backed with `AllocatePages`, `EfiLoaderData` | Must remain readable while the kernel validates and copies descriptors | Its own complete backing pages must appear in the resource inventory; self-description must not create overlap |
@@ -30,7 +30,7 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 ## 3. Key findings
 
 1. The current producer has five page-allocation families relevant to the handoff: kernel image, raw kernel staging buffer, bootstrap arena, dedicated stack plus guards, and the separate 128-page page-table allocation.
-2. The final EFI memory-map buffer and current boot-info, region-array, and architecture-state objects use `AllocatePool`. Their backing pages cannot safely be represented as separate object-sized descriptors because EFI pool allocations can share pages.
+2. The final EFI memory-map buffer remains pool-backed and untracked. The boot-info object, memory-region array, and architecture-state block have now been moved to exact page-backed allocations. This provides physical extent identity without changing the v3 ABI. The resource descriptor array is not yet implemented.
 3. The raw kernel staging buffer is only needed until `PrepareWinOSX64Handoff` has finished using the PE section table. It is not mapped into the final address space. Freeing it before the final memory-map query is a viable way to avoid carrying it as a live v4 resource, provided the implementation confirms no later use of `KernelRaw` or `Section`.
 4. The dedicated stack allocation physically contains guard pages, but only the inner 16 pages are mapped. The resource descriptors must split the physical allocation into lower guard, usable stack, and upper guard extents.
 5. The active provider root is allocated from the bootstrap arena's page-table pool. The separate 128-page allocation is additional provider page-table storage; these are distinct resources and must never be conflated.
@@ -40,10 +40,10 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 
 For resources that the kernel must identify precisely, use page-backed allocations with recorded physical base and page count:
 
-- v4 boot-info object
-- WinOS memory-region array
-- architecture-state block
-- resource descriptor array
+- Boot-info object (now page-backed in the current v3 producer; the v3 structure remains unchanged)
+- WinOS memory-region array (now page-backed, including its capacity growth path)
+- Architecture-state block (now page-backed)
+- Resource descriptor array (not yet implemented)
 
 The producer must retain each allocation's exact page extent. Capacity calculations, page rounding, and byte-to-page conversion must be overflow-checked.
 
@@ -93,7 +93,7 @@ The current kernel entry, PMM, and VMM accept protocol v3 only. Therefore:
 Complete. Source audit recorded in this document. No runtime changes.
 
 ### Phase 1.3.5b — Page-backed protocol storage
-Convert only the v4 boot-info, memory-region array, architecture-state block, and resource descriptor array to exact page-backed allocations. Keep the v3 path intact.
+In progress. The boot-info object, memory-region array (including growth), and architecture-state block now use page-backed allocations. The v3 ABI, v3 magic/version, EFI memory-map translation, and kernel consumer remain unchanged. The resource descriptor array is still pending.
 
 ### Phase 1.3.5c — Resource descriptor construction
 Build and validate non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation.
