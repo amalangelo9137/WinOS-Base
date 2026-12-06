@@ -385,16 +385,22 @@ static BOOLEAN WinOSX64GetLeafEntryPointer(
     if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
         return FALSE;
     UINT64* Pdpt = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pdpt == NULL)
+        return FALSE;
 
     Entry = Pdpt[PdptIndex];
     if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
         return FALSE;
     UINT64* Pd = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pd == NULL)
+        return FALSE;
 
     Entry = Pd[PdIndex];
     if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
         return FALSE;
     UINT64* Pt = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+    if (Pt == NULL)
+        return FALSE;
 
     *LeafEntry = &Pt[PtIndex];
     return TRUE;
