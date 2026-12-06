@@ -305,6 +305,214 @@ static uint32_t TranslateEfiMemoryType(UINT32 Type)
 	}
 }
 
+#define WINOS_EFI_MEMORY_REGION_CAPACITY_EXTRA \
+	(WINOS_EFI_BOOT_RESOURCE_CAPACITY * 2U)
+
+static BOOLEAN CalculateWinOSRegionCapacity(
+	UINTN MapCapacity, UINTN DescriptorSize, UINTN* RegionCapacity)
+{
+	if (MapCapacity == 0 || DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		RegionCapacity == NULL)
+		return FALSE;
+
+	const UINTN DescriptorCapacity = MapCapacity / DescriptorSize;
+	const UINTN ExtraCapacity = WINOS_EFI_MEMORY_REGION_CAPACITY_EXTRA;
+	if (DescriptorCapacity == 0 ||
+		DescriptorCapacity > (UINTN)-1 - ExtraCapacity)
+		return FALSE;
+
+	*RegionCapacity = DescriptorCapacity + ExtraCapacity;
+	return *RegionCapacity != 0;
+}
+
+static BOOLEAN AppendTranslatedMemoryRegion(
+	WINOS_MEMORY_REGION* Regions, UINTN Capacity, UINTN* Count,
+	UINT64 Base, UINT64 Length, UINT32 Type)
+{
+	if (Regions == NULL || Count == NULL || *Count >= Capacity ||
+		Length == 0 || (Base & (EFI_PAGE_SIZE - 1)) != 0 ||
+		(Length & (EFI_PAGE_SIZE - 1)) != 0 ||
+		Base > UINT64_MAX - Length ||
+		Base + Length > WinOSX64MaxPhysicalAddressExclusive)
+		return FALSE;
+
+	WINOS_MEMORY_REGION* Region = &Regions[*Count];
+	Region->Base = Base;
+	Region->Length = Length;
+	Region->Type = Type;
+	Region->Reserved = 0;
+	Region->Attributes = 0;
+	++(*Count);
+	return TRUE;
+}
+
+static BOOLEAN IsReclaimableProducerResource(
+	const WINOS_BOOT_RESOURCE* Resource)
+{
+	return Resource != NULL &&
+		Resource->Ownership == WINOS_BOOT_OWNERSHIP_PRODUCER &&
+		Resource->ReleaseCondition != WINOS_BOOT_RELEASE_NEVER_AUTOMATIC;
+}
+
+static BOOLEAN ValidateResourceMapCoverage(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN DescriptorCount,
+	UINTN DescriptorSize, const WINOS_BOOT_RESOURCE* Resources,
+	UINTN ResourceCount)
+{
+	for (UINTN ResourceIndex = 0; ResourceIndex < ResourceCount; ++ResourceIndex)
+	{
+		const WINOS_BOOT_RESOURCE* Resource = &Resources[ResourceIndex];
+		const UINT64 ResourceEnd = Resource->PhysicalBase + Resource->Size;
+		UINT64 Cursor = Resource->PhysicalBase;
+
+		for (UINTN MapIndex = 0; MapIndex < DescriptorCount && Cursor < ResourceEnd; ++MapIndex)
+		{
+			const EFI_MEMORY_DESCRIPTOR* Descriptor =
+				(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
+					MapIndex * DescriptorSize);
+			const UINT64 DescriptorEnd = Descriptor->PhysicalStart +
+				Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+
+			if (DescriptorEnd <= Cursor)
+				continue;
+			if (Descriptor->PhysicalStart > Cursor)
+				return FALSE;
+
+			if (Descriptor->Type != EfiLoaderCode &&
+				Descriptor->Type != EfiLoaderData &&
+				Descriptor->Type != EfiBootServicesCode &&
+				Descriptor->Type != EfiBootServicesData)
+				return FALSE;
+
+			Cursor = DescriptorEnd < ResourceEnd ? DescriptorEnd : ResourceEnd;
+		}
+
+		if (Cursor != ResourceEnd)
+			return FALSE;
+	}
+	return TRUE;
+}
+
+/*
+ * v4-only policy: preserve the v3 classifications, but keep EfiLoaderData
+ * reserved unless an exact producer-owned resource descriptor supplies a
+ * future release gate. Split map entries at resource boundaries so adjacent
+ * untracked loader allocations never inherit reclaimable status.
+ */
+static BOOLEAN TranslateEfiMemoryMapV4(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN EfiMapSize,
+	UINTN DescriptorSize, const WINOS_BOOT_RESOURCE* Resources,
+	UINTN ResourceCount, WINOS_MEMORY_REGION* Regions,
+	UINTN RegionCapacity, UINTN* RegionCount)
+{
+	if (EfiMap == NULL || Resources == NULL || Regions == NULL ||
+		RegionCount == NULL ||
+		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0 ||
+		!ValidateBootResourceMap(Resources, ResourceCount))
+		return FALSE;
+
+	const UINTN DescriptorCount = EfiMapSize / DescriptorSize;
+	if (DescriptorCount == 0 ||
+		DescriptorCount > (UINTN)-1 - WINOS_EFI_MEMORY_REGION_CAPACITY_EXTRA)
+		return FALSE;
+
+	UINT64 PreviousEnd = 0;
+	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
+				Index * DescriptorSize);
+		if (Descriptor->NumberOfPages == 0 ||
+			(Descriptor->PhysicalStart & (EFI_PAGE_SIZE - 1)) != 0 ||
+			Descriptor->NumberOfPages >
+				(UINT64_MAX - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
+			return FALSE;
+
+		const UINT64 DescriptorEnd = Descriptor->PhysicalStart +
+			Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+		if (DescriptorEnd > WinOSX64MaxPhysicalAddressExclusive ||
+			(Index != 0 && Descriptor->PhysicalStart < PreviousEnd))
+			return FALSE;
+		PreviousEnd = DescriptorEnd;
+	}
+
+	if (!ValidateResourceMapCoverage(EfiMap, DescriptorCount,
+		DescriptorSize, Resources, ResourceCount))
+		return FALSE;
+
+	UINTN OutputCount = 0;
+	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
+				Index * DescriptorSize);
+		const UINT64 Start = Descriptor->PhysicalStart;
+		const UINT64 End = Start + Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+
+		if (Descriptor->Type != EfiLoaderData)
+		{
+			if (!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
+				&OutputCount, Start, End - Start,
+				TranslateEfiMemoryType(Descriptor->Type)))
+				return FALSE;
+			continue;
+		}
+
+		UINT64 Cursor = Start;
+		while (Cursor < End)
+		{
+			const WINOS_BOOT_RESOURCE* CoveringResource = NULL;
+			UINT64 NextResourceStart = End;
+
+			for (UINTN ResourceIndex = 0;
+				ResourceIndex < ResourceCount; ++ResourceIndex)
+			{
+				const WINOS_BOOT_RESOURCE* Resource = &Resources[ResourceIndex];
+				if (!IsReclaimableProducerResource(Resource))
+					continue;
+
+				const UINT64 ResourceEnd =
+					Resource->PhysicalBase + Resource->Size;
+				if (Resource->PhysicalBase <= Cursor && Cursor < ResourceEnd)
+				{
+					CoveringResource = Resource;
+					break;
+				}
+				if (Resource->PhysicalBase > Cursor &&
+					Resource->PhysicalBase < NextResourceStart)
+					NextResourceStart = Resource->PhysicalBase;
+			}
+
+			if (CoveringResource != NULL)
+			{
+				const UINT64 ResourceEnd =
+					CoveringResource->PhysicalBase + CoveringResource->Size;
+				const UINT64 SegmentEnd = ResourceEnd < End ? ResourceEnd : End;
+				if (!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
+					&OutputCount, Cursor, SegmentEnd - Cursor,
+					WINOS_MEMORY_BOOTLOADER_RECLAIMABLE))
+					return FALSE;
+				Cursor = SegmentEnd;
+			}
+			else
+			{
+				const UINT64 SegmentEnd =
+					NextResourceStart < End ? NextResourceStart : End;
+				if (SegmentEnd <= Cursor ||
+					!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
+						&OutputCount, Cursor, SegmentEnd - Cursor,
+						WINOS_MEMORY_RESERVED))
+					return FALSE;
+				Cursor = SegmentEnd;
+			}
+		}
+	}
+
+	*RegionCount = OutputCount;
+	return TRUE;
+}
+
 static BOOLEAN TranslateEfiMemoryMap(
 	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN EfiMapSize,
 	UINTN DescriptorSize, WINOS_MEMORY_REGION* Regions,
@@ -1427,8 +1635,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE)
 			__halt();
 	}
-	UINTN WinOSRegionCapacity = MMapCapacity / DSize;
-	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+	UINTN WinOSRegionCapacity = 0;
+	if (!CalculateWinOSRegionCapacity(MMapCapacity, DSize,
+		&WinOSRegionCapacity) ||
+		WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 	{
 		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow!");
 		while (TRUE) __halt();
@@ -1678,8 +1888,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				while (TRUE)
 					__halt();
 			}
-			UINTN NewRegionCapacity = NewCapacity / DSize;
-			if (NewRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
+			UINTN NewRegionCapacity = 0;
+			if (!CalculateWinOSRegionCapacity(NewCapacity, DSize,
+				&NewRegionCapacity) ||
+				NewRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 			{
 				DEBUG_PRINT(ERROR, L"WinOS memory-region growth capacity overflow!");
 				while (TRUE) __halt();
@@ -1741,12 +1953,28 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				(UINT64)(UINTN)WinOSMemoryRegions,
 				(UINT64)(UINTN)WinOSMemoryRegions,
 				WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
-                0x3ULL | (1ULL << 63)))
+				0x3ULL | (1ULL << 63)) ||
+				!WinOSX64VerifyRangePermissions(&X64PageTables,
+					(UINT64)(UINTN)WinOSMemoryRegions,
+					WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
+					TRUE, TRUE, FALSE))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to map the expanded WinOS memory-region array!");
-				while (TRUE)
-					__halt();
+				DEBUG_PRINT(ERROR, L"Failed to map or verify the expanded WinOS memory-region array!");
+				while (TRUE) __halt();
 			}
+
+			/* Refresh the descriptor for the replacement region-array pages. */
+			if (!BuildBootResourceMap(
+				BootResources, WINOS_EFI_BOOT_RESOURCE_CAPACITY, &BootResourceCount,
+				KernelBase, KernelPages,
+				(EFI_PHYSICAL_ADDRESS)(UINTN)KernelRaw, KernelRawPages,
+				&BootstrapMemory, KernelStackAllocationBase, KernelStackSize,
+				X64State, &X64PageTables,
+				WinOSBootInfoPhysical, WinOSBootInfoPages,
+				WinOSMemoryRegionsPhysical, WinOSRegionPages,
+				X64StatePhysical, X64StatePages,
+				ResourceMapPhysical, ResourceMapPages))
+				while (TRUE) __halt();
 			continue;
 		}
 
@@ -1768,6 +1996,22 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		 * After GetMemoryMap, use only local memory operations and assignments
 		 * before ExitBootServices. Do not print or call other Boot Services.
 		 */
+
+		/*
+		 * Exercise the v4 split/classification policy against this exact map.
+		 * The v3 translation immediately below overwrites this temporary
+		 * result, preserving the active v3 handoff byte-for-byte.
+		 */
+		UINTN V4ValidationRegionCount = 0;
+		if (!TranslateEfiMemoryMapV4(MMap, CurrentMapSize, DSize,
+			BootResources, BootResourceCount,
+			WinOSMemoryRegions, WinOSRegionCapacity,
+			&V4ValidationRegionCount))
+		{
+			if (!ExitBootServicesAttempted)
+				DEBUG_PRINT(ERROR, L"v4 EFI memory-map translation validation failed!");
+			while (TRUE) __halt();
+		}
 
 		UINTN WinOSRegionCount = 0;
 		if (!TranslateEfiMemoryMap(MMap, CurrentMapSize, DSize,
