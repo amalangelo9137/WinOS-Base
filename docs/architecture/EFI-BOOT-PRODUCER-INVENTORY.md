@@ -132,6 +132,15 @@ The producer validates page alignment, nonzero sizes, physical-address bounds, c
 
 The resource array and v4-translated memory map are currently internal producer-side validation artifacts. The active boot-info header remains v3 and does not expose the resource-array address or count. The v4 translation result is overwritten by the unchanged v3 translation before the active handoff is built. No resource is reclaimed. This deliberate gate prevents the current v3-only kernel from receiving a v4 handoff it cannot parse.
 
+
+## 8.2 Memory-region array growth mapping lifetime
+
+The EFI map-growth path now removes the old page-backed region-array identity mapping before returning its physical pages to firmware. The unmap helper validates the complete range first, requiring every 4 KiB leaf to be present and to map the same physical page as its virtual address. Only after the full-range validation succeeds are the leaf entries cleared. Intermediate page-table pages are retained; they remain part of the provider's page-table allocation and are harmlessly unused until the kernel later clones the hierarchy.
+
+The provider page tables are constructed but are not active in CR3 during this EFI growth path. Therefore editing their leaf entries does not require a TLB invalidation. The replacement region array is allocated before the old one is freed (so the allocations cannot overlap), then mapped and permission-verified before the producer publishes its new pointer/capacity and rebuilds the resource descriptor array. Any unmap, free, map, or verification failure halts the loader rather than continuing with inconsistent metadata.
+
+The old memory-map scratch pool is freed after the replacement region-array mapping is verified. The active v3 handoff, v3 memory-map translation, v4 validation-only policy, and reclamation policy are unchanged.
+
 ## 9. Non-goals
 
 This phase does not:
