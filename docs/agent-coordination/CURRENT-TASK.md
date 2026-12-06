@@ -2,60 +2,68 @@
 
 ## Assignment
 
-Independently audit the current WinOS-Base Phase 1 boot architecture and challenge the decisions made so far. This is an architecture review, not an implementation task.
+Perform a focused, independent review of the current Phase 1.3.5e memory-map growth lifecycle. This is review-only; ChatGPT is implementing the source change.
 
 ## Baseline
 
 - Repository: `amalangelo9137/WinOS-Base`
-- Target branch: `main`
-- Current active handoff: protocol v3.
-- Current in-progress work: Phase 1.3.5d — separate EFI v4 memory-map translation.
-- Latest known implementation commit at assignment creation: `0fd006d3e04ff01e240b0864bdb4c3fa993e6d48` (documentation status update). Verify the actual current HEAD before reviewing; do not assume this remains current.
-- The latest Phase 1.3.5d implementation has not yet received a reported local build/QEMU result in the coordination record.
+- Branch: `main`
+- Active boot handoff: protocol v3.
+- Current task: Phase 1.3.5e — eliminate stale page-table mappings when the EFI memory-region array is replaced during memory-map buffer growth.
+- Review the actual current HEAD SHA and report it. Do not rely on the SHA below.
+- The user has confirmed the previous non-fatal v4-validation change boots and displays all six pixels.
 
 ## Read first
 
 1. `docs/agent-coordination/ARCHITECTURE.md`
-2. `docs/architecture/BOOT-PROTOCOL-V4-ABI-DESIGN.md`
-3. `docs/architecture/BOOT-RESOURCE-OWNERSHIP.md`
-4. `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md`
-5. Relevant implementation: `EFI/main.c`, `EFI/X64Paging.h`, `Boot/WinOSBootProtocol.h`, `Kernel/Boot/KernelEntryV2.cpp`, `Kernel/Memory/PhysicalMemoryManager.cpp`, and `Kernel/Architecture/x86_64/VirtualMemoryManager.cpp`.
+2. `docs/architecture/BOOT-RESOURCE-OWNERSHIP.md`
+3. `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md`
+4. `EFI/main.c`
+5. `EFI/X64Paging.h`
+6. `Kernel/Memory/PhysicalMemoryManager.cpp`
+7. `Kernel/Boot/KernelEntryV2.cpp`
 
-## Questions to challenge
+## Focus A — stale mapping correction
 
-- Is the staged v3-to-v4 migration safe and internally consistent?
-- Are resource ownership, release conditions, and memory-map classifications conservative enough?
-- Can any descriptor omit live memory, overlap another extent, describe an incorrect virtual mapping, or accidentally make memory reclaimable too early?
-- Are EFI allocation, map-growth, mapping, and ExitBootServices retry paths correct?
-- Are there hidden assumptions about identity mapping, canonical addresses, page alignment, descriptor ordering, or UEFI memory types?
-- Is the current design unnecessarily complex, or is any important validation missing?
-- What must be tested before enabling a v4 handoff or any reclamation?
-- Does the implementation preserve the project's producer-neutral kernel boundary?
+Inspect the EFI memory-map growth path and independently assess this proposed safe ordering:
 
-## Scope limits
+1. Allocate replacement map buffer and replacement page-backed region array.
+2. Remove the old region-array identity mapping from the provider page tables, verifying the mapping being removed is the expected identity mapping and the extent is page-aligned.
+3. Only after successful unmapping, free the old region-array pages.
+4. Install and verify the replacement region-array identity mapping.
+5. Update resource descriptors to refer only to the replacement allocation.
+6. Continue to the next GetMemoryMap attempt; do not call ExitBootServices with stale metadata.
 
-- Do not implement changes in this assignment.
-- Do not redesign the whole boot protocol or VMM.
-- Do not change protocol v3, emit v4, or enable reclamation.
-- Do not expand into ARM64, graphics drivers, or unrelated Editor work.
-- If you find a critical flaw, describe the smallest safe correction and the evidence needed.
+Check:
+- Whether the old mapping can overlap the replacement allocation or any other live mapping.
+- Whether page-table intermediate tables may safely remain allocated after clearing leaf PTEs.
+- Whether unmapping should verify each leaf maps the expected physical page before clearing it.
+- Whether TLB invalidation is relevant (this is pre-ExitBootServices, with provider page tables not yet active via CR3; inspect actual execution context).
+- Failure ordering and whether any partial state can be used after a failed unmap/map.
+- Whether the descriptor array rebuild remains valid and self-consistent.
+
+Do not implement this proposal; recommend corrections if needed.
+
+## Focus B — PMM bitmap boundary assumption
+
+Independently inspect bootstrap arena bitmap placement and PMM initialization. Determine whether the bitmap's physical backing can straddle adjacent memory-map entries and whether PMM currently assumes the bitmap lies entirely within one non-USABLE region. State whether this is a real current failure, merely a validation limitation, or already handled. Recommend the smallest safe remedy; do not broaden into a PMM redesign.
 
 ## Required output
 
-Write findings to `docs/agent-coordination/CLAUDE-REVIEW.md` (or return the complete content for the human owner to place there).
+Write findings to `docs/agent-coordination/CLAUDE-REVIEW.md` or return the complete review text.
 
-For each finding include:
-- Severity: Critical / High / Medium / Low / Informational.
-- Exact file and function/section.
-- Evidence: relevant code path or invariant.
-- Failure scenario and impact.
-- Recommended minimal correction.
-- Whether it is confirmed or needs a test.
+For each finding include severity, exact function/file, code evidence, failure scenario, smallest correction, confidence, and whether a test is needed.
 
 Also include:
-- Commit SHA reviewed.
+- Exact HEAD SHA reviewed.
 - Files inspected.
-- Positive confirmations (what appears sound).
-- Open questions and a prioritized test plan.
+- Positive confirmations.
+- Open questions.
+- A short targeted test plan.
 
-Do not modify source files, commit, push, or alter the current branch during this review.
+## Scope limits
+
+- Review only. Do not edit source, commit, push, or change branches.
+- Do not modify protocol v3/v4 ABI, enable v4 handoff, or add reclamation.
+- Do not redesign PMM/VMM.
+- Do not expand into ARM64, graphics drivers, or Editor work.
