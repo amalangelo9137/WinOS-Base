@@ -450,15 +450,6 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 		const UINT64 Start = Descriptor->PhysicalStart;
 		const UINT64 End = Start + Descriptor->NumberOfPages * EFI_PAGE_SIZE;
 
-		if (Descriptor->Type != EfiLoaderData)
-		{
-			if (!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
-				&OutputCount, Start, End - Start,
-				TranslateEfiMemoryType(Descriptor->Type)))
-				return FALSE;
-			continue;
-		}
-
 		UINT64 Cursor = Start;
 		while (Cursor < End)
 		{
@@ -469,9 +460,6 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 				ResourceIndex < ResourceCount; ++ResourceIndex)
 			{
 				const WINOS_BOOT_RESOURCE* Resource = &Resources[ResourceIndex];
-				if (!IsReclaimableProducerResource(Resource))
-					continue;
-
 				const UINT64 ResourceEnd =
 					Resource->PhysicalBase + Resource->Size;
 				if (Resource->PhysicalBase <= Cursor && Cursor < ResourceEnd)
@@ -489,9 +477,16 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 				const UINT64 ResourceEnd =
 					CoveringResource->PhysicalBase + CoveringResource->Size;
 				const UINT64 SegmentEnd = ResourceEnd < End ? ResourceEnd : End;
+				const BOOLEAN Reclaimable =
+					IsReclaimableProducerResource(CoveringResource) &&
+					(Descriptor->Type == EfiLoaderData ||
+					 Descriptor->Type == EfiBootServicesCode ||
+					 Descriptor->Type == EfiBootServicesData);
+				const UINT32 RegionType = Reclaimable
+					? WINOS_MEMORY_BOOTLOADER_RECLAIMABLE
+					: WINOS_MEMORY_RESERVED;
 				if (!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
-					&OutputCount, Cursor, SegmentEnd - Cursor,
-					WINOS_MEMORY_BOOTLOADER_RECLAIMABLE))
+					&OutputCount, Cursor, SegmentEnd - Cursor, RegionType))
 					return FALSE;
 				Cursor = SegmentEnd;
 			}
@@ -502,7 +497,7 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 				if (SegmentEnd <= Cursor ||
 					!AppendTranslatedMemoryRegion(Regions, RegionCapacity,
 						&OutputCount, Cursor, SegmentEnd - Cursor,
-						WINOS_MEMORY_RESERVED))
+						TranslateEfiMemoryType(Descriptor->Type)))
 					return FALSE;
 				Cursor = SegmentEnd;
 			}
