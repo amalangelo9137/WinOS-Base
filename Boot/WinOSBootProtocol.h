@@ -244,6 +244,25 @@ typedef struct WINOS_BOOT_INFO_V4 {
 WINOS_BOOT_ABI_ASSERT(uint64_size, sizeof(uint64_t) == 8);
 WINOS_BOOT_ABI_ASSERT(uint32_size, sizeof(uint32_t) == 4);
 
+WINOS_BOOT_ABI_ASSERT(boot_info_magic_offset,
+    offsetof(WINOS_BOOT_INFO, Magic) == 0);
+WINOS_BOOT_ABI_ASSERT(boot_info_version_offset,
+    offsetof(WINOS_BOOT_INFO, Version) == 8);
+WINOS_BOOT_ABI_ASSERT(boot_info_header_size_offset,
+    offsetof(WINOS_BOOT_INFO, HeaderSize) == 12);
+WINOS_BOOT_ABI_ASSERT(boot_info_architecture_offset,
+    offsetof(WINOS_BOOT_INFO, Architecture) == 16);
+WINOS_BOOT_ABI_ASSERT(boot_info_flags_offset,
+    offsetof(WINOS_BOOT_INFO, Flags) == 20);
+WINOS_BOOT_ABI_ASSERT(boot_info_memory_map_address_offset,
+    offsetof(WINOS_BOOT_INFO, MemoryMapAddress) == 24);
+WINOS_BOOT_ABI_ASSERT(boot_info_memory_map_count_offset,
+    offsetof(WINOS_BOOT_INFO, MemoryMapCount) == 32);
+WINOS_BOOT_ABI_ASSERT(boot_info_memory_map_entry_size_offset,
+    offsetof(WINOS_BOOT_INFO, MemoryMapEntrySize) == 40);
+WINOS_BOOT_ABI_ASSERT(boot_info_reserved_offset,
+    offsetof(WINOS_BOOT_INFO, Reserved) == 44);
+
 WINOS_BOOT_ABI_ASSERT(memory_region_size, sizeof(WINOS_MEMORY_REGION) == 32);
 WINOS_BOOT_ABI_ASSERT(memory_region_attributes_offset,
     offsetof(WINOS_MEMORY_REGION, Attributes) == 24);
@@ -270,6 +289,24 @@ WINOS_BOOT_ABI_ASSERT(boot_info_architecture_data_offset,
     offsetof(WINOS_BOOT_INFO, ArchitectureDataAddress) == 168);
 WINOS_BOOT_ABI_ASSERT(boot_info_v4_size,
     sizeof(WINOS_BOOT_INFO_V4) == 208);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_magic_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Magic) == 0);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_version_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Version) == 8);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_header_size_offset,
+    offsetof(WINOS_BOOT_INFO_V4, HeaderSize) == 12);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_architecture_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Architecture) == 16);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_flags_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Flags) == 20);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_memory_map_address_offset,
+    offsetof(WINOS_BOOT_INFO_V4, MemoryMapAddress) == 24);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_memory_map_count_offset,
+    offsetof(WINOS_BOOT_INFO_V4, MemoryMapCount) == 32);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_memory_map_entry_size_offset,
+    offsetof(WINOS_BOOT_INFO_V4, MemoryMapEntrySize) == 40);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_reserved_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Reserved) == 44);
 WINOS_BOOT_ABI_ASSERT(boot_info_v4_framebuffer_offset,
     offsetof(WINOS_BOOT_INFO_V4, Framebuffer) == 48);
 WINOS_BOOT_ABI_ASSERT(boot_info_v4_bootstrap_memory_offset,
@@ -293,6 +330,8 @@ typedef struct WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK {
 } WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK;
 WINOS_BOOT_ABI_ASSERT(boot_resource_alignment,
     offsetof(WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK, Resource) == 8);
+WINOS_BOOT_ABI_ASSERT(boot_resource_physical_base_offset,
+    offsetof(WINOS_BOOT_RESOURCE, PhysicalBase) == 0);
 WINOS_BOOT_ABI_ASSERT(boot_resource_virtual_base_offset,
     offsetof(WINOS_BOOT_RESOURCE, VirtualBase) == 8);
 WINOS_BOOT_ABI_ASSERT(boot_resource_size_offset,
