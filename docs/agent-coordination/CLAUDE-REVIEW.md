@@ -96,19 +96,43 @@ Git is not available on this machine, so the exact HEAD SHA could not be instrum
 
 ---
 
-### [Medium] Bitmap backing must be contained within a single non-USABLE EFI region
+### [Medium] Bitmap backing must be contained within a single non-USABLE EFI region (Focus B)
 
-**Location:** `Kernel/Memory/PhysicalMemoryManager.cpp`, `PhysicalMemoryManager::Initialize` (bitmap-is-reserved check, approximately lines 232–248).
+**Location:** `Kernel/Memory/PhysicalMemoryManager.cpp`, `PhysicalMemoryManager::Initialize` (bitmap-is-reserved check, lines 232–248).
 
-**Evidence:** The bitmap's physical backing must lie wholly within one region whose type is not `WINOS_MEMORY_USABLE`. If the bitmap spans a boundary between two adjacent non-USABLE regions, initialization returns false.
+**Evidence:** The bitmap's physical backing must lie wholly within one region whose type is not `WINOS_MEMORY_USABLE`. If the bitmap spans a boundary between two adjacent non-USABLE regions (e.g. `WINOS_MEMORY_RESERVED` adjacent to `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`), `bitmap_is_reserved` remains `false` and initialization returns `false`.
 
-**Failure scenario:** A memory map where the bootstrap arena (containing the bitmap) straddles two adjacent reserved regions would be rejected even though no USABLE memory is involved.
+**Failure scenario:** A memory map where the bootstrap arena (containing the bitmap) straddles two adjacent reserved or reclaimable regions (or where v4 descriptor splitting divides the arena at a resource boundary) is rejected even though 100% of the bitmap physical pages are non-USABLE memory.
 
-**Impact:** False-positive PMM initialization failure on certain memory maps. Conservative but potentially over-broad.
+**Impact:** False-positive PMM initialization failure on certain split or heterogeneous memory maps. Conservative fail-closed behavior, but over-broad rejection.
 
-**Recommendation:** Allow the bitmap backing to span multiple adjacent non-USABLE regions, provided every page of the backing is covered by non-USABLE regions. This is a relaxation, not a safety reduction, because the bitmap pages themselves are marked allocated and never freed.
+**Recommendation:** Verify page-by-page that every physical page covering the bitmap backing range `[bitmap_physical_address, bitmap_end)` is covered by a region whose `Type != WINOS_MEMORY_USABLE`, rather than requiring all pages to sit inside a single region entry.
 
-**Confidence:** Needs test (depends on memory-map layouts encountered in practice).
+**Confidence:** Confirmed (code read; single-region check `bitmap_physical_address >= region.Base && bitmap_end <= region_end`).
+
+---
+
+### [Informational] Focus A Assessment: Memory-map growth buffer replacement ordering & stale unmap sequence
+
+**Location:** `EFI/main.c`, `ExitBootServices` retry loop, buffer-growth branch (lines 1851–1999).
+
+**Evidence:** When `GetMemoryMap` returns `EFI_BUFFER_TOO_SMALL` before the first `ExitBootServices` attempt, the loader:
+1. Allocates replacement region array physical pages.
+2. Unmaps old virtual identity range via `WinOSX64UnmapIdentityRange(PageTable, OldPhysical, OldPages)`.
+3. Clears physical allocation via `gBS->FreePages(OldPhysical, OldPages)`.
+4. Maps new physical pages via `WinOSX64MapRange` & verifies permissions.
+5. Frees old map pool `gBS->FreePool(OldMap)`.
+6. Updates `WinOSMemoryRegions` and `WinOSMemoryRegionsPhysical`.
+7. Rebuilds resource map via `BuildBootResourceMap`.
+
+**Assessment:** The proposed unmap-before-free ordering is confirmed safe and eliminates the latent dangling-mapping window. Specifically:
+- `WinOSX64UnmapIdentityRange` verifies expected identity leaf PTEs and executes `__native_invlpg` on unmapped pages prior to freeing physical pages via `FreePages`.
+- Rebuilding the resource map via `BuildBootResourceMap` immediately re-registers the new physical allocation and updates resource coverage cleanly.
+- No overlap exists between old and replacement physical allocations.
+
+**Recommendation:** Maintain this ordering. Ensure error handling on `WinOSX64MapRange` failure halts boot cleanly without leaving partially-mapped states.
+
+**Confidence:** Confirmed (code path verified).
 
 ---
 
