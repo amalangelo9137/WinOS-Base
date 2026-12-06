@@ -13,6 +13,14 @@ Do not treat an unreviewed proposal as an accepted decision.
 - **Accepted constraints:** The agent may inspect the local working tree and write its review document, but this initial assignment is review-only. No source edits, commits, pushes, or branch changes.
 - **Status:** Accepted as the coordination workflow.
 
-### Pending — Phase 1 boot architecture review
+### 2026-12-06 — Keep validation-only v4 translation non-fatal
 
-Await the independent review in `CLAUDE-REVIEW.md`. Each substantive finding will be accepted, rejected, or deferred here with a short rationale.
+- **Finding:** EFI halted if `TranslateEfiMemoryMapV4` failed, although v3 remained the active handoff and the v4 result was discarded.
+- **Decision:** Accepted. A v4 validation failure must not prevent an otherwise valid v3 boot.
+- **Implementation:** Commit `7d2d446bfb112b6a7b07ea448fcaa1c859c14b31`. The producer records a volatile local diagnostic flag and continues to unchanged v3 translation. No logging occurs between final `GetMemoryMap` and `ExitBootServices`.
+- **Constraints:** v4 validation still runs; v3 translation failures remain fatal. No v4 handoff or reclamation is enabled.
+- **Validation:** Source change committed; local compile and QEMU test pending.
+
+### Pending — Remaining Phase 1 boot architecture findings
+
+Capacity-bound concern is rejected; conventional-memory coverage requires evidence; PMM bitmap coverage and stale mapping findings need targeted review.
