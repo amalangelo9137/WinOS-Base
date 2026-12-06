@@ -109,11 +109,16 @@ static EFI_STATUS AllocateLoaderPages(
 		return EFI_INVALID_PARAMETER;
 
 	EFI_PHYSICAL_ADDRESS MaximumAddress = 0x00007FFFFFFFFFFFULL;
-	return gBS->AllocatePages(
+	const EFI_STATUS Status = gBS->AllocatePages(
 		AllocateMaxAddress,
 		EfiLoaderData,
 		PageCount,
 		&MaximumAddress);
+	if (EFI_ERROR(Status))
+		return Status;
+
+	*PhysicalAddress = MaximumAddress;
+	return EFI_SUCCESS;
 }
 
 static uint32_t TranslateEfiMemoryType(UINT32 Type)
