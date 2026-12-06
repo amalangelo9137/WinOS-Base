@@ -1926,6 +1926,24 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			}
 			NewRegions = (WINOS_MEMORY_REGION*)(UINTN)NewRegionsPhysical;
 
+			/*
+			 * The provider page tables are not active yet, so their leaf
+			 * mappings can be edited directly without a TLB shootdown.
+			 * Verify and remove the old identity mapping before its physical
+			 * pages are returned to firmware.
+			 */
+			const UINT64 OldRegionsVirtual =
+				(UINT64)(UINTN)WinOSMemoryRegions;
+			const UINT64 OldRegionsSize =
+				(UINT64)WinOSRegionPages * EFI_PAGE_SIZE;
+			if (OldRegionsVirtual != WinOSMemoryRegionsPhysical ||
+				!WinOSX64UnmapIdentityRange(
+					&X64PageTables, OldRegionsVirtual, OldRegionsSize))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to verify and unmap the old WinOS memory-region array!");
+				while (TRUE) __halt();
+			}
+
 			Status = gBS->FreePages(
 				WinOSMemoryRegionsPhysical, WinOSRegionPages);
 			if (EFI_ERROR(Status))
@@ -1934,13 +1952,29 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				while (TRUE) __halt();
 			}
 
+			/*
+			 * Install and verify the replacement mapping before publishing
+			 * the new pointer or rebuilding the resource inventory.
+			 */
+			if (!WinOSX64MapRange(&X64PageTables,
+				(UINT64)(UINTN)NewRegions,
+				(UINT64)(UINTN)NewRegions,
+				(UINT64)NewRegionPages * EFI_PAGE_SIZE,
+				0x3ULL | (1ULL << 63)) ||
+				!WinOSX64VerifyRangePermissions(&X64PageTables,
+					(UINT64)(UINTN)NewRegions,
+					(UINT64)NewRegionPages * EFI_PAGE_SIZE,
+					TRUE, TRUE, FALSE))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to map or verify the expanded WinOS memory-region array!");
+				while (TRUE) __halt();
+			}
+
 			Status = gBS->FreePool(MMap);
 			if (EFI_ERROR(Status))
 			{
 				DEBUG_PRINT(ERROR, L"Failed to release old memory map buffer! %r", Status);
-
-				while (TRUE)
-					__halt();
+				while (TRUE) __halt();
 			}
 
 			MMap = NewMap;
@@ -1949,20 +1983,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			WinOSRegionPages = NewRegionPages;
 			WinOSRegionCapacity = NewRegionCapacity;
 			MMapCapacity = NewCapacity;
-
-			if (!WinOSX64MapRange(&X64PageTables,
-				(UINT64)(UINTN)WinOSMemoryRegions,
-				(UINT64)(UINTN)WinOSMemoryRegions,
-				WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
-				0x3ULL | (1ULL << 63)) ||
-				!WinOSX64VerifyRangePermissions(&X64PageTables,
-					(UINT64)(UINTN)WinOSMemoryRegions,
-					WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
-					TRUE, TRUE, FALSE))
-			{
-				DEBUG_PRINT(ERROR, L"Failed to map or verify the expanded WinOS memory-region array!");
-				while (TRUE) __halt();
-			}
 
 			/* Refresh the descriptor for the replacement region-array pages. */
 			if (!BuildBootResourceMap(
