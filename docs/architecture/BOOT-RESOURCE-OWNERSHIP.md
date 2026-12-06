@@ -1,0 +1,169 @@
+# WinOS Boot-Producer Resource Ownership Contract
+
+Status: architecture contract draft for the next boot-protocol revision. This document does not change protocol v3, the current EFI handoff, or the kernel ABI. Protocol-v3 behavior remains the compatibility baseline until a separately reviewed versioned extension is implemented.
+
+## 1. Purpose
+
+The boot producer temporarily allocates memory to load and enter the kernel. The kernel must be able to identify those allocations, understand which components still depend on them, and reclaim only the ranges whose release conditions have been satisfied.
+
+The contract is producer-neutral. EFI is one producer; a future chainloader, firmware-independent loader, or test harness must describe resources using the same generic semantics. The kernel must not interpret EFI memory types, handles, protocols, or descriptor layouts.
+
+The contract solves two separate questions:
+
+1. **Classification:** What allocation is this, and who currently owns it?
+2. **Lifetime:** What kernel milestone must be reached before the allocation can be released?
+
+A memory-map type alone is not sufficient to answer both questions. In particular, `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE` says that a range may become reclaimable, but does not identify the allocation or prove that its last consumer has stopped using it.
+
+## 2. Ownership model
+
+Every described resource has exactly one ownership state at handoff:
+
+- **Producer-owned:** The producer allocated or controls the resource. The kernel may read or use it as specified, but must not repurpose it before its release condition.
+- **Kernel-owned:** Ownership has been transferred to the kernel. The producer must no longer access or modify it.
+- **Shared-read-only:** Both sides may read it during the documented handoff window; neither may mutate it after the handoff is finalized.
+
+Ownership is not inferred from the physical memory-map type. The resource descriptor is authoritative for ownership, while the memory map remains authoritative for physical availability and broad memory classification.
+
+The producer must not describe a range as kernel-owned unless it has relinquished all producer-side references to it.
+
+## 3. Resource descriptor semantics
+
+The next protocol revision should expose a bounded array of fixed-width, naturally aligned resource descriptors. The common descriptor must contain:
+
+| Field | Meaning |
+|---|---|
+| Physical base | Start of the resource's physical backing |
+| Virtual base | Handoff virtual address, or zero if it is not mapped |
+| Size | Byte length of the resource |
+| Resource kind | Generic purpose from the common enum |
+| Ownership | Producer-owned, kernel-owned, or shared-read-only |
+| Release condition | The earliest named kernel milestone after which release may be considered |
+| Flags | Defined generic attributes; reserved bits must be zero |
+
+All address and size arithmetic must be overflow-checked. Physical ranges must be page-aligned and lie within the described physical-memory map. Virtual ranges must be canonical and mapped when a nonzero virtual base is supplied. Descriptors must not overlap unless a future explicitly defined shared/subrange rule permits it.
+
+The array itself must remain readable for as long as the kernel needs to validate and consume it. Its address, count, stride, version and total span must be validated before any descriptor is dereferenced.
+
+The descriptor array is metadata, not permission to free memory. A release condition is a necessary condition, not an instruction to reclaim immediately.
+
+## 4. Initial generic resource kinds
+
+The initial common resource-kind set should cover:
+
+- Kernel image
+- Producer transition stack
+- Producer page-table storage
+- Boot information
+- Memory-map array
+- Architecture-state block
+- Bootstrap memory arena
+- Producer metadata
+- Other explicitly identified producer allocation
+
+Kinds describe purpose, not architecture-specific representation. For example, the x86-64 producer page-table storage kind does not expose PML4/PDP/PD/PT formats to the common protocol. Those details remain in architecture-specific state when required.
+
+Unknown resource kinds must be rejected by a consumer that requires a complete ownership audit. They must never be treated as automatically reclaimable.
+
+## 5. Release conditions and dependency gates
+
+The common release-condition set should include:
+
+- **Never automatic:** Keep reserved until an explicit kernel policy releases it.
+- **After handoff data consumed:** The kernel has validated and copied every field it needs from the resource and no live pointer refers to it.
+- **After stack transition:** The kernel is no longer executing on, or referencing, the producer transition stack.
+- **After address-space transition:** The kernel has activated its own address-space root and no longer uses the producer's page-table hierarchy or its backing pages.
+- **After explicit kernel release:** The kernel has made a resource-specific decision and completed all required teardown.
+
+The kernel must verify the relevant condition itself. It must not trust a producer's claim that a milestone has occurred, and it must not reclaim a range while any live mapping, pointer, stack frame, page-table entry, DMA operation, or subsystem still depends on it.
+
+A resource may have dependencies beyond its nominal release milestone. The kernel's dependency check takes precedence. For example, a producer page-table allocation is not releasable merely because CR3 changed if the kernel retained a pointer into those tables or is still using a mapping that depends on a table page being edited in place.
+
+## 6. Current x86-64 EFI producer inventory
+
+The current EFI implementation provides the following relevant allocations:
+
+| Resource | Current backing / purpose | Current safe treatment |
+|---|---|---|
+| Kernel image | Relocated PE image allocated as EFI loader code | Keep; it is the running kernel image |
+| Producer page-table storage | 128 pages allocated separately by `WinOSX64InitializePageTables` | Candidate for release after the kernel-owned CR3 transition and dependency audit |
+| Bootstrap arena | Contiguous arena containing the PMM bitmap and kernel page-table pool | Kernel-owned; retain |
+| Dedicated kernel stack | 64 KiB usable stack, with guard pages in its surrounding allocation | Kernel-owned after stack transition; retain while active |
+| Boot-info object | Protocol-v3 handoff structure | Retain until all required fields have been copied or are no longer referenced |
+| Memory-map array | Translated WinOS memory-region entries | Retain until PMM and later consumers no longer reference it |
+| x86-64 state | Architecture-specific handoff state | Retain until all transition fields have been consumed |
+| EFI memory-map buffer and other loader allocations | Producer-side temporary metadata | Keep reserved unless individually identified and proven unused |
+
+The 128-page producer page-table storage is distinct from the bootstrap arena's page-table pool. The active producer root is in the bootstrap pool; the separately allocated 128-page region contains additional live provider-created tables. The kernel clones the mappings into a new hierarchy allocated from the bootstrap pool, activates the new root, and currently retains the old allocation.
+
+The current protocol-v3 memory map conservatively classifies EFI boot-services allocations as `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`. The PMM does not automatically reclaim that type. This is intentional: v3 does not identify each allocation or encode its precise release gate.
+
+## 7. Proposed treatment of the current page-table allocation
+
+For the current x86-64 path, the future descriptor for the separate 128-page allocation should identify:
+
+- Kind: producer page-table storage
+- Ownership at handoff: producer-owned
+- Physical base and size: exact allocation returned by the EFI page allocator
+- Virtual base: the mapping actually used by the producer, if retained in the final address space
+- Release condition: after address-space transition
+
+The kernel may release this range only after all of the following are true:
+
+1. The kernel-owned root is active in CR3.
+2. The kernel confirms its active root and recursive mapping refer to the kernel-owned hierarchy.
+3. Post-switch mapping and permission tests pass.
+4. No kernel data structure retains a pointer to the old producer tables.
+5. The kernel's page-table-management code no longer reads or writes the old allocation.
+6. The range is still classified as bootloader-reclaimable in the physical memory map and is not covered by another reservation.
+
+The current QEMU test log demonstrates successful activation and post-switch VMM regression tests. It does not, by itself, prove that every old-table pointer has been discarded or authorize freeing the allocation. Therefore v3 continues to retain it.
+
+## 8. Validation requirements for the kernel
+
+Before accepting a future descriptor array, the kernel must validate:
+
+- Protocol version, descriptor-array address, count, stride, alignment and complete byte span.
+- Defined resource kinds, ownership values, release conditions and flags.
+- Nonzero sizes and non-overflowing physical and virtual ranges.
+- Physical alignment and containment within the supplied physical-memory coverage.
+- Virtual canonicality and mapping when a virtual address is supplied.
+- Descriptor overlap and conflicts with the kernel image, bootstrap arena, active stack, boot info, memory map, architecture state and framebuffer.
+- Consistency between resource ownership and broad memory-map classification.
+- Required resources for the selected architecture and boot path.
+- That no resource marked producer-owned or shared is simultaneously advertised as general usable RAM.
+
+Malformed or ambiguous descriptors must fail closed: keep the affected memory reserved and reject the handoff if a required resource cannot be validated. Never guess an allocation's size or infer it from a nearby memory-map entry.
+
+## 9. Compatibility and migration
+
+- Protocol v3 remains unchanged and supported as the current baseline.
+- Do not append fields to the v3 structures or reinterpret existing reserved fields.
+- The resource-descriptor array belongs in a new, explicitly versioned protocol revision with a new magic/version and updated ABI size/offset assertions.
+- A v4 producer must still provide the existing v3-equivalent boot information and architecture state unless a separately reviewed v4 change explicitly replaces them.
+- The kernel must keep the v3 conservative behavior: no automatic reclamation of producer allocations that cannot be identified and proven unused.
+- EFI-specific translation stays inside the EFI producer. The kernel consumes only generic resource descriptors and generic memory classifications.
+
+## 10. Non-goals
+
+This contract does not:
+- Reclaim the current 128-page allocation in protocol v3.
+- Change the current PMM reclaim policy.
+- Require an immediate protocol-v4 implementation.
+- Expose EFI descriptors or firmware handles to the kernel.
+- Define DMA/IOMMU ownership, device hot-plug, runtime firmware services, or ACPI table lifetime beyond the existing memory-map classification.
+- Change the current x86-64 entry ABI, PE image format, or framebuffer requirement.
+
+## 11. Source basis
+
+The current allocation and handoff behavior was checked against:
+
+- `Boot/WinOSBootProtocol.h`
+- `EFI/main.c`
+- `EFI/X64Paging.h`
+- `Kernel/Memory/PhysicalMemoryManager.cpp`
+- `Kernel/Architecture/x86_64/VirtualMemoryManager.cpp`
+- `Kernel/Boot/KernelEntryV2.cpp`
+- `WINOS_BOOTLOADER_CONFORMANCE_X64.md`
+
+This document is a proposed architecture contract. It must be reviewed alongside the next protocol revision before being treated as a normative ABI specification.
