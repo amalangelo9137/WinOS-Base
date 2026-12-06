@@ -1,6 +1,6 @@
 # EFI Boot Producer — Allocation Inventory and v4 Implementation Plan
 
-Status: source audit complete; page-backed protocol storage is partially implemented. The v3 ABI, magic/version, memory-map translation, and kernel consumer remain unchanged.
+Status: allocation inventory complete; page-backed protocol storage and producer-side v4 descriptor construction are implemented behind the existing v3 handoff. The v3 ABI, magic/version, memory-map translation, and kernel consumer remain unchanged.
 
 ## 1. Purpose
 
@@ -25,7 +25,7 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 | x86-64 architecture state | `AllocatePages`, `EfiLoaderData` (one page) | Read by the kernel during entry validation and transition | Exact page extent is now available; release only after the consumer proves all state fields are consumed |
 | EFI file-info buffer | `AllocatePool`, `EfiLoaderData` | Freed inside `LoadFileIntoRAM` before handoff | Not a live handoff resource |
 | Temporary/replaced memory-map and region buffers | `AllocatePool`, `EfiLoaderData` | Old buffers are freed if map capacity grows | Only final live allocations matter; untracked pool backing remains reserved |
-| Resource descriptor array (not yet implemented) | To be page-backed with `AllocatePages`, `EfiLoaderData` | Must remain readable while the kernel validates and copies descriptors | Its own complete backing pages must appear in the resource inventory; self-description must not create overlap |
+| Resource descriptor array | `AllocatePages`, `EfiLoaderData` (16-entry capacity) | Built and validated by the EFI producer, but not passed through the active v3 header | Its own complete backing pages are described exactly once; v3 remains active until a v4-aware kernel exists |
 
 ## 3. Key findings
 
@@ -106,6 +106,29 @@ Integrate resource construction before the final map query, validate map capacit
 
 ### Phase 1.3.5f — Producer validation
 Add producer-side structural checks and diagnostic markers. Test the v4 producer metadata in a non-booting or explicitly gated path before enabling v4 handoff.
+
+## 8.1 Current producer-side descriptor construction
+
+Phase 1.3.5c adds a page-backed resource array with capacity for 16 descriptors. The EFI producer maps that array into the prepared x86-64 address space, emits its self-descriptor, and validates every entry before the final memory-map / `ExitBootServices` loop.
+
+The current inventory describes:
+
+1. Loaded kernel image.
+2. Raw PE staging buffer.
+3. Active firmware transition stack.
+4. Lower kernel-stack guard page.
+5. Usable dedicated kernel stack.
+6. Upper kernel-stack guard page.
+7. Separate producer page-table storage.
+8. Boot-info allocation.
+9. WinOS memory-region array allocation.
+10. Architecture-state allocation.
+11. Bootstrap arena.
+12. Resource descriptor array backing pages (self-description).
+
+The producer validates page alignment, nonzero sizes, physical-address bounds, canonical virtual ranges, known kind/ownership/release values, zero reserved fields, and pairwise physical/virtual non-overlap. Unmapped guard pages and the raw staging buffer use `VirtualBase = 0`.
+
+The resource array is currently an internal producer-side validation artifact. The active boot-info header remains v3 and does not expose its address or count. The v3 memory-map translator is unchanged, and no resource is reclaimed. This deliberate gate prevents the current v3-only kernel from receiving a v4 handoff it cannot parse.
 
 ## 9. Non-goals
 
