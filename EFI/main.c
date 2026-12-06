@@ -1843,6 +1843,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	BOOLEAN BootServicesExited = FALSE;
 	BOOLEAN ExitBootServicesAttempted = FALSE;
+	/* v4 translation is diagnostic-only while the active handoff remains v3. */
+	volatile BOOLEAN V4ValidationFailed = FALSE;
 
 	for (UINTN Attempt = 0; Attempt < 16; ++Attempt)
 	{
@@ -2007,9 +2009,13 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			WinOSMemoryRegions, WinOSRegionCapacity,
 			&V4ValidationRegionCount))
 		{
-			if (!ExitBootServicesAttempted)
-				DEBUG_PRINT(ERROR, L"v4 EFI memory-map translation validation failed!");
-			while (TRUE) __halt();
+			/*
+			 * v4 is not the active handoff. Preserve the diagnostic state,
+			 * but never let this validation-only pass block a valid v3 boot.
+			 * Do not print here: GetMemoryMap has supplied the key for the
+			 * immediately following ExitBootServices call.
+			 */
+			V4ValidationFailed = TRUE;
 		}
 
 		UINTN WinOSRegionCount = 0;
