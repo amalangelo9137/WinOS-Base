@@ -364,6 +364,89 @@ static BOOLEAN WinOSX64GetLeafEntry(
     return TRUE;
 }
 
+
+/* Resolve a 4 KiB leaf-entry pointer without modifying the hierarchy. */
+static BOOLEAN WinOSX64GetLeafEntryPointer(
+    WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    UINT64** LeafEntry)
+{
+    if (Tables == NULL || Tables->Root == NULL || LeafEntry == NULL ||
+        !WinOSX64IsCanonical(VirtualAddress) ||
+        (VirtualAddress & WINOS_X64_PAGE_MASK) != 0)
+        return FALSE;
+
+    const UINTN Pml4Index = (UINTN)((VirtualAddress >> 39) & 0x1FF);
+    const UINTN PdptIndex = (UINTN)((VirtualAddress >> 30) & 0x1FF);
+    const UINTN PdIndex = (UINTN)((VirtualAddress >> 21) & 0x1FF);
+    const UINTN PtIndex = (UINTN)((VirtualAddress >> 12) & 0x1FF);
+
+    UINT64 Entry = Tables->Root[Pml4Index];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
+        return FALSE;
+    UINT64* Pdpt = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+
+    Entry = Pdpt[PdptIndex];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
+        return FALSE;
+    UINT64* Pd = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+
+    Entry = Pd[PdIndex];
+    if ((Entry & 1ULL) == 0 || (Entry & (1ULL << 7)) != 0)
+        return FALSE;
+    UINT64* Pt = (UINT64*)(UINTN)(Entry & WINOS_X64_ADDRESS_MASK);
+
+    *LeafEntry = &Pt[PtIndex];
+    return TRUE;
+}
+
+/*
+ * Remove an identity-mapped range from the not-yet-active provider tables.
+ * Validate the entire range before clearing any leaf, so a mismatch cannot
+ * leave a partially unmapped allocation. Intermediate tables are retained.
+ */
+static BOOLEAN WinOSX64UnmapIdentityRange(
+    WINOS_X64_PAGE_TABLES* Tables,
+    UINT64 VirtualAddress,
+    UINT64 Size)
+{
+    if (Tables == NULL || Tables->Root == NULL || Size == 0 ||
+        (VirtualAddress & WINOS_X64_PAGE_MASK) != 0 ||
+        (Size & WINOS_X64_PAGE_MASK) != 0 ||
+        VirtualAddress > UINT64_MAX - Size)
+        return FALSE;
+
+    const UINT64 End = VirtualAddress + Size;
+    if (End == 0 || End > WinOSX64MaxPhysicalAddressExclusive ||
+        !WinOSX64IsCanonical(VirtualAddress) ||
+        !WinOSX64IsCanonical(End - 1) ||
+        (VirtualAddress >> 48) != ((End - 1) >> 48))
+        return FALSE;
+
+    /* Pass one: prove every leaf is the expected identity mapping. */
+    for (UINT64 Page = VirtualAddress; Page < End;
+         Page += WINOS_X64_PAGE_SIZE)
+    {
+        UINT64* Leaf = NULL;
+        if (!WinOSX64GetLeafEntryPointer(Tables, Page, &Leaf) ||
+            (*Leaf & 1ULL) == 0 ||
+            (*Leaf & WINOS_X64_ADDRESS_MASK) != Page)
+            return FALSE;
+    }
+
+    /* Pass two: clear only the verified leaf entries. */
+    for (UINT64 Page = VirtualAddress; Page < End;
+         Page += WINOS_X64_PAGE_SIZE)
+    {
+        UINT64* Leaf = NULL;
+        if (!WinOSX64GetLeafEntryPointer(Tables, Page, &Leaf))
+            return FALSE;
+        *Leaf = 0;
+    }
+
+    return TRUE;
+}
+
 static BOOLEAN WinOSX64IsPageMapped(
     const WINOS_X64_PAGE_TABLES* Tables,
     UINT64 VirtualAddress,
