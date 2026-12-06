@@ -1,6 +1,6 @@
 # WinOS Boot Protocol v4 — Resource Descriptor ABI Design
 
-Status: ABI declarations implemented in the shared header. The EFI producer now builds and validates an internal page-backed resource inventory, but does not expose it through the active v3 handoff. The v4 header producer, kernel v4 consumer, v4 memory-map translation, and resource-release behavior remain unimplemented.
+Status: ABI declarations, internal EFI resource inventory, and a separate v4 memory-map translator are implemented. The resource array and v4-translated map are validation-only; the active handoff remains v3. The v4 header producer, kernel v4 consumer, and resource-release behavior remain unimplemented.
 
 ## 1. Design goals
 
@@ -162,7 +162,7 @@ Rules:
 6. Reclamation may add pages to the PMM only when the physical-memory map permits that class of memory to be reclaimed and the kernel has proved the descriptor's release gate.
 7. The PMM must not free a page that intersects any still-live resource extent.
 
-For the EFI producer, v4 must define an explicit translation policy for loader allocations: EFI `EfiLoaderData` pages that are fully inventoried by v4 resource descriptors may be translated to `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`, while kernel image pages and any untracked loader allocation remain `WINOS_MEMORY_RESERVED`. The resource descriptors then gate when those reclaimable pages may actually enter the PMM. This is a v4 producer policy; it does not alter the existing v3 translation. A v4 producer must not mark a page reclaimable unless its complete page extent is represented by a validated descriptor and all allocations sharing that page are accounted for.
+The EFI producer's separate v4 translator now implements an explicit policy for loader allocations: exact `EfiLoaderData` extents covered by producer-owned descriptors with a defined release gate may be translated to `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`; kernel-owned, shared-read-only, and never-automatic resource extents remain reserved. The translator splits EFI descriptors at resource boundaries, validates that every resource extent is covered by compatible EFI loader/boot-services descriptors, and leaves untracked loader-data gaps reserved. Existing `EfiBootServicesCode/Data` classification is preserved outside resource overrides. The descriptors still gate when reclaimable pages may actually enter the PMM. This v4-only path does not alter the existing v3 translator and is currently exercised only as an internal validation pass.
 
 A descriptor is page-granular because the PMM manages pages. Firmware pool suballocations must not be emitted as overlapping descriptors. The producer must coalesce allocations sharing backing pages into a single non-overlapping page extent, normally classified as `PRODUCER_METADATA`, and use the most conservative release condition needed by any object in that extent. The producer must not claim a page as independently reclaimable while another allocation sharing that page remains live.
 
@@ -263,4 +263,4 @@ The design was checked against the current `main` branch versions of:
 - `Kernel/Memory/PhysicalMemoryManager.cpp` — current conservative PMM initialization and memory-type handling.
 - `docs/architecture/BOOT-RESOURCE-OWNERSHIP.md` — ownership and release-gate rationale.
 
-The ABI declarations are implemented in the shared header. The producer/consumer design remains a specification only and must be reviewed separately before runtime support is added.
+The ABI declarations are implemented in the shared header. The EFI producer has an internal resource inventory and v4 memory-map translation path, but still emits v3. The kernel v4 consumer and runtime resource-release behavior must be reviewed and implemented separately before v4 handoff is enabled.
