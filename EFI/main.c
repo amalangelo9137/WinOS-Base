@@ -91,6 +91,31 @@ static BOOLEAN ApplyKernelBaseRelocations(
 	return Offset == RelocationSize;
 }
 
+static BOOLEAN CalculateLoaderPageCount(UINTN Size, UINTN* PageCount)
+{
+	if (Size == 0 || PageCount == NULL ||
+		Size > (UINTN)-1 - (EFI_PAGE_SIZE - 1))
+		return FALSE;
+
+	*PageCount = (Size + EFI_PAGE_SIZE - 1) / EFI_PAGE_SIZE;
+	return *PageCount != 0;
+}
+
+static EFI_STATUS AllocateLoaderPages(
+	UINTN PageCount,
+	EFI_PHYSICAL_ADDRESS* PhysicalAddress)
+{
+	if (PageCount == 0 || PhysicalAddress == NULL)
+		return EFI_INVALID_PARAMETER;
+
+	EFI_PHYSICAL_ADDRESS MaximumAddress = 0x00007FFFFFFFFFFFULL;
+	return gBS->AllocatePages(
+		AllocateMaxAddress,
+		EfiLoaderData,
+		PageCount,
+		&MaximumAddress);
+}
+
 static uint32_t TranslateEfiMemoryType(UINT32 Type)
 {
 	switch (Type)
@@ -1232,31 +1257,47 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (WinOSRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 	{
 		DEBUG_PRINT(ERROR, L"WinOS memory-region capacity overflow!");
-
-		while (TRUE)
-			__halt();
+		while (TRUE) __halt();
 	}
+
+	/*
+	 * Page-backed protocol storage gives the v4 producer exact allocation
+	 * extents. The current v3 structure and memory-map policy are unchanged.
+	 */
+	EFI_PHYSICAL_ADDRESS WinOSBootInfoPhysical = 0;
+	EFI_PHYSICAL_ADDRESS WinOSMemoryRegionsPhysical = 0;
+	UINTN WinOSBootInfoPages = 0;
+	UINTN WinOSRegionPages = 0;
 	WINOS_BOOT_INFO* WinOSBootInfo = NULL;
 	WINOS_MEMORY_REGION* WinOSMemoryRegions = NULL;
-	Status = gBS->AllocatePool(EfiLoaderData, sizeof(WINOS_BOOT_INFO),
-		(void**)&WinOSBootInfo);
+
+	if (!CalculateLoaderPageCount(sizeof(WINOS_BOOT_INFO),
+		&WinOSBootInfoPages))
+		while (TRUE) __halt();
+
+	Status = AllocateLoaderPages(WinOSBootInfoPages,
+		&WinOSBootInfoPhysical);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS boot information: %r", Status);
-
-		while (TRUE)
-			__halt();
+		DEBUG_PRINT(ERROR, L"Failed to allocate page-backed WinOS boot information: %r", Status);
+		while (TRUE) __halt();
 	}
-	Status = gBS->AllocatePool(EfiLoaderData,
-		WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION),
-		(void**)&WinOSMemoryRegions);
+	WinOSBootInfo = (WINOS_BOOT_INFO*)(UINTN)WinOSBootInfoPhysical;
+
+	UINTN WinOSRegionBytes =
+		WinOSRegionCapacity * sizeof(WINOS_MEMORY_REGION);
+	if (!CalculateLoaderPageCount(WinOSRegionBytes, &WinOSRegionPages))
+		while (TRUE) __halt();
+
+	Status = AllocateLoaderPages(WinOSRegionPages,
+		&WinOSMemoryRegionsPhysical);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate WinOS memory-region array: %r", Status);
-
-		while (TRUE)
-			__halt();
+		DEBUG_PRINT(ERROR, L"Failed to allocate page-backed WinOS memory-region array: %r", Status);
+		while (TRUE) __halt();
 	}
+	WinOSMemoryRegions =
+		(WINOS_MEMORY_REGION*)(UINTN)WinOSMemoryRegionsPhysical;
 
 
 	DEBUG_PRINT(INFO, L"Memory map buffer allocated @ %p, capacity %u bytes.",
@@ -1307,15 +1348,20 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
+	EFI_PHYSICAL_ADDRESS X64StatePhysical = 0;
+	UINTN X64StatePages = 0;
 	WINOS_BOOT_X86_64_STATE* X64State = NULL;
-	Status = gBS->AllocatePool(EfiLoaderData, sizeof(WINOS_BOOT_X86_64_STATE),
-		(void**)&X64State);
+	if (!CalculateLoaderPageCount(sizeof(WINOS_BOOT_X86_64_STATE),
+		&X64StatePages))
+		while (TRUE) __halt();
+
+	Status = AllocateLoaderPages(X64StatePages, &X64StatePhysical);
 	if (EFI_ERROR(Status))
 	{
-		DEBUG_PRINT(ERROR, L"Failed to allocate x86-64 boot state: %r", Status);
-		while (TRUE)
-			__halt();
+		DEBUG_PRINT(ERROR, L"Failed to allocate page-backed x86-64 boot state: %r", Status);
+		while (TRUE) __halt();
 	}
+	X64State = (WINOS_BOOT_X86_64_STATE*)(UINTN)X64StatePhysical;
 
 	WINOS_X64_PAGE_TABLES X64PageTables;
 	if (!PrepareWinOSX64Handoff(MMap, MMapSize, DSize,
@@ -1403,44 +1449,43 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			if (NewRegionCapacity > (UINTN)-1 / sizeof(WINOS_MEMORY_REGION))
 			{
 				DEBUG_PRINT(ERROR, L"WinOS memory-region growth capacity overflow!");
-
-				while (TRUE)
-					__halt();
+				while (TRUE) __halt();
 			}
+			UINTN NewRegionBytes =
+				NewRegionCapacity * sizeof(WINOS_MEMORY_REGION);
+			UINTN NewRegionPages = 0;
+			if (!CalculateLoaderPageCount(NewRegionBytes, &NewRegionPages))
+				while (TRUE) __halt();
+
 			EFI_MEMORY_DESCRIPTOR* NewMap = NULL;
 			WINOS_MEMORY_REGION* NewRegions = NULL;
+			EFI_PHYSICAL_ADDRESS NewRegionsPhysical = 0;
 
 			Status = gBS->AllocatePool(
 				EfiLoaderData,
 				NewCapacity,
 				(void**)&NewMap
 			);
-
 			if (EFI_ERROR(Status))
 			{
 				DEBUG_PRINT(ERROR, L"Failed to grow memory map buffer! %r", Status);
-
-				while (TRUE)
-					__halt();
+				while (TRUE) __halt();
 			}
 
-			Status = gBS->AllocatePool(EfiLoaderData,
-				NewRegionCapacity * sizeof(WINOS_MEMORY_REGION),
-				(void**)&NewRegions);
+			Status = AllocateLoaderPages(NewRegionPages, &NewRegionsPhysical);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to grow WinOS memory-region array! %r", Status);
-
-				while (TRUE)
-					__halt();
+				DEBUG_PRINT(ERROR, L"Failed to grow page-backed WinOS memory-region array! %r", Status);
+				while (TRUE) __halt();
 			}
-			Status = gBS->FreePool(WinOSMemoryRegions);
+			NewRegions = (WINOS_MEMORY_REGION*)(UINTN)NewRegionsPhysical;
+
+			Status = gBS->FreePages(
+				WinOSMemoryRegionsPhysical, WinOSRegionPages);
 			if (EFI_ERROR(Status))
 			{
-				DEBUG_PRINT(ERROR, L"Failed to release old WinOS memory-region array! %r", Status);
-
-				while (TRUE)
-					__halt();
+				DEBUG_PRINT(ERROR, L"Failed to release old page-backed WinOS memory-region array! %r", Status);
+				while (TRUE) __halt();
 			}
 
 			Status = gBS->FreePool(MMap);
@@ -1454,6 +1499,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 			MMap = NewMap;
 			WinOSMemoryRegions = NewRegions;
+			WinOSMemoryRegionsPhysical = NewRegionsPhysical;
+			WinOSRegionPages = NewRegionPages;
 			WinOSRegionCapacity = NewRegionCapacity;
 			MMapCapacity = NewCapacity;
 
