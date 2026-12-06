@@ -1,6 +1,6 @@
 # EFI Boot Producer — Allocation Inventory and v4 Implementation Plan
 
-Status: source audit complete. No EFI runtime behavior or protocol-v3 behavior is changed by this document.
+Status: source audit complete; page-backed protocol storage is partially implemented. The v3 ABI, magic/version, memory-map translation, and kernel consumer remain unchanged.
 
 ## 1. Purpose
 
