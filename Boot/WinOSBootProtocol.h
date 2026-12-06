@@ -161,6 +161,79 @@ typedef struct WINOS_BOOT_INFO {
     uint64_t ArchitectureDataSize;
 } WINOS_BOOT_INFO;
 
+/* Protocol v4 is a distinct ABI. Do not change the v3 constants or types. */
+#define WINOS_BOOT_PROTOCOL_MAGIC_V4 UINT64_C(0x345442534F4E4957) /* "WINOSBT4" */
+#define WINOS_BOOT_PROTOCOL_VERSION_V4 UINT32_C(4)
+
+typedef enum WINOS_BOOT_RESOURCE_KIND {
+    WINOS_BOOT_RESOURCE_KERNEL_IMAGE = 1,
+    WINOS_BOOT_RESOURCE_PRODUCER_STACK = 2,
+    WINOS_BOOT_RESOURCE_PRODUCER_PAGE_TABLES = 3,
+    WINOS_BOOT_RESOURCE_BOOT_INFO = 4,
+    WINOS_BOOT_RESOURCE_MEMORY_MAP = 5,
+    WINOS_BOOT_RESOURCE_ARCHITECTURE_STATE = 6,
+    WINOS_BOOT_RESOURCE_BOOTSTRAP_ARENA = 7,
+    WINOS_BOOT_RESOURCE_PRODUCER_METADATA = 8,
+    WINOS_BOOT_RESOURCE_OTHER = 9
+} WINOS_BOOT_RESOURCE_KIND;
+
+typedef enum WINOS_BOOT_RESOURCE_OWNERSHIP {
+    WINOS_BOOT_OWNERSHIP_PRODUCER = 1,
+    WINOS_BOOT_OWNERSHIP_KERNEL = 2,
+    WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY = 3
+} WINOS_BOOT_RESOURCE_OWNERSHIP;
+
+typedef enum WINOS_BOOT_RESOURCE_RELEASE_CONDITION {
+    WINOS_BOOT_RELEASE_NEVER_AUTOMATIC = 0,
+    WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED = 1,
+    WINOS_BOOT_RELEASE_AFTER_STACK_TRANSITION = 2,
+    WINOS_BOOT_RELEASE_AFTER_ADDRESS_SPACE_TRANSITION = 3,
+    WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE = 4
+} WINOS_BOOT_RESOURCE_RELEASE_CONDITION;
+
+/*
+ * Describes complete, non-overlapping physical backing pages, not an
+ * arbitrary object or firmware pool suballocation. VirtualBase is zero when
+ * the extent is not mapped at handoff; otherwise it maps the same pages.
+ * Flags and Reserved must be zero in protocol v4. Memory-map classification
+ * remains authoritative and is not overridden by this descriptor.
+ */
+typedef struct WINOS_BOOT_RESOURCE {
+    uint64_t PhysicalBase;
+    uint64_t VirtualBase;
+    uint64_t Size;
+    uint32_t Kind;
+    uint32_t Ownership;
+    uint32_t ReleaseCondition;
+    uint32_t Flags;
+    uint64_t Reserved;
+} WINOS_BOOT_RESOURCE;
+
+/*
+ * Protocol v4 repeats the complete v3 prefix field-for-field, then appends
+ * the resource-map reference. Keep WINOS_BOOT_INFO and its v3 constants
+ * unchanged. The descriptor array must remain readable until copied.
+ */
+typedef struct WINOS_BOOT_INFO_V4 {
+    uint64_t Magic;
+    uint32_t Version;
+    uint32_t HeaderSize;
+    uint32_t Architecture;
+    uint32_t Flags;
+    uint64_t MemoryMapAddress;
+    uint64_t MemoryMapCount;
+    uint32_t MemoryMapEntrySize;
+    uint32_t Reserved;
+    WINOS_FRAMEBUFFER Framebuffer;
+    WINOS_BOOTSTRAP_MEMORY BootstrapMemory;
+    uint64_t ArchitectureDataAddress;
+    uint64_t ArchitectureDataSize;
+    uint64_t ResourceMapAddress;
+    uint64_t ResourceMapCount;
+    uint32_t ResourceDescriptorSize;
+    uint32_t ResourceMapFlags;
+} WINOS_BOOT_INFO_V4;
+
 /*
  * Protocol v3 ABI guards. These checks intentionally work in both C and C++
  * without relying on compiler-specific static-assert syntax.
@@ -195,6 +268,47 @@ WINOS_BOOT_ABI_ASSERT(boot_info_bootstrap_memory_offset,
     offsetof(WINOS_BOOT_INFO, BootstrapMemory) == 112);
 WINOS_BOOT_ABI_ASSERT(boot_info_architecture_data_offset,
     offsetof(WINOS_BOOT_INFO, ArchitectureDataAddress) == 168);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_size,
+    sizeof(WINOS_BOOT_INFO_V4) == 208);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_framebuffer_offset,
+    offsetof(WINOS_BOOT_INFO_V4, Framebuffer) == 48);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_bootstrap_memory_offset,
+    offsetof(WINOS_BOOT_INFO_V4, BootstrapMemory) == 112);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_architecture_data_offset,
+    offsetof(WINOS_BOOT_INFO_V4, ArchitectureDataAddress) == 168);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_resource_map_address_offset,
+    offsetof(WINOS_BOOT_INFO_V4, ResourceMapAddress) == 184);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_resource_map_count_offset,
+    offsetof(WINOS_BOOT_INFO_V4, ResourceMapCount) == 192);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_resource_descriptor_size_offset,
+    offsetof(WINOS_BOOT_INFO_V4, ResourceDescriptorSize) == 200);
+WINOS_BOOT_ABI_ASSERT(boot_info_v4_resource_map_flags_offset,
+    offsetof(WINOS_BOOT_INFO_V4, ResourceMapFlags) == 204);
+
+WINOS_BOOT_ABI_ASSERT(boot_resource_size,
+    sizeof(WINOS_BOOT_RESOURCE) == 48);
+#ifdef __cplusplus
+WINOS_BOOT_ABI_ASSERT(boot_resource_alignment,
+    alignof(WINOS_BOOT_RESOURCE) == 8);
+#else
+WINOS_BOOT_ABI_ASSERT(boot_resource_alignment,
+    _Alignof(WINOS_BOOT_RESOURCE) == 8);
+#endif
+WINOS_BOOT_ABI_ASSERT(boot_resource_virtual_base_offset,
+    offsetof(WINOS_BOOT_RESOURCE, VirtualBase) == 8);
+WINOS_BOOT_ABI_ASSERT(boot_resource_size_offset,
+    offsetof(WINOS_BOOT_RESOURCE, Size) == 16);
+WINOS_BOOT_ABI_ASSERT(boot_resource_kind_offset,
+    offsetof(WINOS_BOOT_RESOURCE, Kind) == 24);
+WINOS_BOOT_ABI_ASSERT(boot_resource_ownership_offset,
+    offsetof(WINOS_BOOT_RESOURCE, Ownership) == 28);
+WINOS_BOOT_ABI_ASSERT(boot_resource_release_condition_offset,
+    offsetof(WINOS_BOOT_RESOURCE, ReleaseCondition) == 32);
+WINOS_BOOT_ABI_ASSERT(boot_resource_flags_offset,
+    offsetof(WINOS_BOOT_RESOURCE, Flags) == 36);
+WINOS_BOOT_ABI_ASSERT(boot_resource_reserved_offset,
+    offsetof(WINOS_BOOT_RESOURCE, Reserved) == 40);
+
 
 #undef WINOS_BOOT_ABI_ASSERT
 
