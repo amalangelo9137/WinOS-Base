@@ -287,13 +287,12 @@ WINOS_BOOT_ABI_ASSERT(boot_info_v4_resource_map_flags_offset,
 
 WINOS_BOOT_ABI_ASSERT(boot_resource_size,
     sizeof(WINOS_BOOT_RESOURCE) == 48);
-#ifdef __cplusplus
+typedef struct WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK {
+    uint8_t Prefix;
+    WINOS_BOOT_RESOURCE Resource;
+} WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK;
 WINOS_BOOT_ABI_ASSERT(boot_resource_alignment,
-    alignof(WINOS_BOOT_RESOURCE) == 8);
-#else
-WINOS_BOOT_ABI_ASSERT(boot_resource_alignment,
-    _Alignof(WINOS_BOOT_RESOURCE) == 8);
-#endif
+    offsetof(WINOS_BOOT_RESOURCE_ALIGNMENT_CHECK, Resource) == 8);
 WINOS_BOOT_ABI_ASSERT(boot_resource_virtual_base_offset,
     offsetof(WINOS_BOOT_RESOURCE, VirtualBase) == 8);
 WINOS_BOOT_ABI_ASSERT(boot_resource_size_offset,
