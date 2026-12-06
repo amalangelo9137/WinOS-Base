@@ -185,6 +185,10 @@ static BOOLEAN ValidateBootResourceMap(
 			Current->Ownership < WINOS_BOOT_OWNERSHIP_PRODUCER ||
 			Current->Ownership > WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY ||
 			Current->ReleaseCondition > WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE ||
+			(Current->Ownership == WINOS_BOOT_OWNERSHIP_KERNEL &&
+			 Current->ReleaseCondition != WINOS_BOOT_RELEASE_NEVER_AUTOMATIC) ||
+			(Current->Ownership == WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY &&
+			 Current->ReleaseCondition != WINOS_BOOT_RELEASE_NEVER_AUTOMATIC) ||
 			Current->Flags != 0 || Current->Reserved != 0)
 			return FALSE;
 		if (Current->VirtualBase != 0 &&
