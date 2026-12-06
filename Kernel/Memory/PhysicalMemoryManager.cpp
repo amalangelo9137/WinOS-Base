@@ -229,23 +229,47 @@ namespace WinOS::Memory
             return false;
 
         const uint64_t bitmap_end = bitmap_physical_address + bitmap_pages * PageSize;
-        bool bitmap_is_reserved = false;
-        for (size_t i = 0; i < region_count; ++i)
-        {
-            const WINOS_MEMORY_REGION& region =
-                RegionAt(region_bytes, region_stride, i);
-            if (region.Type == MemoryUsable || region.Length == 0)
-                continue;
 
-            const uint64_t region_end = region.Base + region.Length;
-            if (bitmap_physical_address >= region.Base && bitmap_end <= region_end)
+        /*
+         * The bitmap backing may cross adjacent memory-map entries when the
+         * producer splits an allocation by memory type or resource boundary.
+         * Require continuous coverage by non-USABLE entries, but do not
+         * require the entire backing range to fit inside one entry.
+         *
+         * Region overlap was rejected above, so at most one entry can cover
+         * the current cursor. The map need not be sorted.
+         */
+        uint64_t bitmap_cursor = bitmap_physical_address;
+        while (bitmap_cursor < bitmap_end)
+        {
+            const WINOS_MEMORY_REGION* covering_region = nullptr;
+            uint64_t covering_region_end = 0;
+
+            for (size_t i = 0; i < region_count; ++i)
             {
-                bitmap_is_reserved = true;
-                break;
+                const WINOS_MEMORY_REGION& region =
+                    RegionAt(region_bytes, region_stride, i);
+                if (region.Length == 0)
+                    continue;
+
+                const uint64_t region_end = region.Base + region.Length;
+                if (region.Base <= bitmap_cursor &&
+                    bitmap_cursor < region_end)
+                {
+                    covering_region = &region;
+                    covering_region_end = region_end;
+                    break;
+                }
             }
+
+            if (covering_region == nullptr ||
+                covering_region->Type == MemoryUsable)
+                return false;
+
+            bitmap_cursor = covering_region_end < bitmap_end
+                ? covering_region_end
+                : bitmap_end;
         }
-        if (!bitmap_is_reserved)
-            return false;
 
         m_regions = region_bytes;
         m_region_count = region_count;
