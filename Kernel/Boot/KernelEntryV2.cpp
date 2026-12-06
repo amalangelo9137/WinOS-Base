@@ -2158,13 +2158,13 @@ namespace
 			boot_info->ArchitectureDataAddress != 0 &&
 			boot_info->ArchitectureDataSize >= sizeof(WINOS_BOOT_X86_64_STATE) &&
 			permission_state != nullptr &&
-			permission_VirtualMemory.GetRootVirtualAddress() != 0;
+			VirtualMemory.GetRootVirtualAddress() != 0;
 		Check("permission-parent-state-valid", permission_state_valid);
 
 		if (supervisor_mapped && permission_state_valid)
 		{
 			auto* root = reinterpret_cast<volatile uint64_t*>(
-				permission_VirtualMemory.GetRootVirtualAddress());
+				VirtualMemory.GetRootVirtualAddress());
 			const size_t pml4_index = (Base >> 39) & 0x1FFULL;
 			const uint64_t original_parent = root[pml4_index];
 			const uint64_t supervisor_parent =
