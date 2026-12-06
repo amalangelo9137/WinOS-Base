@@ -1,6 +1,6 @@
 # EFI Boot Producer — Allocation Inventory and v4 Implementation Plan
 
-Status: allocation inventory complete; page-backed protocol storage and producer-side v4 descriptor construction are implemented behind the existing v3 handoff. The v3 ABI, magic/version, memory-map translation, and kernel consumer remain unchanged.
+Status: page-backed protocol storage, producer-side resource descriptors, and a separate v4 memory-map translator are implemented as internal validation behind the existing v3 handoff. The v3 ABI, magic/version, v3 translator, and kernel consumer remain unchanged.
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 ## 3. Key findings
 
 1. The current producer has five page-allocation families relevant to the handoff: kernel image, raw kernel staging buffer, bootstrap arena, dedicated stack plus guards, and the separate 128-page page-table allocation.
-2. The final EFI memory-map buffer remains pool-backed and untracked. The boot-info object, memory-region array, and architecture-state block have now been moved to exact page-backed allocations. This provides physical extent identity without changing the v3 ABI. The resource descriptor array is not yet implemented.
+2. The final EFI memory-map buffer remains pool-backed and untracked. The boot-info object, memory-region array, architecture-state block, and resource descriptor array use exact page-backed allocations. The v3 ABI remains unchanged.
 3. The raw kernel staging buffer is only needed until `PrepareWinOSX64Handoff` has finished using the PE section table. It is not mapped into the final address space. Freeing it before the final memory-map query is a viable way to avoid carrying it as a live v4 resource, provided the implementation confirms no later use of `KernelRaw` or `Section`.
 4. The dedicated stack allocation physically contains guard pages, but only the inner 16 pages are mapped. The resource descriptors must split the physical allocation into lower guard, usable stack, and upper guard extents.
 5. The active provider root is allocated from the bootstrap arena's page-table pool. The separate 128-page allocation is additional provider page-table storage; these are distinct resources and must never be conflated.
@@ -43,7 +43,7 @@ For resources that the kernel must identify precisely, use page-backed allocatio
 - Boot-info object (now page-backed in the current v3 producer; the v3 structure remains unchanged)
 - WinOS memory-region array (now page-backed, including its capacity growth path)
 - Architecture-state block (now page-backed)
-- Resource descriptor array (not yet implemented)
+- Resource descriptor array (implemented as a page-backed, self-described 16-entry array)
 
 The producer must retain each allocation's exact page extent. Capacity calculations, page rounding, and byte-to-page conversion must be overflow-checked.
 
@@ -53,17 +53,19 @@ The resource descriptor array is allocated before the final memory-map / `ExitBo
 
 ## 5. v4 memory-map translation policy
 
-The existing v3 `TranslateEfiMemoryType` and `TranslateEfiMemoryMap` behavior must remain unchanged.
+The existing v3 `TranslateEfiMemoryType` and `TranslateEfiMemoryMap` behavior remains unchanged.
 
-A separate v4 translation path is required. It must:
+A separate `TranslateEfiMemoryMapV4` path is implemented for internal validation. It:
 
 - Keep `EfiLoaderCode` kernel-image pages reserved.
 - Keep all untracked `EfiLoaderData` pages reserved.
 - Split EFI memory descriptors at tracked resource boundaries where necessary.
-- Mark only fully tracked, producer-owned extents with a defined future release gate as `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`.
-- Keep kernel-owned, shared-read-only, never-automatic, and otherwise non-reclaimable extents reserved.
+- Mark exact tracked producer-owned extents with a defined release gate as `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE` when their EFI type is loader data or boot-services code/data.
+- Keep kernel-owned, shared-read-only, never-automatic, and otherwise non-reclaimable resource extents reserved, including when they sit inside a generally reclaimable EFI range.
 - Preserve MMIO, bad, ACPI, and conventional-memory classifications.
-- Ensure output capacity accounts for descriptor splitting and all arithmetic is checked.
+- Ensure output capacity accounts for at most two additional segments per resource descriptor, and check all arithmetic.
+
+The translator validates sorted, non-overlapping EFI descriptors and complete coverage of every resource extent. The final boot loop runs this translator against the current map, then immediately runs the unchanged v3 translator over the same output buffer before constructing the active v3 handoff. Thus v4 policy is exercised without changing the memory map seen by the current kernel.
 
 A resource descriptor never overrides an incompatible EFI memory classification. The memory map remains authoritative for broad physical availability.
 
@@ -93,13 +95,13 @@ The current kernel entry, PMM, and VMM accept protocol v3 only. Therefore:
 Complete. Source audit recorded in this document. No runtime changes.
 
 ### Phase 1.3.5b — Page-backed protocol storage
-In progress. The boot-info object, memory-region array (including growth), and architecture-state block now use page-backed allocations. The v3 ABI, v3 magic/version, EFI memory-map translation, and kernel consumer remain unchanged. The resource descriptor array is still pending.
+Complete. Boot info, the memory-region array (including growth), architecture state, and the resource descriptor array use page-backed allocations. The v3 ABI, v3 magic/version, v3 translator, and kernel consumer remain unchanged.
 
 ### Phase 1.3.5c — Resource descriptor construction
-Build and validate non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation.
+Complete. The producer builds and validates 12 non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation.
 
 ### Phase 1.3.5d — v4 memory-map translation
-Add a separate v4 translator that splits EFI descriptors and leaves all untracked loader memory reserved. Do not modify v3 translation.
+Implementation complete; pending local build and QEMU validation. A separate v4 translator splits EFI descriptors at resource boundaries, preserves non-reclaimable resource extents as reserved, and leaves untracked loader data reserved. The unchanged v3 translator remains the active handoff path.
 
 ### Phase 1.3.5e — Final handoff sequencing
 Integrate resource construction before the final map query, validate map capacity and retry behavior, and keep v4 emission disabled until kernel support is ready.
@@ -109,7 +111,7 @@ Add producer-side structural checks and diagnostic markers. Test the v4 producer
 
 ## 8.1 Current producer-side descriptor construction
 
-Phase 1.3.5c adds a page-backed resource array with capacity for 16 descriptors. The EFI producer maps that array into the prepared x86-64 address space, emits its self-descriptor, and validates every entry before the final memory-map / `ExitBootServices` loop.
+Phase 1.3.5c adds a page-backed resource array with capacity for 16 descriptors. The EFI producer maps that array into the prepared x86-64 address space, emits its self-descriptor, and validates every entry before the final memory-map / `ExitBootServices` loop. The final loop also rebuilds the inventory if memory-map growth replaces the page-backed memory-region array.
 
 The current inventory describes:
 
@@ -128,7 +130,7 @@ The current inventory describes:
 
 The producer validates page alignment, nonzero sizes, physical-address bounds, canonical virtual ranges, known kind/ownership/release values, zero reserved fields, and pairwise physical/virtual non-overlap. Unmapped guard pages and the raw staging buffer use `VirtualBase = 0`.
 
-The resource array is currently an internal producer-side validation artifact. The active boot-info header remains v3 and does not expose its address or count. The v3 memory-map translator is unchanged, and no resource is reclaimed. This deliberate gate prevents the current v3-only kernel from receiving a v4 handoff it cannot parse.
+The resource array and v4-translated memory map are currently internal producer-side validation artifacts. The active boot-info header remains v3 and does not expose the resource-array address or count. The v4 translation result is overwritten by the unchanged v3 translation before the active handoff is built. No resource is reclaimed. This deliberate gate prevents the current v3-only kernel from receiving a v4 handoff it cannot parse.
 
 ## 9. Non-goals
 
