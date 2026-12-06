@@ -1,6 +1,6 @@
 # WinOS Boot Protocol v4 — Resource Descriptor ABI Design
 
-Status: proposed ABI design only. No protocol header, producer, kernel consumer, or release policy is changed by this document.
+Status: ABI declarations implemented in the shared header. EFI producer, kernel v4 consumer, and resource-release behavior remain unimplemented.
 
 ## 1. Design goals
 
@@ -219,16 +219,16 @@ A future v4-aware kernel should support both formats:
 
 A v4 producer must not send v4 to a v3-only kernel. Supporting both protocols in one kernel does not make the v4 ABI backward-compatible with older kernels.
 
-## 12. ABI assertions to add when implementation is authorized
+## 12. ABI assertion coverage
 
-The eventual shared header should assert, in both C and C++ builds:
+The shared header now asserts, in C- and C-compatible form:
 
 - v3 `WINOS_BOOT_INFO` remains 184 bytes with all current offsets unchanged.
 - v4 `WINOS_BOOT_INFO_V4` is 208 bytes with the extension offsets listed above.
 - `WINOS_BOOT_RESOURCE` is 48 bytes with offsets 0, 8, 16, 24, 28, 32, 36 and 40.
 - Fixed-width integer sizes remain 8 and 4 bytes as appropriate.
 
-These assertions belong with the implementation commit, not as an unreviewed modification to the current protocol header.
+The declaration commit includes these layout checks. The integration audit additionally verifies that the current v3 producer and consumers remain unchanged.
 
 ## 13. ABI review findings and required decisions
 
@@ -238,14 +238,14 @@ The initial proposal review identified three rules that must be treated as norma
 2. **Unknown resource kinds:** the initial v4 revision rejects unknown kinds. It does not both reject unknown descriptors and silently retain a non-required unknown descriptor; the former is the consistent fail-closed rule.
 3. **Self-description and guard pages:** the descriptor array must describe its own backing pages, and the usable kernel stack must not claim that unmapped guard pages share its mapped virtual range. Pool pages are coalesced, and guard pages are represented separately.
 
-These points are required constraints for the eventual ABI implementation, not optional optimizations.
+These points are normative constraints for the eventual producer and consumer implementation, not optional optimizations.
 
 ## 14. Explicit non-goals
 
 This design does not:
 
 - Modify protocol v3 or its current 184-byte structure.
-- Implement protocol v4 in the shared header, EFI producer, or kernel.
+- Implement the EFI v4 producer or kernel v4 consumer.
 - Change the PMM's current reclaim behavior.
 - Reclaim the current separate 128-page producer page-table allocation.
 - Claim that the current EFI producer tracks all resource extents required for v4.
@@ -263,4 +263,4 @@ The design was checked against the current `main` branch versions of:
 - `Kernel/Memory/PhysicalMemoryManager.cpp` — current conservative PMM initialization and memory-type handling.
 - `docs/architecture/BOOT-RESOURCE-OWNERSHIP.md` — ownership and release-gate rationale.
 
-This is a proposed ABI design, not an implemented or normative protocol revision. It must receive a separate review before any header or producer/consumer code is changed.
+The ABI declarations are implemented in the shared header. The producer/consumer design remains a specification only and must be reviewed separately before runtime support is added.
