@@ -1,69 +1,49 @@
 # Current Second-Architect Assignment
 
-## Assignment
+## Purpose
 
-Perform a focused, independent review of the current Phase 1.3.5e memory-map growth lifecycle. This is review-only; ChatGPT is implementing the source change.
+Perform a concise, independent review of the current Phase 1.3.5e implementation. This is review-only; do not modify source.
 
-## Baseline
+## Baseline and context
 
-- Repository: `amalangelo9137/WinOS-Base`
-- Branch: `main`
-- Active boot handoff: protocol v3.
-- Current task: Phase 1.3.5e — eliminate stale page-table mappings when the EFI memory-region array is replaced during memory-map buffer growth.
-- Review the actual current HEAD SHA and report it. Do not rely on the SHA below.
-- The user has confirmed the previous non-fatal v4-validation change boots and displays all six pixels.
+- Repository: `amalangelo9137/WinOS-Base`, branch `main`.
+- Review the actual current HEAD and report its exact SHA.
+- Report local dirty/uncommitted state. If Git is unavailable, say so; do not guess the baseline.
+- Protocol v3 remains the active handoff. v4 validation is diagnostic-only; no v4 handoff or reclamation is active.
+- User reports the normal QEMU boot still displays all six pixels after the Phase 1.3.5e changes.
+- A normal boot does **not** prove that the EFI memory-map growth branch was exercised.
 
-## Read first
+## Read only these first
 
 1. `docs/agent-coordination/ARCHITECTURE.md`
-2. `docs/architecture/BOOT-RESOURCE-OWNERSHIP.md`
-3. `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md`
-4. `EFI/main.c`
-5. `EFI/X64Paging.h`
-6. `Kernel/Memory/PhysicalMemoryManager.cpp`
-7. `Kernel/Boot/KernelEntryV2.cpp`
+2. `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md` (relevant resource-array growth section)
+3. `EFI/main.c` (memory-map growth path and resource-map rebuild)
+4. `EFI/X64Paging.h` (identity unmap helper)
+5. `Kernel/Memory/PhysicalMemoryManager.cpp` (bitmap backing validation)
 
-## Focus A — stale mapping correction
+Open other files only if needed to verify a specific claim.
 
-Inspect the EFI memory-map growth path and independently assess this proposed safe ordering:
+## Review questions
 
-1. Allocate replacement map buffer and replacement page-backed region array.
-2. Remove the old region-array identity mapping from the provider page tables, verifying the mapping being removed is the expected identity mapping and the extent is page-aligned.
-3. Only after successful unmapping, free the old region-array pages.
-4. Install and verify the replacement region-array identity mapping.
-5. Update resource descriptors to refer only to the replacement allocation.
-6. Continue to the next GetMemoryMap attempt; do not call ExitBootServices with stale metadata.
+1. Is the unmap → free old pages → map/verify replacement → publish metadata → rebuild resource inventory ordering correct?
+2. Does the unmap helper validate every leaf as the expected identity mapping before clearing any PTE? Are pointer, alignment, overflow, canonicality, and large-page cases handled safely?
+3. Are retained intermediate page tables safe? Is the no-TLB-flush rationale valid in the actual EFI execution context?
+4. Can allocation overlap, partial failure, stale pointers, or stale descriptors leave a usable inconsistent state?
+5. Is the PMM bitmap's requirement to fit inside one non-USABLE memory region a real defect or only a conservative limitation? Give the smallest safe remedy if needed.
+6. Identify any additional concrete correctness issue introduced by these changes. Avoid speculative redesign.
 
-Check:
-- Whether the old mapping can overlap the replacement allocation or any other live mapping.
-- Whether page-table intermediate tables may safely remain allocated after clearing leaf PTEs.
-- Whether unmapping should verify each leaf maps the expected physical page before clearing it.
-- Whether TLB invalidation is relevant (this is pre-ExitBootServices, with provider page tables not yet active via CR3; inspect actual execution context).
-- Failure ordering and whether any partial state can be used after a failed unmap/map.
-- Whether the descriptor array rebuild remains valid and self-consistent.
+## Required response
 
-Do not implement this proposal; recommend corrections if needed.
+Write a short review to `docs/agent-coordination/CLAUDE-REVIEW.md` or return it to the human owner. Include:
+- exact HEAD SHA and dirty status;
+- files actually inspected;
+- findings ordered by severity, each with location, evidence, failure impact, minimal recommendation, confidence, and test requirement;
+- positive confirmations;
+- unresolved questions;
+- targeted tests, especially a test that **actually forces** the memory-map growth path.
 
-## Focus B — PMM bitmap boundary assumption
-
-Independently inspect bootstrap arena bitmap placement and PMM initialization. Determine whether the bitmap's physical backing can straddle adjacent memory-map entries and whether PMM currently assumes the bitmap lies entirely within one non-USABLE region. State whether this is a real current failure, merely a validation limitation, or already handled. Recommend the smallest safe remedy; do not broaden into a PMM redesign.
-
-## Required output
-
-Write findings to `docs/agent-coordination/CLAUDE-REVIEW.md` or return the complete review text.
-
-For each finding include severity, exact function/file, code evidence, failure scenario, smallest correction, confidence, and whether a test is needed.
-
-Also include:
-- Exact HEAD SHA reviewed.
-- Files inspected.
-- Positive confirmations.
-- Open questions.
-- A short targeted test plan.
+Do not repeat old findings unless checking whether a prior fix is correct. Clearly distinguish a confirmed bug from a hypothetical firmware/layout concern.
 
 ## Scope limits
 
-- Review only. Do not edit source, commit, push, or change branches.
-- Do not modify protocol v3/v4 ABI, enable v4 handoff, or add reclamation.
-- Do not redesign PMM/VMM.
-- Do not expand into ARM64, graphics drivers, or Editor work.
+Review only Phase 1.3.5e and directly relevant PMM assumptions. Do not edit source, commit, push, create branches, change ABI, enable v4 handoff/reclamation, or redesign PMM/VMM.
