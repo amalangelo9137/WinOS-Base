@@ -1,0 +1,119 @@
+# EFI Boot Producer — Allocation Inventory and v4 Implementation Plan
+
+Status: source audit complete. No EFI runtime behavior or protocol-v3 behavior is changed by this document.
+
+## 1. Purpose
+
+Protocol v4 resource descriptors must describe exact page-backed physical extents. The EFI producer must not infer allocation ownership from arbitrary pointers, treat pool objects as independent page allocations, or mark untracked EFI loader memory reclaimable.
+
+This document records the current x86-64 EFI producer allocation inventory and the implementation sequence for Phase 1.3.5.
+
+## 2. Current allocation inventory
+
+The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
+
+| Allocation | EFI allocation method/type | Current lifetime / use | v4 treatment |
+|---|---|---|---|
+| Kernel PE image | `AllocatePages`, `EfiLoaderCode` | Remains the executing kernel image | Exact image extent; kernel-owned; never automatic; reserved |
+| Kernel raw-file staging buffer | `AllocatePages`, `EfiLoaderData` | Supplies PE sections and section headers through `PrepareWinOSX64Handoff`; not mapped into the final kernel address space | Prefer freeing after successful handoff preparation and before final memory-map acquisition; otherwise describe exact extent as producer-owned |
+| Bootstrap arena | `AllocatePages`, `EfiLoaderData` | Contains PMM bitmap and kernel page-table pool | Exact arena extent; kernel-owned; never automatic; reserved |
+| Dedicated kernel stack allocation | `AllocatePages`, `EfiLoaderData`; 16 usable pages plus two guard pages | Usable 64 KiB stack remains active after handoff; guard pages remain unmapped | Three non-overlapping descriptors: lower guard, usable stack, upper guard. Do not describe all 18 pages with one nonzero virtual base |
+| Separate EFI page-table storage | `AllocatePages`, `EfiLoaderData`; 128 pages | Provider-created page-table storage; mapped identity; kernel clones mappings and switches CR3 | Exact extent; producer-owned; release after address-space transition, subject to kernel dependency audit |
+| EFI memory-map buffer | `AllocatePool`, `EfiLoaderData` | Used by EFI producer to obtain final map; not consumed by the kernel after handoff | Leave untracked and reserved in the first v4 producer; do not guess its pool backing extent |
+| v3 boot-info object | `AllocatePool`, `EfiLoaderData` | Kernel reads it throughout current v3 boot and PMM/VMM initialization | Replace with page-backed v4 boot-info storage before describing it |
+| WinOS memory-region array | `AllocatePool`, `EfiLoaderData` | Kernel and PMM retain references to the array | Replace with page-backed v4 storage; kernel-owned or producer-owned with a non-reclaiming release policy until the consumer copies it and drops all references |
+| x86-64 architecture state | `AllocatePool`, `EfiLoaderData` | Read by the kernel during entry validation and transition | Replace with page-backed v4 storage; release only after the consumer proves all state fields are consumed |
+| EFI file-info buffer | `AllocatePool`, `EfiLoaderData` | Freed inside `LoadFileIntoRAM` before handoff | Not a live handoff resource |
+| Temporary/replaced memory-map and region buffers | `AllocatePool`, `EfiLoaderData` | Old buffers are freed if map capacity grows | Only final live allocations matter; untracked pool backing remains reserved |
+| Resource descriptor array (not yet implemented) | To be page-backed with `AllocatePages`, `EfiLoaderData` | Must remain readable while the kernel validates and copies descriptors | Its own complete backing pages must appear in the resource inventory; self-description must not create overlap |
+
+## 3. Key findings
+
+1. The current producer has five page-allocation families relevant to the handoff: kernel image, raw kernel staging buffer, bootstrap arena, dedicated stack plus guards, and the separate 128-page page-table allocation.
+2. The final EFI memory-map buffer and current boot-info, region-array, and architecture-state objects use `AllocatePool`. Their backing pages cannot safely be represented as separate object-sized descriptors because EFI pool allocations can share pages.
+3. The raw kernel staging buffer is only needed until `PrepareWinOSX64Handoff` has finished using the PE section table. It is not mapped into the final address space. Freeing it before the final memory-map query is a viable way to avoid carrying it as a live v4 resource, provided the implementation confirms no later use of `KernelRaw` or `Section`.
+4. The dedicated stack allocation physically contains guard pages, but only the inner 16 pages are mapped. The resource descriptors must split the physical allocation into lower guard, usable stack, and upper guard extents.
+5. The active provider root is allocated from the bootstrap arena's page-table pool. The separate 128-page allocation is additional provider page-table storage; these are distinct resources and must never be conflated.
+6. EFI pool allocations not explicitly tracked remain reserved. The v4 producer must not promote broad `EfiLoaderData` ranges to reclaimable merely because some known allocations inside them are described.
+
+## 4. Required v4 allocation strategy
+
+For resources that the kernel must identify precisely, use page-backed allocations with recorded physical base and page count:
+
+- v4 boot-info object
+- WinOS memory-region array
+- architecture-state block
+- resource descriptor array
+
+The producer must retain each allocation's exact page extent. Capacity calculations, page rounding, and byte-to-page conversion must be overflow-checked.
+
+The EFI memory-map scratch buffer may remain pool-backed and untracked in the first implementation. Its pages remain reserved. Temporary pool objects freed before handoff do not appear in the resource array.
+
+The resource descriptor array is allocated before the final memory-map / `ExitBootServices` attempt. Its backing extent is recorded before descriptors are serialized, and the descriptor array describes its own backing pages exactly once.
+
+## 5. v4 memory-map translation policy
+
+The existing v3 `TranslateEfiMemoryType` and `TranslateEfiMemoryMap` behavior must remain unchanged.
+
+A separate v4 translation path is required. It must:
+
+- Keep `EfiLoaderCode` kernel-image pages reserved.
+- Keep all untracked `EfiLoaderData` pages reserved.
+- Split EFI memory descriptors at tracked resource boundaries where necessary.
+- Mark only fully tracked, producer-owned extents with a defined future release gate as `WINOS_MEMORY_BOOTLOADER_RECLAIMABLE`.
+- Keep kernel-owned, shared-read-only, never-automatic, and otherwise non-reclaimable extents reserved.
+- Preserve MMIO, bad, ACPI, and conventional-memory classifications.
+- Ensure output capacity accounts for descriptor splitting and all arithmetic is checked.
+
+A resource descriptor never overrides an incompatible EFI memory classification. The memory map remains authoritative for broad physical availability.
+
+## 6. ExitBootServices sequencing
+
+The final v4 resource array, v4 boot-info, memory-region storage, architecture-state storage, and all backing allocations must exist before the final memory-map acquisition.
+
+The final loop must preserve the current EFI rule: after a successful final `GetMemoryMap`, perform only local memory operations and assignments before `ExitBootServices`. No allocation, freeing, logging, or other Boot Services calls may occur in that interval.
+
+If the map buffer is too small before the first `ExitBootServices` attempt, grow required buffers and restart the map acquisition. If a failure occurs after an `ExitBootServices` attempt, do not call allocation or other Boot Services to recover.
+
+All v4 descriptor bytes, including reserved fields and extension bytes, must be initialized deterministically before the final handoff.
+
+## 7. Compatibility gate
+
+The current kernel entry, PMM, and VMM accept protocol v3 only. Therefore:
+
+- Do not switch the EFI producer to v4 until a kernel v4-aware dispatcher and consumer are implemented and tested.
+- Keep the v3 producer and translator behavior unchanged during producer development.
+- Do not send a v4 magic/version to the current v3-only kernel.
+- Do not reclaim any producer allocation as part of the producer implementation.
+- A future v4-aware kernel must validate the complete resource array and cross-check it against the memory map before using any release condition.
+
+## 8. Implementation sequence
+
+### Phase 1.3.5a — Allocation inventory
+Complete. Source audit recorded in this document. No runtime changes.
+
+### Phase 1.3.5b — Page-backed protocol storage
+Convert only the v4 boot-info, memory-region array, architecture-state block, and resource descriptor array to exact page-backed allocations. Keep the v3 path intact.
+
+### Phase 1.3.5c — Resource descriptor construction
+Build and validate non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation.
+
+### Phase 1.3.5d — v4 memory-map translation
+Add a separate v4 translator that splits EFI descriptors and leaves all untracked loader memory reserved. Do not modify v3 translation.
+
+### Phase 1.3.5e — Final handoff sequencing
+Integrate resource construction before the final map query, validate map capacity and retry behavior, and keep v4 emission disabled until kernel support is ready.
+
+### Phase 1.3.5f — Producer validation
+Add producer-side structural checks and diagnostic markers. Test the v4 producer metadata in a non-booting or explicitly gated path before enabling v4 handoff.
+
+## 9. Non-goals
+
+This phase does not:
+
+- Change the current v3 EFI handoff or v3 memory-map translation.
+- Add kernel v4 dispatch or resource consumption.
+- Reclaim the separate 128-page provider page-table allocation.
+- Change PMM policy or free pages based on producer declarations.
+- Expose EFI memory descriptors, pool allocator internals, or firmware protocol pointers to the kernel.
+- Change the current PE image format, x86-64 entry convention, or framebuffer requirement.
