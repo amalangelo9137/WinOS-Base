@@ -2,33 +2,39 @@
 
 Record accepted decisions after comparing proposals, independent reviews, repository evidence, and human owner direction.
 
-## Decision log
+## Accepted decisions
 
 ### 2026-12-06 — Second-architect review cadence
 
-- **Decision:** Claude performs a consolidated independent review after every three completed logical implementation tasks, rather than after every task or small commit.
-- **Counting:** Count meaningful implementation tasks, not commits. Documentation-only updates and small fixes within a task do not count separately.
-- **Exceptions:** An immediate review may be requested for a major architectural decision or potentially serious correctness issue. The human owner may request one at any time.
-- **Review scope:** Focus on changes since the last reviewed baseline and directly relevant dependencies. Keep the assignment concise; use stable architecture docs as references rather than duplicating them into the prompt.
-- **Tracking:** `STATUS.md` lists the completed tasks and next review point; `CURRENT-TASK.md` contains only the active assignment.
-- **Status:** Accepted by the human owner.
+- Claude performs a consolidated independent review after every three completed logical implementation tasks.
+- Commits, documentation-only updates, and tiny fixes within one task do not count separately.
+- Immediate review is reserved for major architecture decisions or potentially serious correctness issues; the human owner may request one at any time.
+- Reviews focus on changes since the last checkpoint and directly relevant dependencies.
+
+### 2026-12-06 — Git-independent local workflow
+
+- The human owner does not have Git installed locally.
+- GitHub `main` is the shared source of truth. Do not require local Git commands or pretend local commit/dirty-state metadata is available.
+- Claude reports files inspected and local edits; if it cannot establish a GitHub SHA, it says so.
+- ChatGPT cross-checks findings against live GitHub source.
 
 ### 2026-12-06 — Keep validation-only v4 translation non-fatal
 
-- **Finding:** EFI halted if `TranslateEfiMemoryMapV4` failed, although v3 remained the active handoff and the v4 result was discarded.
-- **Decision:** A v4 validation failure must not prevent an otherwise valid v3 boot.
-- **Implementation:** Commit `7d2d446bfb112b6a7b07ea448fcaa1c859c14b31`. The producer records a local diagnostic flag and continues to unchanged v3 translation. No logging occurs between final `GetMemoryMap` and `ExitBootServices`.
-- **Constraints:** v4 validation still runs; v3 translation failures remain fatal. No v4 handoff or reclamation is enabled.
-- **Validation:** User confirmed the normal QEMU boot and six-pixel output.
+- A v4 validation failure must not prevent an otherwise valid v3 boot.
+- Implemented in commit `7d2d446bfb112b6a7b07ea448fcaa1c859c14b31`.
+- v3 translation failures remain fatal. No v4 handoff or reclamation is enabled.
+- User confirmed the normal QEMU boot and six-pixel output.
 
 ### 2026-12-06 — Phase 1.3.5e stale region-array mapping fix
 
-- **Decision:** Remove and verify the old identity mapping before freeing replaced region-array pages; map and verify replacement storage before publishing it and rebuilding the resource inventory.
-- **Implementation:** Commits `61a0f40e689762c88f4d86a825494e1f980d874e`, `e3a405e1e2e1afacb5b93dab38d79796d08d90bd`, and `3064b3114f6287063c520f98fd6df3ad0c8c33c8`.
-- **Validation:** User confirmed the normal QEMU boot and six pixels. A forced memory-map growth test remains outstanding.
-- **Status:** Implementation present; independent review and targeted growth-path validation pending.
+- Remove and verify the old identity mapping before freeing replaced region-array pages; map and verify replacement storage before publishing it and rebuilding the resource inventory.
+- Implemented in commits `61a0f40e689762c88f4d86a825494e1f980d874e`, `e3a405e1e2e1afacb5b93dab38d79796d08d90bd`, and `3064b3114f6287063c520f98fd6df3ad0c8c33c8`.
+- User confirmed normal QEMU boot and six pixels. Forced memory-map growth test remains outstanding.
 
-### Pending
+### 2026-12-06 — PMM bitmap backing may span adjacent non-USABLE regions
 
-- Reassess the PMM bitmap single-region containment assumption after the focused second-architect review.
-- Do not enable v4 handoff or resource reclamation until producer and kernel consumer validation is complete.
+- **Finding:** PMM previously required the complete bitmap page range to fit inside one non-USABLE memory-map entry, rejecting a valid range split across adjacent reserved/reclaimable entries.
+- **Decision:** Accept continuous coverage across multiple non-USABLE entries, regardless of entry ordering. Reject any gap or any USABLE segment.
+- **Implementation:** `PhysicalMemoryManager::Initialize` now advances a coverage cursor across disjoint entries. Kernel preflight cases were added for adjacent non-USABLE entries, a gap, and a USABLE segment.
+- **Commits:** `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
+- **Status:** Source committed; local build/QEMU validation pending.
