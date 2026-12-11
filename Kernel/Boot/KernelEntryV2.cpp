@@ -3977,6 +3977,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!VirtualMemory.ActivateKernelOwnedAddressSpace())
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:SWITCHED\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE\n");
+	if (!VirtualMemory.ValidateActiveKernelOwnedAddressSpace())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS\n");
 	if (!RunKernelOwnedAddressSpaceSmokeTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:BEFORE\n");
