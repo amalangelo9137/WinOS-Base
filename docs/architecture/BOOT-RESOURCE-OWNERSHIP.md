@@ -208,3 +208,10 @@ Synthetic/live VMM regression coverage was added to run both before and after th
 - `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`
 
 Implementation commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`. A 1024-page maximum bounds local interrupt-disabled latency; the regression suite also checks rejection above this limit. Owner Release x64 build and QEMU/OVMF validation are pending. This primitive is not authorization to reclaim the EFI page-table allocation.
+
+
+## 15. Range-unmap continuation guard hardening
+
+A follow-up source review found that checking only the caller's return address protects the caller continuation, but does not explicitly protect the instruction stream inside `UnmapRange` itself. The implementation now obtains a continuation address inside the method through a small `__declspec(noinline)` helper and rejects a target range containing that address as well. The caller continuation and current stack checks remain in place.
+
+Implementation commit: `07a66fc4e0a0a647eacb15201513727f25048704`. This hardening has not yet received owner build/QEMU validation. It does not change the no-reclamation disposition.
