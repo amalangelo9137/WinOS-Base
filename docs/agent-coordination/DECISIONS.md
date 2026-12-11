@@ -56,3 +56,11 @@ Record accepted decisions after comparing proposals, independent reviews, reposi
 - Added EFI startup preflight cases for a valid extent, zero pages, unaligned base, overflowing extent, and beyond-limit extent.
 - Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`.
 - Status: source committed; local build/QEMU validation pending.
+
+
+### 2026-12-11 — EFI descriptor preflight logging fix
+
+- `DEBUG_PRINT` requires a literal level token; conditional expressions cannot be passed as its first argument because the macro concatenates string literals.
+- Use explicit `if/else` branches with literal `INFO` and `ERROR` arguments in EFI preflight tests.
+- Commit: `501f1710593ad447e07c071344ab4e0a68f67132`.
+- Build/QEMU validation remains pending.
