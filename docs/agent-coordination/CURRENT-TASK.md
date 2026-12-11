@@ -31,9 +31,18 @@ No active Claude assignment.
 - No framebuffer pixel markers were included in this log; do not record a new six-pixel confirmation.
 - v3 remains active. This is validation-only; no v4 dispatch or resource reclamation.
 
-## Active implementation task — task 4 of 5
+## Completed task 4 of 5 — v4 metadata backing-identity audit
 
-**V4 metadata backing-identity validation — audit and implement only what can be proven safely.** The current validator checks canonical, non-overlapping virtual ranges and physical resource coverage, but that does not prove that each metadata virtual pointer is mapped, readable, or backed by the physical resource extent declared for it. Audit the existing VMM translation/query APIs and producer inventory, then add a fail-closed page-by-page backing-identity check only if it can be performed without dereferencing untrusted metadata first or changing active v3 behavior. Otherwise document the precise missing prerequisite and add isolated tests for the safe portion. Keep v4 validation-only; do not enable v4 dispatch, PMM use of v4 regions, or reclamation.
+- Audited the current VMM API and producer resource inventory.
+- Confirmed the current VMM Translate API cannot be used during the existing v4 preflight: the preflight runs before VirtualMemoryManager::Initialize, and Translate fails closed while uninitialized.
+- Confirmed a circular-trust issue: the validator cannot safely dereference memory-map/resource pointers until their mappings are proven, but the current VMM requires initialization and trusted page-table access before it can translate them.
+- Resource descriptors alone do not prove that the active CR3 maps a declared virtual range to its declared physical extent.
+- Documented the missing prerequisite and safe validation boundary in docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md (commit `de2e005cb9c80886889571f0cba8fc1813d82647`). The existing 40-case suite remains the isolated coverage for canonicality, arithmetic, aliases, resource extents, and map coverage; it does not claim live mapping proof.
+- No unsafe or circular page-table walker was added. v3 remains active; v4 dispatch and reclamation remain disabled.
+
+## Active implementation task — task 5 of 5
+
+**Pre-VMM page-table inspection design — establish a safe mapping-verification contract.** Define the minimum trusted inputs and access mechanism needed to walk the active x86-64 page tables before VMM initialization. Audit how the EFI producer constructs/maps the boot-info, memory-map, architecture-state, and resource-array pages. Do not implement a live walker until physical page-table access and root provenance are independently established. Add a focused design note and tests for any pure address-translation arithmetic that can be validated without dereferencing physical addresses. Keep protocol v3 active and do not enable v4 reclamation.
 
 ## Next review checkpoint
 
