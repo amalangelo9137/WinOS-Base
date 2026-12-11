@@ -32,7 +32,7 @@ Three logical tasks completed and tested by the project owner:
 - Negative cases cover resource coverage gaps, overlapping/unsorted EFI descriptors, a resource inside conventional memory, insufficient output capacity, and nonzero reserved metadata.
 - Producer-owned resources with `NEVER_AUTOMATIC` are explicitly verified to remain reserved.
 - The preflight is wired into EFI startup. Protocol v3 remains active; v4 handoff emission and reclamation remain disabled.
-- Local build, preflight-marker, and six-pixel QEMU confirmation are pending from the project owner.
+- Owner confirmed all eight named PASS markers and `EFI v4 translator preflight: COMPLETE` from QEMU. The six-pixel framebuffer result was not included in that report; full boot confirmation remains pending.
 
 The next Claude review remains scheduled after five completed logical implementation tasks. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
