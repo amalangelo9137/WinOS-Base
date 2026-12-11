@@ -69,3 +69,21 @@ Do not implement the report's three listed conditions verbatim. The next task sh
 6. Keep protocol v3 active until the contract is implemented, tested, and reviewed. Do not enable v4 dispatch or reclamation.
 
 No source-code fix is authorized by this audit note alone. The next implementation design must resolve the bootstrap circularity rather than paper over it with canonical-address checks or an incorrect assumption that every buffer lies inside the bootstrap arena.
+
+
+## 4. Current entry call chain and a candidate non-circular envelope
+
+A further source trace establishes the exact current path:
+
+- `EFI/main.c` declares `KERNEL_ENTRY` as `void (*)(void*)` and calls `KernelStart(WinOSBootInfo)`.
+- The PE entry is `Kernel/main.cpp::KernelMain(void*)`. It checks the boot pointer's basic address form, then dereferences its first 64-bit word to check the v3 magic before calling `KernelStartV2(boot_info)`.
+- `KernelStartV2` then validates the architecture-state pointer and dereferences it to obtain the CR3 root and kernel stack top before writing CR3.
+- The EFI producer already has the independent local values `X64State->PageTableRootPhysicalAddress`, `X64State->KernelStackBase + X64State->KernelStackSize`, and `X64State->RecursiveMappingIndex` before calling the kernel.
+
+This identifies a concrete candidate for removing the circular dependency: extend the private EFI-to-kernel entry calling convention so EFI passes the boot-info pointer plus the producer root physical address, kernel stack top, and recursive mapping index as direct register arguments (the first four Microsoft x64 integer/pointer argument registers). The kernel entry would validate the scalar arguments without dereferencing boot-info, check supported CR4 mode and physical-address bounds, install the producer CR3, and switch to the supplied kernel stack. Only after the switch would it read and validate the boot-info header and nested pointers, then run a pre-VMM recursive-map verifier using the directly supplied recursive index.
+
+This is a candidate, not yet an approved ABI change. Before implementation, verify the exact compiler/PE entry calling convention, ensure the EFI function-pointer type and exported `KernelMain` signature agree, and define failure behavior for an invalid root/stack/index. The root remains a trusted producer input: no kernel can safely prove that arbitrary CR3 page-table pages are mapped before activating that root without another independently trusted physical-access mechanism. The security contract must therefore state that EFI is the trusted boot producer for this first transition; the kernel then verifies the active hierarchy and all metadata before consuming them.
+
+The existing v3 on-memory structure remains unchanged if this private entry-call extension is used. It changes the EFI-to-kernel entry calling convention, not the v3 structure layout. This distinction needs explicit documentation and compatibility review.
+
+No code has been changed for this candidate. Keep it subject to architecture review before implementation.
