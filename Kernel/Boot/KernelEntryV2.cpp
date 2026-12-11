@@ -334,7 +334,8 @@ namespace
 		const uint64_t cr0 = __readcr0();
 		const uint64_t cr4 = __readcr4();
 		const uint64_t efer = __readmsr(0xC0000080UL);
-		if ((cr0 & (1ULL << 31)) == 0 ||
+		if ((cr0 & ((1ULL << 31) | (1ULL << 16))) !=
+			((1ULL << 31) | (1ULL << 16)) ||
 			(cr4 & ((1ULL << 12) | (1ULL << 17))) != 0 ||
 			(efer & (1ULL << 10)) == 0 ||
 			(efer & (1ULL << 11)) == 0)
@@ -418,6 +419,13 @@ namespace
 				physical_limit, true, true))
 			return false;
 
+		volatile uint8_t current_stack_probe = 0;
+		const uint64_t current_stack_address =
+			reinterpret_cast<uint64_t>(&current_stack_probe);
+		if (current_stack_address < state->StackBase ||
+			current_stack_address >= state->StackBase + state->StackSize)
+			return false;
+
 		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
 		if (arena.PhysicalAddress == 0 ||
 			arena.VirtualAddress != arena.PhysicalAddress ||
@@ -425,14 +433,17 @@ namespace
 			(arena.PhysicalAddress & PreVmmPageMask) != 0 ||
 			(arena.Size & PreVmmPageMask) != 0 ||
 			arena.PhysicalAddress > UINT64_MAX - arena.Size ||
+			(arena.PageTablePoolOffset & PreVmmPageMask) != 0 ||
 			arena.PageTablePoolOffset > arena.Size ||
 			arena.PageTablePoolSize < PreVmmPageSize ||
+			(arena.PageTablePoolSize & PreVmmPageMask) != 0 ||
 			arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
 			arena.PhysicalAddress + arena.PageTablePoolOffset >
 				UINT64_MAX - arena.PageTablePoolSize ||
 			root_physical < arena.PhysicalAddress + arena.PageTablePoolOffset ||
-			root_physical >= arena.PhysicalAddress +
-				arena.PageTablePoolOffset + arena.PageTablePoolSize ||
+			root_physical > arena.PhysicalAddress +
+				arena.PageTablePoolOffset + arena.PageTablePoolSize -
+				PreVmmPageSize ||
 			!PreVmmValidateIdentityRange(
 				arena.VirtualAddress, arena.Size, PreVmmPageSize,
 				root_physical, recursive_index, physical_limit, true, true))
