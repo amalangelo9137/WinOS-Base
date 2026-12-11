@@ -107,7 +107,7 @@ Implementation complete; pending local build and QEMU validation. A separate v4 
 Integrate resource construction before the final map query, validate map capacity and retry behavior, and keep v4 emission disabled until kernel support is ready.
 
 ### Phase 1.3.5f — Producer validation
-Add producer-side structural checks and diagnostic markers. Test the v4 producer metadata in a non-booting or explicitly gated path before enabling v4 handoff.
+In progress. Added an isolated EFI-startup preflight for `TranslateEfiMemoryMapV4` using synthetic descriptors and resource metadata; the active v3 handoff is not modified. The suite checks exact resource-boundary splitting, producer/kernel ownership classification, preservation of untracked loader-data reservations, and `NEVER_AUTOMATIC` handling. Negative cases cover map gaps, overlapping and unsorted descriptors, incompatible conventional-memory coverage, insufficient output capacity, and nonzero reserved resource metadata. Each case emits a named PASS/FAIL marker and the suite emits COMPLETE/FAILED. Source commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`. Pending owner build and QEMU validation before marking this phase complete.
 
 ## 8.1 Current producer-side descriptor construction
 
