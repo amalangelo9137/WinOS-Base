@@ -25,14 +25,22 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Current cycle — task 1 of 5 in progress
+## Current cycle — task 2 of 5 in progress
 
-**EFI v4 memory-map translator preflight suite** has been committed to `main` in `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
+**Task 1 — EFI v4 memory-map translator preflight — passed.** Commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
 - Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
 - Negative cases cover resource coverage gaps, overlapping/unsorted EFI descriptors, a resource inside conventional memory, insufficient output capacity, and nonzero reserved metadata.
 - Producer-owned resources with `NEVER_AUTOMATIC` are explicitly verified to remain reserved.
 - The preflight is wired into EFI startup. Protocol v3 remains active; v4 handoff emission and reclamation remain disabled.
-- Owner confirmed all eight named PASS markers and `EFI v4 translator preflight: COMPLETE` from QEMU. The six-pixel framebuffer result was not included in that report; full boot confirmation remains pending.
+- Owner confirmed all eight named PASS markers and `EFI v4 translator preflight: COMPLETE` from QEMU. The six-pixel framebuffer result was not included in that report.
+
+ 
+**Task 2 — kernel-side v4 metadata validation, validation-only — implementation committed; runtime test pending.**
+- Added a separate v4 metadata validator and 28 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`.
+- Covers header identity/flags, memory-map and resource-array ranges, count/stride bounds, resource kind/ownership/release enums, page alignment, physical limit, canonical virtual ranges, physical/virtual overlap, reserved fields, and non-producer automatic-release rejection.
+- Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
+- Existing v3 dispatch remains unchanged. No v4 consumer activation or resource reclamation.
+- Awaiting owner build and all `KM:BOOTV4:PREFLIGHT` markers.
 
 The next Claude review remains scheduled after five completed logical implementation tasks. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
