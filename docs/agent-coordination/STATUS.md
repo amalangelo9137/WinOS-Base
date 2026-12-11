@@ -137,3 +137,8 @@ Continuation-guard test hardening: commit `70275b4f1b7cb8e058f0408970a981a8769f6
 ## Owner validation — 2026-12-12
 
 Range-unmap validation is now confirmed by the owner's full Release x64 QEMU/OVMF log: all 16 named assertions passed in both pre-switch and post-switch runs, including the caller-continuation guard. The complete run passed the boot, metadata, synthetic page-table, PMM/VMM, alias, large-page, nonpresent, permission, ownership, framebuffer and pixel checks. Optional CPU fault tests remain explicitly disabled/skipped. Corrected prior note: this suite contains 16 assertions, not 17. Real-hardware validation remains outstanding; no EFI producer resource reclamation has been enabled.
+
+
+## UnmapRange continuation hardening — 2026-12-12
+
+Added an explicit guard against unmapping a page containing a continuation inside `UnmapRange` itself, using a no-inline helper; the caller continuation guard remains. Commit: `07a66fc4e0a0a647eacb15201513727f25048704`. The latest owner QEMU/OVMF log validates the prior revision, not this follow-up. Request a fresh Release x64 build/QEMU run before treating this guard as validated. The 128-page EFI producer allocation remains mapped/reserved; no reclamation path is enabled.
