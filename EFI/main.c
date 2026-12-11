@@ -329,6 +329,26 @@ static BOOLEAN CalculateWinOSRegionCapacity(
 	return *RegionCapacity != 0;
 }
 
+static BOOLEAN ValidateEfiMemoryMapDescriptor(
+	const EFI_MEMORY_DESCRIPTOR* Descriptor,
+	UINT64* EndAddress)
+{
+	if (Descriptor == NULL || EndAddress == NULL ||
+		Descriptor->NumberOfPages == 0 ||
+		(Descriptor->PhysicalStart & (EFI_PAGE_SIZE - 1)) != 0 ||
+		Descriptor->NumberOfPages >
+			(UINT64_MAX - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
+		return FALSE;
+
+	const UINT64 End = Descriptor->PhysicalStart +
+		Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+	if (End > WinOSX64MaxPhysicalAddressExclusive)
+		return FALSE;
+
+	*EndAddress = End;
+	return TRUE;
+}
+
 static BOOLEAN AppendTranslatedMemoryRegion(
 	WINOS_MEMORY_REGION* Regions, UINTN Capacity, UINTN* Count,
 	UINT64 Base, UINT64 Length, UINT32 Type)
@@ -427,15 +447,8 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 		const EFI_MEMORY_DESCRIPTOR* Descriptor =
 			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
 				Index * DescriptorSize);
-		if (Descriptor->NumberOfPages == 0 ||
-			(Descriptor->PhysicalStart & (EFI_PAGE_SIZE - 1)) != 0 ||
-			Descriptor->NumberOfPages >
-				(UINT64_MAX - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
-			return FALSE;
-
-		const UINT64 DescriptorEnd = Descriptor->PhysicalStart +
-			Descriptor->NumberOfPages * EFI_PAGE_SIZE;
-		if (DescriptorEnd > WinOSX64MaxPhysicalAddressExclusive ||
+		UINT64 DescriptorEnd = 0;
+		if (!ValidateEfiMemoryMapDescriptor(Descriptor, &DescriptorEnd) ||
 			(Index != 0 && Descriptor->PhysicalStart < PreviousEnd))
 			return FALSE;
 		PreviousEnd = DescriptorEnd;
@@ -529,17 +542,12 @@ static BOOLEAN TranslateEfiMemoryMap(
 	{
 		const EFI_MEMORY_DESCRIPTOR* Descriptor =
 			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap + Index * DescriptorSize);
-		if (Descriptor->NumberOfPages >
-			((UINT64)-1 - Descriptor->PhysicalStart) / EFI_PAGE_SIZE)
-			return FALSE;
-
-		const UINT64 RegionEnd = Descriptor->PhysicalStart +
-			Descriptor->NumberOfPages * EFI_PAGE_SIZE;
-		if (RegionEnd > WinOSX64MaxPhysicalAddressExclusive)
+		UINT64 RegionEnd = 0;
+		if (!ValidateEfiMemoryMapDescriptor(Descriptor, &RegionEnd))
 			return FALSE;
 
 		Regions[Index].Base = Descriptor->PhysicalStart;
-		Regions[Index].Length = Descriptor->NumberOfPages * EFI_PAGE_SIZE;
+		Regions[Index].Length = RegionEnd - Descriptor->PhysicalStart;
 		Regions[Index].Type = TranslateEfiMemoryType(Descriptor->Type);
 		Regions[Index].Reserved = 0;
 		Regions[Index].Attributes = 0;
