@@ -181,7 +181,7 @@ namespace
 			return false;
 
 		const uint64_t pdpt_address = MakeRecursiveAddress(
-			recursive_index, pml4_index, recursive_index, recursive_index);
+			recursive_index, recursive_index, recursive_index, pml4_index);
 		const volatile uint64_t* pdpt =
 			reinterpret_cast<const volatile uint64_t*>(
 				static_cast<uintptr_t>(pdpt_address));
@@ -190,7 +190,7 @@ namespace
 			return false;
 
 		const uint64_t pd_address = MakeRecursiveAddress(
-			recursive_index, pml4_index, pdpt_index, recursive_index);
+			recursive_index, recursive_index, pml4_index, pdpt_index);
 		const volatile uint64_t* pd =
 			reinterpret_cast<const volatile uint64_t*>(
 				static_cast<uintptr_t>(pd_address));
@@ -278,11 +278,11 @@ namespace
 			MakeRecursiveAddress(510, 510, 510, 510) ==
 				0xFFFFFF7FBFDFE000ULL);
 		Check("recursive-pdpt-address",
-			MakeRecursiveAddress(510, 0, 510, 510) ==
-				0xFFFFFF003FDFE000ULL);
+			MakeRecursiveAddress(510, 510, 510, 0) ==
+				0xFFFFFF7FBFC00000ULL);
 		Check("recursive-pd-address",
-			MakeRecursiveAddress(510, 0, 0, 510) ==
-				0xFFFFFF00001FE000ULL);
+			MakeRecursiveAddress(510, 510, 0, 0) ==
+				0xFFFFFF7F80000000ULL);
 		Check("recursive-pt-address",
 			MakeRecursiveAddress(510, 0, 0, 0) ==
 				0xFFFFFF0000000000ULL);
