@@ -269,20 +269,21 @@ namespace
 		uint64_t physical_limit,
 		PRE_VMM_PAGE_INFO* result)
 	{
-		const uint64_t root_context = root_physical;
+		uint64_t root_context = root_physical;
 		const PRE_VMM_PAGE_TABLE_READER reader{
-			const_cast<uint64_t*>(&root_context), &ReadLivePreVmmEntry };
+			&root_context, &ReadLivePreVmmEntry };
 		return PreVmmTranslatePageWithReader(virtual_page, root_physical,
 			recursive_index, physical_limit, reader, result);
 	}
 
-	bool PreVmmValidateIdentityRange(
+	bool PreVmmValidateIdentityRangeWithReader(
 		uint64_t address,
 		uint64_t size,
 		uint64_t alignment,
 		uint64_t root_physical,
 		uint32_t recursive_index,
 		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& reader,
 		bool require_writable,
 		bool require_no_execute,
 		bool require_cache_disable = false)
@@ -296,8 +297,8 @@ namespace
 		for (;;)
 		{
 			PRE_VMM_PAGE_INFO info{};
-			if (!PreVmmTranslatePage(page, root_physical,
-				recursive_index, physical_limit, &info) ||
+			if (!PreVmmTranslatePageWithReader(page, root_physical,
+				recursive_index, physical_limit, reader, &info) ||
 				info.PhysicalPage != page ||
 				info.User ||
 				(require_writable && !info.Writable) ||
@@ -312,6 +313,26 @@ namespace
 			page += PreVmmPageSize;
 		}
 		return true;
+	}
+
+	bool PreVmmValidateIdentityRange(
+		uint64_t address,
+		uint64_t size,
+		uint64_t alignment,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		bool require_writable,
+		bool require_no_execute,
+		bool require_cache_disable = false)
+	{
+		uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			&root_context, &ReadLivePreVmmEntry };
+		return PreVmmValidateIdentityRangeWithReader(address, size,
+			alignment, root_physical, recursive_index, physical_limit,
+			reader, require_writable, require_no_execute,
+			require_cache_disable);
 	}
 
 	struct PRE_VMM_SYNTHETIC_TABLES
@@ -331,7 +352,7 @@ namespace
 	constexpr uint64_t SyntheticLeafPhysical = 0x5000;
 	constexpr uint64_t SyntheticPhysicalLimit = 0x100000;
 	constexpr uint32_t SyntheticRecursiveIndex = 510;
-	constexpr uint64_t SyntheticVirtualPage = 0x0000001234567000ULL;
+	constexpr uint64_t SyntheticVirtualPage = 0x0000000000005000ULL;
 	constexpr uint64_t SyntheticPresentWritableNx =
 		PreVmmPresent | PreVmmWritable | PreVmmNoExecute;
 
@@ -446,6 +467,14 @@ namespace
 				SyntheticPhysicalLimit, reader, &info));
 
 		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] |= PreVmmLargePage;
+		Check("reject-large-page-at-pml4",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
 		SyntheticPreVmmTables.Pdpt[
 			(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmLargePage;
 		Check("reject-large-page-at-pdpt",
@@ -503,6 +532,66 @@ namespace
 			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
 				SyntheticRootPhysical, SyntheticRecursiveIndex,
 				0x200000, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		Check("identity-range-valid-backing-and-policy",
+			PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true, true));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] =
+			0x6000 | SyntheticPresentWritableNx | PreVmmCacheDisable;
+		Check("identity-range-rejects-backing-mismatch",
+			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true, true));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] &=
+			~PreVmmCacheDisable;
+		Check("identity-range-rejects-missing-framebuffer-pcd",
+			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true, true));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmWritable;
+		Check("identity-range-rejects-effective-readonly",
+			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pd[
+			(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmUser;
+		Check("identity-range-rejects-effective-user",
+			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
+		SyntheticPreVmmTables.Pd[
+			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
+		Check("identity-range-rejects-executable-page",
+			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+				true, true));
 
 		ResetSyntheticPreVmmTables();
 		Check("reject-recursive-slot-target",
