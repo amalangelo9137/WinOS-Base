@@ -349,6 +349,64 @@ static BOOLEAN ValidateEfiMemoryMapDescriptor(
 	return TRUE;
 }
 
+static BOOLEAN RunEfiMemoryMapDescriptorPreflightTests(void)
+{
+	EFI_MEMORY_DESCRIPTOR Descriptor;
+	UINT64 EndAddress = 0;
+	BOOLEAN Success = TRUE;
+
+	SetMem(&Descriptor, sizeof(Descriptor), 0);
+	Descriptor.PhysicalStart = 0x00200000ULL;
+	Descriptor.NumberOfPages = 2;
+	const BOOLEAN ValidAccepted =
+		ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress) &&
+		EndAddress == 0x00202000ULL;
+	DEBUG_PRINT(ValidAccepted ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s valid-range",
+		ValidAccepted ? L"PASS" : L"FAIL");
+	Success = Success && ValidAccepted;
+
+	Descriptor.NumberOfPages = 0;
+	const BOOLEAN ZeroRejected =
+		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
+	DEBUG_PRINT(ZeroRejected ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s zero-pages",
+		ZeroRejected ? L"PASS" : L"FAIL");
+	Success = Success && ZeroRejected;
+
+	Descriptor.NumberOfPages = 1;
+	Descriptor.PhysicalStart = 0x00200001ULL;
+	const BOOLEAN UnalignedRejected =
+		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
+	DEBUG_PRINT(UnalignedRejected ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s unaligned-base",
+		UnalignedRejected ? L"PASS" : L"FAIL");
+	Success = Success && UnalignedRejected;
+
+	Descriptor.PhysicalStart = UINT64_MAX - EFI_PAGE_SIZE + 1;
+	Descriptor.NumberOfPages = 2;
+	const BOOLEAN OverflowRejected =
+		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
+	DEBUG_PRINT(OverflowRejected ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s overflowing-range",
+		OverflowRejected ? L"PASS" : L"FAIL");
+	Success = Success && OverflowRejected;
+
+	Descriptor.PhysicalStart = WinOSX64MaxPhysicalAddressExclusive;
+	Descriptor.NumberOfPages = 1;
+	const BOOLEAN PhysicalLimitRejected =
+		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
+	DEBUG_PRINT(PhysicalLimitRejected ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s beyond-cpu-physical-limit",
+		PhysicalLimitRejected ? L"PASS" : L"FAIL");
+	Success = Success && PhysicalLimitRejected;
+
+	DEBUG_PRINT(Success ? INFO : ERROR,
+		L"EFI map descriptor preflight: %s",
+		Success ? L"COMPLETE" : L"FAILED");
+	return Success;
+}
+
 static BOOLEAN AppendTranslatedMemoryRegion(
 	WINOS_MEMORY_REGION* Regions, UINTN Capacity, UINTN* Count,
 	UINT64 Base, UINT64 Length, UINT32 Type)
@@ -1103,6 +1161,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (!WinOSX64DetectPhysicalAddressLimit(
 		&WinOSX64MaxPhysicalAddressExclusive))
+		while (TRUE) __halt();
+
+	if (!RunEfiMemoryMapDescriptorPreflightTests())
 		while (TRUE) __halt();
 
 	gST->ConOut->ClearScreen(gST->ConOut);
