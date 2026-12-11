@@ -109,3 +109,10 @@ The first owner run had 23/24 assertions pass; the only failure was a test-fixtu
 ## Current task — active kernel page-table ownership audit
 
 The kernel now runs `VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace()` immediately after the kernel-owned CR3 switch and before post-switch smoke tests. It checks active CR3/CR4 state, VMM root/index state, root physical and virtual membership in the bootstrap page-table pool, exact recursive self-reference, and a recursive walk proving every present intermediate table page is pool-backed and the mapped leaf count matches the pre-switch validated count. Markers: `KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE` and `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`. Source commits: `be1fb75804fec25d0cf6652748c37440dd5f4935`, `690bb187304b89c4de92f1f826b462b583d26396`, `45ce0fa4fa2d3c25ed9253c0edebaf5f1263ee3e`. Owner Release x64/QEMU validation is pending. This audit does not authorize producer page-table reclamation; v3 remains active and v4 validation-only.
+
+
+## Producer page-table lifetime audit — 2026-12-12
+
+Source audit only; no code/ABI changes. EFI's separate 128-page `EfiLoaderData` page-table allocation is mapped identity/read-write/NX. Kernel `CloneTable` deep-copies all intermediate tables into the bootstrap pool but preserves leaf mappings, so the old allocation remains identity-mapped in the new hierarchy. After CR3 activation, VMM state references the kernel-owned root/pool and retains no direct pointer to the old allocation. This does not prove that all other consumers are gone.
+
+Active v3 translation classifies `EfiLoaderData` as `RESERVED`; the v4 reclaimable classification remains diagnostic-only. PMM frees only `USABLE` pages. The allocation must remain reserved. Future gates: prove no references remain, remove its active identity mapping, consume a versioned resource descriptor, and add a tested PMM reclaim path. No code/ABI change was made.
