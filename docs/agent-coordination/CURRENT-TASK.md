@@ -84,10 +84,10 @@ The kernel does not claim to independently verify the firmware stack before exec
 - New arithmetic/range preflight should emit `KM:BOOTVMM:PREFLIGHT:COMPLETE`.
 - Successful live handoff verification should emit `KM:BOOTVMM:VERIFIED`.
 - Existing boot markers and all six framebuffer pixels must remain intact.
-- Synthetic hierarchy test harness is now implemented; its Release x64 build and QEMU execution are pending.
+- Synthetic hierarchy harness was run by the owner on 2026-12-12: 23/24 assertions passed; `effective-executable-only-when-all-levels-allow` failed because its fixture left NX set in PML4 and PDPT. The walker correctly ORs NX across all four levels. Fixture corrected in commit `6bc9704a7166115e7c8541396d99eaeb35748553`; Release x64 rebuild and QEMU rerun are pending.
 - Owner confirmed the Release x64 build and supplied QEMU/OVMF serial output on 2026-12-12. `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, `KM:ENTRY`, all subsequent kernel/VMM/framebuffer success markers, and the six expected framebuffer pixels were confirmed.
 - `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` is an explicit skip, not a failure; the fault-test gate remains outstanding.
-- Full synthetic page-table hierarchy tests and real-hardware transition validation remain outstanding.
+- Full synthetic page-table hierarchy validation remains outstanding pending rerun after the fixture correction; real-hardware transition validation also remains outstanding.
 - Do not claim real-hardware validation until separately tested.
 
 ## Current technical state
@@ -112,3 +112,8 @@ The startup preflight now runs `RunPreVmmSyntheticHierarchyTests()` before CR3 a
 Coverage includes a valid hierarchy, nonzero indices at all four levels, non-present entries at every level, large-page rejection at PML4/PDPT/PD, invalid recursive-root entry, zero/out-of-range/unresolvable intermediate tables, physical-limit rejection, recursive-slot target rejection, effective RW/US/NX aggregation, identity backing over a two-page range, effective permission policy, and framebuffer PCD enforcement. Parent RW/US/NX bits are accumulated rather than rejected by the structural table-entry check; the identity-range policy rejects user, read-only, and executable mappings as required for these boot resources.
 
 Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`. Static source inspection only; no build or runtime pass is claimed until the owner supplies results.
+
+
+## Synthetic harness first runtime result — 2026-12-12
+
+The owner supplied a QEMU/OVMF log with 23 passing synthetic hierarchy assertions and one failure: `effective-executable-only-when-all-levels-allow`. Inspection showed the test cleared NX only at PD and PT while PML4 and PDPT retained NX, so the expected executable result contradicted the effective-NX aggregation rule. The walker computes effective NX as the OR of NX across PML4, PDPT, PD, and PT; it behaved correctly. The fixture now clears NX at all four levels. Fix commit: `6bc9704a7166115e7c8541396d99eaeb35748553`. Rebuild and rerun are required; no full harness pass is claimed.
