@@ -4,7 +4,7 @@ No active Claude assignment.
 
 ## Next review checkpoint
 
-Claude's last review is complete. Current cycle: 2 of 3 logical implementation tasks.
+Claude's last review is complete. Current cycle: 3 of 3 logical implementation tasks.
 - Review after Task 3 is completed.
 - Review only changes since the last checkpoint and directly relevant dependencies.
 - The human owner may request an earlier review for a major architecture decision or serious correctness concern.
@@ -18,7 +18,7 @@ Claude's last review is complete. Current cycle: 2 of 3 logical implementation t
 - User confirmed all preflight markers and six-pixel QEMU output.
 - Commits: `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
 
-## Current task 2 of 3
+## Completed task 2 of 3
 
 **Force and validate EFI memory-map growth**
 - Added a one-shot, compile-time-only injection that simulates firmware returning `EFI_BUFFER_TOO_SMALL` after a successful map query and before the first `ExitBootServices` attempt.
@@ -27,7 +27,7 @@ Claude's last review is complete. Current cycle: 2 of 3 logical implementation t
 - Test build should emit `TEST: EFI memory-map growth cycle completed.` after the replacement region mapping, map-buffer replacement, and resource inventory rebuild.
 - Normal builds are unchanged when the property is not enabled.
 - Source commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
-- Build/QEMU validation pending.
+- User confirmed the forced-growth marker and normal six-pixel kernel boot.
 
 ## Outstanding
 
