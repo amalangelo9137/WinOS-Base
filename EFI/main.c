@@ -361,49 +361,55 @@ static BOOLEAN RunEfiMemoryMapDescriptorPreflightTests(void)
 	const BOOLEAN ValidAccepted =
 		ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress) &&
 		EndAddress == 0x00202000ULL;
-	DEBUG_PRINT(ValidAccepted ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s valid-range",
-		ValidAccepted ? L"PASS" : L"FAIL");
+	if (ValidAccepted)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: PASS valid-range");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAIL valid-range");
 	Success = Success && ValidAccepted;
 
 	Descriptor.NumberOfPages = 0;
 	const BOOLEAN ZeroRejected =
 		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
-	DEBUG_PRINT(ZeroRejected ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s zero-pages",
-		ZeroRejected ? L"PASS" : L"FAIL");
+	if (ZeroRejected)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: PASS zero-pages");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAIL zero-pages");
 	Success = Success && ZeroRejected;
 
 	Descriptor.NumberOfPages = 1;
 	Descriptor.PhysicalStart = 0x00200001ULL;
 	const BOOLEAN UnalignedRejected =
 		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
-	DEBUG_PRINT(UnalignedRejected ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s unaligned-base",
-		UnalignedRejected ? L"PASS" : L"FAIL");
+	if (UnalignedRejected)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: PASS unaligned-base");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAIL unaligned-base");
 	Success = Success && UnalignedRejected;
 
 	Descriptor.PhysicalStart = UINT64_MAX - EFI_PAGE_SIZE + 1;
 	Descriptor.NumberOfPages = 2;
 	const BOOLEAN OverflowRejected =
 		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
-	DEBUG_PRINT(OverflowRejected ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s overflowing-range",
-		OverflowRejected ? L"PASS" : L"FAIL");
+	if (OverflowRejected)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: PASS overflowing-range");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAIL overflowing-range");
 	Success = Success && OverflowRejected;
 
 	Descriptor.PhysicalStart = WinOSX64MaxPhysicalAddressExclusive;
 	Descriptor.NumberOfPages = 1;
 	const BOOLEAN PhysicalLimitRejected =
 		!ValidateEfiMemoryMapDescriptor(&Descriptor, &EndAddress);
-	DEBUG_PRINT(PhysicalLimitRejected ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s beyond-cpu-physical-limit",
-		PhysicalLimitRejected ? L"PASS" : L"FAIL");
+	if (PhysicalLimitRejected)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: PASS beyond-cpu-physical-limit");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAIL beyond-cpu-physical-limit");
 	Success = Success && PhysicalLimitRejected;
 
-	DEBUG_PRINT(Success ? INFO : ERROR,
-		L"EFI map descriptor preflight: %s",
-		Success ? L"COMPLETE" : L"FAILED");
+	if (Success)
+		DEBUG_PRINT(INFO, L"EFI map descriptor preflight: COMPLETE");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map descriptor preflight: FAILED");
 	return Success;
 }
 
