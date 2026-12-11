@@ -113,10 +113,15 @@ typedef struct WINOS_BOOTSTRAP_MEMORY {
  *
  * The active root table must be located inside the supplied page-table pool.
  * RootTableVirtualAddress must be a valid writable virtual address for that
- * same physical page. The producer must install a recursive page-table
- * mapping at RecursiveMappingIndex before entering the kernel. The kernel's
- * x86-64 VMM uses that mapping to access page-table levels without assuming
- * that arbitrary physical memory is identity-mapped.
+ * same physical page. For the current x86-64 v3 entry transition, the root
+ * page must additionally be identity-mapped at its physical address: the
+ * kernel receives the root physical address independently in the private
+ * entry register envelope and uses this identity mapping as its initial
+ * page-table inspection trust anchor before reading boot metadata. The
+ * producer must install a recursive page-table mapping at
+ * RecursiveMappingIndex before entering the kernel. The kernel's x86-64 VMM
+ * uses that mapping to access page-table levels without assuming that
+ * arbitrary physical memory is identity-mapped.
  *
  * The firmware stack range remains mapped and writable during the transition.
  * The dedicated kernel stack is mapped read/write and non-executable. The
