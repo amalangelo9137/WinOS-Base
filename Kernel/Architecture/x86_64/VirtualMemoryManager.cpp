@@ -524,6 +524,59 @@ namespace WinOS::Architecture::X86_64
         return true;
     }
 
+    bool VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace() const
+    {
+        constexpr uint64_t Cr4La57 = 1ULL << 12;
+        constexpr uint64_t Cr4Pcide = 1ULL << 17;
+
+        if (!m_initialized || !m_kernel_owned_active ||
+            m_root == nullptr || m_kernel_root == nullptr ||
+            m_root != m_kernel_root ||
+            m_root_physical == 0 ||
+            m_root_physical != m_kernel_root_physical ||
+            m_recursive_index == 0 ||
+            m_recursive_index > 511 ||
+            m_recursive_index != m_kernel_recursive_index ||
+            m_pool_virtual == nullptr ||
+            m_pool_size < PageSize ||
+            (__readcr3() & AddressMask) != m_root_physical ||
+            (__readcr4() & (Cr4La57 | Cr4Pcide)) != 0)
+            return false;
+
+        // The active root itself must be a page owned by the kernel's pool,
+        // and its virtual pointer must be the corresponding pool alias.
+        if ((m_root_physical & (PageSize - 1)) != 0 ||
+            m_root_physical < m_pool_physical)
+            return false;
+
+        const uint64_t root_offset = m_root_physical - m_pool_physical;
+        if ((root_offset & (PageSize - 1)) != 0 ||
+            root_offset > m_pool_size - PageSize ||
+            reinterpret_cast<uint64_t>(m_root) !=
+                reinterpret_cast<uint64_t>(m_pool_virtual + root_offset))
+            return false;
+
+        const uint64_t expected_recursive_entry =
+            (m_root_physical & AddressMask) |
+            PageFlags::Present |
+            PageFlags::Writable |
+            PageFlags::NoExecute;
+        if (m_root[m_recursive_index] != expected_recursive_entry)
+            return false;
+
+        // Re-walk the active tree through its live recursive aliases. Passing
+        // the same tree as source and destination makes CompareTables enforce
+        // the pool-backing rule for every present intermediate table page.
+        uint64_t mapped_page_count = 0;
+        if (!CompareTables(m_root, m_root, 3, 0, 0, 0,
+                &mapped_page_count) ||
+            mapped_page_count == 0 ||
+            mapped_page_count != m_kernel_owned_mapped_page_count)
+            return false;
+
+        return true;
+    }
+
     uint64_t* VirtualMemoryManager::GetTable(
         uint64_t virtual_address,
         unsigned target_level) const
