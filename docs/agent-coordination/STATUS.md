@@ -132,3 +132,8 @@ Owner Release x64 build and QEMU/OVMF run pending. No physical frames are freed 
 Owner supplied the post-switch QEMU/OVMF markers: all 16 then-existing range-unmap assertions passed and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK` was emitted. The supplied excerpt did not include pre-switch or framebuffer/pixel markers. A follow-up commit (`ec6eb4b70241a52d498395cf2a7536ad4a21eff6`) adds a 17th assertion for rejection of the caller-continuation page; that new test still needs owner Release x64/QEMU validation. No EFI resource release is enabled; the old producer page-table allocation remains reserved.
 
 Continuation-guard test hardening: commit `70275b4f1b7cb8e058f0408970a981a8769f69d1` adds a volatile post-call marker so the compiler cannot turn the test call into a tail call; this keeps the tested return continuation inside the helper's code page. The updated assertion still awaits owner build/runtime validation.
+
+
+## Owner validation — 2026-12-12
+
+Range-unmap validation is now confirmed by the owner's full Release x64 QEMU/OVMF log: all 16 named assertions passed in both pre-switch and post-switch runs, including the caller-continuation guard. The complete run passed the boot, metadata, synthetic page-table, PMM/VMM, alias, large-page, nonpresent, permission, ownership, framebuffer and pixel checks. Optional CPU fault tests remain explicitly disabled/skipped. Corrected prior note: this suite contains 16 assertions, not 17. Real-hardware validation remains outstanding; no EFI producer resource reclamation has been enabled.
