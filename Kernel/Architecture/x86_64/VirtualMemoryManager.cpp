@@ -820,10 +820,12 @@ namespace WinOS::Architecture::X86_64
         uint64_t physical_base,
         uint64_t size)
     {
+        constexpr uint64_t MaximumUnmapPages = 1024;
         if (!m_initialized || virtual_base == 0 || size == 0 ||
             (virtual_base & PoolAlignmentMask) != 0 ||
             (physical_base & PoolAlignmentMask) != 0 ||
             (size & PoolAlignmentMask) != 0 ||
+            size / PageSize > MaximumUnmapPages ||
             virtual_base > UINT64_MAX - size ||
             physical_base > UINT64_MAX - size)
             return false;
@@ -870,6 +872,7 @@ namespace WinOS::Architecture::X86_64
         // original IF state exactly.
         const uint64_t original_rflags = __readeflags();
         _disable();
+        _ReadWriteBarrier();
 
         bool valid = true;
         for (uint64_t offset = 0; offset < size; offset += PageSize)
@@ -903,6 +906,7 @@ namespace WinOS::Architecture::X86_64
             }
         }
 
+        _ReadWriteBarrier();
         if ((original_rflags & (1ULL << 9)) != 0)
             _enable();
 
