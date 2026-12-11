@@ -2596,6 +2596,8 @@ namespace
 			!VirtualMemory.UnmapRange(Base, physical, Page + 1));
 		Check("range-unmap-zero-size-rejected",
 			!VirtualMemory.UnmapRange(Base, physical, 0));
+		Check("range-unmap-oversized-range-rejected",
+			!VirtualMemory.UnmapRange(Base, physical, 1025 * Page));
 
 		volatile uint8_t stack_marker = 0;
 		const uint64_t stack_page =
