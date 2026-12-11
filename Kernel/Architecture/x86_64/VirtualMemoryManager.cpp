@@ -10,6 +10,11 @@ namespace WinOS::Architecture::X86_64
         constexpr uint64_t AddressSignBit = 1ULL << 47;
         constexpr uint64_t PageIndexMask = 0x1FFULL;
         constexpr uint64_t PoolAlignmentMask = VirtualMemoryManager::PageSize - 1;
+
+        __declspec(noinline) uint64_t GetUnmapRangeContinuationAddress()
+        {
+            return reinterpret_cast<uint64_t>(_ReturnAddress());
+        }
     }
 
     bool VirtualMemoryManager::IsCanonical(uint64_t address)
@@ -866,9 +871,15 @@ namespace WinOS::Architecture::X86_64
             reinterpret_cast<uint64_t>(&stack_marker);
         const uint64_t caller_return_address =
             reinterpret_cast<uint64_t>(_ReturnAddress());
+        // Also protect the instruction stream inside UnmapRange itself. The
+        // no-inline helper returns to a continuation within this method.
+        const uint64_t method_continuation =
+            GetUnmapRangeContinuationAddress();
         if ((stack_address >= virtual_base && stack_address < virtual_end) ||
             (caller_return_address >= virtual_base &&
-             caller_return_address < virtual_end))
+             caller_return_address < virtual_end) ||
+            (method_continuation >= virtual_base &&
+             method_continuation < virtual_end))
             return false;
 
         // This VMM is currently an early single-core, externally serialized
