@@ -20,19 +20,30 @@ No active Claude assignment.
 - The preflight runs before existing v3 transition validation but does not change active dispatch. It does not consume v4 memory maps or reclaim resources.
 - The submitted log did not include framebuffer pixel markers; no new six-pixel confirmation is recorded for this task.
 
-## Active implementation task — task 3 of 5
+## Completed task 3 of 5 — v4 metadata range isolation and memory-map semantic validation
 
-**V4 metadata range isolation and memory-map semantic validation, validation-only — implementation committed; local build/runtime test pending.** Added pairwise virtual-range isolation for boot info, memory map, architecture state, and resource array. Added sorted/non-overlapping/page-aligned memory-map validation, known-type/reserved-field/physical-limit checks, and complete resource-to-memory-map coverage with ownership/release classification cross-checks. Added synthetic alias, malformed-map, classification-mismatch, and coverage-gap cases. Commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`. Awaiting local build and all named `KM:BOOTV4:PREFLIGHT` markers. This remains validation-only; v3 dispatch and no-reclamation policy are unchanged.
+- Added pairwise virtual-range isolation among boot info, memory map, architecture state, and resource descriptor array.
+- Added memory-map page alignment, nonzero size, sorted/non-overlapping ranges, known memory types, zero reserved/attributes fields, overflow-safe extents, and CPU physical-limit checks.
+- Added complete resource-to-memory-map coverage and ownership/release classification cross-checks.
+- Added 11 synthetic rejection cases, bringing the suite to 40 cases.
+- Owner supplied all 40 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`; runtime preflight passed.
+- Commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`.
+- No framebuffer pixel markers were included in this log; do not record a new six-pixel confirmation.
+- v3 remains active. This is validation-only; no v4 dispatch or resource reclamation.
+
+## Active implementation task — task 4 of 5
+
+**V4 metadata backing-identity validation — audit and implement only what can be proven safely.** The current validator checks canonical, non-overlapping virtual ranges and physical resource coverage, but that does not prove that each metadata virtual pointer is mapped, readable, or backed by the physical resource extent declared for it. Audit the existing VMM translation/query APIs and producer inventory, then add a fail-closed page-by-page backing-identity check only if it can be performed without dereferencing untrusted metadata first or changing active v3 behavior. Otherwise document the precise missing prerequisite and add isolated tests for the safe portion. Keep v4 validation-only; do not enable v4 dispatch, PMM use of v4 regions, or reclamation.
 
 ## Next review checkpoint
 
-The latest three-task cycle and its second-architect review are complete. The current five-task cycle has tasks 1 and 2 complete; task 3 is next.
+The latest three-task cycle and its second-architect review are complete. The current five-task cycle has tasks 1, 2, and 3 complete; task 4 is active.
 - Claude's review verdict: APPROVED for all three tasks.
 - ChatGPT independently cross-checked the current source on GitHub `main`; no blocking defect found.
 - Keep v4 handoff and resource reclamation disabled.
 - Next scheduled review is after five new logical implementation tasks, unless a major architecture decision or serious correctness concern warrants an earlier review.
 
-## Completed task 1 of 3 — PMM bitmap backing coverage
+## Previous completed task 1 of 3 — PMM bitmap backing coverage
 
 - PMM validates gap-free coverage across adjacent non-USABLE entries, independent of map ordering.
 - Gaps and USABLE segments are rejected.
@@ -40,7 +51,7 @@ The latest three-task cycle and its second-architect review are complete. The cu
 - User confirmed all preflight markers and six-pixel QEMU output.
 - Commits: `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
 
-## Completed task 2 of 3 — EFI memory-map growth fault injection
+## Previous completed task 2 of 3 — EFI memory-map growth fault injection
 
 - Added a one-shot compile-time injection that sends a successful pre-exit map query through the existing `EFI_BUFFER_TOO_SMALL` growth branch.
 - The old map key is discarded; the next loop iteration obtains a fresh map/key after allocations and remapping.
@@ -49,7 +60,7 @@ The latest three-task cycle and its second-architect review are complete. The cu
 - Commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
 - Scope note: this validates the loader's recovery branch through controlled injection, not every firmware's genuine error behaviour.
 
-## Completed task 3 of 3 — EFI descriptor validation consistency
+## Previous completed task 3 of 3 — EFI descriptor validation consistency
 
 - Shared validator applies nonzero-page, aligned-base, overflow-safe extent, and CPU physical-limit checks to both v3 and v4 translators.
 - EFI startup preflight covers a valid range and four rejection cases.
