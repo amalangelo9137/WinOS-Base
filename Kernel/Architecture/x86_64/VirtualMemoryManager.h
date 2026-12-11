@@ -34,6 +34,8 @@ namespace WinOS::Architecture::X86_64
         bool BuildKernelOwnedAddressSpace();
         bool ValidateKernelOwnedAddressSpace();
         bool ActivateKernelOwnedAddressSpace();
+        // Re-audits the active CR3 and proves every page-table page belongs to the kernel pool.
+        bool ValidateActiveKernelOwnedAddressSpace() const;
         bool IsKernelOwnedAddressSpaceActive() const
         {
             return m_kernel_owned_active;
