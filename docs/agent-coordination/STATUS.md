@@ -120,7 +120,7 @@ Active v3 translation classifies `EfiLoaderData` as `RESERVED`; the v4 reclaimab
 
 ## Transactional range-unmap implementation — 2026-12-12
 
-Added the VMM contiguous-range unmap primitive and regression suite on `main`. It validates the entire virtual-to-physical range before changing PTEs, then clears leaves and invalidates each page. It protects the kernel page-table pool, current stack page, caller continuation, and recursive slot. Local interrupts are disabled during preflight/commit and restored only if originally enabled.
+Added the VMM contiguous-range unmap primitive and regression suite on `main`. It validates the entire virtual-to-physical range before changing PTEs, then clears leaves and invalidates each page. It requires the active CR3 and supported four-level paging mode, and protects the kernel page-table pool, current stack page, caller continuation, and recursive slot. Local interrupts are disabled during preflight/commit and restored only if originally enabled.
 
 Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 16 named assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
 
