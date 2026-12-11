@@ -22,7 +22,7 @@ No active Claude assignment.
 
 ## Active implementation task — task 3 of 5
 
-**V4 metadata range isolation and memory-map semantic validation, validation-only.** Audit and strengthen the validator so metadata buffers cannot alias one another and the v4 memory-map entries are validated before resource descriptors can ever be consumed. Add synthetic success/rejection cases. Keep v3 dispatch active; do not activate v4 consumption or reclamation. This task is not yet implemented.
+**V4 metadata range isolation and memory-map semantic validation, validation-only — implementation committed; local build/runtime test pending.** Added pairwise virtual-range isolation for boot info, memory map, architecture state, and resource array. Added sorted/non-overlapping/page-aligned memory-map validation, known-type/reserved-field/physical-limit checks, and complete resource-to-memory-map coverage with ownership/release classification cross-checks. Added synthetic alias, malformed-map, classification-mismatch, and coverage-gap cases. Commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`. Awaiting local build and all named `KM:BOOTV4:PREFLIGHT` markers. This remains validation-only; v3 dispatch and no-reclamation policy are unchanged.
 
 ## Next review checkpoint
 
