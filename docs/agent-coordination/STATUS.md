@@ -1,6 +1,6 @@
 # Agent Coordination Status
 
-Last updated: 2026-12-06
+Last updated: 2026-12-11
 
 ## Repository baseline
 
@@ -16,39 +16,42 @@ Claude reviewed Phase 1.3.5e. Its report did not establish an exact local baseli
 
 ### Review conclusions
 
-- **Confirmed and fixed:** PMM previously required the bitmap backing to fit inside one non-USABLE region. It now accepts contiguous coverage across adjacent non-USABLE entries, independent of region ordering, while rejecting gaps and USABLE entries.
-- **Already fixed / stale duplicate:** the old region-array identity mapping is cleared and verified before its pages are freed. Claude's report later repeated the obsolete stale-mapping finding despite confirming the fix in Focus A.
-- **Incorrect detail:** Claude said the unmap helper executes `invlpg`; current source does not. This is not required in the EFI growth path because the provider page tables are not active in CR3.
-- **Rejected:** the claimed v4 output-capacity defect. The bound is descriptor capacity plus at most two split boundaries per non-overlapping resource.
+- **Confirmed and fixed:** PMM now accepts continuous bitmap backing across adjacent non-USABLE entries, independent of ordering, while rejecting gaps and USABLE entries.
+- **Already fixed / stale duplicate:** the old region-array identity mapping is cleared and verified before its pages are freed. Claude's report repeated the obsolete finding after confirming the fix elsewhere.
+- **Incorrect detail:** the unmap helper does not execute `invlpg`; this is not required while provider page tables are inactive in CR3.
+- **Rejected:** the claimed v4 output-capacity defect; descriptor capacity plus at most two split boundaries per non-overlapping resource is a conservative bound.
 - **Unproven:** the claim that allocated resource extents may legitimately appear as `EfiConventionalMemory`. Keep coverage validation strict pending specification-backed evidence.
 - **Known limitation, not current failure:** PMM does not reclaim `BOOTLOADER_RECLAIMABLE`; v4 handoff/reclamation remain disabled.
 
-## Current implementation task — 1 of 3
+## Implementation cycle — 2 of 3
 
-**PMM bitmap backing across adjacent non-USABLE regions**
+### Task 1 — PMM bitmap backing coverage
 
-- `PhysicalMemoryManager::Initialize` now advances a cursor across the bitmap's physical page range and requires every byte to be covered by non-USABLE regions.
-- It handles unsorted, disjoint region arrays.
-- Kernel preflight tests cover:
-  - adjacent RESERVED + BOOTLOADER_RECLAIMABLE entries (accept);
-  - a gap (reject);
-  - a USABLE segment inside the backing range (reject).
-- Source commits:
-  - `aa91c7aff6f6a68bcf6b05337984068803885dc3`
-  - `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`
+- Cursor-based validation accepts gap-free coverage across adjacent non-USABLE regions and rejects gaps/USABLE segments.
+- Tests cover adjacent RESERVED + BOOTLOADER_RECLAIMABLE entries, a gap, and a USABLE segment.
+- User confirmed all preflight markers and six-pixel QEMU output.
+- Commits: `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
+
+### Task 2 — EFI memory-map growth fault injection
+
+- Added a one-shot compile-time test hook to simulate a larger required memory map before the first `ExitBootServices` attempt.
+- It discards the prior key, exercises the existing growth path, and obtains a fresh map/key on the next iteration.
+- Build switch: `WinOSEfiForceMemoryMapGrowth=true`.
+- Completion marker: `TEST: EFI memory-map growth cycle completed.`
+- Commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
 - User build/QEMU validation pending.
 
 ## Outstanding
 
-- Force EFI memory-map buffer growth and exercise the unmap/free/remap path. A normal boot does not prove this branch ran.
+- Confirm forced growth marker and normal six-pixel boot.
 - Do not enable v4 handoff or resource reclamation.
-- Next Claude review after two more completed logical implementation tasks.
+- Claude review after one more completed logical implementation task.
 
 ## Working rules
 
 - Human owner runs local builds/tests and makes final scope/architecture decisions.
 - ChatGPT owns implementation unless the human explicitly delegates a bounded task.
 - Claude is an independent reviewer by default, not a concurrent source editor.
-- Keep coordination docs short and link detailed architecture documents instead of copying them.
+- Keep coordination docs short.
 - Do not assume Git is installed locally. Report unavailable metadata honestly.
 - No new branches by default; continue on `main`.
