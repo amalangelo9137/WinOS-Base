@@ -27,8 +27,8 @@ Three logical tasks completed and tested by the project owner:
 
 ## Next cycle
 
-- Start at task 1 of 3.
-- Schedule the next Claude review after three new completed logical implementation tasks.
+- Start at task 1 of 5.
+- Schedule the next Claude review after five new completed logical implementation tasks.
 - Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
 ## Working rules
