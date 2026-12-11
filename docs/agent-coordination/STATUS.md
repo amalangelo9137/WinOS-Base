@@ -25,7 +25,7 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Current cycle — tasks 1–4 of 5 complete; task 5 active
+## Current cycle — all 5 tasks complete; second-architect review pending
 
 **Task 1 — EFI v4 memory-map translator preflight — passed.** Commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
 - Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
@@ -47,9 +47,11 @@ Three logical tasks completed and tested by the project owner:
 
 **Task 4 — V4 metadata backing-identity audit — complete (prerequisite documented; no unsafe code added).** The current VMM Translate API is unavailable before VMM initialization, while v4 metadata pointers cannot be dereferenced until their backing mappings are proven. Resource descriptors alone do not establish live CR3 mappings. Documented the circular-trust boundary and required early-boot mapping-verifier prerequisite in `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md` (commit `de2e005cb9c80886889571f0cba8fc1813d82647`). Existing 40-case suite covers safe arithmetic, canonicality, virtual aliases, resource extents, and map coverage, but not live page-table backing identity. v3 remains active; no v4 dispatch or reclamation.
 
-**Task 5 — Pre-VMM page-table inspection design — active.** Establish trusted inputs and a safe physical page-table access mechanism for verifying metadata mappings before VMM initialization. Audit producer mapping of boot info, memory map, architecture state, and resource array. Document the design and test only pure translation arithmetic; do not implement a live walker without proven root provenance and physical access.
+**Task 5 — Pre-VMM page-table inspection design — complete (design-only).** Audited EFI's four-level producer hierarchy, metadata mappings, page-table pool, root fields, and later resource-array mapping. Added `docs/architecture/PRE-VMM-MAPPING-VERIFIER.md` (commit `09af6dad6cb124a16e077c69729d3148810386a2`) defining a two-phase transition/active-root verification design, page-by-page backing and permission checks, the identity-mapping bootstrap rule, and unresolved preconditions. No live walker or new arithmetic helper was introduced, so no executable arithmetic tests were applicable; a focused test matrix is specified in the design note. v3 remains active; no v4 dispatch, PMM integration, or reclamation.
 
-The next Claude review remains scheduled after five completed logical implementation tasks (tasks 1–5 of this cycle). Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
+**Review checkpoint — pending.** All five tasks in this cycle are complete. Request an independent Claude review of the current `main` source and the proposed two-phase bootstrap/identity-mapping contract. Do not start another implementation task until review findings are assessed.
+
+The five-task review checkpoint is now due. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
 ## Working rules
 
