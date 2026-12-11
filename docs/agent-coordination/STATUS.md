@@ -51,9 +51,9 @@ Three logical tasks completed and tested by the project owner:
 
 **Review checkpoint — completed.** Claude verdict: APPROVED WITH CONDITIONS. Report: `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md`. ChatGPT's source cross-check: `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md`, commit `483be37fa59509835f1bd5d0b72b2cb064935af7`. C-01/S-01 is confirmed as an early-handoff backing-trust gap. C-02 (resource count), C-05 (framebuffer flags), C-03 (recursive slot), and S-02 (resource overlap) are inaccurate or not demonstrated as written. Do not apply those proposed fixes verbatim.
 
-## Current task — C-01 trusted entry transition implementation
+## Completed task — C-01 trusted entry transition
 
-Claude's **APPROVE WITH CONDITIONS** review has been reconciled. The first implementation is committed on `main`; local build and QEMU/OVMF validation are pending.
+Claude's **APPROVE WITH CONDITIONS** review was reconciled. The implementation is committed on `main`; the owner confirmed Release x64 + QEMU/OVMF smoke validation on 2026-12-12, including all six expected framebuffer pixels.
 
 Implemented:
 - EFI passes boot-info pointer, root physical address, kernel-stack top, and recursive index in RCX/RDX/R8/R9.
@@ -71,12 +71,12 @@ Key implementation commits:
 - Compiler barriers: `4ba022e813951219c9575e9a31a5c4c9b5ee383f`
 - Updated conformance/current-task documentation: `fcd32e1012e5658175f7e0612c07ce2156a00947`, `b0980a9c5c756a3d71815e393a7a1a0273088c59`.
 
-Validation still required:
-- Owner's Release x64 build and QEMU/OVMF run.
-- New markers: `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`.
-- All existing markers and six framebuffer pixels must remain intact.
-- A full synthetic page-table hierarchy test harness remains outstanding.
-- Do not claim real-hardware validation from earlier C-01 runs; this new transition has not been tested there.
+Validation outcome and remaining gates:
+- Owner supplied the QEMU/OVMF serial log; `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED` were present.
+- All subsequent listed kernel/VMM/framebuffer success markers were present, and the owner confirmed all six expected framebuffer pixels.
+- `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`: fault-test suite remains unenabled and untested.
+- Full synthetic page-table hierarchy harness remains outstanding.
+- Real-hardware transition validation remains outstanding; QEMU success must not be generalized to physical hardware.
 
 The previous five-task review checkpoint is complete. Claude review is not immediately due again unless a serious correctness issue or major architecture decision appears; the normal cadence is every five completed logical implementation tasks.
 
@@ -88,3 +88,8 @@ The previous five-task review checkpoint is complete. Claude review is not immed
 - Keep coordination docs short.
 - Do not assume Git is installed locally. Report unavailable metadata honestly.
 - No new branches by default; continue on `main`.
+
+
+## Next engineering focus
+
+Build an isolated synthetic page-table hierarchy test harness for the live pre-VMM walker. Keep the production v3 handoff unchanged, preserve fail-closed behavior, and do not enable v4 dispatch or resource reclamation. Define positive and negative cases for each paging level, effective permission accumulation, identity-backing checks, framebuffer PCD, malformed/reserved entries, and range boundaries before implementing the harness.
