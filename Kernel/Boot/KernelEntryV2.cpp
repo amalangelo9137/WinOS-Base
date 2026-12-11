@@ -162,7 +162,7 @@ namespace
 		const uint64_t recursive_entry = root[recursive_index];
 		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
 			(PreVmmPresent | PreVmmWritable) ||
-			(recursive_entry & PreVmmUser) != 0 ||
+			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
 			(recursive_entry & PreVmmNoExecute) == 0 ||
 			(recursive_entry & PreVmmAddressMask) != root_physical)
 			return false;
@@ -175,6 +175,10 @@ namespace
 			static_cast<uint32_t>((virtual_page >> 21) & 0x1FF);
 		const uint32_t pt_index =
 			static_cast<uint32_t>((virtual_page >> 12) & 0x1FF);
+
+		/* The recursive PML4 slot is reserved for the table aliases themselves. */
+		if (pml4_index == recursive_index)
+			return false;
 
 		const uint64_t pml4_entry = root[pml4_index];
 		if (!IsValidPreVmmTableEntry(pml4_entry, physical_limit))
