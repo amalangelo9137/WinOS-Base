@@ -100,6 +100,7 @@ namespace
 	bool IsCanonicalRange(uint64_t address, uint64_t size, uint64_t alignment)
 	{
 		if (address == 0 || size == 0 || alignment == 0 ||
+			(alignment & (alignment - 1)) != 0 ||
 			(address & (alignment - 1)) != 0 ||
 			address > UINT64_MAX - (size - 1))
 			return false;
@@ -290,6 +291,15 @@ namespace
 		Check("recursive-pt-address",
 			MakeRecursiveAddress(510, 0, 0, 0) ==
 				0xFFFFFF0000000000ULL);
+		Check("recursive-pdpt-nonzero-index",
+			MakeRecursiveAddress(510, 510, 510, 1) ==
+				0xFFFFFF7FBFC01000ULL);
+		Check("recursive-pd-nonzero-indices",
+			MakeRecursiveAddress(510, 510, 1, 2) ==
+				0xFFFFFF7F80202000ULL);
+		Check("recursive-pt-nonzero-indices",
+			MakeRecursiveAddress(510, 1, 2, 3) ==
+				0xFFFFFF0040403000ULL);
 		Check("canonical-low-range",
 			IsCanonicalRange(0x1000, sizeof(WINOS_BOOT_INFO), 8));
 		Check("canonical-high-range",
@@ -380,8 +390,9 @@ namespace
 			physical_limit, true, true))
 			return false;
 
-		/* Keep metadata loads after the page-table proof in optimized builds. */
+		/* Keep metadata loads after the mapping proof and block speculation. */
 		_ReadBarrier();
+		_mm_lfence();
 		/* The boot-info object is now mapped, identity-backed and readable. */
 		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
@@ -400,6 +411,7 @@ namespace
 			return false;
 
 		_ReadBarrier();
+		_mm_lfence();
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
 				boot_info->ArchitectureDataAddress);
@@ -3467,6 +3479,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 		Halt();
 
 	_ReadBarrier();
+	_mm_lfence();
 	if (!ValidateBootTransitionInputs(
 		boot_info, page_table_root_physical, kernel_stack_top))
 		Halt();
