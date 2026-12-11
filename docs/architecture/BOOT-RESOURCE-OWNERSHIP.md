@@ -194,7 +194,7 @@ The active v3 translator maps `EfiLoaderData` through the default `RESERVED` cas
 
 ## 14. Transactional range-unmap primitive — implementation checkpoint
 
-The x86-64 VMM now exposes `UnmapRange(virtual_base, physical_base, size)`. It accepts only page-aligned, non-overflowing canonical ranges whose virtual pages map one-to-one to the supplied contiguous physical range. It rejects recursive-slot coverage, overlap with the kernel page-table pool (virtual or physical), the current stack page, and the caller's return address.
+The x86-64 VMM now exposes `UnmapRange(virtual_base, physical_base, size)`. It accepts only page-aligned, non-overflowing canonical ranges whose virtual pages map one-to-one to the supplied contiguous physical range. It requires the expected active CR3 and supported four-level paging mode, and rejects recursive-slot coverage, overlap with the kernel page-table pool (virtual or physical), the current stack page, and the caller's return address.
 
 The operation disables local interrupts while preserving the caller's original IF state. It performs a complete read-only translation preflight over every page before clearing any leaf PTE; only after all pages match does it clear the leaves and execute `INVLPG` for each page. The VMM remains an early single-core, externally serialized component; this is not an SMP shootdown or locking implementation.
 
