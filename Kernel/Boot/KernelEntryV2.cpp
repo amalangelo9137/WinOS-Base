@@ -636,7 +636,7 @@ namespace
 	{
 		WINOS_BOOT_INFO_V4 info{};
 		WINOS_BOOT_RESOURCE resources[2]{};
-		WINOS_MEMORY_REGION memory_map[1]{};
+		WINOS_MEMORY_REGION memory_map[2]{};
 		WINOS_BOOT_X86_64_STATE architecture_state{};
 		constexpr uint64_t PhysicalLimit = 1ULL << 52;
 
@@ -645,8 +645,12 @@ namespace
 		info.HeaderSize = sizeof(info);
 		info.Architecture = WINOS_BOOT_ARCH_X86_64;
 		info.MemoryMapAddress = reinterpret_cast<uint64_t>(memory_map);
-		info.MemoryMapCount = 1;
+		info.MemoryMapCount = 2;
 		info.MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
+		memory_map[0] = { 0x00200000ULL, 0x2000ULL,
+			WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, 0, 0 };
+		memory_map[1] = { 0x00300000ULL, 0x1000ULL,
+			WINOS_MEMORY_RESERVED, 0, 0 };
 		info.ArchitectureDataAddress =
 			reinterpret_cast<uint64_t>(&architecture_state);
 		info.ArchitectureDataSize = sizeof(architecture_state);
@@ -687,6 +691,59 @@ namespace
 			!ValidateBootInfoV4Metadata(nullptr, PhysicalLimit));
 		Check("zero-physical-limit",
 			!ValidateBootInfoV4Metadata(&info, 0));
+
+		const uint64_t original_memory_map_address = info.MemoryMapAddress;
+		const uint64_t original_architecture_address = info.ArchitectureDataAddress;
+		const uint64_t original_resource_map_address = info.ResourceMapAddress;
+		info.ResourceMapAddress = original_memory_map_address;
+		Check("metadata-memory-map-resource-alias",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info.ResourceMapAddress = original_resource_map_address;
+		info.ArchitectureDataAddress = original_memory_map_address;
+		info.ArchitectureDataSize = sizeof(memory_map);
+		Check("metadata-memory-map-architecture-alias",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info.ArchitectureDataAddress = original_architecture_address;
+		info.ArchitectureDataSize = sizeof(architecture_state);
+		info.ResourceMapAddress = reinterpret_cast<uint64_t>(&info);
+		Check("metadata-boot-info-resource-alias",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info.ResourceMapAddress = original_resource_map_address;
+
+		memory_map[1].Base = memory_map[0].Base + 0x1000;
+		Check("overlapping-memory-map-regions",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[1] = { 0x00100000ULL, 0x1000ULL,
+			WINOS_MEMORY_RESERVED, 0, 0 };
+		Check("unsorted-memory-map-regions",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[1] = { 0x00300000ULL, 0x1000ULL,
+			WINOS_MEMORY_RESERVED, 0, 0 };
+		memory_map[0].Reserved = 1;
+		Check("nonzero-memory-map-reserved",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0].Reserved = 0;
+		memory_map[0].Type = 99;
+		Check("unknown-memory-map-type",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0].Type = WINOS_MEMORY_BOOTLOADER_RECLAIMABLE;
+		memory_map[0].Length = 0;
+		Check("zero-memory-map-region-size",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0].Length = 0x2000ULL;
+		memory_map[0].Type = WINOS_MEMORY_USABLE;
+		Check("resource-overlaps-usable-memory",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0].Type = WINOS_MEMORY_RESERVED;
+		Check("resource-memory-map-classification-mismatch",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0].Type = WINOS_MEMORY_BOOTLOADER_RECLAIMABLE;
+		memory_map[0].Base += 0x1000;
+		memory_map[0].Length = 0x1000;
+		Check("resource-memory-map-coverage-gap",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		memory_map[0] = { 0x00200000ULL, 0x2000ULL,
+			WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, 0, 0 };
 
 		info.Magic ^= 1;
 		Check("bad-magic", !ValidateBootInfoV4Metadata(&info, PhysicalLimit));
