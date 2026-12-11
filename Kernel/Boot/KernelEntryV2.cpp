@@ -379,7 +379,7 @@ namespace
 		return true;
 	}
 
-	void ResetSyntheticPreVmmTables()
+	void ResetSyntheticPreVmmTables(uint64_t virtual_page = SyntheticVirtualPage)
 	{
 		for (uint32_t i = 0; i < 512; ++i)
 		{
@@ -389,13 +389,13 @@ namespace
 			SyntheticPreVmmTables.Pt[i] = 0;
 		}
 		const uint32_t pml4_index =
-			static_cast<uint32_t>((SyntheticVirtualPage >> 39) & 0x1FF);
+			static_cast<uint32_t>((virtual_page >> 39) & 0x1FF);
 		const uint32_t pdpt_index =
-			static_cast<uint32_t>((SyntheticVirtualPage >> 30) & 0x1FF);
+			static_cast<uint32_t>((virtual_page >> 30) & 0x1FF);
 		const uint32_t pd_index =
-			static_cast<uint32_t>((SyntheticVirtualPage >> 21) & 0x1FF);
+			static_cast<uint32_t>((virtual_page >> 21) & 0x1FF);
 		const uint32_t pt_index =
-			static_cast<uint32_t>((SyntheticVirtualPage >> 12) & 0x1FF);
+			static_cast<uint32_t>((virtual_page >> 12) & 0x1FF);
 		SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] =
 			SyntheticRootPhysical | SyntheticPresentWritableNx;
 		SyntheticPreVmmTables.Root[pml4_index] =
@@ -407,6 +407,9 @@ namespace
 		SyntheticPreVmmTables.Pt[pt_index] =
 			SyntheticLeafPhysical | SyntheticPresentWritableNx |
 			PreVmmCacheDisable;
+		SyntheticPreVmmTables.Pt[pt_index + 1] =
+			(SyntheticLeafPhysical + PreVmmPageSize) |
+			SyntheticPresentWritableNx | PreVmmCacheDisable;
 	}
 
 	bool RunPreVmmSyntheticHierarchyTests()
@@ -433,6 +436,20 @@ namespace
 			info.PhysicalPage == SyntheticLeafPhysical &&
 			info.Writable && !info.User && info.NoExecute &&
 			info.CacheDisable);
+
+		ResetSyntheticPreVmmTables();
+		Check("valid-nonzero-page-table-indices",
+			PreVmmTranslatePageWithReader(0x0000012345678000ULL,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info) &&
+			info.PhysicalPage == SyntheticLeafPhysical &&
+			info.Writable && !info.User && info.NoExecute);
+
+		ResetSyntheticPreVmmTables();
+		Check("reject-intermediate-table-at-physical-limit",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPdptPhysical, reader, &info));
 
 		ResetSyntheticPreVmmTables();
 		SyntheticPreVmmTables.Root[
@@ -536,7 +553,7 @@ namespace
 		ResetSyntheticPreVmmTables();
 		Check("identity-range-valid-backing-and-policy",
 			PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+				PreVmmPageSize * 2, PreVmmPageSize, SyntheticRootPhysical,
 				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
 				true, true, true));
 
