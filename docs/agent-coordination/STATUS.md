@@ -75,7 +75,7 @@ Validation outcome and remaining gates:
 - Owner supplied the QEMU/OVMF serial log; `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED` were present.
 - All subsequent listed kernel/VMM/framebuffer success markers were present, and the owner confirmed all six expected framebuffer pixels.
 - `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`: fault-test suite remains unenabled and untested.
-- Full synthetic page-table hierarchy harness remains outstanding.
+- Synthetic pre-VMM page-table hierarchy harness passed all 24 assertions in the owner's corrected Release x64 QEMU/OVMF run on 2026-12-12; `KM:BOOTVMM:TABLETEST:COMPLETE` and `KM:BOOTVMM:VERIFIED` were present.
 - Real-hardware transition validation remains outstanding; QEMU success must not be generalized to physical hardware.
 
 The previous five-task review checkpoint is complete. Claude review is not immediately due again unless a serious correctness issue or major architecture decision appears; the normal cadence is every five completed logical implementation tasks.
@@ -92,10 +92,15 @@ The previous five-task review checkpoint is complete. Claude review is not immed
 
 ## Current implementation — synthetic pre-VMM page-table hierarchy harness
 
-Implemented on `main` in `Kernel/Boot/KernelEntryV2.cpp`; owner Release x64 build and QEMU/OVMF execution are pending. The walker now uses a shared translation/validation path with a pluggable read-entry adapter. Production continues to read the live root and recursive aliases; the synthetic adapter reads four isolated 512-entry tables. This does not alter the v3 handoff ABI, CR3 transition, or v4 activation state.
+Implemented on `main` in `Kernel/Boot/KernelEntryV2.cpp`; owner Release x64 build and QEMU/OVMF validation passed on 2026-12-12 (24/24 assertions). The walker now uses a shared translation/validation path with a pluggable read-entry adapter. Production continues to read the live root and recursive aliases; the synthetic adapter reads four isolated 512-entry tables. This does not alter the v3 handoff ABI, CR3 transition, or v4 activation state.
 
 The startup test suite covers valid and nonzero-index hierarchies; non-present entries at PML4/PDPT/PD/PT; large-page rejection at PML4/PDPT/PD; malformed recursive-root self-reference; zero, out-of-range, and unresolvable intermediate table addresses; physical-limit rejection; recursive-slot targets; effective RW/US/NX aggregation; two-page identity backing; and identity-range policy including framebuffer PCD.
 
-Expected markers: `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, and `KM:BOOTVMM:TABLETEST:COMPLETE`. Do not claim these tests pass until the owner supplies the QEMU log. Keep v3 active, preserve fail-closed behavior, and do not enable v4 dispatch or resource reclamation.
+Observed markers: `KM:BOOTVMM:TABLETEST:BEFORE`, all 24 named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, `KM:BOOTVMM:TABLETEST:COMPLETE`, and `KM:BOOTVMM:VERIFIED`. The complete downstream QEMU smoke path also passed through `KM:PIXEL:AFTER`. Keep v3 active, preserve fail-closed behavior, and do not enable v4 dispatch or resource reclamation.
 
 Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`.
+
+
+## Synthetic harness validation result — 2026-12-12
+
+The first owner run had 23/24 assertions pass; the only failure was a test-fixture NX setup error. The fixture correction cleared NX at all four hierarchy levels (commit `6bc9704a7166115e7c8541396d99eaeb35748553`). The subsequent owner Release x64 QEMU/OVMF run passed all 24 assertions, then `KM:BOOTVMM:VERIFIED`, the full downstream VMM ownership/permission tests, framebuffer checks, and `KM:PIXEL:AFTER`. The optional CPU fault-test suite remains disabled/skipped. Real-hardware validation remains outstanding.
