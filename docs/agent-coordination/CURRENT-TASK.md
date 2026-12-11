@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** implementation committed; Claude static review approved with conditions; owner Release x64 + QEMU/OVMF smoke validation passed (2026-12-12).
+**Status:** C-01 QEMU smoke validation passed; synthetic hierarchy harness implemented on `main`; owner Release x64 build/QEMU validation pending.
 
 ## Direction and scope
 
@@ -84,7 +84,7 @@ The kernel does not claim to independently verify the firmware stack before exec
 - New arithmetic/range preflight should emit `KM:BOOTVMM:PREFLIGHT:COMPLETE`.
 - Successful live handoff verification should emit `KM:BOOTVMM:VERIFIED`.
 - Existing boot markers and all six framebuffer pixels must remain intact.
-- Full synthetic page-table hierarchy tests are still outstanding.
+- Synthetic hierarchy test harness is now implemented; its Release x64 build and QEMU execution are pending.
 - Owner confirmed the Release x64 build and supplied QEMU/OVMF serial output on 2026-12-12. `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, `KM:ENTRY`, all subsequent kernel/VMM/framebuffer success markers, and the six expected framebuffer pixels were confirmed.
 - `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` is an explicit skip, not a failure; the fault-test gate remains outstanding.
 - Full synthetic page-table hierarchy tests and real-hardware transition validation remain outstanding.
@@ -101,3 +101,14 @@ The kernel does not claim to independently verify the firmware stack before exec
 ## C-01 owner validation — 2026-12-12
 
 The owner supplied a complete QEMU/OVMF serial log and confirmed all six expected framebuffer pixels were visible. The log contains `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`, followed by successful framebuffer preflight, GDT/IDT, CPU permission, PMM, VMM ownership-switch, post-switch VMM test suites, framebuffer, and pixel markers. The CPU fault-test suite was explicitly skipped because it was not enabled. This validates the current C-01 path in QEMU; it does not establish real-hardware behavior or replace the outstanding synthetic page-table hierarchy harness.
+
+
+## Synthetic page-table hierarchy harness — implementation checkpoint
+
+The pre-VMM walker now accepts a narrow page-table-entry reader interface. The live adapter continues to read the producer root through its identity mapping and lower levels through the recursive aliases. A synthetic adapter reads isolated in-memory PML4/PDPT/PD/PT arrays keyed by physical table address. The validation algorithm is shared; only the source of entries changes.
+
+The startup preflight now runs `RunPreVmmSyntheticHierarchyTests()` before CR3 activation. Expected markers are `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` lines, and `KM:BOOTVMM:TABLETEST:COMPLETE`.
+
+Coverage includes a valid hierarchy, nonzero indices at all four levels, non-present entries at every level, large-page rejection at PML4/PDPT/PD, invalid recursive-root entry, zero/out-of-range/unresolvable intermediate tables, physical-limit rejection, recursive-slot target rejection, effective RW/US/NX aggregation, identity backing over a two-page range, effective permission policy, and framebuffer PCD enforcement. Parent RW/US/NX bits are accumulated rather than rejected by the structural table-entry check; the identity-range policy rejects user, read-only, and executable mappings as required for these boot resources.
+
+Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`. Static source inspection only; no build or runtime pass is claimed until the owner supplies results.
