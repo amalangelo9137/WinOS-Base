@@ -1,63 +1,78 @@
 [2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
 BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
-[2J[001;001H[i] WinOS-EFI/main.c/UefiMain()/1102> Detected x86-64 physical address limit: 0x10000000000.
-[i] WinOS-EFI/main.c/UefiMain()/1104> ==> WinOS UEFI Loader v1.4.2 <==
-[i] WinOS-EFI/main.c/UefiMain()/1126> GOP located at 1EA89038, Framebuffer at 80000000. EFI reported resolution [1280 Ã— 800], Pixels per scan line = 1280.
-[i] WinOS-EFI/main.c/UefiMain()/1147> Loaded Image Protocol located. Loaded Image: 1EA895C0, Device Handle: 1E841998.
-[i] WinOS-EFI/main.c/UefiMain()/1167> Simple File System Protocol located @ 1E833030
-[i] WinOS-EFI/main.c/UefiMain()/1185> Filesystem volume opened. Root @ 1E3A4120
-[i] WinOS-EFI/main.c/UefiMain()/1203> Root directory position reset!
-[i] WinOS-EFI/main.c/UefiMain()/1211> Loading kernel @ \KERNEL
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/890> Opened file @ \KERNEL.
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/964> File information retrieved @ \KERNEL, 81920 bytes :D
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/987> Calculated memory requirements - File size: 81920 bytes, Page size: 4096 bytes (hardcoded), Pages required: 20
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1017> Allocated file buffer @ 1E283000, 20 pages and 81920 bytes capacity.
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1078> File loaded successfully @ \KERNEL, buffer @ 1E283000, 81920 bytes expected, 81920 bytes loaded and 20 pages used.
-[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1082> LoadedSize output: 81920
-[i] WinOS-EFI/main.c/UefiMain()/1231> Kernel loaded @ 1E283000, 81920 bytes large.
-[i] WinOS-EFI/main.c/UefiMain()/1251> Checking DOS headers...
-[i] WinOS-EFI/main.c/UefiMain()/1294> NT header located @ 1E2830C8, offsetted &u, signature: 0xC8.
-[i] WinOS-EFI/main.c/UefiMain()/1332> PE headers look valid :)
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/365> EFI map descriptor preflight: PASS valid-range
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/374> EFI map descriptor preflight: PASS zero-pages
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/384> EFI map descriptor preflight: PASS unaligned-base
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/394> EFI map descriptor preflight: PASS overflowing-range
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/404> EFI map descriptor preflight: PASS beyond-cpu-physical-limit
+[i] WinOS-EFI/main.c/RunEfiMemoryMapDescriptorPreflightTests()/410> EFI map descriptor preflight: COMPLETE
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS exact-resource-splitting-and-ownership
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS producer-resource-never-automatic
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS resource-crossing-map-gap
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS overlapping-map-descriptors
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS unsorted-map-descriptors
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS resource-on-conventional-memory
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS insufficient-output-capacity
+[i] WinOS-EFI/main.c/ReportEfiV4PreflightCase()/596> EFI v4 translator preflight: PASS nonzero-resource-reserved-field
+[i] WinOS-EFI/main.c/RunEfiV4MemoryMapPreflightTests()/774> EFI v4 translator preflight: COMPLETE
+[2J[001;001H[i] WinOS-EFI/main.c/UefiMain()/1368> Detected x86-64 physical address limit: 0x10000000000.
+[i] WinOS-EFI/main.c/UefiMain()/1370> ==> WinOS UEFI Loader v1.4.2 <==
+[i] WinOS-EFI/main.c/UefiMain()/1392> GOP located at 1EA89038, Framebuffer at 80000000. EFI reported resolution [1280 Ã— 800], Pixels per scan line = 1280.
+[i] WinOS-EFI/main.c/UefiMain()/1413> Loaded Image Protocol located. Loaded Image: 1EA895C0, Device Handle: 1E841998.
+[i] WinOS-EFI/main.c/UefiMain()/1433> Simple File System Protocol located @ 1E833030
+[i] WinOS-EFI/main.c/UefiMain()/1451> Filesystem volume opened. Root @ 1E3A4120
+[i] WinOS-EFI/main.c/UefiMain()/1469> Root directory position reset!
+[i] WinOS-EFI/main.c/UefiMain()/1477> Loading kernel @ \KERNEL
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1150> Opened file @ \KERNEL.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1224> File information retrieved @ \KERNEL, 93184 bytes :D
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1247> Calculated memory requirements - File size: 93184 bytes, Page size: 4096 bytes (hardcoded), Pages required: 23
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1277> Allocated file buffer @ 1E27E000, 23 pages and 94208 bytes capacity.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1338> File loaded successfully @ \KERNEL, buffer @ 1E27E000, 93184 bytes expected, 93184 bytes loaded and 23 pages used.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1342> LoadedSize output: 93184
+[i] WinOS-EFI/main.c/UefiMain()/1497> Kernel loaded @ 1E27E000, 93184 bytes large.
+[i] WinOS-EFI/main.c/UefiMain()/1517> Checking DOS headers...
+[i] WinOS-EFI/main.c/UefiMain()/1560> NT header located @ 1E27E0C8, offsetted &u, signature: 0xC8.
+[i] WinOS-EFI/main.c/UefiMain()/1598> PE headers look valid :)
 
 > Kernel memory requirements <
 
 			Preferred ImageBase: 140000000
-			SizeOfImage: 126976 bytes
-			Pages required: 31
+			SizeOfImage: 143360 bytes
+			Pages required: 35
 			Sections :  5
-EntryPoint RVA : 0x102A0
+EntryPoint RVA : 0x128D0
 
-[!] WinOS-EFI/main.c/UefiMain()/1394> Preferred kernel address unavailable (140000000, 31 pages requested)! Not Found
-[i] WinOS-EFI/main.c/UefiMain()/1417> Kernel allocated at fallback address.
-[i] WinOS-EFI/main.c/UefiMain()/1424> Kernel base @ 1E264000, 31 pages.
-[i] WinOS-EFI/main.c/UefiMain()/1472> Copying kernel sections...
-[i] WinOS-EFI/main.c/UefiMain()/1477> Section 0 - Virtual address @ 0x1000, raw offset 0x400 and raw size 62976 bytes
-[i] WinOS-EFI/main.c/UefiMain()/1477> Section 1 - Virtual address @ 0x11000, raw offset 0xFA00 and raw size 13824 bytes
-[i] WinOS-EFI/main.c/UefiMain()/1477> Section 2 - Virtual address @ 0x15000, raw offset 0x13000 and raw size 512 bytes
-[i] WinOS-EFI/main.c/UefiMain()/1477> Section 3 - Virtual address @ 0x1D000, raw offset 0x13200 and raw size 1536 bytes
-[i] WinOS-EFI/main.c/UefiMain()/1477> Section 4 - Virtual address @ 0x1E000, raw offset 0x13800 and raw size 512 bytes
-[i] WinOS-EFI/main.c/UefiMain()/1488> Kernel sections copied!
+[!] WinOS-EFI/main.c/UefiMain()/1660> Preferred kernel address unavailable (140000000, 35 pages requested)! Not Found
+[i] WinOS-EFI/main.c/UefiMain()/1683> Kernel allocated at fallback address.
+[i] WinOS-EFI/main.c/UefiMain()/1690> Kernel base @ 1E25B000, 35 pages.
+[i] WinOS-EFI/main.c/UefiMain()/1738> Copying kernel sections...
+[i] WinOS-EFI/main.c/UefiMain()/1743> Section 0 - Virtual address @ 0x1000, raw offset 0x400 and raw size 72704 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1743> Section 1 - Virtual address @ 0x13000, raw offset 0x12000 and raw size 15360 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1743> Section 2 - Virtual address @ 0x17000, raw offset 0x15C00 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1743> Section 3 - Virtual address @ 0x21000, raw offset 0x15E00 and raw size 1536 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1743> Section 4 - Virtual address @ 0x22000, raw offset 0x16400 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1754> Kernel sections copied!
 
 > PE relocation diagnostics <
 
 			Preferred ImageBase: 140000000
-			Actual KernelBase: 1E264000
-			Relocation delta: 0xFFFFFFFEDE264000
+			Actual KernelBase: 1E25B000
+			Relocation delta: 0xFFFFFFFEDE25B000
 			NumberOfRvaAndSizes: 16
-			Relocation RVA: 0x1E000
+			Relocation RVA: 0x22000
 			Relocation size: 12
 			COFF characteristics: 0x22
 			DLL characteristics: 0x60
 
-[i] WinOS-EFI/main.c/UefiMain()/1515> Kernel relocations applied.
-[i] WinOS-EFI/main.c/UefiMain()/1531> Kernel entry point prepared. Kernel base @ 1E264000, entry point rva @ 0x102A0 and kernel init 1E2742A0.
-[i] WinOS-EFI/main.c/UefiMain()/1569> Querying memory map size...
-[i] WinOS-EFI/main.c/UefiMain()/1599> Memory map size obtained - required size 6672 bytes, descriptor size 48 bytes and descriptor version 0x1.
-[i] WinOS-EFI/main.c/UefiMain()/1612> Allocating memory map buffer - buffer size 10768 bytes and safety buffer 4096 bytes.
-[i] WinOS-EFI/main.c/UefiMain()/1687> Memory map buffer allocated @ 1E2AE018, capacity 10768 bytes.
-[i] WinOS-EFI/main.c/UefiMain()/1722> Memory map retrieved @ 1E2AE018, 5952 bytes used, descriptor size 48 bytes, descriptor version 0x1 and map key 1563.
-[i] WinOS-EFI/main.c/UefiMain()/1818> Validated 12 boot resource descriptors; protocol v3 remains active.
-[i] WinOS-EFI/main.c/UefiMain()/1826> Preparing to exit Boot Services...
+[i] WinOS-EFI/main.c/UefiMain()/1781> Kernel relocations applied.
+[i] WinOS-EFI/main.c/UefiMain()/1797> Kernel entry point prepared. Kernel base @ 1E25B000, entry point rva @ 0x128D0 and kernel init 1E26D8D0.
+[i] WinOS-EFI/main.c/UefiMain()/1835> Querying memory map size...
+[i] WinOS-EFI/main.c/UefiMain()/1865> Memory map size obtained - required size 6672 bytes, descriptor size 48 bytes and descriptor version 0x1.
+[i] WinOS-EFI/main.c/UefiMain()/1878> Allocating memory map buffer - buffer size 10768 bytes and safety buffer 4096 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/1953> Memory map buffer allocated @ 1E2AE018, capacity 10768 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/1988> Memory map retrieved @ 1E2AE018, 5952 bytes used, descriptor size 48 bytes, descriptor version 0x1 and map key 1715.
+[i] WinOS-EFI/main.c/UefiMain()/2084> Validated 12 boot resource descriptors; protocol v3 remains active.
+[i] WinOS-EFI/main.c/UefiMain()/2092> Preparing to exit Boot Services...
 KM:BOOTPREFLIGHT:BEFORE
 KM:BOOTPREFLIGHT:PASS valid-contract
 KM:BOOTPREFLIGHT:PASS valid-contract-derived-transition-values
@@ -99,6 +114,47 @@ KM:BOOTPREFLIGHT:PASS kernel-stack-top-mismatch
 KM:BOOTPREFLIGHT:PASS kernel-stack-top-unaligned
 KM:BOOTPREFLIGHT:PASS cross-half-kernel-stack
 KM:BOOTPREFLIGHT:COMPLETE
+KM:BOOTV4:PREFLIGHT:PASS valid-metadata
+KM:BOOTV4:PREFLIGHT:PASS null-boot-info
+KM:BOOTV4:PREFLIGHT:PASS zero-physical-limit
+KM:BOOTV4:PREFLIGHT:PASS metadata-memory-map-resource-alias
+KM:BOOTV4:PREFLIGHT:PASS metadata-memory-map-architecture-alias
+KM:BOOTV4:PREFLIGHT:PASS metadata-boot-info-resource-alias
+KM:BOOTV4:PREFLIGHT:PASS overlapping-memory-map-regions
+KM:BOOTV4:PREFLIGHT:PASS unsorted-memory-map-regions
+KM:BOOTV4:PREFLIGHT:PASS nonzero-memory-map-reserved
+KM:BOOTV4:PREFLIGHT:PASS unknown-memory-map-type
+KM:BOOTV4:PREFLIGHT:PASS zero-memory-map-region-size
+KM:BOOTV4:PREFLIGHT:PASS resource-overlaps-usable-memory
+KM:BOOTV4:PREFLIGHT:PASS resource-memory-map-classification-mismatch
+KM:BOOTV4:PREFLIGHT:PASS resource-memory-map-coverage-gap
+KM:BOOTV4:PREFLIGHT:PASS bad-magic
+KM:BOOTV4:PREFLIGHT:PASS bad-version
+KM:BOOTV4:PREFLIGHT:PASS short-header
+KM:BOOTV4:PREFLIGHT:PASS nonzero-header-flags
+KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-map-flags
+KM:BOOTV4:PREFLIGHT:PASS short-memory-map-stride
+KM:BOOTV4:PREFLIGHT:PASS memory-map-size-overflow
+KM:BOOTV4:PREFLIGHT:PASS null-resource-map
+KM:BOOTV4:PREFLIGHT:PASS empty-resource-map
+KM:BOOTV4:PREFLIGHT:PASS resource-count-overflow
+KM:BOOTV4:PREFLIGHT:PASS short-resource-descriptor
+KM:BOOTV4:PREFLIGHT:PASS unaligned-resource-physical-base
+KM:BOOTV4:PREFLIGHT:PASS zero-resource-size
+KM:BOOTV4:PREFLIGHT:PASS overflowing-resource-extent
+KM:BOOTV4:PREFLIGHT:PASS resource-beyond-physical-limit
+KM:BOOTV4:PREFLIGHT:PASS unknown-resource-kind
+KM:BOOTV4:PREFLIGHT:PASS unknown-resource-ownership
+KM:BOOTV4:PREFLIGHT:PASS unknown-release-condition
+KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-flags
+KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-reserved
+KM:BOOTV4:PREFLIGHT:PASS overlapping-physical-resources
+KM:BOOTV4:PREFLIGHT:PASS overlapping-virtual-resources
+KM:BOOTV4:PREFLIGHT:PASS non-producer-automatic-release
+KM:BOOTV4:PREFLIGHT:PASS overflowing-resource-virtual-range
+KM:BOOTV4:PREFLIGHT:PASS noncanonical-resource-virtual-range
+KM:BOOTV4:PREFLIGHT:PASS nonzero-v4-header-reserved
+KM:BOOTV4:PREFLIGHT:COMPLETE
 KM:ENTRY
 KM:FBPREFLIGHT:BEFORE
 KM:FBPREFLIGHT:PASS valid-descriptor
@@ -155,6 +211,9 @@ KM:PMMPREFLIGHT:PASS overlapping-regions
 KM:PMMPREFLIGHT:PASS empty-physical-map
 KM:PMMPREFLIGHT:PASS physical-address-out-of-range
 KM:PMMPREFLIGHT:PASS bitmap-not-in-reserved-region
+KM:PMMPREFLIGHT:PASS bitmap-spans-adjacent-nonusable-regions
+KM:PMMPREFLIGHT:PASS bitmap-backing-gap-rejected
+KM:PMMPREFLIGHT:PASS bitmap-backing-usable-page-rejected
 KM:PMMPREFLIGHT:COMPLETE
 KM:PMMTEST:BEFORE
 KM:PMMTEST:OK
