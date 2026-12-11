@@ -57,7 +57,8 @@ namespace WinOS::Architecture::X86_64
         bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
         bool UnmapPage(uint64_t virtual_address);
         // Atomically removes a contiguous virtual range only when every page maps
-        // the corresponding contiguous physical page. Does not release frames.
+        // the corresponding contiguous physical page. Maximum: 1024 pages.
+        // Does not release frames or reclaim intermediate page-table pages.
         bool UnmapRange(uint64_t virtual_base, uint64_t physical_base, uint64_t size);
         bool Translate(uint64_t virtual_address, uint64_t* physical_address) const;
         bool QueryPageFlags(uint64_t virtual_address, uint64_t* flags) const;
