@@ -25,7 +25,7 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Current cycle — tasks 1, 2, and 3 of 5 complete; task 4 active
+## Current cycle — tasks 1–4 of 5 complete; task 5 active
 
 **Task 1 — EFI v4 memory-map translator preflight — passed.** Commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
 - Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
@@ -45,7 +45,9 @@ Three logical tasks completed and tested by the project owner:
 
 **Task 3 — V4 metadata range isolation and memory-map semantic validation — passed.** Added pairwise virtual-range isolation among boot info, memory map, architecture state, and resource descriptors; validated memory-map alignment, ordering, non-overlap, type/reserved fields, physical bounds, and complete resource coverage/classification. Added 11 cases, bringing the suite to 40. Owner supplied all 40 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`. Commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`. The log did not include framebuffer pixel markers; no new six-pixel confirmation is recorded. v3 dispatch remains active; no v4 reclamation.
 
-**Task 4 — V4 metadata backing-identity validation — active.** Audit existing VMM translation/query APIs and the EFI producer inventory. Determine whether each v4 metadata virtual range can be proven mapped/readable and backed by its declared physical resource extent without dereferencing untrusted pointers first. Implement only a safe fail-closed check; otherwise document the missing prerequisite and test the safe portion. Do not change active v3 behavior or enable v4 dispatch/reclamation.
+**Task 4 — V4 metadata backing-identity audit — complete (prerequisite documented; no unsafe code added).** The current VMM Translate API is unavailable before VMM initialization, while v4 metadata pointers cannot be dereferenced until their backing mappings are proven. Resource descriptors alone do not establish live CR3 mappings. Documented the circular-trust boundary and required early-boot mapping-verifier prerequisite in `docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md` (commit `de2e005cb9c80886889571f0cba8fc1813d82647`). Existing 40-case suite covers safe arithmetic, canonicality, virtual aliases, resource extents, and map coverage, but not live page-table backing identity. v3 remains active; no v4 dispatch or reclamation.
+
+**Task 5 — Pre-VMM page-table inspection design — active.** Establish trusted inputs and a safe physical page-table access mechanism for verifying metadata mappings before VMM initialization. Audit producer mapping of boot info, memory map, architecture state, and resource array. Document the design and test only pure translation arithmetic; do not implement a live walker without proven root provenance and physical access.
 
 The next Claude review remains scheduled after five completed logical implementation tasks (tasks 1–5 of this cycle). Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
