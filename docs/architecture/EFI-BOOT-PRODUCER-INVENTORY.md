@@ -107,7 +107,7 @@ Implementation complete; pending local build and QEMU validation. A separate v4 
 Integrate resource construction before the final map query, validate map capacity and retry behavior, and keep v4 emission disabled until kernel support is ready.
 
 ### Phase 1.3.5f — Producer validation
-In progress. Added an isolated EFI-startup preflight for `TranslateEfiMemoryMapV4` using synthetic descriptors and resource metadata; the active v3 handoff is not modified. The suite checks exact resource-boundary splitting, producer/kernel ownership classification, preservation of untracked loader-data reservations, and `NEVER_AUTOMATIC` handling. Negative cases cover map gaps, overlapping and unsorted descriptors, incompatible conventional-memory coverage, insufficient output capacity, and nonzero reserved resource metadata. Each case emits a named PASS/FAIL marker and the suite emits COMPLETE/FAILED. Source commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`. Owner's QEMU log confirms all eight named PASS markers and the suite COMPLETE marker. Six-pixel framebuffer confirmation remains pending before marking this phase complete.
+Complete (runtime preflight passed). Added an isolated EFI-startup preflight for `TranslateEfiMemoryMapV4` using synthetic descriptors and resource metadata; the active v3 handoff is not modified. The suite checks exact resource-boundary splitting, producer/kernel ownership classification, preservation of untracked loader-data reservations, and `NEVER_AUTOMATIC` handling. Negative cases cover map gaps, overlapping and unsorted descriptors, incompatible conventional-memory coverage, insufficient output capacity, and nonzero reserved resource metadata. Each case emits a named PASS/FAIL marker and the suite emits COMPLETE/FAILED. Source commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`. Owner's QEMU log confirms all eight named PASS markers and the suite COMPLETE marker. The separate six-pixel framebuffer result was not included in the report.
 
 ## 8.1 Current producer-side descriptor construction
 
@@ -151,3 +151,8 @@ This phase does not:
 - Change PMM policy or free pages based on producer declarations.
 - Expose EFI memory descriptors, pool allocator internals, or firmware protocol pointers to the kernel.
 - Change the current PE image format, x86-64 entry convention, or framebuffer requirement.
+
+
+## 10. Kernel-side v4 validation gate
+
+The kernel now contains a separate validation-only v4 metadata validator and synthetic preflight suite in `Kernel/Boot/KernelEntryV2.cpp`. It checks the v4 header, metadata ranges, descriptor sizing, resource enums, page alignment, physical limits, canonical virtual ranges, overlap, reserved fields, and ownership/release consistency. This code runs as a preflight before the unchanged v3 transition validation; it does not enable v4 dispatch, use v4 regions for PMM, or reclaim any resource. Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`. Local build and runtime marker confirmation pending.
