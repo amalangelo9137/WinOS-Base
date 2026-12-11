@@ -413,6 +413,7 @@ namespace
 		const WINOS_BOOT_INFO_V4* boot_info,
 		uint64_t physical_address_limit)
 	{
+		constexpr uint64_t PageSize = 4096;
 		const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
 			boot_info->MemoryMapAddress);
 		uint64_t previous_end = 0;
