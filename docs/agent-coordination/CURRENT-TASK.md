@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** first implementation committed; static review in progress; owner build/QEMU validation pending.
+**Status:** implementation committed; Claude static review approved with conditions; owner Release x64 + QEMU/OVMF smoke validation passed (2026-12-12).
 
 ## Direction and scope
 
@@ -85,7 +85,9 @@ The kernel does not claim to independently verify the firmware stack before exec
 - Successful live handoff verification should emit `KM:BOOTVMM:VERIFIED`.
 - Existing boot markers and all six framebuffer pixels must remain intact.
 - Full synthetic page-table hierarchy tests are still outstanding.
-- Owner must build Release x64 and run QEMU/OVMF, then provide logs. No local build or QEMU pass is claimed here.
+- Owner confirmed the Release x64 build and supplied QEMU/OVMF serial output on 2026-12-12. `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, `KM:ENTRY`, all subsequent kernel/VMM/framebuffer success markers, and the six expected framebuffer pixels were confirmed.
+- `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` is an explicit skip, not a failure; the fault-test gate remains outstanding.
+- Full synthetic page-table hierarchy tests and real-hardware transition validation remain outstanding.
 - Do not claim real-hardware validation until separately tested.
 
 ## Current technical state
@@ -93,4 +95,9 @@ The kernel does not claim to independently verify the firmware stack before exec
 - Phase 0 visible-pixel boot path is complete.
 - EFI-produced four-level x86-64 page tables remain the active handoff root; kernel later builds and activates its own hierarchy.
 - v3 remains active; v4 ABI/resource inventory and validators remain validation-only.
-- C-01 source implementation is present on `main`; static review and runtime validation remain.
+- C-01 source implementation is present on `main`; static review and QEMU/OVMF smoke validation passed. Real-hardware validation remains outstanding.
+
+
+## C-01 owner validation — 2026-12-12
+
+The owner supplied a complete QEMU/OVMF serial log and confirmed all six expected framebuffer pixels were visible. The log contains `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`, followed by successful framebuffer preflight, GDT/IDT, CPU permission, PMM, VMM ownership-switch, post-switch VMM test suites, framebuffer, and pixel markers. The CPU fault-test suite was explicitly skipped because it was not enabled. This validates the current C-01 path in QEMU; it does not establish real-hardware behavior or replace the outstanding synthetic page-table hierarchy harness.
