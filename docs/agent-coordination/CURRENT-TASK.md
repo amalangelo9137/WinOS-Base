@@ -179,3 +179,19 @@ The owner supplied a complete Release x64 QEMU/OVMF serial log on 2026-12-12. Bo
 Source review identified that the method should guard both the caller's return continuation and a continuation inside its own instruction stream. Added a no-inline helper that captures the return address back into `UnmapRange`; the method rejects ranges containing that address. Commit: `07a66fc4e0a0a647eacb15201513727f25048704`.
 
 The owner's latest QEMU/OVMF log validates the previous source revision, including the 16 existing range-unmap assertions and all downstream checks. This new internal-continuation guard is a source-only follow-up and still needs Release x64 build/QEMU validation. Keep the EFI 128-page allocation reserved.
+
+
+## Current task — successful multi-page range-unmap regression
+
+Added a two-page successful `UnmapRange` test using a dedicated page-aligned writable kernel-data object. The test first proves its two virtual pages map to contiguous physical pages, maps two temporary RW/NX aliases, removes them in one transaction, verifies both translations disappear, and rejects a repeated removal. The kernel image backing pages are not freed. Setup/cleanup is guarded so partially created aliases are removed on failure.
+
+New assertions:
+- `range-unmap-multipage-backing-contiguous`
+- `range-unmap-multipage-first-map`
+- `range-unmap-multipage-second-map`
+- `range-unmap-multipage-translations`
+- `range-unmap-multipage-accepted`
+- `range-unmap-multipage-both-removed`
+- `range-unmap-multipage-double-remove-rejected`
+
+Commits: `7a4cf98a49f267900c5266325c27754f900b0ded`, `da438ff80575e3f26b3c2c5c7292023f2473a66b`. Owner Release x64 build/QEMU validation pending. The resource-lifetime audit remains unchanged: v3 active, v4 validation-only, producer page-table allocation reserved.
