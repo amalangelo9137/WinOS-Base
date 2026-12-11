@@ -36,7 +36,7 @@ Three logical tasks completed and tested by the project owner:
 
  
 **Task 2 — kernel-side v4 metadata validation, validation-only — implementation committed; runtime test pending.**
-- Added a separate v4 metadata validator and 28 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`.
+- Added a separate v4 metadata validator and 29 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`.
 - Covers header identity/flags, memory-map and resource-array ranges, count/stride bounds, resource kind/ownership/release enums, page alignment, physical limit, canonical virtual ranges, physical/virtual overlap, reserved fields, and non-producer automatic-release rejection.
 - Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
 - Existing v3 dispatch remains unchanged. No v4 consumer activation or resource reclamation.
