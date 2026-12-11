@@ -51,9 +51,34 @@ Three logical tasks completed and tested by the project owner:
 
 **Review checkpoint — completed.** Claude verdict: APPROVED WITH CONDITIONS. Report: `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md`. ChatGPT's source cross-check: `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md`, commit `483be37fa59509835f1bd5d0b72b2cb064935af7`. C-01/S-01 is confirmed as an early-handoff backing-trust gap. C-02 (resource count), C-05 (framebuffer flags), C-03 (recursive slot), and S-02 (resource overlap) are inaccurate or not demonstrated as written. Do not apply those proposed fixes verbatim.
 
-**Next task — trusted initial transition envelope design.** Resolve C-01 by separating pre-CR3 trusted transition inputs from post-CR3 mapping/backing verification. Do not assume metadata allocations lie inside BootstrapMemory; EFI maps them as separate allocations. Design a non-circular transition contract before code changes. Keep v3 active and v4 dispatch/reclamation disabled.
+## Current task — C-01 trusted entry transition implementation
 
-The five-task review checkpoint is now due. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
+Claude's **APPROVE WITH CONDITIONS** review has been reconciled. The first implementation is committed on `main`; local build and QEMU/OVMF validation are pending.
+
+Implemented:
+- EFI passes boot-info pointer, root physical address, kernel-stack top, and recursive index in RCX/RDX/R8/R9.
+- Kernel PE entry forwards these values without dereferencing boot-info.
+- Kernel validates scalar preconditions, installs producer CR3 while retaining the firmware stack, then verifies the active recursive root and metadata mappings before reading their contents.
+- The pre-VMM walker checks page-by-page identity backing and effective permissions for boot-info, architecture state, firmware stack, dedicated kernel stack, bootstrap arena, memory map, and framebuffer. It checks framebuffer PCD and verifies the dedicated stack before switching to it.
+- v3 structures remain unchanged. The root page's identity mapping is now an explicit v3 transition trust contract. v4 remains validation-only.
+
+Key implementation commits:
+- EFI entry envelope: `9b8384ffaaa6400fdd3c673d213ba57b197f52c5`
+- Kernel PE forwarding: `a741ca16b2ef6820c77801fcd8aa473541120105`
+- Initial verifier/CR3 transition: `f1c1685edc5c51770b72a9feb05c1e0bc9767bf7`
+- Recursive alias preflight: `0ea1daba22f112df0052e5b2e1f90d76b5a2faf9`
+- Corrected recursive alias order: `e05e6d72c162005b87fbc8236c625bb1a1c1f47b`
+- Compiler barriers: `4ba022e813951219c9575e9a31a5c4c9b5ee383f`
+- Updated conformance/current-task documentation: `fcd32e1012e5658175f7e0612c07ce2156a00947`, `b0980a9c5c756a3d71815e393a7a1a0273088c59`.
+
+Validation still required:
+- Owner's Release x64 build and QEMU/OVMF run.
+- New markers: `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`.
+- All existing markers and six framebuffer pixels must remain intact.
+- A full synthetic page-table hierarchy test harness remains outstanding.
+- Do not claim real-hardware validation from earlier C-01 runs; this new transition has not been tested there.
+
+The previous five-task review checkpoint is complete. Claude review is not immediately due again unless a serious correctness issue or major architecture decision appears; the normal cadence is every five completed logical implementation tasks.
 
 ## Working rules
 
