@@ -1,6 +1,6 @@
 # Agent Coordination Status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Repository baseline
 
@@ -25,7 +25,7 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Current cycle — task 2 of 5 in progress
+## Current cycle — tasks 1 and 2 of 5 complete; task 3 next
 
 **Task 1 — EFI v4 memory-map translator preflight — passed.** Commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
 - Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
@@ -35,12 +35,15 @@ Three logical tasks completed and tested by the project owner:
 - Owner confirmed all eight named PASS markers and `EFI v4 translator preflight: COMPLETE` from QEMU. The six-pixel framebuffer result was not included in that report.
 
  
-**Task 2 — kernel-side v4 metadata validation, validation-only — implementation committed; runtime test pending.**
+**Task 2 — kernel-side v4 metadata validation, validation-only — passed.**
 - Added a separate v4 metadata validator and 29 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`.
 - Covers header identity/flags, memory-map and resource-array ranges, count/stride bounds, resource kind/ownership/release enums, page alignment, physical limit, canonical virtual ranges, physical/virtual overlap, reserved fields, and non-producer automatic-release rejection.
 - Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
 - Existing v3 dispatch remains unchanged. No v4 consumer activation or resource reclamation.
-- Awaiting owner build and all `KM:BOOTV4:PREFLIGHT` markers.
+- Owner supplied all 29 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`; runtime preflight passed.
+- The submitted log did not include framebuffer pixel markers, so no new six-pixel confirmation is recorded for this task.
+
+**Task 3 — V4 metadata range isolation and memory-map semantic validation — next.** Audit and strengthen validation-only checks so metadata buffers cannot alias one another and memory-map entries are validated before any future v4 consumer can use them. Add synthetic tests. Keep v3 dispatch active and v4 reclamation disabled.
 
 The next Claude review remains scheduled after five completed logical implementation tasks. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
