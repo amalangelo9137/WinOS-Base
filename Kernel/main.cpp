@@ -4,7 +4,10 @@
 #include "../Boot/WinOSBootProtocol.h"
 
 extern "C" [[noreturn]] void KernelStartV2(
-	const WINOS_BOOT_INFO* boot_info);
+	const WINOS_BOOT_INFO* boot_info,
+	uint64_t page_table_root_physical,
+	uint64_t kernel_stack_top,
+	uint64_t recursive_mapping_index);
 
 // Keep one absolute image-relative pointer in the PE data image. The linker
 // must emit a DIR64 base-relocation entry for this initializer so the EFI
@@ -12,49 +15,25 @@ extern "C" [[noreturn]] void KernelStartV2(
 static volatile uint64_t KernelRelocationTarget = 0;
 static volatile uint64_t* volatile KernelRelocationAnchor = &KernelRelocationTarget;
 
-static bool IsCanonicalBootArgumentAddress(uint64_t address)
+extern "C" __declspec(dllexport) void KernelMain(
+	void* boot_argument,
+	uint64_t page_table_root_physical,
+	uint64_t kernel_stack_top,
+	uint64_t recursive_mapping_index)
 {
-	const uint64_t upper = address >> 48;
-	return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
-}
-
-extern "C" __declspec(dllexport) void KernelMain(void* boot_argument)
-{
-	if (boot_argument == nullptr)
-	{
-		for (;;) __halt();
-	}
-
-	// Validate the pointer's basic address form before reading even the
-	// protocol signature. The full structure and all nested pointers are
-	// validated by KernelStartV2 before any transition data is consumed.
-	const uint64_t boot_argument_address =
-		reinterpret_cast<uint64_t>(boot_argument);
-	if ((boot_argument_address & (alignof(uint64_t) - 1)) != 0 ||
-		boot_argument_address > UINT64_MAX - (sizeof(uint64_t) - 1) ||
-		!IsCanonicalBootArgumentAddress(boot_argument_address) ||
-		!IsCanonicalBootArgumentAddress(
-			boot_argument_address + sizeof(uint64_t) - 1) ||
-		(boot_argument_address >> 48) !=
-			((boot_argument_address + sizeof(uint64_t) - 1) >> 48))
-	{
-		for (;;) __halt();
-	}
-
-	// Force a live read of the relocation anchor; the pointer itself is
-	// relocated by the PE loader when the image base differs.
+	/*
+	 * Do not dereference boot_argument here. The four register arguments are
+	 * the private transition envelope; KernelStartV2 installs the producer
+	 * CR3 and proves metadata mappings before reading the v3 structure.
+	 */
 	if (KernelRelocationAnchor == nullptr)
 	{
 		for (;;) __halt();
 	}
 
-	const uint64_t boot_magic =
-		*reinterpret_cast<const uint64_t*>(boot_argument);
-	if (boot_magic != WINOS_BOOT_PROTOCOL_MAGIC)
-	{
-		for (;;) __halt();
-	}
-
 	KernelStartV2(
-		reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument));
+		reinterpret_cast<const WINOS_BOOT_INFO*>(boot_argument),
+		page_table_root_physical,
+		kernel_stack_top,
+		recursive_mapping_index);
 }
