@@ -1,6 +1,6 @@
 # Pre-VMM Mapping Verifier — Design Contract
 
-**Status:** design only; no live page-table walker is implemented.
+**Status:** first implementation committed in source; local build and QEMU validation are pending.
 **Date:** 2026-12-12
 **Scope:** x86-64 four-level paging, 4 KiB leaf pages, current EFI producer contract.
 **Active boot protocol:** v3. The v4 resource inventory remains validation-only.
@@ -23,9 +23,9 @@ The EFI producer builds a separate four-level hierarchy in the bootstrap arena. 
 - the active firmware stack and the kernel stack, with guard pages;
 - the framebuffer.
 
-The producer stores both `PageTableRootPhysicalAddress` and `PageTableRootVirtualAddress` in the architecture state. The root virtual address is derived from the bootstrap arena's virtual base plus its page-table-pool offset.
+The producer stores both `PageTableRootPhysicalAddress` and `PageTableRootVirtualAddress` in the architecture state. The root virtual address is derived from the bootstrap arena's virtual base plus its page-table-pool offset. The current v3 transition contract now explicitly requires this root page to be identity-mapped at its physical address; this is the single trusted physical-pointer bridge used to bootstrap inspection of the active root before metadata is read.
 
-The resource-map allocation is created after the initial handoff preparation. EFI then explicitly maps it read/write and NX and verifies those permissions before constructing the inventory. Its current producer entry uses an identity virtual base for the boot-info, memory map, architecture state, resource array, and page-table pool. This is a producer implementation detail that must become an explicit versioned ABI guarantee before a consumer relies on it.
+The resource-map allocation is created after the initial handoff preparation. EFI then explicitly maps it read/write and NX and verifies those permissions before constructing the inventory. The active v3 producer uses identity virtual addresses for boot-info, memory map, architecture state, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer. The v4 resource array remains validation-only and is not consumed by this transition.
 
 Producer-side verification proves what EFI built at that moment. It does not replace kernel-side verification of the active hierarchy.
 
@@ -48,20 +48,21 @@ Validate only scalar properties before changing CR3: root alignment and physical
 
 ### Phase B — activate producer root while retaining the firmware stack
 
-1. Verify the current paging-mode preconditions (four-level paging; no LA57 or PCID) using CPU control registers.
-2. Install the producer CR3 while retaining the current firmware stack.
-3. This firmware stack is an explicit trusted bridge: the v3 producer contract requires it to remain mapped and writable during the transition. Do not claim the kernel has independently verified it before executing on it.
-4. Verify that active CR3 matches the independently supplied root scalar and that the expected recursive slot is present and points back to that root.
-5. Use a small read-only pre-VMM walker. It must not allocate, call firmware, invoke initialized PMM/VMM, mutate page tables, or dereference boot metadata before its containing range is proven.
+1. Validate the scalar envelope without dereferencing boot-info: canonical/aligned boot-info address, page-aligned root within the CPU physical limit, canonical 16-byte-aligned stack top, and recursive index 1..511.
+2. Require CR0.PG and CR0.WP, EFER.LMA and EFER.NXE; reject CR4.LA57, PCIDE, PKE, CET and PKS because this bootstrap path does not implement them.
+3. Disable interrupts, flush global translations by temporarily clearing CR4.PGE when set, install the producer CR3, then restore PGE.
+4. Retain the firmware stack. It is the explicit trusted bridge: the v3 producer contract requires it to remain mapped and writable during transition. The kernel checks the current stack marker lies inside the mapped firmware-stack range later, but cannot independently prove that stack before executing on it.
+5. The root physical address is the one trusted identity pointer: EFI maps the root page identity through the bootstrap arena. Read its recursive entry through that identity mapping and require present, writable, supervisor, NX, non-large, and pointing back to the supplied root.
+6. Use the read-only pre-VMM walker through the recursive aliases. It must not allocate, call firmware, invoke initialized PMM/VMM, mutate page tables, or dereference boot metadata before its containing range is proven.
 
 ### Phase C — verify metadata and dedicated kernel stack
 
 1. Verify the complete boot-info byte range page by page. Require canonical, overflow-safe, present/readable mappings and exact backing under the current producer identity-mapping contract. Only then read boot-info fields.
 2. Validate the architecture-state pointer and size fields structurally, then verify the complete architecture-state range page by page before reading any architecture-state field.
-3. Compare the architecture state's root physical address, recursive index, and computed kernel-stack top against the independent register values.
-4. Verify the full dedicated kernel-stack range page by page, including present, writable, supervisor, NX effective permissions and exact producer backing. Only after this proof may the kernel switch RSP to that stack.
-5. Verify the memory-map range before consuming its entries. The resource array remains v4-only and is not part of the active v3 handoff path.
-6. Continue normal v3 initialization only after the transition and metadata checks succeed. Fail closed on every mismatch.
+3. Compare the architecture state's root physical and virtual addresses, recursive index, and computed kernel-stack top against the independent register values; root virtual must equal root physical for this v3 transition.
+4. Verify the complete firmware-stack and dedicated-kernel-stack ranges page by page with identity backing, writable, supervisor, NX effective permissions. Confirm a local stack marker lies within the firmware-stack range.
+5. Verify the complete bootstrap arena, memory-map buffer, and framebuffer. The framebuffer must be identity-backed, writable, supervisor, NX and PCD.
+6. Only after the dedicated kernel stack is proven does the existing assembly shim switch RSP and call `KernelMainV2`. Fail closed on every mismatch.
 
 For recursive slot `R`, the four-level aliases are formed from these index tuples, then sign-extended from bit 47:
 
@@ -70,7 +71,7 @@ For recursive slot `R`, the four-level aliases are formed from these index tuple
 - PD page for indices `i, j`: `[R, R, i, j]`
 - PT page for indices `i, j, k`: `[R, i, j, k]`
 
-The PTE is then read at the final PT index. Do not copy the abbreviated formula from the second-architect review; its index placement was incomplete. Cover all four tuples and canonical sign extension with tests.
+The PTE is then read at the final PT index. The source implements these tuples and sign extension in `MakeRecursiveAddress`; `RunPreVmmAddressPreflightTests` checks the four slot-510 aliases and canonical-range edge cases.
 
 
 ## 4. Physical backing and self-description rule
@@ -91,12 +92,12 @@ If future bootloaders need non-identity mappings, v4 must carry an independently
 - Walk every page intersecting a byte range, including the first and last partial pages. Check byte-range overflow before rounding.
 - Compare page translations against the producer-declared physical extent, not merely against any mapped physical page.
 - Do not allocate memory, call EFI, initialize PMM/VMM, or trust metadata fields before their containing pages pass the relevant checks.
-- The physical page-table pages themselves must be accessible through a proven mechanism. The initial candidate is the active recursive mapping after CR3 activation; this must be tested against the producer's actual recursive-slot construction before implementation.
+- The root page itself is accessed through the producer-guaranteed identity mapping. Lower page-table levels are accessed through the active recursive mapping after the root self-reference is checked.
 - The verifier must not mutate page tables or change CR3.
 
-## 6. Preconditions that must be proven before implementation
+## 6. Implementation assumptions and remaining validation
 
-Before implementation, prove and test all of the following:
+The source implementation now depends on the following explicit contracts; the local build and live QEMU run must validate them:
 
 1. EFI's recursive mapping slot is stable, is 510 in the current producer, and matches the independent register argument and architecture-state field.
 2. The active CR3 equals the independently supplied root physical address after the transition.
@@ -107,11 +108,11 @@ Before implementation, prove and test all of the following:
 7. The memory-map identity mapping remains present before the kernel consumes it.
 8. The current EFI identity-mapping behavior is promoted to an explicit producer/consumer ABI guarantee, or replaced by an equally non-circular trusted bootstrap contract.
 
-If any precondition fails, do not add a speculative physical-pointer dereference or live walker. Keep v4 validation-only.
+If any live check fails, halt before metadata consumption. Keep v4 validation-only.
 
 ## 7. Test plan
 
-No new page-table translation arithmetic or live walker is introduced by this design note, so no new executable arithmetic tests are appropriate in this task. Before implementation, add isolated tests for:
+The first implementation adds arithmetic/range preflight assertions for:
 
 - page-index extraction at all four levels and boundary addresses;
 - page-aligned range iteration, including unaligned byte starts/ends and overflow;
@@ -119,7 +120,7 @@ No new page-table translation arithmetic or live walker is introduced by this de
 - 4 KiB leaf translation and rejection of unsupported large-page entries;
 - physical-extent equality across multi-page and non-contiguous mappings.
 
-Then add synthetic page-table hierarchy tests that exercise the verifier without dereferencing arbitrary physical addresses. Finally test the live verifier in QEMU before considering v4 dispatch. These tests must not alter the active v3 path.
+A full synthetic hierarchy harness is still outstanding. The live verifier must be exercised in QEMU before C-01 is considered validated. Expected new markers are `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`; all existing markers and six framebuffer pixels must remain intact. The owner runs the build and QEMU tests; no pass is claimed until logs are supplied.
 
 ## 8. Activation boundary
 
