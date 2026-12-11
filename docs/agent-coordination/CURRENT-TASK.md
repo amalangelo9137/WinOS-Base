@@ -4,7 +4,7 @@ No active Claude assignment.
 
 ## Next review checkpoint
 
-Claude's last review is complete. Current cycle: 3 of 3 logical implementation tasks.
+Claude's last review is complete. Current cycle: 3 of 3 logical implementation tasks; Task 3 source committed, build validation pending.
 - Review after Task 3 is completed.
 - Review only changes since the last checkpoint and directly relevant dependencies.
 - The human owner may request an earlier review for a major architecture decision or serious correctness concern.
@@ -29,8 +29,16 @@ Claude's last review is complete. Current cycle: 3 of 3 logical implementation t
 - Source commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
 - User confirmed the forced-growth marker and normal six-pixel kernel boot.
 
+## Task 3 of 3 — EFI memory-map descriptor validation consistency
+
+- Shared validator applies the same nonzero-page, aligned-base, overflow-safe extent, and CPU physical-limit checks to v3 and v4 translators.
+- EFI startup preflight covers a valid range and four rejection cases.
+- Initial test logging used conditional macro arguments, which failed to compile because `DEBUG_PRINT` requires a literal level. Fixed with explicit `if/else` calls using literal `INFO`/`ERROR` levels.
+- Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`, `501f1710593ad447e07c071344ab4e0a68f67132`.
+- Build/QEMU validation pending.
+
 ## Outstanding
 
-- Run the forced-growth build and confirm the test marker plus normal six-pixel kernel boot.
+- Rebuild EFI and confirm five descriptor preflight cases and six-pixel boot.
+- Then run Claude's scheduled review of the three-task cycle.
 - Do not enable v4 handoff or resource reclamation.
-- After task 2 validation, complete one more logical implementation task before Claude's next review.
