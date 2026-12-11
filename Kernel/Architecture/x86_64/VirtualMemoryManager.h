@@ -56,6 +56,9 @@ namespace WinOS::Architecture::X86_64
 
         bool MapPage(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);
         bool UnmapPage(uint64_t virtual_address);
+        // Atomically removes a contiguous virtual range only when every page maps
+        // the corresponding contiguous physical page. Does not release frames.
+        bool UnmapRange(uint64_t virtual_base, uint64_t physical_base, uint64_t size);
         bool Translate(uint64_t virtual_address, uint64_t* physical_address) const;
         bool QueryPageFlags(uint64_t virtual_address, uint64_t* flags) const;
         // Returns effective Present/Writable/User/NoExecute permissions across all four levels.
