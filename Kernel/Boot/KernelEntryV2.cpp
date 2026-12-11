@@ -2716,7 +2716,7 @@ namespace
 			multi_unmapped && !VirtualMemory.UnmapRange(
 				MultiBase, backing_physical, 2 * Page));
 
-		if (!multi_unmapped)
+		if (!multi_removed)
 		{
 			if (multi_second_mapped)
 				VirtualMemory.UnmapPage(MultiBase + Page);
