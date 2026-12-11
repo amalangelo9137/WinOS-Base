@@ -43,7 +43,7 @@ Three logical tasks completed and tested by the project owner:
 - Owner supplied all 29 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`; runtime preflight passed.
 - The submitted log did not include framebuffer pixel markers, so no new six-pixel confirmation is recorded for this task.
 
-**Task 3 — V4 metadata range isolation and memory-map semantic validation — next.** Audit and strengthen validation-only checks so metadata buffers cannot alias one another and memory-map entries are validated before any future v4 consumer can use them. Add synthetic tests. Keep v3 dispatch active and v4 reclamation disabled.
+**Task 3 — V4 metadata range isolation and memory-map semantic validation — implementation committed; local build/runtime test pending.** Added pairwise virtual-range isolation for boot info, memory map, architecture state, and resource array. Added sorted/non-overlapping/page-aligned memory-map validation, known-type/reserved-field/physical-limit checks, and complete resource-to-memory-map coverage with ownership/release classification cross-checks. Synthetic cases cover metadata aliases, overlapping/unsorted/invalid memory-map entries, zero-length entries, usable-memory conflicts, classification mismatch, and resource coverage gaps. Commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`. Awaiting local build and named `KM:BOOTV4:PREFLIGHT` markers. v3 dispatch remains active; no v4 reclamation.
 
 The next Claude review remains scheduled after five completed logical implementation tasks. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
