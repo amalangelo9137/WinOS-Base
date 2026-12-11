@@ -110,13 +110,32 @@ The source implementation now depends on the following explicit contracts; the l
 
 If any live check fails, halt before metadata consumption. Keep v4 validation-only.
 
-## 7. Test plan
+## 7. Test plan and synthetic harness
 
-The first implementation adds preflight assertions for:
-- all four slot-510 recursive alias address tuples, including nonzero PML4/PDPT/PD indices;
-- canonical low/high ranges, noncanonical addresses, cross-half ranges, overflow, and alignment.
+The address preflight asserts all four slot-510 recursive alias tuples, including nonzero indices, plus canonical low/high ranges, noncanonical addresses, cross-half ranges, overflow, and alignment.
 
-The live walker also performs four-level 4 KiB translation, rejects non-present/large-page/recursive-slot paths, accumulates effective Writable/User/NX permissions, checks identity backing, and verifies PCD for the framebuffer. Those live branches do not yet have an isolated synthetic page-table test harness. The owner supplied a QEMU/OVMF serial log containing `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and subsequent kernel/VMM/framebuffer success markers, and confirmed all six expected framebuffer pixels were visible. This validates the current smoke path in QEMU. It does not replace the isolated synthetic hierarchy harness or real-hardware validation. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` confirms that the optional fault-test suite was not enabled in this run.
+The live walker and synthetic harness share `PreVmmTranslatePageWithReader` and `PreVmmValidateIdentityRangeWithReader`. A reader callback is the only injected dependency:
+- the production adapter reads the root through its identity-mapped physical address and lower levels through the recursive aliases;
+- the synthetic adapter reads isolated PML4/PDPT/PD/PT arrays by their assigned physical addresses.
+
+The startup synthetic suite currently covers:
+- valid four-level hierarchy and nonzero indices at every level;
+- non-present entries at PML4, PDPT, PD, and PT;
+- large-page rejection at PML4, PDPT, and PD;
+- invalid recursive-root self-reference;
+- zero, out-of-range, and unresolvable intermediate table addresses;
+- leaf physical-address-limit rejection;
+- recursive-slot target rejection;
+- effective Writable/User/NX aggregation across levels;
+- identity backing over a two-page range;
+- rejection of backing mismatch, read-only, user-accessible, or executable identity ranges;
+- framebuffer PCD requirement.
+
+The structural intermediate-entry check deliberately allows RW/US/NX bits to be accumulated into the effective result. Boot metadata policy is applied separately by the identity-range verifier, which requires writable, supervisor, NX mappings and optionally PCD.
+
+Expected synthetic markers: `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, and `KM:BOOTVMM:TABLETEST:COMPLETE`. The implementation is committed, but the owner must still run Release x64 and QEMU/OVMF and provide the log. No build/runtime pass is claimed yet.
+
+The owner previously supplied a QEMU/OVMF serial log containing `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and subsequent kernel/VMM/framebuffer success markers, and confirmed all six expected framebuffer pixels were visible. This validates the C-01 smoke path, not the new synthetic suite or real-hardware behavior. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` confirms that the optional CPU fault-test suite was not enabled in that run.
 
 ## 8. Activation boundary
 
