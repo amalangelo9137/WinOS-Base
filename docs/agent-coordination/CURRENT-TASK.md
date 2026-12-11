@@ -4,11 +4,11 @@ No active Claude assignment.
 
 ## Next review checkpoint
 
-The latest three-task cycle and its second-architect review are complete. Begin a new implementation cycle at task 1 of 3.
+The latest three-task cycle and its second-architect review are complete. Begin a new implementation cycle at task 1 of 5.
 - Claude's review verdict: APPROVED for all three tasks.
 - ChatGPT independently cross-checked the current source on GitHub `main`; no blocking defect found.
 - Keep v4 handoff and resource reclamation disabled.
-- Next scheduled review is after three new logical implementation tasks, unless a major architecture decision or serious correctness concern warrants an earlier review.
+- Next scheduled review is after five new logical implementation tasks, unless a major architecture decision or serious correctness concern warrants an earlier review.
 
 ## Completed task 1 of 3 — PMM bitmap backing coverage
 
