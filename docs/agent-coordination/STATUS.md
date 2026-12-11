@@ -25,11 +25,16 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Next cycle
+## Current cycle — task 1 of 5 in progress
 
-- Start at task 1 of 5.
-- Schedule the next Claude review after five new completed logical implementation tasks.
-- Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
+**EFI v4 memory-map translator preflight suite** has been committed to `main` in `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
+- Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
+- Negative cases cover resource coverage gaps, overlapping/unsorted EFI descriptors, a resource inside conventional memory, insufficient output capacity, and nonzero reserved metadata.
+- Producer-owned resources with `NEVER_AUTOMATIC` are explicitly verified to remain reserved.
+- The preflight is wired into EFI startup. Protocol v3 remains active; v4 handoff emission and reclamation remain disabled.
+- Local build, preflight-marker, and six-pixel QEMU confirmation are pending from the project owner.
+
+The next Claude review remains scheduled after five completed logical implementation tasks. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
 ## Working rules
 
