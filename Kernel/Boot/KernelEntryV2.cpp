@@ -128,42 +128,72 @@ namespace
 		return address;
 	}
 
+	typedef bool (*PRE_VMM_READ_ENTRY)(
+		void* context,
+		uint64_t table_physical,
+		uint64_t table_virtual,
+		uint32_t index,
+		uint64_t* entry_out);
+
+	struct PRE_VMM_PAGE_TABLE_READER
+	{
+		void* Context;
+		PRE_VMM_READ_ENTRY ReadEntry;
+	};
+
+	bool ReadLivePreVmmEntry(
+		void* context,
+		uint64_t table_physical,
+		uint64_t table_virtual,
+		uint32_t index,
+		uint64_t* entry_out)
+	{
+		if (context == nullptr || entry_out == nullptr || index > 511)
+			return false;
+		const uint64_t root_physical =
+			*static_cast<const uint64_t*>(context);
+		uint64_t address = table_virtual;
+		if (table_physical == root_physical)
+			address = root_physical;
+		else if (!IsCanonicalAddress(table_virtual))
+			return false;
+		const volatile uint64_t* table =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(address));
+		*entry_out = table[index];
+		return true;
+	}
+
 	bool IsValidPreVmmTableEntry(uint64_t entry, uint64_t physical_limit)
 	{
 		const uint64_t physical = entry & PreVmmAddressMask;
 		return (entry & PreVmmPresent) != 0 &&
-			(entry & PreVmmWritable) != 0 &&
-			(entry & PreVmmUser) == 0 &&
 			(entry & PreVmmLargePage) == 0 &&
 			physical != 0 && physical < physical_limit;
 	}
 
-	bool PreVmmTranslatePage(
+	bool PreVmmTranslatePageWithReader(
 		uint64_t virtual_page,
 		uint64_t root_physical,
 		uint32_t recursive_index,
 		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& reader,
 		PRE_VMM_PAGE_INFO* result)
 	{
-		if (result == nullptr ||
+		if (result == nullptr || reader.ReadEntry == nullptr ||
 			(virtual_page & PreVmmPageMask) != 0 ||
 			!IsCanonicalAddress(virtual_page) ||
-			recursive_index == 0 || recursive_index > 511)
+			recursive_index == 0 || recursive_index > 511 ||
+			root_physical == 0 ||
+			(root_physical & PreVmmPageMask) != 0 ||
+			root_physical >= physical_limit)
 			return false;
 
-		/*
-		 * The root is the one unavoidable trust anchor: EFI supplies its
-		 * physical address in RDX and guarantees that the complete bootstrap
-		 * arena (including the root page) remains identity-mapped. The root
-		 * entry then establishes the recursive aliases used for all lower
-		 * levels; no metadata pointer is used to find a page table.
-		 */
-		const volatile uint64_t* root =
-			reinterpret_cast<const volatile uint64_t*>(
-				static_cast<uintptr_t>(root_physical));
-		const uint64_t recursive_entry = root[recursive_index];
-		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
-			(PreVmmPresent | PreVmmWritable) ||
+		uint64_t recursive_entry = 0;
+		if (!reader.ReadEntry(reader.Context, root_physical,
+			root_physical, recursive_index, &recursive_entry) ||
+			(recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
+				(PreVmmPresent | PreVmmWritable) ||
 			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
 			(recursive_entry & PreVmmNoExecute) == 0 ||
 			(recursive_entry & PreVmmAddressMask) != root_physical)
@@ -178,38 +208,41 @@ namespace
 		const uint32_t pt_index =
 			static_cast<uint32_t>((virtual_page >> 12) & 0x1FF);
 
-		/* The recursive PML4 slot is reserved for the table aliases themselves. */
 		if (pml4_index == recursive_index)
 			return false;
 
-		const uint64_t pml4_entry = root[pml4_index];
-		if (!IsValidPreVmmTableEntry(pml4_entry, physical_limit))
+		uint64_t pml4_entry = 0;
+		if (!reader.ReadEntry(reader.Context, root_physical,
+			root_physical, pml4_index, &pml4_entry) ||
+			!IsValidPreVmmTableEntry(pml4_entry, physical_limit))
 			return false;
 
+		const uint64_t pdpt_physical = pml4_entry & PreVmmAddressMask;
 		const uint64_t pdpt_address = MakeRecursiveAddress(
 			recursive_index, recursive_index, recursive_index, pml4_index);
-		const volatile uint64_t* pdpt =
-			reinterpret_cast<const volatile uint64_t*>(
-				static_cast<uintptr_t>(pdpt_address));
-		const uint64_t pdpt_entry = pdpt[pdpt_index];
-		if (!IsValidPreVmmTableEntry(pdpt_entry, physical_limit))
+		uint64_t pdpt_entry = 0;
+		if (!reader.ReadEntry(reader.Context, pdpt_physical,
+			pdpt_address, pdpt_index, &pdpt_entry) ||
+			!IsValidPreVmmTableEntry(pdpt_entry, physical_limit))
 			return false;
 
+		const uint64_t pd_physical = pdpt_entry & PreVmmAddressMask;
 		const uint64_t pd_address = MakeRecursiveAddress(
 			recursive_index, recursive_index, pml4_index, pdpt_index);
-		const volatile uint64_t* pd =
-			reinterpret_cast<const volatile uint64_t*>(
-				static_cast<uintptr_t>(pd_address));
-		const uint64_t pd_entry = pd[pd_index];
-		if (!IsValidPreVmmTableEntry(pd_entry, physical_limit))
+		uint64_t pd_entry = 0;
+		if (!reader.ReadEntry(reader.Context, pd_physical,
+			pd_address, pd_index, &pd_entry) ||
+			!IsValidPreVmmTableEntry(pd_entry, physical_limit))
 			return false;
 
+		const uint64_t pt_physical = pd_entry & PreVmmAddressMask;
 		const uint64_t pt_address = MakeRecursiveAddress(
 			recursive_index, pml4_index, pdpt_index, pd_index);
-		const volatile uint64_t* pt =
-			reinterpret_cast<const volatile uint64_t*>(
-				static_cast<uintptr_t>(pt_address));
-		const uint64_t pt_entry = pt[pt_index];
+		uint64_t pt_entry = 0;
+		if (!reader.ReadEntry(reader.Context, pt_physical,
+			pt_address, pt_index, &pt_entry))
+			return false;
+
 		const uint64_t physical_page = pt_entry & PreVmmAddressMask;
 		if ((pt_entry & PreVmmPresent) == 0 ||
 			physical_page == 0 || physical_page >= physical_limit)
@@ -227,6 +260,20 @@ namespace
 				PreVmmNoExecute) != 0;
 		result->CacheDisable = (pt_entry & PreVmmCacheDisable) != 0;
 		return true;
+	}
+
+	bool PreVmmTranslatePage(
+		uint64_t virtual_page,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		PRE_VMM_PAGE_INFO* result)
+	{
+		const uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			const_cast<uint64_t*>(&root_context), &ReadLivePreVmmEntry };
+		return PreVmmTranslatePageWithReader(virtual_page, root_physical,
+			recursive_index, physical_limit, reader, result);
 	}
 
 	bool PreVmmValidateIdentityRange(
@@ -265,6 +312,208 @@ namespace
 			page += PreVmmPageSize;
 		}
 		return true;
+	}
+
+	struct PRE_VMM_SYNTHETIC_TABLES
+	{
+		uint64_t Root[512];
+		uint64_t Pdpt[512];
+		uint64_t Pd[512];
+		uint64_t Pt[512];
+	};
+
+	PRE_VMM_SYNTHETIC_TABLES SyntheticPreVmmTables{};
+
+	constexpr uint64_t SyntheticRootPhysical = 0x1000;
+	constexpr uint64_t SyntheticPdptPhysical = 0x2000;
+	constexpr uint64_t SyntheticPdPhysical = 0x3000;
+	constexpr uint64_t SyntheticPtPhysical = 0x4000;
+	constexpr uint64_t SyntheticLeafPhysical = 0x5000;
+	constexpr uint64_t SyntheticPhysicalLimit = 0x100000;
+	constexpr uint32_t SyntheticRecursiveIndex = 510;
+	constexpr uint64_t SyntheticVirtualPage = 0x0000001234567000ULL;
+	constexpr uint64_t SyntheticPresentWritableNx =
+		PreVmmPresent | PreVmmWritable | PreVmmNoExecute;
+
+	bool ReadSyntheticPreVmmEntry(
+		void* context,
+		uint64_t table_physical,
+		uint64_t,
+		uint32_t index,
+		uint64_t* entry_out)
+	{
+		if (context == nullptr || entry_out == nullptr || index > 511)
+			return false;
+		auto* tables = static_cast<PRE_VMM_SYNTHETIC_TABLES*>(context);
+		const uint64_t* table = nullptr;
+		switch (table_physical)
+		{
+		case SyntheticRootPhysical: table = tables->Root; break;
+		case SyntheticPdptPhysical: table = tables->Pdpt; break;
+		case SyntheticPdPhysical: table = tables->Pd; break;
+		case SyntheticPtPhysical: table = tables->Pt; break;
+		default: return false;
+		}
+		*entry_out = table[index];
+		return true;
+	}
+
+	void ResetSyntheticPreVmmTables()
+	{
+		for (uint32_t i = 0; i < 512; ++i)
+		{
+			SyntheticPreVmmTables.Root[i] = 0;
+			SyntheticPreVmmTables.Pdpt[i] = 0;
+			SyntheticPreVmmTables.Pd[i] = 0;
+			SyntheticPreVmmTables.Pt[i] = 0;
+		}
+		const uint32_t pml4_index =
+			static_cast<uint32_t>((SyntheticVirtualPage >> 39) & 0x1FF);
+		const uint32_t pdpt_index =
+			static_cast<uint32_t>((SyntheticVirtualPage >> 30) & 0x1FF);
+		const uint32_t pd_index =
+			static_cast<uint32_t>((SyntheticVirtualPage >> 21) & 0x1FF);
+		const uint32_t pt_index =
+			static_cast<uint32_t>((SyntheticVirtualPage >> 12) & 0x1FF);
+		SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] =
+			SyntheticRootPhysical | SyntheticPresentWritableNx;
+		SyntheticPreVmmTables.Root[pml4_index] =
+			SyntheticPdptPhysical | SyntheticPresentWritableNx;
+		SyntheticPreVmmTables.Pdpt[pdpt_index] =
+			SyntheticPdPhysical | SyntheticPresentWritableNx;
+		SyntheticPreVmmTables.Pd[pd_index] =
+			SyntheticPtPhysical | SyntheticPresentWritableNx;
+		SyntheticPreVmmTables.Pt[pt_index] =
+			SyntheticLeafPhysical | SyntheticPresentWritableNx |
+			PreVmmCacheDisable;
+	}
+
+	bool RunPreVmmSyntheticHierarchyTests()
+	{
+		DebugPortWrite("KM:BOOTVMM:TABLETEST:BEFORE\n");
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTVMM:TABLETEST:PASS " :
+				"KM:BOOTVMM:TABLETEST:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			&SyntheticPreVmmTables, &ReadSyntheticPreVmmEntry };
+		PRE_VMM_PAGE_INFO info{};
+
+		ResetSyntheticPreVmmTables();
+		Check("valid-four-level-hierarchy",
+			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info) &&
+			info.PhysicalPage == SyntheticLeafPhysical &&
+			info.Writable && !info.User && info.NoExecute &&
+			info.CacheDisable);
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmPresent;
+		Check("reject-nonpresent-pml4",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmPresent;
+		Check("reject-nonpresent-pdpt",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pd[
+			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmPresent;
+		Check("reject-nonpresent-pd",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmPresent;
+		Check("reject-nonpresent-pt",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmLargePage;
+		Check("reject-large-page-at-pdpt",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pd[
+			(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmLargePage;
+		Check("reject-large-page-at-pd",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] &=
+			~PreVmmNoExecute;
+		Check("reject-invalid-recursive-root-entry",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmWritable;
+		Check("effective-readonly-from-pml4",
+			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info) && !info.Writable);
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmUser;
+		Check("effective-user-from-pdpt",
+			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info) && info.User);
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pd[
+			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
+		Check("effective-executable-only-when-all-levels-allow",
+			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info) && !info.NoExecute);
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			(SyntheticVirtualPage >> 12) & 0x1FF] =
+			0x200000 | SyntheticPresentWritableNx;
+		Check("reject-leaf-at-physical-limit",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				0x200000, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		Check("reject-recursive-slot-target",
+			!PreVmmTranslatePageWithReader(
+				MakeRecursiveAddress(SyntheticRecursiveIndex, 0, 0, 0),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		DebugPortWrite(success ? "KM:BOOTVMM:TABLETEST:COMPLETE\n" :
+			"KM:BOOTVMM:TABLETEST:FAILURE\n");
+		return success;
 	}
 
 	bool RunPreVmmAddressPreflightTests()
@@ -3451,7 +3700,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 {
 	if (!RunBootTransitionPreflightTests() ||
 		!RunBootProtocolV4MetadataPreflightTests() ||
-		!RunPreVmmAddressPreflightTests())
+		!RunPreVmmAddressPreflightTests() ||
+		!RunPreVmmSyntheticHierarchyTests())
 		Halt();
 
 	uint64_t physical_limit = 0;
