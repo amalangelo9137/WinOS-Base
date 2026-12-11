@@ -127,3 +127,16 @@ The corrected Release x64 QEMU/OVMF run passed all 24 named `KM:BOOTVMM:TABLETES
 ## Next task — post-switch kernel page-table ownership audit
 
 Implemented on `main`, pending owner Release x64 build and QEMU/OVMF validation. Added `VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace()` and invoke it immediately after `ActivateKernelOwnedAddressSpace()` succeeds, before post-switch smoke tests. It independently checks active CR3, supported CR4 paging mode, VMM active/root/index state, root-page membership and virtual alias within the kernel page-table pool, exact recursive self-reference, and recursively re-walks the active tree to prove every present intermediate table page is backed by the kernel pool. The recursive walk also checks the mapped leaf count remains equal to the pre-switch validated count. New markers: `KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE` and `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`. This is an ownership proof/checkpoint only; it does not reclaim or unmap producer page-table storage, change v3, or activate v4. Implementation commits: `be1fb75804fec25d0cf6652748c37440dd5f4935`, `690bb187304b89c4de92f1f826b462b583d26396`, `45ce0fa4fa2d3c25ed9253c0edebaf5f1263ee3e`.
+
+
+## Producer page-table lifetime audit — 2026-12-12
+
+Source audit completed; documentation-only, no code or ABI changes.
+
+- EFI allocates a separate 128-page `EfiLoaderData` page-table block and identity-maps the full range read/write/NX.
+- The v4 diagnostic inventory describes it as producer-owned with release after address-space transition. It is not consumed by the active v3 handoff.
+- Kernel `CloneTable` deep-copies all intermediate tables into the bootstrap arena pool; leaf entries are copied unchanged. The old allocation's identity mapping therefore remains present in the cloned hierarchy.
+- After CR3 activation, VMM state points to the kernel-owned root and pool. No persistent VMM field retains the old producer table pointer.
+- Active v3 translation classifies `EfiLoaderData` as `RESERVED`; v4's reclaimable classification is diagnostic-only. PMM frees only `USABLE` pages and rejects freeing pages from other types.
+
+Conclusion: old tables are no longer the active paging hierarchy and no persistent VMM pointer is retained, but their physical pages remain identity-mapped and reserved. Do not reclaim them. Future prerequisites: prove all consumers are gone, remove the active identity mapping safely, activate a versioned resource descriptor consumer, and implement/test explicit PMM reclamation. No code/ABI changes in this audit.
