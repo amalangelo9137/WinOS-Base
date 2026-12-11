@@ -2,6 +2,16 @@
 
 No active Claude assignment.
 
+## Active implementation task — task 1 of 5
+
+**EFI v4 memory-map translator preflight suite** is implemented on `main`; local build and QEMU validation are pending.
+- Added isolated synthetic-map tests for exact resource-boundary splitting and ownership classification.
+- Added rejection tests for map gaps, overlapping/unsorted descriptors, resources inside conventional memory, insufficient output capacity, and nonzero reserved resource fields.
+- Verified that producer resources with `NEVER_AUTOMATIC` remain reserved and that untracked loader-data segments remain reserved.
+- The preflight runs before normal EFI startup. Protocol v3 remains the active handoff; no v4 emission or reclamation was enabled.
+- Source commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
+- Awaiting owner confirmation of build, all preflight markers, and six-pixel QEMU boot before closing task 1.
+
 ## Next review checkpoint
 
 The latest three-task cycle and its second-architect review are complete. Begin a new implementation cycle at task 1 of 5.
