@@ -10,50 +10,26 @@ Last updated: 2026-12-11
 - Kernel v4 consumer, v4 handoff emission, and resource reclamation are not implemented.
 - Human owner has no Git CLI; GitHub `main` is the shared source of truth.
 
-## Last Claude checkpoint
+## Latest implementation/review checkpoint — APPROVED
 
-Claude reviewed Phase 1.3.5e. Its report did not establish an exact local baseline because Git was unavailable. ChatGPT cross-checked the findings against live GitHub source.
+Three logical tasks completed and tested by the project owner:
 
-### Review conclusions
+1. **PMM bitmap backing coverage:** continuous coverage across adjacent non-USABLE entries; gaps and USABLE segments rejected. User confirmed preflight markers and six-pixel QEMU output. Commits: `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
+2. **EFI memory-map growth fault injection:** compile-time one-shot injection exercises the existing growth branch, discards the stale map key, and obtains a fresh map/key after reallocation/remapping. User confirmed growth marker and six-pixel boot. Commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
+3. **EFI descriptor validation consistency:** shared validation in v3/v4 for nonzero pages, alignment, overflow-safe extent, and CPU physical limit; five startup preflight cases. User confirmed all markers and six-pixel boot. Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`, `501f1710593ad447e07c071344ab4e0a68f67132`.
 
-- **Confirmed and fixed:** PMM now accepts continuous bitmap backing across adjacent non-USABLE entries, independent of ordering, while rejecting gaps and USABLE entries.
-- **Already fixed / stale duplicate:** the old region-array identity mapping is cleared and verified before its pages are freed. Claude's report repeated the obsolete finding after confirming the fix elsewhere.
-- **Incorrect detail:** the unmap helper does not execute `invlpg`; this is not required while provider page tables are inactive in CR3.
-- **Rejected:** the claimed v4 output-capacity defect; descriptor capacity plus at most two split boundaries per non-overlapping resource is a conservative bound.
-- **Unproven:** the claim that allocated resource extents may legitimately appear as `EfiConventionalMemory`. Keep coverage validation strict pending specification-backed evidence.
-- **Known limitation, not current failure:** PMM does not reclaim `BOOTLOADER_RECLAIMABLE`; v4 handoff/reclamation remain disabled.
+### Second-architect review
 
-## Implementation cycle — 3 of 3
+- Claude reviewed the three tasks and marked each APPROVED; final verdict APPROVED.
+- ChatGPT independently cross-checked the current GitHub `main` source and found no blocking defect.
+- Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
+- Keep v4 handoff and resource reclamation disabled.
 
-### Task 1 — PMM bitmap backing coverage
+## Next cycle
 
-- Cursor-based validation accepts gap-free coverage across adjacent non-USABLE regions and rejects gaps/USABLE segments.
-- Tests cover adjacent RESERVED + BOOTLOADER_RECLAIMABLE entries, a gap, and a USABLE segment.
-- User confirmed all preflight markers and six-pixel QEMU output.
-- Commits: `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
-
-### Task 2 — EFI memory-map growth fault injection
-
-- Added a one-shot compile-time test hook to simulate a larger required memory map before the first `ExitBootServices` attempt.
-- It discards the prior key, exercises the existing growth path, and obtains a fresh map/key on the next iteration.
-- Build switch: `WinOSEfiForceMemoryMapGrowth=true`.
-- Completion marker: `TEST: EFI memory-map growth cycle completed.`
-- Commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
-- User confirmed the forced-growth marker and normal six-pixel kernel boot.
-
-### Task 3 — EFI memory-map descriptor validation consistency
-
-- Shared validator rejects zero-page descriptors, unaligned physical bases, arithmetic overflow, and ranges beyond the CPU physical-address limit.
-- Both v3 and v4 translators use the same validator.
-- EFI startup preflight covers a valid range and each rejection case.
-- Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`.
-- Build/QEMU validation pending.
-
-## Outstanding
-
-- Confirm five EFI descriptor preflight cases and six-pixel boot.
-- Then run Claude's scheduled review of this three-task cycle.
-- Do not enable v4 handoff or resource reclamation.
+- Start at task 1 of 3.
+- Schedule the next Claude review after three new completed logical implementation tasks.
+- Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
 ## Working rules
 
