@@ -111,7 +111,6 @@ namespace
 	}
 
 	uint64_t MakeRecursiveAddress(
-		uint32_t recursive_index,
 		uint32_t first,
 		uint32_t second,
 		uint32_t third,
@@ -122,7 +121,6 @@ namespace
 			(static_cast<uint64_t>(second & 0x1FFU) << 30) |
 			(static_cast<uint64_t>(third & 0x1FFU) << 21) |
 			(static_cast<uint64_t>(fourth & 0x1FFU) << 12);
-		(void)recursive_index;
 		if ((address & (1ULL << 47)) != 0)
 			address |= 0xFFFF000000000000ULL;
 		return address;
@@ -183,8 +181,7 @@ namespace
 			return false;
 
 		const uint64_t pdpt_address = MakeRecursiveAddress(
-			recursive_index, recursive_index, pml4_index,
-			recursive_index, recursive_index);
+			recursive_index, pml4_index, recursive_index, recursive_index);
 		const volatile uint64_t* pdpt =
 			reinterpret_cast<const volatile uint64_t*>(
 				static_cast<uintptr_t>(pdpt_address));
@@ -193,8 +190,7 @@ namespace
 			return false;
 
 		const uint64_t pd_address = MakeRecursiveAddress(
-			recursive_index, recursive_index, pml4_index,
-			pdpt_index, recursive_index);
+			recursive_index, pml4_index, pdpt_index, recursive_index);
 		const volatile uint64_t* pd =
 			reinterpret_cast<const volatile uint64_t*>(
 				static_cast<uintptr_t>(pd_address));
@@ -203,8 +199,7 @@ namespace
 			return false;
 
 		const uint64_t pt_address = MakeRecursiveAddress(
-			recursive_index, recursive_index, pml4_index,
-			pdpt_index, pd_index);
+			recursive_index, pml4_index, pdpt_index, pd_index);
 		const volatile uint64_t* pt =
 			reinterpret_cast<const volatile uint64_t*>(
 				static_cast<uintptr_t>(pt_address));
@@ -264,6 +259,50 @@ namespace
 			page += PreVmmPageSize;
 		}
 		return true;
+	}
+
+	bool RunPreVmmAddressPreflightTests()
+	{
+		DebugPortWrite("KM:BOOTVMM:PREFLIGHT:BEFORE\n");
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTVMM:PREFLIGHT:PASS " :
+				"KM:BOOTVMM:PREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+
+		Check("recursive-pml4-address",
+			MakeRecursiveAddress(510, 510, 510, 510) ==
+				0xFFFFFF7FBFDFE000ULL);
+		Check("recursive-pdpt-address",
+			MakeRecursiveAddress(510, 0, 510, 510) ==
+				0xFFFFFF003FDFE000ULL);
+		Check("recursive-pd-address",
+			MakeRecursiveAddress(510, 0, 0, 510) ==
+				0xFFFFFF00001FE000ULL);
+		Check("recursive-pt-address",
+			MakeRecursiveAddress(510, 0, 0, 0) ==
+				0xFFFFFF0000000000ULL);
+		Check("canonical-low-range",
+			IsCanonicalRange(0x1000, sizeof(WINOS_BOOT_INFO), 8));
+		Check("canonical-high-range",
+			IsCanonicalRange(0xFFFF800000001000ULL, 0x1000, 0x1000));
+		Check("reject-noncanonical-range",
+			!IsCanonicalRange(0x0000800000000000ULL, 0x1000, 1));
+		Check("reject-cross-half-range",
+			!IsCanonicalRange(0x00007FFFFFFFF000ULL, 0x2000, 0x1000));
+		Check("reject-overflow-range",
+			!IsCanonicalRange(UINT64_MAX - 7, 16, 8));
+		Check("reject-misaligned-range",
+			!IsCanonicalRange(0x1001, 0x1000, 0x1000));
+
+		DebugPortWrite(success
+			? "KM:BOOTVMM:PREFLIGHT:COMPLETE\n"
+			: "KM:BOOTVMM:PREFLIGHT:FAILURE\n");
+		return success;
 	}
 
 	bool ValidateTransitionScalars(
@@ -3375,7 +3414,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t recursive_mapping_index)
 {
 	if (!RunBootTransitionPreflightTests() ||
-		!RunBootProtocolV4MetadataPreflightTests())
+		!RunBootProtocolV4MetadataPreflightTests() ||
+		!RunPreVmmAddressPreflightTests())
 		Halt();
 
 	uint64_t physical_limit = 0;
