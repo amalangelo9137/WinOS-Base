@@ -1843,6 +1843,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	BOOLEAN BootServicesExited = FALSE;
 	BOOLEAN ExitBootServicesAttempted = FALSE;
+#if defined(WINOS_EFI_TEST_FORCE_MEMORY_MAP_GROWTH)
+	/* One-shot fault injection: exercise growth before the first ExitBootServices call. */
+	BOOLEAN ForceMemoryMapGrowthPending = TRUE;
+#endif
 	/* v4 translation is diagnostic-only while the active handoff remains v3. */
 	volatile BOOLEAN V4ValidationFailed = FALSE;
 
@@ -1857,6 +1861,22 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			&DSize,
 			&DVer
 		);
+
+#if defined(WINOS_EFI_TEST_FORCE_MEMORY_MAP_GROWTH)
+		/*
+		 * Simulate firmware reporting a larger required map once. The successful
+		 * query's key is deliberately discarded; the next loop iteration obtains
+		 * a fresh map and key after the growth allocations have completed.
+		 */
+		if (ForceMemoryMapGrowthPending && !EFI_ERROR(Status))
+		{
+			if (DSize == 0 || MMapCapacity > (UINTN)-1 - DSize)
+				while (TRUE) __halt();
+			CurrentMapSize = MMapCapacity + DSize;
+			Status = EFI_BUFFER_TOO_SMALL;
+			ForceMemoryMapGrowthPending = FALSE;
+		}
+#endif
 
 		if (Status == EFI_BUFFER_TOO_SMALL)
 		{
@@ -1996,6 +2016,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 				X64StatePhysical, X64StatePages,
 				ResourceMapPhysical, ResourceMapPages))
 				while (TRUE) __halt();
+#if defined(WINOS_EFI_TEST_FORCE_MEMORY_MAP_GROWTH)
+			DEBUG_PRINT(INFO, L"TEST: EFI memory-map growth cycle completed.");
+#endif
 			continue;
 		}
 
