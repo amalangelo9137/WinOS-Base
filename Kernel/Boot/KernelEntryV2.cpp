@@ -395,6 +395,91 @@ namespace
 			(address >> 48) == (end >> 48);
 	}
 
+	bool AreV4VirtualRangesDisjoint(
+		uint64_t first_address, uint64_t first_size,
+		uint64_t second_address, uint64_t second_size)
+	{
+		if (first_size == 0 || second_size == 0 ||
+			first_address > UINT64_MAX - first_size ||
+			second_address > UINT64_MAX - second_size)
+			return false;
+
+		const uint64_t first_end = first_address + first_size;
+		const uint64_t second_end = second_address + second_size;
+		return first_end <= second_address || second_end <= first_address;
+	}
+
+	bool ValidateV4MemoryMap(
+		const WINOS_BOOT_INFO_V4* boot_info,
+		uint64_t physical_address_limit)
+	{
+		const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
+			boot_info->MemoryMapAddress);
+		uint64_t previous_end = 0;
+
+		for (uint64_t index = 0; index < boot_info->MemoryMapCount; ++index)
+		{
+			const auto* bytes = reinterpret_cast<const uint8_t*>(regions) +
+				index * boot_info->MemoryMapEntrySize;
+			const auto& region =
+				*reinterpret_cast<const WINOS_MEMORY_REGION*>(bytes);
+			if (region.Length == 0 ||
+				(region.Base & (PageSize - 1)) != 0 ||
+				(region.Length & (PageSize - 1)) != 0 ||
+				region.Base > UINT64_MAX - region.Length ||
+				region.Base + region.Length > physical_address_limit ||
+				region.Type < WINOS_MEMORY_USABLE ||
+				region.Type > WINOS_MEMORY_BAD ||
+				region.Reserved != 0 || region.Attributes != 0 ||
+				(index != 0 && region.Base < previous_end))
+				return false;
+			previous_end = region.Base + region.Length;
+		}
+		return true;
+	}
+
+	bool ValidateV4ResourceMemoryMapCoverage(
+		const WINOS_BOOT_INFO_V4* boot_info)
+	{
+		const auto* resources = reinterpret_cast<const WINOS_BOOT_RESOURCE*>(
+			boot_info->ResourceMapAddress);
+		const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
+			boot_info->MemoryMapAddress);
+
+		for (uint64_t resource_index = 0;
+			resource_index < boot_info->ResourceMapCount; ++resource_index)
+		{
+			const auto& resource = resources[resource_index];
+			const uint64_t resource_end = resource.PhysicalBase + resource.Size;
+			const uint32_t expected_type =
+				resource.Ownership == WINOS_BOOT_OWNERSHIP_PRODUCER &&
+				resource.ReleaseCondition != WINOS_BOOT_RELEASE_NEVER_AUTOMATIC
+					? WINOS_MEMORY_BOOTLOADER_RECLAIMABLE
+					: WINOS_MEMORY_RESERVED;
+			uint64_t cursor = resource.PhysicalBase;
+
+			for (uint64_t region_index = 0;
+				region_index < boot_info->MemoryMapCount && cursor < resource_end;
+				++region_index)
+			{
+				const auto* bytes = reinterpret_cast<const uint8_t*>(regions) +
+					region_index * boot_info->MemoryMapEntrySize;
+				const auto& region =
+					*reinterpret_cast<const WINOS_MEMORY_REGION*>(bytes);
+				const uint64_t region_end = region.Base + region.Length;
+				if (region_end <= cursor)
+					continue;
+				if (region.Base > cursor || region.Type != expected_type)
+					return false;
+				cursor = region_end < resource_end ? region_end : resource_end;
+			}
+
+			if (cursor != resource_end)
+				return false;
+		}
+		return true;
+	}
+
 	bool ValidateBootInfoV4Metadata(
 		const WINOS_BOOT_INFO_V4* boot_info,
 		uint64_t physical_address_limit)
@@ -457,6 +542,35 @@ namespace
 			alignof(WINOS_BOOT_RESOURCE)))
 			return false;
 
+		/* All independently referenced handoff metadata must occupy disjoint
+		 * virtual ranges; otherwise one buffer could rewrite another after
+		 * validation or while the consumer copies it. */
+		if (!AreV4VirtualRangesDisjoint(
+			boot_info_address, sizeof(WINOS_BOOT_INFO_V4),
+			boot_info->MemoryMapAddress, memory_map_bytes) ||
+			!AreV4VirtualRangesDisjoint(
+				boot_info_address, sizeof(WINOS_BOOT_INFO_V4),
+				boot_info->ArchitectureDataAddress,
+				boot_info->ArchitectureDataSize) ||
+			!AreV4VirtualRangesDisjoint(
+				boot_info_address, sizeof(WINOS_BOOT_INFO_V4),
+				boot_info->ResourceMapAddress, resource_map_bytes) ||
+			!AreV4VirtualRangesDisjoint(
+				boot_info->MemoryMapAddress, memory_map_bytes,
+				boot_info->ArchitectureDataAddress,
+				boot_info->ArchitectureDataSize) ||
+			!AreV4VirtualRangesDisjoint(
+				boot_info->MemoryMapAddress, memory_map_bytes,
+				boot_info->ResourceMapAddress, resource_map_bytes) ||
+			!AreV4VirtualRangesDisjoint(
+				boot_info->ArchitectureDataAddress,
+				boot_info->ArchitectureDataSize,
+				boot_info->ResourceMapAddress, resource_map_bytes))
+			return false;
+
+		if (!ValidateV4MemoryMap(boot_info, physical_address_limit))
+			return false;
+
 		const auto* resources =
 			reinterpret_cast<const WINOS_BOOT_RESOURCE*>(
 				boot_info->ResourceMapAddress);
@@ -515,7 +629,7 @@ namespace
 			}
 		}
 
-		return true;
+		return ValidateV4ResourceMemoryMapCoverage(boot_info);
 	}
 
 	bool RunBootProtocolV4MetadataPreflightTests()
