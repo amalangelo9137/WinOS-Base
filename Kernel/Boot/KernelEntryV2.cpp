@@ -386,7 +386,7 @@ namespace
 	{
 		if (address == 0 || size == 0 || alignment == 0 ||
 			(address % alignment) != 0 ||
-			address > UINT64_MAX - (size - 1))
+			address > UINT64_MAX - size)
 			return false;
 
 		const uint64_t end = address + size - 1;
@@ -668,6 +668,20 @@ namespace
 		resources[1].ReleaseCondition =
 			WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED;
 		Check("non-producer-automatic-release",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[1] = original_resources[1];
+		resources[0].VirtualBase = UINT64_MAX - 0xFFF;
+		Check("overflowing-resource-virtual-range",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].VirtualBase = 0x0000800000000000ULL;
+		Check("noncanonical-resource-virtual-range",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		info = original_info;
+		info.Reserved = 1;
+		Check("nonzero-v4-header-reserved",
 			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
 
 		DebugPortWrite(success
