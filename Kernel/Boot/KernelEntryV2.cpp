@@ -2545,6 +2545,19 @@ namespace
 		return passed;
 	}
 
+	__declspec(noinline) bool VmmTestCallerContinuationGuard()
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		const uint64_t code_page =
+			reinterpret_cast<uint64_t>(&VmmTestCallerContinuationGuard) & ~(Page - 1);
+
+		// The call's return instruction is inside this small, non-inlined
+		// function. UnmapRange must refuse to remove the page containing it.
+		return !VirtualMemory.UnmapRange(code_page, code_page, Page);
+	}
+
 	bool RunVmmTransactionalRangeUnmapTests()
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -2604,6 +2617,9 @@ namespace
 			reinterpret_cast<uint64_t>(&stack_marker) & ~(Page - 1);
 		Check("range-unmap-active-stack-rejected",
 			!VirtualMemory.UnmapRange(stack_page, stack_page, Page));
+
+		Check("range-unmap-caller-continuation-rejected",
+			VmmTestCallerContinuationGuard());
 
 		const uint64_t recursive_index =
 			VirtualMemory.GetRecursiveMappingIndex();
