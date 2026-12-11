@@ -396,6 +396,7 @@ namespace
 				boot_info->ArchitectureDataAddress);
 		if (state->Flags != 0 ||
 			state->PageTableRootPhysicalAddress != root_physical ||
+			state->PageTableRootVirtualAddress != root_physical ||
 			state->RecursiveMappingIndex != recursive_index ||
 			state->KernelStackBase == 0 ||
 			state->KernelStackSize < PreVmmPageSize ||
