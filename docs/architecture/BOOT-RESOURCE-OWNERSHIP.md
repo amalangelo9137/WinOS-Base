@@ -215,3 +215,10 @@ Implementation commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d
 A follow-up source review found that checking only the caller's return address protects the caller continuation, but does not explicitly protect the instruction stream inside `UnmapRange` itself. The implementation now obtains a continuation address inside the method through a small `__declspec(noinline)` helper and rejects a target range containing that address as well. The caller continuation and current stack checks remain in place.
 
 Implementation commit: `07a66fc4e0a0a647eacb15201513727f25048704`. This hardening has not yet received owner build/QEMU validation. It does not change the no-reclamation disposition.
+
+
+## 16. Successful multi-page range-unmap regression
+
+The VMM regression suite now exercises a successful two-page `UnmapRange` transaction, not only a one-page success and a multi-page preflight failure. It uses a page-aligned two-page writable kernel-data object, first verifies that its two backing pages translate to contiguous physical pages, maps temporary aliases with matching RW/NX policy, and removes both aliases in one range transaction. The backing pages remain owned by the kernel image and are never returned to PMM. The test verifies both aliases stop translating and a repeated range-unmap is rejected. If setup or the transaction fails, the test attempts to remove any aliases it successfully created.
+
+Implementation commits: `7a4cf98a49f267900c5266325c27754f900b0ded`, `da438ff80575e3f26b3c2c5c7292023f2473a66b`. Expected new assertions: `range-unmap-multipage-backing-contiguous`, `range-unmap-multipage-first-map`, `range-unmap-multipage-second-map`, `range-unmap-multipage-translations`, `range-unmap-multipage-accepted`, `range-unmap-multipage-both-removed`, and `range-unmap-multipage-double-remove-rejected`. This follow-up requires owner Release x64 build/QEMU validation.
