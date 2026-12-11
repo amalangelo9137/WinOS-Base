@@ -112,15 +112,11 @@ If any live check fails, halt before metadata consumption. Keep v4 validation-on
 
 ## 7. Test plan
 
-The first implementation adds arithmetic/range preflight assertions for:
+The first implementation adds preflight assertions for:
+- all four slot-510 recursive alias address tuples, including nonzero PML4/PDPT/PD indices;
+- canonical low/high ranges, noncanonical addresses, cross-half ranges, overflow, and alignment.
 
-- page-index extraction at all four levels and boundary addresses;
-- page-aligned range iteration, including unaligned byte starts/ends and overflow;
-- effective Present/Writable/User/NX accumulation;
-- 4 KiB leaf translation and rejection of unsupported large-page entries;
-- physical-extent equality across multi-page and non-contiguous mappings.
-
-A full synthetic hierarchy harness is still outstanding. The live verifier must be exercised in QEMU before C-01 is considered validated. Expected new markers are `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`; all existing markers and six framebuffer pixels must remain intact. The owner runs the build and QEMU tests; no pass is claimed until logs are supplied.
+The live walker also performs four-level 4 KiB translation, rejects non-present/large-page/recursive-slot paths, accumulates effective Writable/User/NX permissions, checks identity backing, and verifies PCD for the framebuffer. Those live branches do not yet have an isolated synthetic page-table test harness. The live verifier must be exercised in QEMU before C-01 is considered validated. Expected new markers are `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`; all existing markers and six framebuffer pixels must remain intact. The owner runs the build and QEMU tests; no pass is claimed until logs are supplied.
 
 ## 8. Activation boundary
 
