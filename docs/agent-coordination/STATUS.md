@@ -142,3 +142,8 @@ Range-unmap validation is now confirmed by the owner's full Release x64 QEMU/OVM
 ## UnmapRange continuation hardening — 2026-12-12
 
 Added an explicit guard against unmapping a page containing a continuation inside `UnmapRange` itself, using a no-inline helper; the caller continuation guard remains. Commit: `07a66fc4e0a0a647eacb15201513727f25048704`. The latest owner QEMU/OVMF log validates the prior revision, not this follow-up. Request a fresh Release x64 build/QEMU run before treating this guard as validated. The 128-page EFI producer allocation remains mapped/reserved; no reclamation path is enabled.
+
+
+## Multi-page transactional unmap test — 2026-12-12
+
+Added successful two-page range-unmap coverage with contiguous backing verified at runtime, temporary RW/NX aliases, all-or-nothing unmap, translation-removal checks, and double-remove rejection. Backing kernel-image pages are retained. Commits: `7a4cf98a49f267900c5266325c27754f900b0ded`, `da438ff80575e3f26b3c2c5c7292023f2473a66b`. Await owner Release x64 build/QEMU validation. The previous QEMU pass does not validate these new assertions.
