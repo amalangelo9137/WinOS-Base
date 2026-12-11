@@ -33,6 +33,7 @@
       <SubSystem>EFI Application</SubSystem>
     </Link>
     <ClCompile>
+      <PreprocessorDefinitions Condition="'$(WinOSEfiForceMemoryMapGrowth)'=='true'">WINOS_EFI_TEST_FORCE_MEMORY_MAP_GROWTH;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level4</WarningLevel>
       <TreatWarningAsError Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</TreatWarningAsError>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
