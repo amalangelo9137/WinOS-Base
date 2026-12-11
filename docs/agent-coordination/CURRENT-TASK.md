@@ -40,9 +40,19 @@ No active Claude assignment.
 - Documented the missing prerequisite and safe validation boundary in docs/architecture/EFI-BOOT-PRODUCER-INVENTORY.md (commit `de2e005cb9c80886889571f0cba8fc1813d82647`). The existing 40-case suite remains the isolated coverage for canonicality, arithmetic, aliases, resource extents, and map coverage; it does not claim live mapping proof.
 - No unsafe or circular page-table walker was added. v3 remains active; v4 dispatch and reclamation remain disabled.
 
-## Active implementation task — task 5 of 5
+## Completed task 5 of 5 — pre-VMM page-table inspection design
 
-**Pre-VMM page-table inspection design — establish a safe mapping-verification contract.** Define the minimum trusted inputs and access mechanism needed to walk the active x86-64 page tables before VMM initialization. Audit how the EFI producer constructs/maps the boot-info, memory-map, architecture-state, and resource-array pages. Do not implement a live walker until physical page-table access and root provenance are independently established. Add a focused design note and tests for any pure address-translation arithmetic that can be validated without dereferencing physical addresses. Keep protocol v3 active and do not enable v4 reclamation.
+- Audited EFI's actual producer sequence. `PrepareWinOSX64Handoff` builds a separate four-level hierarchy and maps/verifies the kernel image, bootstrap arena/page-table pool, v3 boot info, architecture state, memory-region array, firmware/kernel stacks, and framebuffer.
+- The resource-array allocation is created later, then explicitly mapped read/write+NX and verified before inventory construction. Its current producer virtual base is identity-mapped, as are the other metadata resources.
+- The architecture state carries both root physical and root virtual addresses; the latter is derived from the bootstrap arena's virtual base and page-table-pool offset.
+- Documented a two-phase design: trusted minimal transition envelope, then active-CR3 recursive-map verification before any v4 metadata buffer is consumed. Specified page-by-page mapping/backing checks, effective permissions, unsupported paging-mode rejection, and non-circular bootstrap requirements.
+- Identified open prerequisites: recursive-slot construction, active-root equality, recursive exposure of all levels, metadata identity mappings persisting through transition, and an explicit versioned identity-mapping ABI guarantee.
+- Added `docs/architecture/PRE-VMM-MAPPING-VERIFIER.md` (commit `09af6dad6cb124a16e077c69729d3148810386a2`). No live walker or new translation arithmetic was introduced, so no executable arithmetic tests were appropriate in this design-only task; the required test matrix is recorded in the design note.
+- v3 remains active. No v4 dispatch, PMM integration, or resource reclamation.
+
+## Five-task cycle review checkpoint
+
+All five logical tasks in the current cycle are complete. Prepare the independent Claude second-architect review against the current GitHub `main` source and the design note. Review should specifically challenge the proposed two-phase bootstrap and identity-mapping contract; do not implement further changes until review findings are assessed.
 
 ## Next review checkpoint
 
