@@ -380,6 +380,301 @@ namespace
 		return success;
 	}
 
+
+	bool IsValidV4VirtualRange(
+		uint64_t address, uint64_t size, uint64_t alignment)
+	{
+		if (address == 0 || size == 0 || alignment == 0 ||
+			(address % alignment) != 0 ||
+			address > UINT64_MAX - (size - 1))
+			return false;
+
+		const uint64_t end = address + size - 1;
+		return IsCanonicalAddress(address) &&
+			IsCanonicalAddress(end) &&
+			(address >> 48) == (end >> 48);
+	}
+
+	bool ValidateBootInfoV4Metadata(
+		const WINOS_BOOT_INFO_V4* boot_info,
+		uint64_t physical_address_limit)
+	{
+		constexpr uint64_t PageSize = 4096;
+		constexpr uint64_t PageMask = PageSize - 1;
+		constexpr uint64_t MaximumResourceCount = 64;
+
+		if (boot_info == nullptr || physical_address_limit == 0)
+			return false;
+
+		const uint64_t boot_info_address =
+			reinterpret_cast<uint64_t>(boot_info);
+		if (!IsValidV4VirtualRange(
+			boot_info_address, sizeof(WINOS_BOOT_INFO_V4),
+			alignof(WINOS_BOOT_INFO_V4)))
+			return false;
+
+		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC_V4 ||
+			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION_V4 ||
+			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO_V4) ||
+			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+			boot_info->Flags != 0 || boot_info->Reserved != 0 ||
+			boot_info->ResourceMapFlags != 0)
+			return false;
+
+		if (boot_info->MemoryMapCount == 0 ||
+			boot_info->MemoryMapEntrySize < sizeof(WINOS_MEMORY_REGION) ||
+			boot_info->MemoryMapCount >
+				UINT64_MAX / boot_info->MemoryMapEntrySize)
+			return false;
+
+		const uint64_t memory_map_bytes =
+			boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize;
+		if (!IsValidV4VirtualRange(
+			boot_info->MemoryMapAddress, memory_map_bytes,
+			alignof(WINOS_MEMORY_REGION)))
+			return false;
+
+		if (!IsValidV4VirtualRange(
+			boot_info->ArchitectureDataAddress,
+			boot_info->ArchitectureDataSize,
+			alignof(WINOS_BOOT_X86_64_STATE)) ||
+			boot_info->ArchitectureDataSize <
+				sizeof(WINOS_BOOT_X86_64_STATE))
+			return false;
+
+		if (boot_info->ResourceMapCount == 0 ||
+			boot_info->ResourceMapCount > MaximumResourceCount ||
+			boot_info->ResourceDescriptorSize != sizeof(WINOS_BOOT_RESOURCE) ||
+			boot_info->ResourceMapCount >
+				UINT64_MAX / boot_info->ResourceDescriptorSize)
+			return false;
+
+		const uint64_t resource_map_bytes =
+			boot_info->ResourceMapCount *
+			boot_info->ResourceDescriptorSize;
+		if (!IsValidV4VirtualRange(
+			boot_info->ResourceMapAddress, resource_map_bytes,
+			alignof(WINOS_BOOT_RESOURCE)))
+			return false;
+
+		const auto* resources =
+			reinterpret_cast<const WINOS_BOOT_RESOURCE*>(
+				boot_info->ResourceMapAddress);
+
+		for (uint64_t index = 0; index < boot_info->ResourceMapCount; ++index)
+		{
+			const WINOS_BOOT_RESOURCE& resource = resources[index];
+			if (resource.PhysicalBase == 0 ||
+				(resource.PhysicalBase & PageMask) != 0 ||
+				resource.Size == 0 || (resource.Size & PageMask) != 0 ||
+				resource.PhysicalBase > UINT64_MAX - resource.Size ||
+				resource.PhysicalBase + resource.Size >
+					physical_address_limit ||
+				resource.Kind < WINOS_BOOT_RESOURCE_KERNEL_IMAGE ||
+				resource.Kind > WINOS_BOOT_RESOURCE_OTHER ||
+				resource.Ownership < WINOS_BOOT_OWNERSHIP_PRODUCER ||
+				resource.Ownership > WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY ||
+				resource.ReleaseCondition >
+					WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE ||
+				resource.Flags != 0 || resource.Reserved != 0)
+				return false;
+
+			if (resource.VirtualBase != 0 &&
+				!IsValidV4VirtualRange(
+					resource.VirtualBase, resource.Size, PageSize))
+				return false;
+
+			/* Non-producer resources cannot be automatically released. */
+			if (resource.Ownership != WINOS_BOOT_OWNERSHIP_PRODUCER &&
+				resource.ReleaseCondition !=
+					WINOS_BOOT_RELEASE_NEVER_AUTOMATIC)
+				return false;
+
+			for (uint64_t prior_index = 0;
+				prior_index < index; ++prior_index)
+			{
+				const WINOS_BOOT_RESOURCE& prior = resources[prior_index];
+				const uint64_t resource_physical_end =
+					resource.PhysicalBase + resource.Size;
+				const uint64_t prior_physical_end =
+					prior.PhysicalBase + prior.Size;
+				if (resource.PhysicalBase < prior_physical_end &&
+					prior.PhysicalBase < resource_physical_end)
+					return false;
+
+				if (resource.VirtualBase != 0 && prior.VirtualBase != 0)
+				{
+					const uint64_t resource_virtual_end =
+						resource.VirtualBase + resource.Size;
+					const uint64_t prior_virtual_end =
+						prior.VirtualBase + prior.Size;
+					if (resource.VirtualBase < prior_virtual_end &&
+						prior.VirtualBase < resource_virtual_end)
+						return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	bool RunBootProtocolV4MetadataPreflightTests()
+	{
+		WINOS_BOOT_INFO_V4 info{};
+		WINOS_BOOT_RESOURCE resources[2]{};
+		WINOS_MEMORY_REGION memory_map[1]{};
+		WINOS_BOOT_X86_64_STATE architecture_state{};
+		constexpr uint64_t PhysicalLimit = 1ULL << 52;
+
+		info.Magic = WINOS_BOOT_PROTOCOL_MAGIC_V4;
+		info.Version = WINOS_BOOT_PROTOCOL_VERSION_V4;
+		info.HeaderSize = sizeof(info);
+		info.Architecture = WINOS_BOOT_ARCH_X86_64;
+		info.MemoryMapAddress = reinterpret_cast<uint64_t>(memory_map);
+		info.MemoryMapCount = 1;
+		info.MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
+		info.ArchitectureDataAddress =
+			reinterpret_cast<uint64_t>(&architecture_state);
+		info.ArchitectureDataSize = sizeof(architecture_state);
+		info.ResourceMapAddress = reinterpret_cast<uint64_t>(resources);
+		info.ResourceMapCount = 2;
+		info.ResourceDescriptorSize = sizeof(WINOS_BOOT_RESOURCE);
+
+		resources[0] = {
+			0x00200000ULL, 0, 0x2000ULL,
+			WINOS_BOOT_RESOURCE_PRODUCER_METADATA,
+			WINOS_BOOT_OWNERSHIP_PRODUCER,
+			WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED, 0, 0
+		};
+		resources[1] = {
+			0x00300000ULL, 0, 0x1000ULL,
+			WINOS_BOOT_RESOURCE_PRODUCER_PAGE_TABLES,
+			WINOS_BOOT_OWNERSHIP_KERNEL,
+			WINOS_BOOT_RELEASE_NEVER_AUTOMATIC, 0, 0
+		};
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTV4:PREFLIGHT:PASS " :
+				"KM:BOOTV4:PREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+
+		const WINOS_BOOT_INFO_V4 original_info = info;
+		const WINOS_BOOT_RESOURCE original_resources[2] =
+			{ resources[0], resources[1] };
+
+		Check("valid-metadata",
+			ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		Check("null-boot-info",
+			!ValidateBootInfoV4Metadata(nullptr, PhysicalLimit));
+		Check("zero-physical-limit",
+			!ValidateBootInfoV4Metadata(&info, 0));
+
+		info.Magic ^= 1;
+		Check("bad-magic", !ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.Version++;
+		Check("bad-version", !ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.HeaderSize = sizeof(info) - 1;
+		Check("short-header", !ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.Flags = 1;
+		Check("nonzero-header-flags",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.ResourceMapFlags = 1;
+		Check("nonzero-resource-map-flags",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION) - 1;
+		Check("short-memory-map-stride",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.MemoryMapCount = UINT64_MAX;
+		Check("memory-map-size-overflow",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.ResourceMapAddress = 0;
+		Check("null-resource-map",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.ResourceMapCount = 0;
+		Check("empty-resource-map",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.ResourceMapCount = UINT64_MAX;
+		Check("resource-count-overflow",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
+		info.ResourceDescriptorSize = sizeof(WINOS_BOOT_RESOURCE) - 1;
+		Check("short-resource-descriptor",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+
+		resources[0].PhysicalBase++;
+		Check("unaligned-resource-physical-base",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].Size = 0;
+		Check("zero-resource-size",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].PhysicalBase = UINT64_MAX - 0xFFF;
+		resources[0].Size = 0x2000;
+		Check("overflowing-resource-extent",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].PhysicalBase = PhysicalLimit - 0x1000;
+		resources[0].Size = 0x2000;
+		Check("resource-beyond-physical-limit",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].Kind = 0;
+		Check("unknown-resource-kind",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].Ownership = 0;
+		Check("unknown-resource-ownership",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].ReleaseCondition =
+			WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE + 1;
+		Check("unknown-release-condition",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].Flags = 1;
+		Check("nonzero-resource-flags",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[0].Reserved = 1;
+		Check("nonzero-resource-reserved",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[1].PhysicalBase = resources[0].PhysicalBase + 0x1000;
+		Check("overlapping-physical-resources",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[1] = original_resources[1];
+		resources[0].VirtualBase = 0x0000000100000000ULL;
+		resources[1].VirtualBase = 0x0000000100001000ULL;
+		Check("overlapping-virtual-resources",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		resources[0] = original_resources[0];
+		resources[1] = original_resources[1];
+		resources[1].ReleaseCondition =
+			WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED;
+		Check("non-producer-automatic-release",
+			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+
+		DebugPortWrite(success
+			? "KM:BOOTV4:PREFLIGHT:COMPLETE\n"
+			: "KM:BOOTV4:PREFLIGHT:FAILURE\n");
+		return success;
+	}
+
 	bool ValidateFramebuffer(const WINOS_FRAMEBUFFER& framebuffer)
 	{
 		constexpr uint32_t RequiredFlags =
@@ -2541,6 +2836,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 	const WINOS_BOOT_INFO* boot_info)
 {
 	if (!RunBootTransitionPreflightTests() ||
+		!RunBootProtocolV4MetadataPreflightTests() ||
 		!ValidateBootTransitionInputs(boot_info, 0, 0, false))
 		Halt();
 
