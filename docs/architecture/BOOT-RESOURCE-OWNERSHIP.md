@@ -172,3 +172,21 @@ This document is a proposed architecture contract. It must be reviewed alongside
 ## 12. Kernel-owned hierarchy post-switch audit checkpoint
 
 After `ActivateKernelOwnedAddressSpace()` changes CR3, the kernel now calls `ValidateActiveKernelOwnedAddressSpace()` before its existing post-switch mapping tests. The audit confirms that the active CR3, VMM root, and kernel-owned root agree; the root page and its virtual alias lie within the kernel's bootstrap page-table pool; the recursive slot is the exact present+writable+NX self-reference; and a full recursive traversal finds every present intermediate table page backed by that pool. The traversal also verifies the mapped leaf count still matches the pre-switch clone-validation count. This establishes that the active hierarchy's page-table pages are kernel-pool-backed rather than shared with the producer's separately allocated page-table storage. It does not prove that no other subsystem retains references to producer storage, and it does not authorize freeing or unmapping that storage. v3 remains active; no v4 dispatch or reclamation.
+
+
+## 13. Source-audited producer page-table lifetime — 2026-12-12
+
+The separate 128-page allocation is created by `WinOSX64InitializePageTables` with `AllocatePages(EfiLoaderData)`. The producer maps its complete physical range identity-mapped, read/write, and NX in `PrepareWinOSX64Handoff`, and verifies those leaf permissions before handoff. Its resource descriptor is producer-owned with release condition `AFTER_ADDRESS_SPACE_TRANSITION`, but that descriptor is only built for the v4 diagnostic inventory; the active boot-info and memory map remain v3.
+
+Kernel source trace:
+- `VirtualMemoryManager::Initialize` stores the active producer root pointer, physical root, recursive index, and the separate bootstrap-arena pool. The root itself is in the arena pool, not in the separate 128-page allocation.
+- `CloneTable` traverses the producer hierarchy through recursive aliases and allocates every destination intermediate table from the bootstrap pool. It copies leaf entries, including the identity mappings for the producer's 128-page allocation.
+- `CompareTables` validates the cloned tree and checks every destination intermediate table is backed by the bootstrap pool.
+- `ActivateKernelOwnedAddressSpace` changes CR3 and then replaces `m_root`, `m_root_physical`, and `m_recursive_index` with the kernel-owned hierarchy. The VMM object has no separate field retaining a pointer to the old producer hierarchy or its 128-page allocation.
+- `ValidateActiveKernelOwnedAddressSpace` re-walks the active hierarchy and confirms its intermediate tables are pool-backed. The existing post-switch VMM tests use the new root.
+
+Conclusion, limited to the audited source paths: no persistent VMM pointer to the old producer page-table allocation is retained after the switch. This is not yet a complete reclamation proof. The cloned hierarchy still contains the old allocation's identity mapping because the leaf mapping was copied. A future release path must first verify and remove that mapping from the active kernel hierarchy, prove no other subsystem or asynchronous actor retains a reference, and only then make the physical pages allocatable.
+
+The active v3 translator maps `EfiLoaderData` through the default `RESERVED` case. The v4 translator can classify the exact producer-owned resource as `BOOTLOADER_RECLAIMABLE`, but that translation is diagnostic-only and is not consumed by the active kernel. The PMM currently initializes pages as reserved, frees only `USABLE` regions, and `FreePage` refuses pages outside `USABLE` regions. Therefore there is no active v3 path that can safely return this allocation to the PMM.
+
+**Disposition:** retain the 128-page allocation. Do not unmap or free it in this task. Required future gates: active mapping removal with a range-level preflight, proof that no consumers retain references, a versioned resource handoff consumed by the kernel, and an explicit PMM reclaim policy with tests. QEMU success of the current ownership audit does not satisfy these gates.
