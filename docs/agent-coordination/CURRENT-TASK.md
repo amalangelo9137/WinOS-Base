@@ -70,8 +70,14 @@ The kernel does not claim to independently verify the firmware stack before exec
 - `f76e2768137fbd3bc153b703f66a08db1fcf1f18` — document v3 root identity trust contract.
 - `2c25562356d27767251891557295f7f0c985981b` — reject unsupported protection modes.
 - `e9ae1fcfc26675d59c39807acff30e2a3c847bb2` and `cbac7515c688d3ddc4d3e9a5665f43419250fe17` — recursive-slot and root-entry validation.
-- `4ba022e813951219c9575e9a31a5c4c9b5ee383f` — compiler read barriers.
-- `f2e8d27b49d141d15574bf64eb60fa1aecabbf6a` — verifier design/status documentation.
+- `4ba022e813951219c9575e9a31a5c4c9b5ee383f` — compiler and CPU load fences behind mapping proofs.
+- `2c25562356d27767251891557295f7f0c985981b` — reject unsupported protection modes.
+- `e9ae1fcfc26675d59c39807acff30e2a3c847bb2`, `cbac7515c688d3ddc4d3e9a5665f43419250fe17` — reject recursive-slot targets and validate the root self-reference.
+- `e472dff7f06dd6292e4369f9b78b1bffe19a5e0d` — nonzero recursive-index alias tests.
+- `4a12f01a969993a39b0c0c655d1ffc21bfe006b6`, `f76e2768137fbd3bc153b703f66a08db1fcf1f18` — enforce and document identity-mapped root trust.
+- `eb6f4612faea3f7e8690daea0d5b003d3b703b9d`, `c4ca34ba1f333eb777fb5cc386112a9edd84c4d4` — SSE2 fence declaration and canonical root-scalar validation.
+- `f2e8d27b49d141d15574bf64eb60fa1aecabbf6a`, `5ca24f89f063d78ac5856031c97fd283badb8b56`, `641eeb75081d179650b44cbeb18e711f16251891` — verifier design and test-coverage documentation.
+- `fcd32e1012e5658175f7e0612c07ce2156a00947`, `e61eb73049d3d7f4f92985458e29b46b2f38db5f`, `a5af2169c6e8be7f2276a41ff89e50e4b59568a3` — conformance, development-context, and review-outcome documentation.
 
 ## Validation gates
 
