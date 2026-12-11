@@ -172,3 +172,10 @@ Continuation-guard test hardening: commit `70275b4f1b7cb8e058f0408970a981a8769f6
 ## Owner validation — 2026-12-12
 
 The owner supplied a complete Release x64 QEMU/OVMF serial log on 2026-12-12. Both pre-switch and post-switch range-unmap suites passed all 16 named assertions, including `range-unmap-caller-continuation-rejected`. The earlier expectation of 17 assertions was a counting error; the actual suite has 16. The full run also completed boot-contract, v4 metadata, recursive-address, synthetic page-table, framebuffer preflight, PMM, VMM, alias, large-page, nonpresent, parent-permission, dormant-permission, and active-address-space ownership checks. It ended with `KM:FB:OK`, `KM:PIXEL:AFTER`; optional `KM:CPU:FAULTTEST` remained `SKIPPED:NOT_ENABLED`. QEMU/OVMF validation is confirmed; real hardware and the optional fault-test path remain unvalidated.
+
+
+## Follow-up hardening — protect UnmapRange's own continuation
+
+Source review identified that the method should guard both the caller's return continuation and a continuation inside its own instruction stream. Added a no-inline helper that captures the return address back into `UnmapRange`; the method rejects ranges containing that address. Commit: `07a66fc4e0a0a647eacb15201513727f25048704`.
+
+The owner's latest QEMU/OVMF log validates the previous source revision, including the 16 existing range-unmap assertions and all downstream checks. This new internal-continuation guard is a source-only follow-up and still needs Release x64 build/QEMU validation. Keep the EFI 128-page allocation reserved.
