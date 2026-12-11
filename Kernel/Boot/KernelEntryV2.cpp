@@ -367,7 +367,7 @@ namespace
 		const uint64_t recursive_entry = root[recursive_index];
 		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
 			(PreVmmPresent | PreVmmWritable) ||
-			(recursive_entry & PreVmmUser) != 0 ||
+			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
 			(recursive_entry & PreVmmNoExecute) == 0 ||
 			(recursive_entry & PreVmmAddressMask) != root_physical)
 			return false;
