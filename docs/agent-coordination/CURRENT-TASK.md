@@ -56,7 +56,7 @@ All five logical tasks in the current cycle are complete. Claude supplied `docs/
 
 ## Next active task — trusted initial transition envelope design
 
-Resolve C-01 without assuming every metadata allocation is inside BootstrapMemory. Define exactly which EFI-to-kernel inputs are trusted before CR3 activation, how the producer root and kernel stack can be obtained without dereferencing an unverified architecture-state pointer, and which mappings/backing extents can be verified only after the root is active. Design the smallest safe staged contract; no speculative code changes until the circular trust issue is resolved. Keep v3 active and v4 dispatch/reclamation disabled.
+Resolve C-01 without assuming every metadata allocation is inside BootstrapMemory. Current call-chain audit found that EFI has the root physical address, kernel stack top, and recursive index as local trusted producer values, but currently passes only BootInfo to KernelMain; KernelMain then reads the magic and KernelStartV2 dereferences ArchitectureDataAddress before CR3 activation. A candidate private entry-call extension is documented in `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md` (commit `aba9bd21a09f28dbae6bc7317b4c7a92e837b25b`): pass boot-info pointer plus root, stack top, and recursive index directly in the first four x64 argument registers; activate the producer root/stack without dereferencing metadata; then verify all metadata mappings before consumption. This is a proposal only. Verify compiler/PE calling convention, trusted-root threat boundary, and post-CR3 recursive verifier design before implementation. Keep the v3 in-memory structure unchanged, active v3 behavior stable, and v4 dispatch/reclamation disabled.
 
 ## Next review checkpoint
 
