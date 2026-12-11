@@ -90,6 +90,12 @@ The previous five-task review checkpoint is complete. Claude review is not immed
 - No new branches by default; continue on `main`.
 
 
-## Next engineering focus
+## Current implementation — synthetic pre-VMM page-table hierarchy harness
 
-Build an isolated synthetic page-table hierarchy test harness for the live pre-VMM walker. Keep the production v3 handoff unchanged, preserve fail-closed behavior, and do not enable v4 dispatch or resource reclamation. Define positive and negative cases for each paging level, effective permission accumulation, identity-backing checks, framebuffer PCD, malformed/reserved entries, and range boundaries before implementing the harness.
+Implemented on `main` in `Kernel/Boot/KernelEntryV2.cpp`; owner Release x64 build and QEMU/OVMF execution are pending. The walker now uses a shared translation/validation path with a pluggable read-entry adapter. Production continues to read the live root and recursive aliases; the synthetic adapter reads four isolated 512-entry tables. This does not alter the v3 handoff ABI, CR3 transition, or v4 activation state.
+
+The startup test suite covers valid and nonzero-index hierarchies; non-present entries at PML4/PDPT/PD/PT; large-page rejection at PML4/PDPT/PD; malformed recursive-root self-reference; zero, out-of-range, and unresolvable intermediate table addresses; physical-limit rejection; recursive-slot targets; effective RW/US/NX aggregation; two-page identity backing; and identity-range policy including framebuffer PCD.
+
+Expected markers: `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, and `KM:BOOTVMM:TABLETEST:COMPLETE`. Do not claim these tests pass until the owner supplies the QEMU log. Keep v3 active, preserve fail-closed behavior, and do not enable v4 dispatch or resource reclamation.
+
+Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`.
