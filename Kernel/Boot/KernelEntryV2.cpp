@@ -336,7 +336,9 @@ namespace
 		const uint64_t efer = __readmsr(0xC0000080UL);
 		if ((cr0 & ((1ULL << 31) | (1ULL << 16))) !=
 			((1ULL << 31) | (1ULL << 16)) ||
-			(cr4 & ((1ULL << 12) | (1ULL << 17))) != 0 ||
+			/* LA57, PCIDE, PKE, CET and PKS are outside this bootstrap contract. */
+			(cr4 & ((1ULL << 12) | (1ULL << 17) | (1ULL << 22) |
+				(1ULL << 23) | (1ULL << 24))) != 0 ||
 			(efer & (1ULL << 10)) == 0 ||
 			(efer & (1ULL << 11)) == 0)
 			return false;
