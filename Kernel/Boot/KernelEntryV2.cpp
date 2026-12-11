@@ -614,6 +614,7 @@ namespace
 		info.ResourceDescriptorSize = sizeof(WINOS_BOOT_RESOURCE) - 1;
 		Check("short-resource-descriptor",
 			!ValidateBootInfoV4Metadata(&info, PhysicalLimit));
+		info = original_info;
 
 		resources[0].PhysicalBase++;
 		Check("unaligned-resource-physical-base",
