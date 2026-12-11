@@ -147,7 +147,7 @@ Conclusion: old tables are no longer the active paging hierarchy and no persiste
 Implemented on `main`; owner Release x64 build and QEMU/OVMF validation pending.
 
 - Added `VirtualMemoryManager::UnmapRange(virtual_base, physical_base, size)`.
-- Validates alignment, overflow, canonical range, physical limit, recursive-slot exclusion, and non-overlap with the active kernel page-table pool.
+- Requires the active CR3 and supported four-level paging mode; validates alignment, overflow, canonical range, physical limit, recursive-slot exclusion, and non-overlap with the active kernel page-table pool.
 - Rejects removal of the current stack page and caller continuation.
 - Disables local interrupts while preserving the original IF state; fully preflights every page against the expected contiguous physical range before modifying any PTE.
 - On success, clears all target leaf PTEs and invalidates each address with `INVLPG`. It does not free frames or prune intermediate tables.
