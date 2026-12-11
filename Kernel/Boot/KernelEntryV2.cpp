@@ -2603,11 +2603,13 @@ namespace
 		Check("range-unmap-active-stack-rejected",
 			!VirtualMemory.UnmapRange(stack_page, stack_page, Page));
 
-		const uint64_t caller_page =
-			reinterpret_cast<uint64_t>(&RunVmmTransactionalRangeUnmapTests) &
-			~(Page - 1);
-		Check("range-unmap-caller-code-rejected",
-			!VirtualMemory.UnmapRange(caller_page, caller_page, Page));
+		const uint64_t recursive_index =
+			VirtualMemory.GetRecursiveMappingIndex();
+		uint64_t recursive_address = recursive_index << 39;
+		if ((recursive_address & (1ULL << 47)) != 0)
+			recursive_address |= 0xFFFF000000000000ULL;
+		Check("range-unmap-recursive-slot-rejected",
+			!VirtualMemory.UnmapRange(recursive_address, 0, Page));
 
 		Check("range-unmap-valid-range-accepted",
 			VirtualMemory.UnmapRange(Base, physical, Page));
