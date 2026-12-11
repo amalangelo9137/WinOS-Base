@@ -341,6 +341,8 @@ namespace
 			(root_physical & PreVmmPageMask) != 0 ||
 			(root_physical & ~PreVmmAddressMask) != 0 ||
 			root_physical >= physical_limit ||
+			!IsCanonicalAddress(root_physical) ||
+			kernel_stack_top == 0 ||
 			!IsCanonicalAddress(kernel_stack_top) ||
 			(kernel_stack_top & 0xFULL) != 0 ||
 			recursive_index == 0 || recursive_index > 511)
