@@ -18,17 +18,19 @@ This is a source-derived contract, not yet a separately versioned normative prot
 
 ## 2. Entry-point invocation
 
-The kernel PE image's configured entry symbol is KernelMain. The current EFI producer loads and relocates the PE image, computes its entry-point address, and invokes it as a function taking one pointer argument.
+The kernel PE image's configured entry symbol is KernelMain. The current EFI producer loads and relocates the PE image, computes its entry-point address, and invokes it using the Microsoft x64 ABI with four arguments.
 
-A producer must therefore:
-1. Load the kernel PE image and apply its supported base relocations when it is not loaded at its preferred image base.
-2. Map the image sections so that the entry code and its required data are accessible at their relocated virtual addresses.
-3. Invoke the PE entry using the Microsoft x64 ABI.
-4. Pass a pointer to the protocol-v3 WINOS_BOOT_INFO in RCX.
+The private entry envelope is:
+1. RCX: pointer to protocol-v3 WINOS_BOOT_INFO;
+2. RDX: producer page-table root physical address;
+3. R8: exclusive top of the dedicated kernel stack;
+4. R9: recursive mapping index.
 
-At the function-call boundary, the Microsoft x64 ABI requires the caller to provide the 32-byte home/shadow space and the required stack alignment. The normal nonvolatile-register preservation rules apply. The kernel's C/C++ entry declaration is an ordinary x64 function declaration, not a custom register protocol.
+These four values are producer-owned scalars. EFI obtains the root, stack top, and recursive index from its own trusted handoff state/local values and passes them independently of the boot-info structure. KernelMain must not dereference the boot-info pointer or inspect its magic; it forwards the arguments to KernelStartV2.
 
-The entry path first validates the boot-argument pointer's basic alignment and canonical-address form, reads the protocol magic, rejects the retired v2 magic, and dispatches v3 to KernelStartV2. A v3 producer must not pass a pointer that is merely numerically canonical: the complete boot-info object must actually be readable under the page tables active at entry.
+At the function-call boundary, the Microsoft x64 ABI requires the caller to provide the 32-byte home/shadow space and required stack alignment. The normal nonvolatile-register preservation rules apply. The four arguments occupy RCX, RDX, R8, and R9; no stack-passed arguments are used. This private entry envelope does not change the v3 in-memory structure layout or public protocol version.
+
+KernelStartV2 validates scalar form, installs the producer CR3 while retaining the firmware stack, and uses the recursive page-table mapping to prove boot-info and nested mapping ranges before reading them. The root page itself is the explicit trust anchor: the current v3 producer must identity-map it at its physical address. A merely canonical boot-info pointer is not sufficient.
 
 ## 3. CPU and paging state
 
@@ -40,27 +42,28 @@ The address checks use 48-bit canonical-address rules. The current virtual-memor
 
 ### 3.2 CR4 restrictions and handling
 
-Before installing the producer's root, KernelStartV2 reads CR4 and halts if either:
+Before installing the producer's root, KernelStartV2 validates the supported CPU state and halts if:
 - CR4.LA57 (bit 12) is set;
-- CR4.PCIDE (bit 17) is set.
+- CR4.PCIDE (bit 17) is set;
+- CR4.PKE (bit 22), CET (bit 23), or PKS (bit 24) is set.
 
 If CR4.PGE (bit 7) is set, the kernel temporarily clears it around the CR3 write and restores it afterward to discard stale global translations.
 
-A producer must supply a four-level paging configuration and must enter with LA57 and PCIDE clear. The current code does not support PCID-tagged address spaces.
+A producer must supply a four-level paging configuration and enter with LA57, PCIDE, PKE, CET, and PKS clear. The current code does not support those modes during the initial handoff.
 
 ### 3.3 CR0 and EFER
 
-The kernel's CPU-permission prerequisite test requires:
-- CR0.WP (bit 16) set;
-- EFER.NXE (bit 11) set.
+The transition scalar preflight requires:
+- CR0.PG (bit 31) and CR0.WP (bit 16) set;
+- EFER.LMA (bit 10) and EFER.NXE (bit 11) set.
 
-These are checked after the kernel has switched to its dedicated stack and initialized its descriptor tables. The current transition code does not enable either feature on behalf of the producer. A producer must have them enabled before handing off.
+The later CPU-permission prerequisite test repeats the CR0.WP and EFER.NXE checks. The transition does not enable these features on behalf of the producer.
 
 Paging and protected execution must remain enabled throughout the handoff. The producer must not enter with a CPU state that would make the current 64-bit kernel mappings or NX page attributes invalid.
 
 ### 3.4 Interrupt state
 
-The current KernelStartV2 path performs boot preflight work before executing _disable(). It then disables maskable interrupts immediately before changing CR3. The source does not establish a complete interrupt-controller or NMI policy at the handoff boundary.
+The current KernelStartV2 path performs synthetic preflight and scalar checks before executing _disable(). It then disables maskable interrupts immediately before changing CR3. The source does not establish a complete interrupt-controller or NMI policy at the handoff boundary.
 
 For a robust external producer, entering with maskable interrupts disabled is the conservative choice. This is a producer-side safety recommendation, not a check currently enforced at the PE entry. NMI behavior remains outside the documented v3 contract.
 
@@ -77,7 +80,7 @@ The following must be mapped and accessible under the incoming address space:
 - the retained producer transition-stack range described by StackBase and StackSize;
 - the framebuffer range, when supplied.
 
-The same critical objects must remain accessible after the kernel installs PageTableRootPhysicalAddress as CR3. In particular, the kernel continues executing at its existing image virtual address immediately after the CR3 write. The boot-info and architecture-state data are read again after the switch, and the assembly transition stub then switches to the dedicated kernel stack.
+The same critical objects must remain accessible after the kernel installs PageTableRootPhysicalAddress as CR3. The kernel continues executing at its existing image virtual address and retains the firmware stack while it verifies the active root, boot-info, architecture state, firmware stack, dedicated kernel stack, bootstrap arena, memory map, and framebuffer. Only after those checks pass does the assembly transition stub switch to the dedicated kernel stack.
 
 The kernel's permission audit expects the following effective mappings:
 - kernel code: present, read-only, executable;
@@ -93,7 +96,7 @@ The audit checks effective page permissions, not merely leaf-entry bits. Parent 
 For WINOS_BOOT_X86_64_STATE:
 
 - PageTableRootPhysicalAddress must be nonzero, page-aligned, within the CPU physical-address limit, and identify the active PML4 root that the kernel will install.
-- PageTableRootVirtualAddress must be a canonical, page-aligned, writable virtual mapping of that same physical root page.
+- PageTableRootVirtualAddress must equal PageTableRootPhysicalAddress for the current v3 entry transition. The root page must be identity-mapped, writable, supervisor, and NX so the kernel can inspect the recursive self-reference before reading metadata.
 - The root page must be inside the producer-supplied page-table pool in the bootstrap arena.
 - RecursiveMappingIndex must be in the range 1 through 511. The producer must install a recursive PML4 mapping at that index before entry. The current VMM checks that the recursive entry is present, writable, non-executable, not a large-page entry, and points back to PageTableRootPhysicalAddress.
 - The root physical address must lie inside the declared page-table pool, and PageTableRootVirtualAddress must equal the pool virtual base plus the root's offset within the pool. The pool must be page-aligned, large enough for at least one page, and wholly inside the bootstrap arena and supported physical-address range.
@@ -110,8 +113,9 @@ The current source uses the stack base and end as virtual addresses for validati
 The current transition stub is Kernel/Architecture/x86_64/Stack.asm.
 
 Its observed behavior is:
-1. Receives WINOS_BOOT_INFO* in RCX.
-2. Receives the exclusive top of the dedicated kernel stack in RDX.
+1. It is called only after KernelStartV2 has installed the producer CR3 and verified the complete dedicated kernel-stack mapping.
+2. Receives WINOS_BOOT_INFO* in RCX.
+3. Receives the exclusive top of the dedicated kernel stack in RDX.
 3. Saves the boot-info pointer temporarily in RAX.
 4. Replaces RSP with the supplied stack top and rounds it down to a 16-byte boundary.
 5. Reserves 32 bytes of Microsoft x64 shadow space.
