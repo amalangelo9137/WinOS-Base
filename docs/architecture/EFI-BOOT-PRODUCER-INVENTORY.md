@@ -156,3 +156,19 @@ This phase does not:
 ## 10. Kernel-side v4 validation gate
 
 The kernel now contains a separate validation-only v4 metadata validator and synthetic preflight suite in `Kernel/Boot/KernelEntryV2.cpp`. It checks the v4 header, metadata ranges, descriptor sizing, resource enums, page alignment, physical limits, canonical virtual ranges, overlap, reserved fields, and ownership/release consistency. This code runs as a preflight before the unchanged v3 transition validation; it does not enable v4 dispatch, use v4 regions for PMM, or reclaim any resource. The validator now rejects overlapping virtual ranges among the four independently referenced metadata buffers, validates memory-map entry ordering, disjointness, page alignment, type, reserved fields, and physical bounds, and requires every resource extent to be fully covered by memory-map regions with the classification implied by its ownership/release contract. Synthetic tests cover aliases, malformed map entries, classification mismatches, and coverage gaps. Implementation commits: `0f71153a8a3996bc67f2d4d30fabfb588b8a64dd`, `1481e0e19cc92ef5b10d1a5cebc1714672380bb6`, `56e9bb4409c887c1dd78d8118ccabea65b00e958`. Local build and runtime confirmation pending. Earlier metadata preflight commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`. Owner supplied all 29 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`; kernel-side metadata preflight passed at runtime. The submitted log did not include framebuffer pixel markers. This remains validation-only; v3 dispatch is active and no v4 resource reclamation is enabled.
+
+
+## 9. Kernel-side metadata backing-identity prerequisite — 2026-12-12
+
+The v4 kernel validator currently proves canonicality, arithmetic safety, pairwise virtual-range disjointness, physical resource non-overlap, and complete resource coverage by the translated memory map. It does **not** prove that a metadata virtual address is mapped, readable, or translated to the physical extent named by its resource descriptor.
+
+This cannot safely be added by calling the current VirtualMemoryManager from the existing v4 preflight:
+
+- KernelStartV2 runs RunBootProtocolV4MetadataPreflightTests before VirtualMemoryManager::Initialize; Translate explicitly returns false until initialization.
+- The active production entry path is still protocol v3. The v4 validator is exercised with synthetic structures and is not an active v4 dispatcher.
+- The validator must not dereference a v4 memory-map/resource pointer until the backing pages have been proven accessible. Using the current VMM to prove those same pointers would therefore be circular.
+- The producer's resource descriptors contain physical and virtual bases, but descriptor metadata alone is not evidence that the active CR3 maps the virtual range to that physical range.
+
+A future v4 consumer needs an explicit, independently validated early-boot mapping verifier. It must be able to safely inspect the active page-table hierarchy and translate the boot-info, memory-map, architecture-state, and resource-array ranges before dereferencing them. That likely requires a narrowly scoped pre-VMM page-table walker with a trusted root and safe physical access strategy, or an earlier producer/kernel contract that supplies independently verifiable mapping evidence. Do not treat identity-mapping assumptions or canonical virtual addresses as proof.
+
+Until that prerequisite exists, keep v4 validation-only, keep v3 dispatch active, and do not reclaim resources. The existing 40-case suite remains the safe isolated coverage for arithmetic, canonicality, virtual alias rejection, resource extent validation, and memory-map coverage; it does not claim to test live page-table backing identity.
