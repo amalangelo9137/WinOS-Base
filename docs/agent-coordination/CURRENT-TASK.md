@@ -3,78 +3,88 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** second-architect review reconciled; narrow implementation is next.
+**Status:** first implementation committed; static review in progress; owner build/QEMU validation pending.
 
 ## Direction and scope
 
-C-01 remains directly aligned with Phase 1:
-- refine the UEFI-to-kernel handoff;
-- stabilize kernel entry and initialization;
-- establish reliable boot testing;
-- ensure the kernel takes ownership of its execution environment.
+C-01 directly advances the Phase 1 priorities: refine the UEFI-to-kernel handoff, stabilize kernel entry, and establish reliable boot behavior.
 
-The preceding v4 validation-only cycle is closed. Do not expand v4 validation, dispatch, PMM integration, resource reclamation, or automatic release as part of C-01.
+The preceding v4 validation-only cycle is closed. Keep v3 active. Do not add v4 dispatch, PMM consumption, resource reclamation, automatic release, driver work, or unrelated Editor work.
 
-## Review outcome
+## Second-architect outcome
 
-Claude returned **APPROVE WITH CONDITIONS** for the four-register private entry envelope and pre-VMM mapping verification. The review was cross-checked against current `main`.
+Claude returned **APPROVE WITH CONDITIONS** for the four-register private entry envelope and pre-VMM verification. The review was cross-checked against current `main`.
 
-Confirmed:
-- EFI currently calls the PE entry with one argument.
-- `KernelMain` reads the boot magic before the producer CR3 is installed.
-- `KernelStartV2` dereferences boot-info and architecture state to obtain CR3 and stack values before the transition.
-- EFI currently constructs a four-level hierarchy with recursive slot 510 and maps boot-info, architecture state, memory map, the active firmware stack, and the dedicated kernel stack.
+The implementation incorporates an important safety refinement: keep executing on the firmware stack after CR3 installation; verify the dedicated kernel stack before switching RSP. The firmware stack is the trusted bridge because the v3 producer contract requires it to remain mapped and writable across the transition.
 
-## Reconciled transition sequence
+Claude's abbreviated recursive-address formula was not copied. The implementation uses the exact slot-510 four-level index tuples and canonical sign extension, with arithmetic preflight assertions.
 
-Use a private four-argument Microsoft x64 entry contract:
-- RCX: boot-info virtual address;
-- RDX: producer page-table root physical address;
-- R8: dedicated kernel stack top;
-- R9: recursive mapping index.
+## Implemented source changes
 
-The v3 in-memory structures remain byte-for-byte unchanged.
+- `EFI/main.c`: private entry function pointer now passes four Microsoft x64 arguments:
+  - RCX: boot-info pointer;
+  - RDX: producer root physical address;
+  - R8: dedicated kernel-stack top;
+  - R9: recursive mapping index.
+  Values come from EFI-owned producer locals after `ExitBootServices`.
+- `Kernel/main.cpp`: PE entry forwards the four arguments without dereferencing boot-info or reading its magic.
+- `Kernel/Boot/KernelEntryV2.cpp`:
+  - scalar-only pre-transition validation;
+  - supported paging-mode checks (CR0.PG/WP, EFER.LMA/NXE; reject LA57, PCIDE, PKE, CET, PKS);
+  - CR3 installation while retaining the firmware stack;
+  - read-only recursive pre-VMM page walker;
+  - page-by-page identity/backing and effective permission checks for boot-info, architecture state, firmware stack, dedicated kernel stack, bootstrap arena, memory map, and framebuffer;
+  - framebuffer PCD validation;
+  - dedicated kernel-stack switch only after verification;
+  - compiler read barriers between mapping proof and metadata reads;
+  - recursive-address/range preflight assertions.
+- `Boot/WinOSBootProtocol.h`: documents the v3 transition's identity-mapped root-page trust anchor. No structure layout, size, field offset, or version changed.
+- `docs/architecture/PRE-VMM-MAPPING-VERIFIER.md`: updated from design-only status to the implemented sequence and remaining validation gates.
 
-Important refinement to Claude's suggested order:
-1. EFI supplies the four values from its trusted producer-side locals after `ExitBootServices`.
-2. `KernelMain` performs no boot-info dereference; it forwards the four arguments.
-3. Kernel entry validates scalar form only, including root alignment/physical bounds, canonical stack top, and recursive-index bounds.
-4. Install the producer CR3 while retaining the current firmware stack. This is an explicit producer trust boundary: v3 already requires the firmware stack to remain mapped and writable during transition.
-5. Verify CR3, paging-mode assumptions, and recursive mapping. Use a minimal read-only pre-VMM walker; do not call initialized PMM/VMM or dereference metadata first.
-6. Verify the boot-info range using the current producer identity-mapping contract before reading any field.
-7. Verify the architecture-state range before reading it. Compare its root, stack top, and recursive index against the independent register values.
-8. Verify the complete dedicated kernel-stack range and permissions, then switch to it.
-9. Only then enter normal kernel initialization and consume the remaining v3 metadata through the existing path.
+## Trust boundary
 
-Do not claim the kernel independently verified the firmware stack before executing on it: the firmware stack is necessarily the trusted bridge across CR3 installation. Its mapping is guaranteed by the EFI producer contract and is independently inspectable only after the switch.
+The root physical address is the initial trusted scalar from EFI. The current v3 producer guarantees the root page is identity-mapped inside the bootstrap arena; the kernel uses that root pointer to inspect the recursive self-reference. Lower page-table levels are then accessed through the active recursive aliases.
 
-The recursive-address formula in the Claude report is not implementation-ready as written: it omits explicit canonical sign extension and does not fully describe the level-specific table-address construction. Derive and test the four-level recursive walk against the actual slot-510 hierarchy in `EFI/X64Paging.h`; do not copy the abbreviated formula verbatim.
+The kernel does not claim to independently verify the firmware stack before executing on it. It verifies the current stack marker lies within the producer-declared firmware-stack range after CR3 activation. The dedicated kernel stack is fully checked before the assembly shim switches to it.
 
-## Implementation guardrails
+## ABI and scope guardrails
 
-- Keep Boot Protocol v3 as the only active handoff; preserve all v3 structure sizes, offsets, and semantics.
-- Keep v4 validation-only; no v4 dispatch, PMM consumption, or reclamation.
-- Do not force metadata allocations inside BootstrapMemory.
-- The pre-VMM walker must be read-only, allocation-free, firmware-independent, and independent of initialized PMM/VMM.
-- Verify every page intersecting each metadata range, with overflow-safe range arithmetic and effective permissions accumulated across all paging levels.
-- The initial producer uses four-level paging, 4 KiB leaves, no LA57, no PCID, and no large-page leaves in the mappings being verified. Reject unsupported assumptions.
-- Verify metadata physical backing against the current explicit identity-mapping producer contract. Do not infer identity from pointer shape alone.
-- No metadata-derived diagnostic strings or fields before the relevant range is proven.
+- Boot Protocol v3 remains the only active handoff.
+- `WINOS_BOOT_INFO` and `WINOS_BOOT_X86_64_STATE` layouts remain unchanged.
+- v4 remains validation-only; no v4 dispatch, PMM consumption, or reclamation.
+- Metadata allocations are not required to live inside BootstrapMemory.
+- The pre-VMM walker is allocation-free, firmware-independent, read-only, and independent of initialized PMM/VMM.
 - Continue on `main`; no new branch by default.
-- The owner runs local builds and QEMU tests. Never report those as passed until the owner supplies results.
+- The owner runs local builds and QEMU tests. Never claim these passed until logs are supplied.
 
-## Focused validation gates
+## Commits
 
-- Pure arithmetic/index/range tests for all four levels, canonical boundaries, page-range iteration, overflow, and permission accumulation.
-- Synthetic page-table tests for 4 KiB mappings, absent entries, invalid parent permissions, unsupported large pages, and wrong physical backing.
-- Live QEMU smoke test after the transition change; preserve the existing expected kernel markers and six-pixel output.
-- No real-hardware CR3 transition claim without an actual hardware test.
+- `9b8384ffaaa6400fdd3c673d213ba57b197f52c5` — EFI four-register entry arguments.
+- `a741ca16b2ef6820c77801fcd8aa473541120105` — kernel PE entry forwarding.
+- `f1c1685edc5c51770b72a9feb05c1e0bc9767bf7` — initial pre-VMM verifier and CR3 transition.
+- `0ea1daba22f112df0052e5b2e1f90d76b5a2faf9` — recursive alias/range preflight tests.
+- `e05e6d72c162005b87fbc8236c625bb1a1c1f47b` — correct recursive alias index order.
+- `9888deae3be7bc88479010373543d3ed1390c240` — firmware-stack and root-pool checks.
+- `fe248eb2470f87ca5f040bb143b01c6d3d5ef210` — exact recursive alias documentation.
+- `4a12f01a969993a39b0c0c655d1ffc21bfe006b6` — enforce identity-mapped root in kernel.
+- `f76e2768137fbd3bc153b703f66a08db1fcf1f18` — document v3 root identity trust contract.
+- `2c25562356d27767251891557295f7f0c985981b` — reject unsupported protection modes.
+- `e9ae1fcfc26675d59c39807acff30e2a3c847bb2` and `cbac7515c688d3ddc4d3e9a5665f43419250fe17` — recursive-slot and root-entry validation.
+- `4ba022e813951219c9575e9a31a5c4c9b5ee383f` — compiler read barriers.
+- `f2e8d27b49d141d15574bf64eb60fa1aecabbf6a` — verifier design/status documentation.
+
+## Validation gates
+
+- New arithmetic/range preflight should emit `KM:BOOTVMM:PREFLIGHT:COMPLETE`.
+- Successful live handoff verification should emit `KM:BOOTVMM:VERIFIED`.
+- Existing boot markers and all six framebuffer pixels must remain intact.
+- Full synthetic page-table hierarchy tests are still outstanding.
+- Owner must build Release x64 and run QEMU/OVMF, then provide logs. No local build or QEMU pass is claimed here.
+- Do not claim real-hardware validation until separately tested.
 
 ## Current technical state
 
 - Phase 0 visible-pixel boot path is complete.
-- Phase 1 uses EFI-produced four-level x86-64 page tables; the kernel later builds and activates its own hierarchy.
-- The v3 handoff is active.
-- v4 ABI/resource inventory and validators remain validation-only.
-- The previous five-task cycle and its independent review are complete.
-- C-01 is now the active implementation task; no source changes for C-01 have been made yet.
+- EFI-produced four-level x86-64 page tables remain the active handoff root; kernel later builds and activates its own hierarchy.
+- v3 remains active; v4 ABI/resource inventory and validators remain validation-only.
+- C-01 source implementation is present on `main`; static review and runtime validation remain.
