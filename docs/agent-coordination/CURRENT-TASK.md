@@ -14,7 +14,7 @@ No active Claude assignment.
 
 ## Active implementation task — task 2 of 5
 
-**Kernel-side v4 metadata validation, validation-only.** Added a separate validator and 28 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`. It checks v4 header identity/flags, memory-map and resource-array ranges, descriptor sizes/counts, resource enum values, page alignment, physical bounds, virtual canonicality, physical/virtual overlap, reserved fields, and ownership/release consistency.
+**Kernel-side v4 metadata validation, validation-only.** Added a separate validator and 29 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`. It checks v4 header identity/flags, memory-map and resource-array ranges, descriptor sizes/counts, resource enum values, page alignment, physical bounds, virtual canonicality, physical/virtual overlap, reserved fields, and ownership/release consistency.
 - Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
 - The preflight runs before the existing v3 transition validation, but does not change active dispatch. It does not consume v4 memory maps or reclaim resources.
 - Awaiting local kernel build, all `KM:BOOTV4:PREFLIGHT:PASS` markers, and `KM:BOOTV4:PREFLIGHT:COMPLETE`.
