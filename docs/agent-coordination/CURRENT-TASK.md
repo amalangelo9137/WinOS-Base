@@ -12,16 +12,21 @@ No active Claude assignment.
 - The separate six-pixel framebuffer confirmation was not included in the submitted log.
 - Protocol v3 remains the active handoff; no v4 emission or reclamation was enabled.
 
-## Active implementation task — task 2 of 5
+## Completed task 2 of 5 — kernel-side v4 metadata validation, validation-only
 
-**Kernel-side v4 metadata validation, validation-only.** Added a separate validator and 29 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`. It checks v4 header identity/flags, memory-map and resource-array ranges, descriptor sizes/counts, resource enum values, page alignment, physical bounds, virtual canonicality, physical/virtual overlap, reserved fields, and ownership/release consistency.
+- Added a separate validator and 29 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`. It checks v4 header identity/flags, memory-map and resource-array ranges, descriptor sizes/counts, resource enum values, page alignment, physical bounds, virtual canonicality, physical/virtual overlap, reserved fields, and ownership/release consistency.
 - Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
-- The preflight runs before the existing v3 transition validation, but does not change active dispatch. It does not consume v4 memory maps or reclaim resources.
-- Awaiting local kernel build, all `KM:BOOTV4:PREFLIGHT:PASS` markers, and `KM:BOOTV4:PREFLIGHT:COMPLETE`.
+- Owner supplied all 29 named `KM:BOOTV4:PREFLIGHT:PASS` markers and `KM:BOOTV4:PREFLIGHT:COMPLETE`; runtime preflight passed.
+- The preflight runs before existing v3 transition validation but does not change active dispatch. It does not consume v4 memory maps or reclaim resources.
+- The submitted log did not include framebuffer pixel markers; no new six-pixel confirmation is recorded for this task.
+
+## Active implementation task — task 3 of 5
+
+**V4 metadata range isolation and memory-map semantic validation, validation-only.** Audit and strengthen the validator so metadata buffers cannot alias one another and the v4 memory-map entries are validated before resource descriptors can ever be consumed. Add synthetic success/rejection cases. Keep v3 dispatch active; do not activate v4 consumption or reclamation. This task is not yet implemented.
 
 ## Next review checkpoint
 
-The latest three-task cycle and its second-architect review are complete. Begin a new implementation cycle at task 1 of 5.
+The latest three-task cycle and its second-architect review are complete. The current five-task cycle has tasks 1 and 2 complete; task 3 is next.
 - Claude's review verdict: APPROVED for all three tasks.
 - ChatGPT independently cross-checked the current source on GitHub `main`; no blocking defect found.
 - Keep v4 handoff and resource reclamation disabled.
