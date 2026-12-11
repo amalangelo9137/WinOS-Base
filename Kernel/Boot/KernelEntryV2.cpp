@@ -437,7 +437,7 @@ namespace
 			info.Writable && !info.User && info.NoExecute &&
 			info.CacheDisable);
 
-		ResetSyntheticPreVmmTables();
+		ResetSyntheticPreVmmTables(0x0000012345678000ULL);
 		Check("valid-nonzero-page-table-indices",
 			PreVmmTranslatePageWithReader(0x0000012345678000ULL,
 				SyntheticRootPhysical, SyntheticRecursiveIndex,
