@@ -167,3 +167,8 @@ The current allocation and handoff behavior was checked against:
 - `WINOS_BOOTLOADER_CONFORMANCE_X64.md`
 
 This document is a proposed architecture contract. It must be reviewed alongside the next protocol revision before being treated as a normative ABI specification.
+
+
+## 12. Kernel-owned hierarchy post-switch audit checkpoint
+
+After `ActivateKernelOwnedAddressSpace()` changes CR3, the kernel now calls `ValidateActiveKernelOwnedAddressSpace()` before its existing post-switch mapping tests. The audit confirms that the active CR3, VMM root, and kernel-owned root agree; the root page and its virtual alias lie within the kernel's bootstrap page-table pool; the recursive slot is the exact present+writable+NX self-reference; and a full recursive traversal finds every present intermediate table page backed by that pool. The traversal also verifies the mapped leaf count still matches the pre-switch clone-validation count. This establishes that the active hierarchy's page-table pages are kernel-pool-backed rather than shared with the producer's separately allocated page-table storage. It does not prove that no other subsystem retains references to producer storage, and it does not authorize freeing or unmapping that storage. v3 remains active; no v4 dispatch or reclamation.
