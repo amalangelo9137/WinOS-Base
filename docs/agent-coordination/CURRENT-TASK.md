@@ -52,7 +52,11 @@ No active Claude assignment.
 
 ## Five-task cycle review checkpoint
 
-All five logical tasks in the current cycle are complete. Prepare the independent Claude second-architect review against the current GitHub `main` source and the design note. Review should specifically challenge the proposed two-phase bootstrap and identity-mapping contract; do not implement further changes until review findings are assessed.
+All five logical tasks in the current cycle are complete. Claude supplied `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md` with verdict APPROVED WITH CONDITIONS. ChatGPT cross-checked the report against current `main` and recorded corrections in `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md` (commit `483be37fa59509835f1bd5d0b72b2cb064935af7`). C-01/S-01 remains a real early-handoff backing-trust concern. C-02 (missing count), C-05 (framebuffer flags), C-03 (recursive slot), and S-02 (resource overlap) are inaccurate or not demonstrated as written. Do not implement those rejected recommendations.
+
+## Next active task — trusted initial transition envelope design
+
+Resolve C-01 without assuming every metadata allocation is inside BootstrapMemory. Define exactly which EFI-to-kernel inputs are trusted before CR3 activation, how the producer root and kernel stack can be obtained without dereferencing an unverified architecture-state pointer, and which mappings/backing extents can be verified only after the root is active. Design the smallest safe staged contract; no speculative code changes until the circular trust issue is resolved. Keep v3 active and v4 dispatch/reclamation disabled.
 
 ## Next review checkpoint
 
