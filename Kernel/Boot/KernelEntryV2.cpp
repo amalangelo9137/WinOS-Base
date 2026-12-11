@@ -2554,8 +2554,12 @@ namespace
 			reinterpret_cast<uint64_t>(&VmmTestCallerContinuationGuard) & ~(Page - 1);
 
 		// The call's return instruction is inside this small, non-inlined
-		// function. UnmapRange must refuse to remove the page containing it.
-		return !VirtualMemory.UnmapRange(code_page, code_page, Page);
+		// function. The volatile post-call store prevents tail-call conversion,
+		// keeping the continuation inside this page for the guard assertion.
+		const bool rejected =
+			!VirtualMemory.UnmapRange(code_page, code_page, Page);
+		volatile uint64_t post_call_marker = code_page;
+		return rejected && post_call_marker == code_page;
 	}
 
 	bool RunVmmTransactionalRangeUnmapTests()
