@@ -44,3 +44,38 @@ PMM currently frees only `WINOS_MEMORY_USABLE`. No v4 handoff or reclamation is 
 ## Review limitations
 
 Claude's report included several old findings from an earlier review and could not establish its exact local baseline. ChatGPT cross-checked the relevant source against GitHub `main`. No claim is made that Claude tested the newly added PMM cases.
+
+
+---
+
+# Second-Architect Review — EFI/PMM Three-Task Cycle
+
+**Review supplied:** 2026-12-11  
+**Reviewer:** local second-architect agent (Claude)  
+**Scope:** PMM bitmap backing coverage, EFI memory-map growth fault injection, and shared EFI descriptor validation.
+
+## Claude's findings
+
+- **Task 1 — APPROVED:** cursor-based PMM validation correctly accepts continuous coverage across adjacent non-USABLE entries and rejects gaps and USABLE segments. The corresponding preflight cases cover those scenarios.
+- **Task 2 — APPROVED:** compile-time one-shot fault injection enters the EFI memory-map growth path without affecting ordinary builds when disabled.
+- **Task 3 — APPROVED:** shared descriptor validation covers alignment, page count, and physical bounds; startup preflight exercises overflow, alignment, and physical-limit cases.
+- **Final verdict:** **APPROVED**.
+
+## Independent source cross-check
+
+ChatGPT inspected the current GitHub `main` versions of:
+- `Kernel/Memory/PhysicalMemoryManager.cpp`
+- `Kernel/Boot/KernelEntryV2.cpp`
+- `EFI/main.c`
+
+Conclusions:
+- PMM cursor coverage and the three targeted preflight cases are consistent with the intended invariants.
+- The growth injection routes a successful pre-exit map query through the existing `EFI_BUFFER_TOO_SMALL` branch. That branch allocates replacement map/region storage, updates mappings and resource inventory, then loops to obtain a fresh map/key before `ExitBootServices`.
+- Both v3 and v4 translators call `ValidateEfiMemoryMapDescriptor`; the shared checks reject zero pages, unaligned bases, overflowing extents, and extents beyond the detected physical-address limit.
+- No blocking defect was identified.
+
+## Validation boundary and decision
+
+The controlled injection validates the loader's growth/reallocation/retry path. It does not replace testing against additional firmware implementations that produce a genuine `EFI_BUFFER_TOO_SMALL` response. This remains a future compatibility test, not a blocker for the validated current QEMU path.
+
+Protocol v3 remains active. v4 handoff and resource reclamation remain disabled.
