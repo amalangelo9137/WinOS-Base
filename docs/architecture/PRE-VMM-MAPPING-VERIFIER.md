@@ -31,26 +31,40 @@ Producer-side verification proves what EFI built at that moment. It does not rep
 
 ## 3. Required bootstrap sequence
 
-A future v4 consumer should use two phases:
+The C-01 transition fix applies to the active v3 handoff as well as any future v4 consumer. It separates trusted transition scalars from metadata and removes the current pre-CR3 metadata dereference.
 
-### Phase A — trusted transition envelope
+### Phase A — private trusted entry envelope
 
-1. Enter through the existing, known v3-compatible entry contract.
-2. Validate the minimal transition envelope while still executing under the firmware address space. This is the existing trust boundary; do not claim it proves arbitrary v4 metadata mappings.
-3. Use only the validated architecture-state fields needed to install the producer's page-table root and kernel stack.
-4. Switch to the producer-built CR3 and kernel stack using the existing transition mechanism.
+The EFI-to-PE-entry call uses four Microsoft x64 register arguments:
 
-The v4 resource array, memory map, and architecture-specific payload must not be consumed in this phase.
+1. RCX: boot-info virtual address;
+2. RDX: producer page-table root physical address;
+3. R8: dedicated kernel-stack top;
+4. R9: recursive mapping index.
 
-### Phase B — active-root verification, before v4 metadata dereference
+These are private transition parameters, not a change to the v3 in-memory structure ABI. EFI obtains them from its producer-side locals after successful `ExitBootServices`. The kernel PE entry must not read the boot-info pointer before CR3 installation.
 
-1. Obtain the active CR3 and verify that it matches the validated root physical address. Verify paging mode assumptions (four-level paging; no unsupported LA57/PCID mode) and the expected recursive slot.
-2. Use the now-active recursive mapping to inspect the active hierarchy. The verifier must be a small pre-VMM routine with no allocator, no PMM dependency, no firmware calls, and no untrusted-pointer dereferences.
-3. First verify the boot-info virtual range itself as present, readable, canonical, non-overflowing, and backed by the producer-contract physical address. Only then read its v4 header fields.
-4. Verify the full memory-map, architecture-state, and resource-array virtual ranges page by page. Require present/readable mappings and compare each translated physical page against the physical extent described by the producer's resource contract.
-5. Only after the resource-array range is independently shown accessible may its descriptors be read. Validate descriptor arithmetic and ensure every page's observed translation matches the declared physical base plus page offset.
-6. Require the memory map and architecture payload to pass the same page-by-page check before reading them. Then run the existing structural, overlap, ownership, and memory-map semantic validators.
-7. On any mismatch, halt the v4 path closed. Do not fall back to interpreting partially validated v4 data. The active v3 path remains unchanged until a separate v4 consumer is deliberately introduced and reviewed.
+Validate only scalar properties before changing CR3: root alignment and physical-address bounds, canonical stack-top form/alignment, and recursive-index bounds. Do not derive any transition value by dereferencing boot-info or architecture state.
+
+### Phase B — activate producer root while retaining the firmware stack
+
+1. Verify the current paging-mode preconditions (four-level paging; no LA57 or PCID) using CPU control registers.
+2. Install the producer CR3 while retaining the current firmware stack.
+3. This firmware stack is an explicit trusted bridge: the v3 producer contract requires it to remain mapped and writable during the transition. Do not claim the kernel has independently verified it before executing on it.
+4. Verify that active CR3 matches the independently supplied root scalar and that the expected recursive slot is present and points back to that root.
+5. Use a small read-only pre-VMM walker. It must not allocate, call firmware, invoke initialized PMM/VMM, mutate page tables, or dereference boot metadata before its containing range is proven.
+
+### Phase C — verify metadata and dedicated kernel stack
+
+1. Verify the complete boot-info byte range page by page. Require canonical, overflow-safe, present/readable mappings and exact backing under the current producer identity-mapping contract. Only then read boot-info fields.
+2. Validate the architecture-state pointer and size fields structurally, then verify the complete architecture-state range page by page before reading any architecture-state field.
+3. Compare the architecture state's root physical address, recursive index, and computed kernel-stack top against the independent register values.
+4. Verify the full dedicated kernel-stack range page by page, including present, writable, supervisor, NX effective permissions and exact producer backing. Only after this proof may the kernel switch RSP to that stack.
+5. Verify the memory-map range before consuming its entries. The resource array remains v4-only and is not part of the active v3 handoff path.
+6. Continue normal v3 initialization only after the transition and metadata checks succeed. Fail closed on every mismatch.
+
+The recursive mapping address construction must include correct four-level index placement and canonical sign extension. The abbreviated formula in the second-architect review is not sufficient as implementation guidance; derive the exact addresses from the actual slot-510 producer hierarchy and cover them with tests.
+
 
 ## 4. Physical backing and self-description rule
 
@@ -73,17 +87,18 @@ If future bootloaders need non-identity mappings, v4 must carry an independently
 - The physical page-table pages themselves must be accessible through a proven mechanism. The initial candidate is the active recursive mapping after CR3 activation; this must be tested against the producer's actual recursive-slot construction before implementation.
 - The verifier must not mutate page tables or change CR3.
 
-## 6. Preconditions that remain open
+## 6. Preconditions that must be proven before implementation
 
 Before implementation, prove and test all of the following:
 
-1. The EFI producer's recursive mapping slot is stable and matches `RecursiveMappingIndex` in the architecture state.
-2. The active CR3 equals `PageTableRootPhysicalAddress` after the transition.
-3. The recursive mapping exposes all four levels without depending on VMM initialization.
-4. The resource-array identity mapping is included in the final producer hierarchy and remains present after CR3 activation.
-5. The mapping and backing extents remain unchanged from producer verification through the kernel's verification.
-6. The boot-info envelope needed to reach Phase B remains safely accessible across the CR3/stack transition.
-7. The current EFI identity-mapping behavior is promoted to a documented ABI guarantee, or replaced by an equally non-circular trusted bootstrap contract.
+1. EFI's recursive mapping slot is stable, is 510 in the current producer, and matches the independent register argument and architecture-state field.
+2. The active CR3 equals the independently supplied root physical address after the transition.
+3. The recursive mapping exposes all four levels without initialized VMM state and uses correct canonical sign extension.
+4. The firmware stack remains mapped/writable across CR3 activation, as the v3 producer contract requires; this is the trusted transition bridge.
+5. Boot-info and architecture-state identity mappings are present in the final producer hierarchy and remain unchanged through verification.
+6. The dedicated kernel stack is fully mapped with writable, supervisor, NX effective permissions and is verified before RSP switches to it.
+7. The memory-map identity mapping remains present before the kernel consumes it.
+8. The current EFI identity-mapping behavior is promoted to an explicit producer/consumer ABI guarantee, or replaced by an equally non-circular trusted bootstrap contract.
 
 If any precondition fails, do not add a speculative physical-pointer dereference or live walker. Keep v4 validation-only.
 
