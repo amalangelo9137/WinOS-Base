@@ -23,7 +23,7 @@ Claude reviewed Phase 1.3.5e. Its report did not establish an exact local baseli
 - **Unproven:** the claim that allocated resource extents may legitimately appear as `EfiConventionalMemory`. Keep coverage validation strict pending specification-backed evidence.
 - **Known limitation, not current failure:** PMM does not reclaim `BOOTLOADER_RECLAIMABLE`; v4 handoff/reclamation remain disabled.
 
-## Implementation cycle — 2 of 3
+## Implementation cycle — 3 of 3
 
 ### Task 1 — PMM bitmap backing coverage
 
@@ -39,13 +39,21 @@ Claude reviewed Phase 1.3.5e. Its report did not establish an exact local baseli
 - Build switch: `WinOSEfiForceMemoryMapGrowth=true`.
 - Completion marker: `TEST: EFI memory-map growth cycle completed.`
 - Commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
-- User build/QEMU validation pending.
+- User confirmed the forced-growth marker and normal six-pixel kernel boot.
+
+### Task 3 — EFI memory-map descriptor validation consistency
+
+- Shared validator rejects zero-page descriptors, unaligned physical bases, arithmetic overflow, and ranges beyond the CPU physical-address limit.
+- Both v3 and v4 translators use the same validator.
+- EFI startup preflight covers a valid range and each rejection case.
+- Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`.
+- Build/QEMU validation pending.
 
 ## Outstanding
 
-- Confirm forced growth marker and normal six-pixel boot.
+- Confirm five EFI descriptor preflight cases and six-pixel boot.
+- Then run Claude's scheduled review of this three-task cycle.
 - Do not enable v4 handoff or resource reclamation.
-- Claude review after one more completed logical implementation task.
 
 ## Working rules
 
