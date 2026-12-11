@@ -64,3 +64,12 @@ Record accepted decisions after comparing proposals, independent reviews, reposi
 - Use explicit `if/else` branches with literal `INFO` and `ERROR` arguments in EFI preflight tests.
 - Commit: `501f1710593ad447e07c071344ab4e0a68f67132`.
 - Build/QEMU validation remains pending.
+
+### 2026-12-11 — Approve three-task EFI/PMM enhancement cycle
+
+- Claude reviewed the PMM bitmap coverage change, EFI memory-map growth injection, and shared EFI descriptor validation. All three tasks were APPROVED; final verdict APPROVED.
+- ChatGPT independently cross-checked current GitHub `main`: PMM cursor coverage and tests align; the growth injection enters the actual growth/reallocation/remapping path and obtains a fresh map key; both EFI translators use the shared descriptor validator.
+- No blocking defect was identified.
+- Validation boundary: the growth injection exercises the loader's recovery branch but does not prove compatibility with every firmware's genuine `EFI_BUFFER_TOO_SMALL` behaviour.
+- Keep protocol v3 active. Do not enable v4 handoff or resource reclamation.
+- Next scheduled Claude review follows three additional logical implementation tasks.
