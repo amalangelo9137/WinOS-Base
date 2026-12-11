@@ -140,3 +140,21 @@ Source audit completed; documentation-only, no code or ABI changes.
 - Active v3 translation classifies `EfiLoaderData` as `RESERVED`; v4's reclaimable classification is diagnostic-only. PMM frees only `USABLE` pages and rejects freeing pages from other types.
 
 Conclusion: old tables are no longer the active paging hierarchy and no persistent VMM pointer is retained, but their physical pages remain identity-mapped and reserved. Do not reclaim them. Future prerequisites: prove all consumers are gone, remove the active identity mapping safely, activate a versioned resource descriptor consumer, and implement/test explicit PMM reclamation. No code/ABI changes in this audit.
+
+
+## Current implementation — transactional VMM range unmap
+
+Implemented on `main`; owner Release x64 build and QEMU/OVMF validation pending.
+
+- Added `VirtualMemoryManager::UnmapRange(virtual_base, physical_base, size)`.
+- Validates alignment, overflow, canonical range, physical limit, recursive-slot exclusion, and non-overlap with the active kernel page-table pool.
+- Rejects removal of the current stack page and caller continuation.
+- Disables local interrupts while preserving the original IF state; fully preflights every page against the expected contiguous physical range before modifying any PTE.
+- On success, clears all target leaf PTEs and invalidates each address with `INVLPG`. It does not free frames or prune intermediate tables.
+- VMM regression suite runs pre- and post-kernel-owned-CR3 switch, including failure atomicity and guard cases.
+
+Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 15 named range-unmap assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
+
+Commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`.
+
+Guardrails: v3 remains active; v4 remains validation-only; the old EFI page-table allocation remains mapped and reserved. This operation is a primitive only, not a resource-release path. Current VMM synchronization is single-core/local-interrupt only; no SMP TLB shootdown is claimed.
