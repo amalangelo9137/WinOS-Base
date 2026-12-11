@@ -2545,6 +2545,85 @@ namespace
 		return passed;
 	}
 
+	bool RunVmmTransactionalRangeUnmapTests()
+	{
+		using namespace WinOS::Architecture::X86_64;
+
+		constexpr uint64_t Base = 0x0000500000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			if (!VmmTestCheck(name, passed))
+				success = false;
+		};
+
+		uint64_t physical = 0;
+		if (!PhysicalMemory.AllocatePage(&physical))
+			return VmmTestCheck("range-unmap-allocate", false);
+
+		const bool mapped = VirtualMemory.MapPage(Base, physical, TestFlags);
+		Check("range-unmap-setup-map", mapped);
+		if (!mapped)
+		{
+			Check("range-unmap-setup-free",
+				PhysicalMemory.FreePage(physical));
+			return false;
+		}
+
+		uint64_t translated = UINT64_MAX;
+		Check("range-unmap-setup-translation",
+			VirtualMemory.Translate(Base, &translated) &&
+			translated == physical);
+
+		// A wrong expected physical base and a range containing an unmapped
+		// second page must both fail without removing the valid first page.
+		Check("range-unmap-wrong-physical-rejected",
+			!VirtualMemory.UnmapRange(Base, physical + Page, Page));
+		Check("range-unmap-hole-rejected",
+			!VirtualMemory.UnmapRange(Base, physical, 2 * Page));
+		translated = UINT64_MAX;
+		Check("range-unmap-preflight-failure-is-atomic",
+			VirtualMemory.Translate(Base, &translated) &&
+			translated == physical);
+
+		Check("range-unmap-unaligned-virtual-rejected",
+			!VirtualMemory.UnmapRange(Base + 1, physical, Page));
+		Check("range-unmap-unaligned-size-rejected",
+			!VirtualMemory.UnmapRange(Base, physical, Page + 1));
+		Check("range-unmap-zero-size-rejected",
+			!VirtualMemory.UnmapRange(Base, physical, 0));
+
+		volatile uint8_t stack_marker = 0;
+		const uint64_t stack_page =
+			reinterpret_cast<uint64_t>(&stack_marker) & ~(Page - 1);
+		Check("range-unmap-active-stack-rejected",
+			!VirtualMemory.UnmapRange(stack_page, stack_page, Page));
+
+		const uint64_t caller_page =
+			reinterpret_cast<uint64_t>(&RunVmmTransactionalRangeUnmapTests) &
+			~(Page - 1);
+		Check("range-unmap-caller-code-rejected",
+			!VirtualMemory.UnmapRange(caller_page, caller_page, Page));
+
+		Check("range-unmap-valid-range-accepted",
+			VirtualMemory.UnmapRange(Base, physical, Page));
+		translated = UINT64_MAX;
+		Check("range-unmap-translation-removed",
+			!VirtualMemory.Translate(Base, &translated) &&
+			translated == UINT64_MAX);
+		Check("range-unmap-double-remove-rejected",
+			!VirtualMemory.UnmapRange(Base, physical, Page));
+		Check("range-unmap-physical-frame-free",
+			PhysicalMemory.FreePage(physical));
+
+		return success;
+	}
+
+
 	bool RunVmmPhysicalAliasTests()
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -3939,6 +4018,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmAddressEdgeTests())
 		Halt();
 	DebugPortWrite("KM:VMMTEST:ADDRESS:COMPLETE\n");
+	DebugPortWrite("KM:VMMTEST:RANGEUNMAP:BEFORE\n");
+	if (!RunVmmTransactionalRangeUnmapTests())
+		Halt();
+	DebugPortWrite("KM:VMMTEST:RANGEUNMAP:COMPLETE\n");
 	DebugPortWrite("KM:VMMTEST:ALIAS:BEFORE\n");
 	if (!RunVmmPhysicalAliasTests())
 		Halt();
@@ -3987,6 +4070,10 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmAddressEdgeTests())
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:OK\n");
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE\n");
+	if (!RunVmmTransactionalRangeUnmapTests())
+		Halt();
+	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK\n");
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:BEFORE\n");
 	if (!RunVmmPhysicalAliasTests())
 		Halt();
