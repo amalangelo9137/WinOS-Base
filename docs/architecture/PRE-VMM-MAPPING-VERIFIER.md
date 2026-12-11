@@ -63,7 +63,14 @@ Validate only scalar properties before changing CR3: root alignment and physical
 5. Verify the memory-map range before consuming its entries. The resource array remains v4-only and is not part of the active v3 handoff path.
 6. Continue normal v3 initialization only after the transition and metadata checks succeed. Fail closed on every mismatch.
 
-The recursive mapping address construction must include correct four-level index placement and canonical sign extension. The abbreviated formula in the second-architect review is not sufficient as implementation guidance; derive the exact addresses from the actual slot-510 producer hierarchy and cover them with tests.
+For recursive slot `R`, the four-level aliases are formed from these index tuples, then sign-extended from bit 47:
+
+- PML4 page: `[R, R, R, R]`
+- PDPT page for PML4 index `i`: `[R, R, R, i]`
+- PD page for indices `i, j`: `[R, R, i, j]`
+- PT page for indices `i, j, k`: `[R, i, j, k]`
+
+The PTE is then read at the final PT index. Do not copy the abbreviated formula from the second-architect review; its index placement was incomplete. Cover all four tuples and canonical sign extension with tests.
 
 
 ## 4. Physical backing and self-description rule
