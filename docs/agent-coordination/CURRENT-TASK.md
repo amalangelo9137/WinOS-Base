@@ -100,7 +100,7 @@ The kernel does not claim to independently verify the firmware stack before exec
 
 ## C-01 owner validation — 2026-12-12
 
-The owner supplied a complete QEMU/OVMF serial log and confirmed all six expected framebuffer pixels were visible. The log contains `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`, followed by successful framebuffer preflight, GDT/IDT, CPU permission, PMM, VMM ownership-switch, post-switch VMM test suites, framebuffer, and pixel markers. The CPU fault-test suite was explicitly skipped because it was not enabled. This validates the current C-01 path in QEMU; it does not establish real-hardware behavior or replace the outstanding synthetic page-table hierarchy harness.
+The owner supplied a complete QEMU/OVMF serial log and confirmed all six expected framebuffer pixels were visible. The log contains `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`, followed by successful framebuffer preflight, GDT/IDT, CPU permission, PMM, VMM ownership-switch, post-switch VMM test suites, framebuffer, and pixel markers. The CPU fault-test suite was explicitly skipped because it was not enabled. This validates the current C-01 path in QEMU; it does not establish real-hardware behavior.
 
 
 ## Synthetic page-table hierarchy harness — implementation checkpoint
@@ -111,9 +111,14 @@ The startup preflight now runs `RunPreVmmSyntheticHierarchyTests()` before CR3 a
 
 Coverage includes a valid hierarchy, nonzero indices at all four levels, non-present entries at every level, large-page rejection at PML4/PDPT/PD, invalid recursive-root entry, zero/out-of-range/unresolvable intermediate tables, physical-limit rejection, recursive-slot target rejection, effective RW/US/NX aggregation, identity backing over a two-page range, effective permission policy, and framebuffer PCD enforcement. Parent RW/US/NX bits are accumulated rather than rejected by the structural table-entry check; the identity-range policy rejects user, read-only, and executable mappings as required for these boot resources.
 
-Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`. Static source inspection only; no build or runtime pass is claimed until the owner supplies results.
+Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9f57b74807f74cba1c3f09953f2440`, `2c56ebb8409f2efc4781dd2ca7ff20a897b0d470`, `a093014702a38b292531cb60e9ab66c1fdefaafe`, `546106ba01d15bb6c38197a3ab64fde016058dcb`. The owner subsequently rebuilt Release x64 and supplied a successful QEMU/OVMF log; all 24 assertions passed, followed by `KM:BOOTVMM:TABLETEST:COMPLETE` and `KM:BOOTVMM:VERIFIED`.
 
 
 ## Synthetic harness first runtime result — 2026-12-12
 
-The owner supplied a QEMU/OVMF log with 23 passing synthetic hierarchy assertions and one failure: `effective-executable-only-when-all-levels-allow`. Inspection showed the test cleared NX only at PD and PT while PML4 and PDPT retained NX, so the expected executable result contradicted the effective-NX aggregation rule. The walker computes effective NX as the OR of NX across PML4, PDPT, PD, and PT; it behaved correctly. The fixture now clears NX at all four levels. Fix commit: `6bc9704a7166115e7c8541396d99eaeb35748553`. Rebuild and rerun are required; no full harness pass is claimed.
+The owner supplied a QEMU/OVMF log with 23 passing synthetic hierarchy assertions and one failure: `effective-executable-only-when-all-levels-allow`. Inspection showed the test cleared NX only at PD and PT while PML4 and PDPT retained NX, so the expected executable result contradicted the effective-NX aggregation rule. The walker computes effective NX as the OR of NX across PML4, PDPT, PD, and PT; it behaved correctly. The fixture now clears NX at all four levels. Fix commit: `6bc9704a7166115e7c8541396d99eaeb35748553`. The owner rebuilt Release x64 and reran QEMU/OVMF successfully: all 24/24 assertions passed. The log continued through the full kernel/VMM ownership and framebuffer smoke path, ending with `KM:PIXEL:AFTER`. The optional CPU fault-test suite remained skipped (`KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`).
+
+
+## Synthetic harness successful owner validation — 2026-12-12
+
+The corrected Release x64 QEMU/OVMF run passed all 24 named `KM:BOOTVMM:TABLETEST:PASS` assertions and emitted `KM:BOOTVMM:TABLETEST:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`. All subsequent listed PMM/VMM, ownership-switch, permission, framebuffer, and pixel markers passed; the log ended with `KM:PIXEL:AFTER`. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` is expected because that optional suite remains disabled. This is QEMU validation only; real-hardware transition validation remains outstanding.
