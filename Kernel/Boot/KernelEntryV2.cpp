@@ -164,6 +164,12 @@ namespace
 		return true;
 	}
 
+	/*
+	 * Parent RW/US/NX bits are intentionally not policy gates here. They are
+	 * accumulated into the effective result so the caller can distinguish a
+	 * valid read-only/user-capable hierarchy from a malformed table pointer.
+	 * Metadata policy is enforced by PreVmmValidateIdentityRangeWithReader.
+	 */
 	bool IsValidPreVmmTableEntry(uint64_t entry, uint64_t physical_limit)
 	{
 		const uint64_t physical = entry & PreVmmAddressMask;
@@ -444,6 +450,24 @@ namespace
 				SyntheticPhysicalLimit, reader, &info) &&
 			info.PhysicalPage == SyntheticLeafPhysical &&
 			info.Writable && !info.User && info.NoExecute);
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] =
+			PreVmmPresent | PreVmmWritable;
+		Check("reject-zero-intermediate-table-address",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] =
+			0x7000 | SyntheticPresentWritableNx;
+		Check("reject-unresolvable-intermediate-table",
+			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader, &info));
 
 		ResetSyntheticPreVmmTables();
 		Check("reject-intermediate-table-at-physical-limit",
