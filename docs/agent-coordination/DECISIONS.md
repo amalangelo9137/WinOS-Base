@@ -47,3 +47,12 @@ Record accepted decisions after comparing proposals, independent reviews, reposi
 - Completion marker: `TEST: EFI memory-map growth cycle completed.`
 - Implementation commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
 - **Status:** source committed; forced-build/QEMU validation pending.
+
+
+### 2026-12-11 — Shared EFI memory-map descriptor validation
+
+- Apply identical base descriptor checks in the active v3 translator and validation-only v4 translator: nonzero page count, page-aligned physical start, overflow-safe extent, and CPU physical-address limit.
+- This prevents v3 from silently emitting zero-length regions that the kernel PMM later rejects.
+- Added EFI startup preflight cases for a valid extent, zero pages, unaligned base, overflowing extent, and beyond-limit extent.
+- Commits: `daeeb6e52157afde3e3cede046d53784e0ad7a4a`, `603a3a57a9e32b8ba9af87275a255403b7402b7c`.
+- Status: source committed; local build/QEMU validation pending.
