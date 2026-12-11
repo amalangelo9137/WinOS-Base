@@ -556,6 +556,10 @@ namespace
 				SyntheticPhysicalLimit, reader, &info) && info.User);
 
 		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Root[
+			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
+		SyntheticPreVmmTables.Pdpt[
+			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
 		SyntheticPreVmmTables.Pd[
 			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
 		SyntheticPreVmmTables.Pt[
