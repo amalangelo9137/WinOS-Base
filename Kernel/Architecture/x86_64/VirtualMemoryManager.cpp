@@ -821,7 +821,12 @@ namespace WinOS::Architecture::X86_64
         uint64_t size)
     {
         constexpr uint64_t MaximumUnmapPages = 1024;
-        if (!m_initialized || virtual_base == 0 || size == 0 ||
+        constexpr uint64_t Cr4La57 = 1ULL << 12;
+        constexpr uint64_t Cr4Pcide = 1ULL << 17;
+        if (!m_initialized ||
+            (__readcr3() & AddressMask) != m_root_physical ||
+            (__readcr4() & (Cr4La57 | Cr4Pcide)) != 0 ||
+            virtual_base == 0 || size == 0 ||
             (virtual_base & PoolAlignmentMask) != 0 ||
             (physical_base & PoolAlignmentMask) != 0 ||
             (size & PoolAlignmentMask) != 0 ||
