@@ -104,3 +104,8 @@ Implementation commits: `eeae074910c2270258d124bbb6b4dc889f751b81`, `16f99ca0ee9
 ## Synthetic harness validation result — 2026-12-12
 
 The first owner run had 23/24 assertions pass; the only failure was a test-fixture NX setup error. The fixture correction cleared NX at all four hierarchy levels (commit `6bc9704a7166115e7c8541396d99eaeb35748553`). The subsequent owner Release x64 QEMU/OVMF run passed all 24 assertions, then `KM:BOOTVMM:VERIFIED`, the full downstream VMM ownership/permission tests, framebuffer checks, and `KM:PIXEL:AFTER`. The optional CPU fault-test suite remains disabled/skipped. Real-hardware validation remains outstanding.
+
+
+## Current task — active kernel page-table ownership audit
+
+The kernel now runs `VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace()` immediately after the kernel-owned CR3 switch and before post-switch smoke tests. It checks active CR3/CR4 state, VMM root/index state, root physical and virtual membership in the bootstrap page-table pool, exact recursive self-reference, and a recursive walk proving every present intermediate table page is pool-backed and the mapped leaf count matches the pre-switch validated count. Markers: `KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE` and `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`. Source commits: `be1fb75804fec25d0cf6652748c37440dd5f4935`, `690bb187304b89c4de92f1f826b462b583d26396`, `45ce0fa4fa2d3c25ed9253c0edebaf5f1263ee3e`. Owner Release x64/QEMU validation is pending. This audit does not authorize producer page-table reclamation; v3 remains active and v4 validation-only.
