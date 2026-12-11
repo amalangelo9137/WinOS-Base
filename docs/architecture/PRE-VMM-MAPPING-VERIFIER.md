@@ -133,7 +133,7 @@ The startup synthetic suite currently covers:
 
 The structural intermediate-entry check deliberately allows RW/US/NX bits to be accumulated into the effective result. Boot metadata policy is applied separately by the identity-range verifier, which requires writable, supervisor, NX mappings and optionally PCD.
 
-Expected synthetic markers: `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, and `KM:BOOTVMM:TABLETEST:COMPLETE`. The implementation is committed, but the owner must still run Release x64 and QEMU/OVMF and provide the log. No build/runtime pass is claimed yet.
+Expected synthetic markers: `KM:BOOTVMM:TABLETEST:BEFORE`, named `KM:BOOTVMM:TABLETEST:PASS ...` assertions, and `KM:BOOTVMM:TABLETEST:COMPLETE`. The owner ran the initial Release x64/QEMU/OVMF build on 2026-12-12: 23 assertions passed and `effective-executable-only-when-all-levels-allow` failed. The test fixture had cleared NX only in PD and PT, leaving PML4 and PDPT NX bits set. Since effective NX is the OR across all four levels, the walker correctly returned NX. The fixture was corrected to clear NX in PML4, PDPT, PD, and PT (commit `6bc9704a7166115e7c8541396d99eaeb35748553`). A fresh Release x64 build and QEMU/OVMF rerun are required; no full harness pass is claimed.
 
 The owner previously supplied a QEMU/OVMF serial log containing `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and subsequent kernel/VMM/framebuffer success markers, and confirmed all six expected framebuffer pixels were visible. This validates the C-01 smoke path, not the new synthetic suite or real-hardware behavior. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` confirms that the optional CPU fault-test suite was not enabled in that run.
 
