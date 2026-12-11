@@ -158,3 +158,10 @@ Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 16 named range-unma
 Commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`. A 1024-page maximum bounds local interrupt-disabled latency; the regression suite also checks rejection above this limit.
 
 Guardrails: v3 remains active; v4 remains validation-only; the old EFI page-table allocation remains mapped and reserved. This operation is a primitive only, not a resource-release path. Current VMM synchronization is single-core/local-interrupt only; no SMP TLB shootdown is claimed.
+
+
+## Range-unmap owner validation and caller-continuation guard — 2026-12-12
+
+The owner supplied the post-switch QEMU/OVMF marker block. All 16 assertions in the then-current range-unmap suite passed, including failure atomicity, stack/recursive-slot guards, successful unmap, translation removal, double-unmap rejection, and caller-side frame release. The block ended with `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`. The supplied excerpt does not include the pre-switch suite or final framebuffer/pixel markers, so those are not newly recorded here.
+
+Follow-up source hardening: added a non-inlined caller-continuation guard regression test. A small test function requests removal of the page containing its own call continuation; the VMM must reject it. This raises the suite to 17 named assertions. Commit: `ec6eb4b70241a52d498395cf2a7536ad4a21eff6`. This added assertion has not yet been built or run by the owner; request a fresh Release x64 QEMU/OVMF run before treating the updated suite as fully validated.
