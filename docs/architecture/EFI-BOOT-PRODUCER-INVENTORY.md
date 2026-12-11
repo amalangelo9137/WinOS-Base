@@ -172,3 +172,14 @@ This cannot safely be added by calling the current VirtualMemoryManager from the
 A future v4 consumer needs an explicit, independently validated early-boot mapping verifier. It must be able to safely inspect the active page-table hierarchy and translate the boot-info, memory-map, architecture-state, and resource-array ranges before dereferencing them. That likely requires a narrowly scoped pre-VMM page-table walker with a trusted root and safe physical access strategy, or an earlier producer/kernel contract that supplies independently verifiable mapping evidence. Do not treat identity-mapping assumptions or canonical virtual addresses as proof.
 
 Until that prerequisite exists, keep v4 validation-only, keep v3 dispatch active, and do not reclaim resources. The existing 40-case suite remains the safe isolated coverage for arithmetic, canonicality, virtual alias rejection, resource extent validation, and memory-map coverage; it does not claim to test live page-table backing identity.
+
+
+## 11. Source-audited page-table allocation lifetime — 2026-12-12
+
+The separate 128-page EFI page-table allocation is identity-mapped read/write/NX by `PrepareWinOSX64Handoff` and described in the v4 diagnostic resource array as producer-owned, releasable after address-space transition. The kernel's `CloneTable` deep-copies all intermediate tables into the bootstrap arena's page-table pool; leaf mappings are copied unchanged. `CompareTables` validates the new hierarchy, and the active audit proves its intermediate table pages are pool-backed. After CR3 activation, the VMM state points to the kernel-owned root/pool and has no field retaining the old allocation pointer.
+
+Important limitation: because the old allocation's identity mapping is a leaf mapping, it is preserved in the cloned kernel hierarchy. It is no longer used as paging structures, but it remains mapped. No unmap/reclaim code has been added.
+
+The active v3 translator maps `EfiLoaderData` to `RESERVED` (the default case), not `BOOTLOADER_RECLAIMABLE`. The v4 translator's exact resource classification is diagnostic-only. The current PMM frees only `USABLE` pages and `FreePage` rejects non-USABLE pages. Thus v3 cannot reclaim this allocation today.
+
+Disposition: retain it. Before any future reclamation, the kernel must prove all references are gone, verify and remove the old identity mapping from the active root, consume a versioned resource descriptor, and add a tested PMM policy for the relevant memory class. No v3 ABI or reclaim behavior changed.
