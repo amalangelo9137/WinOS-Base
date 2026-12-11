@@ -147,3 +147,12 @@ Added an explicit guard against unmapping a page containing a continuation insid
 ## Multi-page transactional unmap test — 2026-12-12
 
 Added successful two-page range-unmap coverage with contiguous backing verified at runtime, temporary RW/NX aliases, all-or-nothing unmap, translation-removal checks, and double-remove rejection. Backing kernel-image pages are retained. Commits: `7a4cf98a49f267900c5266325c27754f900b0ded`, `da438ff80575e3f26b3c2c5c7292023f2473a66b`. Await owner Release x64 build/QEMU validation. The previous QEMU pass does not validate these new assertions.
+
+
+## Owner validation — UnmapRange internal-continuation guard
+
+The owner reported the follow-up build working with all six framebuffer pixels rendered. This confirms the build containing commit `07a66fc4e0a0a647eacb15201513727f25048704` reaches the visible kernel output under the owner's test. The preceding complete serial log already showed the caller-continuation assertion passing; the owner did not provide a new complete serial log for the internal-continuation guard specifically. Record the build/pixel smoke as passed, but do not claim a full new assertion-by-assertion serial validation.
+
+## Current validation pending — two-page UnmapRange transaction
+
+The successful two-page transaction regression was added after that owner smoke report. It still requires a fresh Release x64 build and QEMU/OVMF run. Expected total named range-unmap assertions: 23 in each pre-switch and post-switch run.
