@@ -125,3 +125,8 @@ Added the VMM contiguous-range unmap primitive and regression suite on `main`. I
 Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 16 named assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
 
 Owner Release x64 build and QEMU/OVMF run pending. No physical frames are freed by the primitive; no PMM policy, v3 ABI, v4 dispatch, or EFI resource reclamation changes. The old 128-page EFI table allocation remains reserved.
+
+
+## Range-unmap validation update — 2026-12-12
+
+Owner supplied the post-switch QEMU/OVMF markers: all 16 then-existing range-unmap assertions passed and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK` was emitted. The supplied excerpt did not include pre-switch or framebuffer/pixel markers. A follow-up commit (`ec6eb4b70241a52d498395cf2a7536ad4a21eff6`) adds a 17th assertion for rejection of the caller-continuation page; that new test still needs owner Release x64/QEMU validation. No EFI resource release is enabled; the old producer page-table allocation remains reserved.
