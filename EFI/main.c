@@ -589,6 +589,194 @@ static BOOLEAN TranslateEfiMemoryMapV4(
 	return TRUE;
 }
 
+
+static void ReportEfiV4PreflightCase(const CHAR16* Name, BOOLEAN Passed)
+{
+	if (Passed)
+		DEBUG_PRINT(INFO, L"EFI v4 translator preflight: PASS %s", Name);
+	else
+		DEBUG_PRINT(ERROR, L"EFI v4 translator preflight: FAIL %s", Name);
+}
+
+static void InitializeSyntheticEfiDescriptor(
+	EFI_MEMORY_DESCRIPTOR* Descriptor, UINT32 Type,
+	UINT64 PhysicalBase, UINT64 PageCount)
+{
+	SetMem(Descriptor, sizeof(*Descriptor), 0);
+	Descriptor->Type = Type;
+	Descriptor->PhysicalStart = PhysicalBase;
+	Descriptor->NumberOfPages = PageCount;
+}
+
+static void InitializeSyntheticBootResource(
+	WINOS_BOOT_RESOURCE* Resource, UINT64 PhysicalBase,
+	UINT64 PageCount, UINT32 Ownership, UINT32 ReleaseCondition)
+{
+	SetMem(Resource, sizeof(*Resource), 0);
+	Resource->PhysicalBase = PhysicalBase;
+	Resource->Size = PageCount * EFI_PAGE_SIZE;
+	Resource->Kind = WINOS_BOOT_RESOURCE_OTHER;
+	Resource->Ownership = Ownership;
+	Resource->ReleaseCondition = ReleaseCondition;
+}
+
+static BOOLEAN RunEfiV4MemoryMapPreflightTests(void)
+{
+	const UINT64 Base = 0x00200000ULL;
+	const UINT64 Page = EFI_PAGE_SIZE;
+	EFI_MEMORY_DESCRIPTOR Map[2];
+	WINOS_BOOT_RESOURCE Resources[2];
+	WINOS_MEMORY_REGION Regions[8];
+	UINTN RegionCount = 0;
+	BOOLEAN Success = TRUE;
+
+	SetMem(Map, sizeof(Map), 0);
+	SetMem(Resources, sizeof(Resources), 0);
+	SetMem(Regions, sizeof(Regions), 0);
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiLoaderData, Base, 8);
+	InitializeSyntheticBootResource(
+		&Resources[0], Base + 2 * Page, 2,
+		WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	InitializeSyntheticBootResource(
+		&Resources[1], Base + 5 * Page, 2,
+		WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+
+	const BOOLEAN SplitAndOwnershipValid =
+		TranslateEfiMemoryMapV4(
+			Map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 2, Regions, 8, &RegionCount) &&
+		RegionCount == 5 &&
+		Regions[0].Base == Base &&
+		Regions[0].Length == 2 * Page &&
+		Regions[0].Type == WINOS_MEMORY_RESERVED &&
+		Regions[1].Base == Base + 2 * Page &&
+		Regions[1].Length == 2 * Page &&
+		Regions[1].Type == WINOS_MEMORY_BOOTLOADER_RECLAIMABLE &&
+		Regions[2].Base == Base + 4 * Page &&
+		Regions[2].Length == Page &&
+		Regions[2].Type == WINOS_MEMORY_RESERVED &&
+		Regions[3].Base == Base + 5 * Page &&
+		Regions[3].Length == 2 * Page &&
+		Regions[3].Type == WINOS_MEMORY_RESERVED &&
+		Regions[4].Base == Base + 7 * Page &&
+		Regions[4].Length == Page &&
+		Regions[4].Type == WINOS_MEMORY_RESERVED;
+	ReportEfiV4PreflightCase(
+		L"exact-resource-splitting-and-ownership", SplitAndOwnershipValid);
+	Success = Success && SplitAndOwnershipValid;
+
+	Resources[0].ReleaseCondition = WINOS_BOOT_RELEASE_NEVER_AUTOMATIC;
+	RegionCount = 0;
+	const BOOLEAN NeverAutomaticRemainsReserved =
+		TranslateEfiMemoryMapV4(
+			Map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 2, Regions, 8, &RegionCount) &&
+		RegionCount == 5 &&
+		Regions[1].Type == WINOS_MEMORY_RESERVED;
+	ReportEfiV4PreflightCase(
+		L"producer-resource-never-automatic", NeverAutomaticRemainsReserved);
+	Success = Success && NeverAutomaticRemainsReserved;
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiLoaderData, Base, 2);
+	InitializeSyntheticEfiDescriptor(
+		&Map[1], EfiLoaderData, Base + 3 * Page, 5);
+	InitializeSyntheticBootResource(
+		&Resources[0], Base + Page, 3,
+		WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	RegionCount = 0;
+	const BOOLEAN GapRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, 2 * sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 1, Regions, 8, &RegionCount);
+	ReportEfiV4PreflightCase(L"resource-crossing-map-gap", GapRejected);
+	Success = Success && GapRejected;
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiLoaderData, Base, 3);
+	InitializeSyntheticEfiDescriptor(
+		&Map[1], EfiLoaderData, Base + 2 * Page, 3);
+	InitializeSyntheticBootResource(
+		&Resources[0], Base + Page, 1,
+		WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	RegionCount = 0;
+	const BOOLEAN OverlapRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, 2 * sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 1, Regions, 8, &RegionCount);
+	ReportEfiV4PreflightCase(L"overlapping-map-descriptors", OverlapRejected);
+	Success = Success && OverlapRejected;
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiLoaderData, Base + 3 * Page, 5);
+	InitializeSyntheticEfiDescriptor(
+		&Map[1], EfiLoaderData, Base, 3);
+	RegionCount = 0;
+	const BOOLEAN UnsortedRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, 2 * sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 1, Regions, 8, &RegionCount);
+	ReportEfiV4PreflightCase(L"unsorted-map-descriptors", UnsortedRejected);
+	Success = Success && UnsortedRejected;
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiConventionalMemory, Base, 8);
+	InitializeSyntheticBootResource(
+		&Resources[0], Base + Page, 1,
+		WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	RegionCount = 0;
+	const BOOLEAN IncompatibleTypeRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 1, Regions, 8, &RegionCount);
+	ReportEfiV4PreflightCase(
+		L"resource-on-conventional-memory", IncompatibleTypeRejected);
+	Success = Success && IncompatibleTypeRejected;
+
+	InitializeSyntheticEfiDescriptor(
+		&Map[0], EfiLoaderData, Base, 8);
+	InitializeSyntheticBootResource(
+		&Resources[0], Base + 2 * Page, 2,
+		WINOS_BOOT_OWNERSHIP_PRODUCER,
+		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
+	InitializeSyntheticBootResource(
+		&Resources[1], Base + 5 * Page, 2,
+		WINOS_BOOT_OWNERSHIP_KERNEL,
+		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
+	RegionCount = 0x55;
+	const BOOLEAN CapacityRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 2, Regions, 4, &RegionCount) &&
+		RegionCount == 0x55;
+	ReportEfiV4PreflightCase(
+		L"insufficient-output-capacity", CapacityRejected);
+	Success = Success && CapacityRejected;
+
+	Resources[0].Reserved = 1;
+	RegionCount = 0;
+	const BOOLEAN ReservedFieldRejected =
+		!TranslateEfiMemoryMapV4(
+			Map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+			Resources, 2, Regions, 8, &RegionCount);
+	ReportEfiV4PreflightCase(
+		L"nonzero-resource-reserved-field", ReservedFieldRejected);
+	Success = Success && ReservedFieldRejected;
+
+	if (Success)
+		DEBUG_PRINT(INFO, L"EFI v4 translator preflight: COMPLETE");
+	else
+		DEBUG_PRINT(ERROR, L"EFI v4 translator preflight: FAILED");
+	return Success;
+}
+
 static BOOLEAN TranslateEfiMemoryMap(
 	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN EfiMapSize,
 	UINTN DescriptorSize, WINOS_MEMORY_REGION* Regions,
@@ -1170,6 +1358,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE) __halt();
 
 	if (!RunEfiMemoryMapDescriptorPreflightTests())
+		while (TRUE) __halt();
+
+	if (!RunEfiV4MemoryMapPreflightTests())
 		while (TRUE) __halt();
 
 	gST->ConOut->ClearScreen(gST->ConOut);
