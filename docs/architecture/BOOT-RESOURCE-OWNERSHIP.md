@@ -190,3 +190,21 @@ Conclusion, limited to the audited source paths: no persistent VMM pointer to th
 The active v3 translator maps `EfiLoaderData` through the default `RESERVED` case. The v4 translator can classify the exact producer-owned resource as `BOOTLOADER_RECLAIMABLE`, but that translation is diagnostic-only and is not consumed by the active kernel. The PMM currently initializes pages as reserved, frees only `USABLE` regions, and `FreePage` refuses pages outside `USABLE` regions. Therefore there is no active v3 path that can safely return this allocation to the PMM.
 
 **Disposition:** retain the 128-page allocation. Do not unmap or free it in this task. Required future gates: active mapping removal with a range-level preflight, proof that no consumers retain references, a versioned resource handoff consumed by the kernel, and an explicit PMM reclaim policy with tests. QEMU success of the current ownership audit does not satisfy these gates.
+
+
+## 14. Transactional range-unmap primitive — implementation checkpoint
+
+The x86-64 VMM now exposes `UnmapRange(virtual_base, physical_base, size)`. It accepts only page-aligned, non-overflowing canonical ranges whose virtual pages map one-to-one to the supplied contiguous physical range. It rejects recursive-slot coverage, overlap with the kernel page-table pool (virtual or physical), the current stack page, and the caller's return address.
+
+The operation disables local interrupts while preserving the caller's original IF state. It performs a complete read-only translation preflight over every page before clearing any leaf PTE; only after all pages match does it clear the leaves and execute `INVLPG` for each page. The VMM remains an early single-core, externally serialized component; this is not an SMP shootdown or locking implementation.
+
+The primitive does **not** free physical frames, reclaim intermediate page-table pages, alter PMM classifications, consume v4 resources, or automatically target the old EFI table allocation. Callers must still prove that no other code, data, device, or asynchronous consumer references the range.
+
+Synthetic/live VMM regression coverage was added to run both before and after the kernel-owned CR3 switch. It checks wrong-physical and missing-page rejection, all-or-nothing behavior, alignment/zero-size rejection, current-stack and recursive-slot protection, successful single-page removal, post-unmap translation failure, double-removal rejection, and frame release by the test harness only after unmapping. Expected markers:
+- `KM:VMMTEST:RANGEUNMAP:BEFORE`
+- named `KM:VMMTEST:PASS range-unmap-...` assertions
+- `KM:VMMTEST:RANGEUNMAP:COMPLETE`
+- `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE`
+- `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`
+
+Implementation commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`. Owner Release x64 build and QEMU/OVMF validation are pending. This primitive is not authorization to reclaim the EFI page-table allocation.
