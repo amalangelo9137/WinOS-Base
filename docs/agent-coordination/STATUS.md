@@ -25,7 +25,7 @@ Three logical tasks completed and tested by the project owner:
 - Task 2's controlled injection validates the loader's growth branch; it does not replace testing against additional real firmware implementations.
 - Keep v4 handoff and resource reclamation disabled.
 
-## Current cycle — all 5 tasks complete; second-architect review pending
+## Current cycle — all 5 tasks complete; second-architect review completed
 
 **Task 1 — EFI v4 memory-map translator preflight — passed.** Commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
 - Synthetic success case verifies exact splitting around two resources, producer reclaimability, kernel ownership, and reserved untracked loader-data segments.
@@ -49,7 +49,9 @@ Three logical tasks completed and tested by the project owner:
 
 **Task 5 — Pre-VMM page-table inspection design — complete (design-only).** Audited EFI's four-level producer hierarchy, metadata mappings, page-table pool, root fields, and later resource-array mapping. Added `docs/architecture/PRE-VMM-MAPPING-VERIFIER.md` (commit `09af6dad6cb124a16e077c69729d3148810386a2`) defining a two-phase transition/active-root verification design, page-by-page backing and permission checks, the identity-mapping bootstrap rule, and unresolved preconditions. No live walker or new arithmetic helper was introduced, so no executable arithmetic tests were applicable; a focused test matrix is specified in the design note. v3 remains active; no v4 dispatch, PMM integration, or reclamation.
 
-**Review checkpoint — pending.** All five tasks in this cycle are complete. Request an independent Claude review of the current `main` source and the proposed two-phase bootstrap/identity-mapping contract. Do not start another implementation task until review findings are assessed.
+**Review checkpoint — completed.** Claude verdict: APPROVED WITH CONDITIONS. Report: `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md`. ChatGPT's source cross-check: `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md`, commit `483be37fa59509835f1bd5d0b72b2cb064935af7`. C-01/S-01 is confirmed as an early-handoff backing-trust gap. C-02 (resource count), C-05 (framebuffer flags), C-03 (recursive slot), and S-02 (resource overlap) are inaccurate or not demonstrated as written. Do not apply those proposed fixes verbatim.
+
+**Next task — trusted initial transition envelope design.** Resolve C-01 by separating pre-CR3 trusted transition inputs from post-CR3 mapping/backing verification. Do not assume metadata allocations lie inside BootstrapMemory; EFI maps them as separate allocations. Design a non-circular transition contract before code changes. Keep v3 active and v4 dispatch/reclamation disabled.
 
 The five-task review checkpoint is now due. Trigger an earlier review only for a major architecture decision, serious correctness concern, or explicit owner request.
 
