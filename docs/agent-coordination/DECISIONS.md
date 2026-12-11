@@ -38,3 +38,12 @@ Record accepted decisions after comparing proposals, independent reviews, reposi
 - **Implementation:** `PhysicalMemoryManager::Initialize` now advances a coverage cursor across disjoint entries. Kernel preflight cases were added for adjacent non-USABLE entries, a gap, and a USABLE segment.
 - **Commits:** `aa91c7aff6f6a68bcf6b05337984068803885dc3`, `a3fdf08dfa17aafa6c445fb5c98887f901e3ae20`.
 - **Status:** Source committed; local build/QEMU validation pending.
+
+### 2026-12-11 — Test EFI memory-map growth without changing normal boots
+
+- Add a one-shot compile-time test hook that makes a successful pre-exit map query enter the existing `EFI_BUFFER_TOO_SMALL` growth path once.
+- Discard the old map key and require a fresh `GetMemoryMap` on the next loop iteration after allocations/remapping.
+- Enable only with `WinOSEfiForceMemoryMapGrowth=true`; ordinary builds retain firmware-driven behavior.
+- Completion marker: `TEST: EFI memory-map growth cycle completed.`
+- Implementation commits: `ea30b6c6a7676b8a9ceda90d9f8c3bd905e2cc3f`, `8bd83a0c3d8789aac926b8a7469087aecf53bdf1`.
+- **Status:** source committed; forced-build/QEMU validation pending.
