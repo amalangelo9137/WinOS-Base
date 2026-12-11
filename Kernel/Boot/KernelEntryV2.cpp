@@ -1,4 +1,5 @@
 #include <intrin.h>
+#include <emmintrin.h>
 
 #include <stdint.h>
 
