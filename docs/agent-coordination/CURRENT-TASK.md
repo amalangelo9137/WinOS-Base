@@ -2,15 +2,22 @@
 
 No active Claude assignment.
 
-## Active implementation task — task 1 of 5
+## Completed task 1 of 5 — EFI v4 memory-map translator preflight
 
-**EFI v4 memory-map translator preflight suite** is implemented and its runtime preflight passed on the owner's QEMU run. The eight named PASS markers and `EFI v4 translator preflight: COMPLETE` were confirmed. The six-pixel framebuffer result was not included in the latest report, so overall boot confirmation remains pending.
 - Added isolated synthetic-map tests for exact resource-boundary splitting and ownership classification.
 - Added rejection tests for map gaps, overlapping/unsorted descriptors, resources inside conventional memory, insufficient output capacity, and nonzero reserved resource fields.
 - Verified that producer resources with `NEVER_AUTOMATIC` remain reserved and that untracked loader-data segments remain reserved.
-- The preflight runs before normal EFI startup. Protocol v3 remains the active handoff; no v4 emission or reclamation was enabled.
+- Owner confirmed all eight named PASS markers and `EFI v4 translator preflight: COMPLETE` from QEMU.
 - Source commit: `02e9c5dca34061b9d70fc86d472d95e0d3c51742`.
-- Awaiting explicit six-pixel framebuffer confirmation before closing task 1.
+- The separate six-pixel framebuffer confirmation was not included in the submitted log.
+- Protocol v3 remains the active handoff; no v4 emission or reclamation was enabled.
+
+## Active implementation task — task 2 of 5
+
+**Kernel-side v4 metadata validation, validation-only.** Added a separate validator and 28 preflight cases in `Kernel/Boot/KernelEntryV2.cpp`. It checks v4 header identity/flags, memory-map and resource-array ranges, descriptor sizes/counts, resource enum values, page alignment, physical bounds, virtual canonicality, physical/virtual overlap, reserved fields, and ownership/release consistency.
+- Commits: `78fbc4410da5fd7f27efc568d865fe1386f57b3a`, `35c7d65f57094d090e6637e27e77a9aa8cf616e9`, `8bae1382116066e278bc9684955bc468c5d5b761`.
+- The preflight runs before the existing v3 transition validation, but does not change active dispatch. It does not consume v4 memory maps or reclaim resources.
+- Awaiting local kernel build, all `KM:BOOTV4:PREFLIGHT:PASS` markers, and `KM:BOOTV4:PREFLIGHT:COMPLETE`.
 
 ## Next review checkpoint
 
