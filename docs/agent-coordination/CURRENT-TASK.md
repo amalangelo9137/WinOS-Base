@@ -167,3 +167,8 @@ The owner supplied the post-switch QEMU/OVMF marker block. All 16 assertions in 
 Follow-up source hardening: added a non-inlined caller-continuation guard regression test. A small test function requests removal of the page containing its own call continuation; the VMM must reject it. This raises the suite to 17 named assertions. Commit: `ec6eb4b70241a52d498395cf2a7536ad4a21eff6`. This added assertion has not yet been built or run by the owner; request a fresh Release x64 QEMU/OVMF run before treating the updated suite as fully validated.
 
 Continuation-guard test hardening: commit `70275b4f1b7cb8e058f0408970a981a8769f69d1` adds a volatile post-call marker so the compiler cannot turn the test call into a tail call; this keeps the tested return continuation inside the helper's code page. The updated assertion still awaits owner build/runtime validation.
+
+
+## Owner validation — 2026-12-12
+
+The owner supplied a complete Release x64 QEMU/OVMF serial log on 2026-12-12. Both pre-switch and post-switch range-unmap suites passed all 16 named assertions, including `range-unmap-caller-continuation-rejected`. The earlier expectation of 17 assertions was a counting error; the actual suite has 16. The full run also completed boot-contract, v4 metadata, recursive-address, synthetic page-table, framebuffer preflight, PMM, VMM, alias, large-page, nonpresent, parent-permission, dormant-permission, and active-address-space ownership checks. It ended with `KM:FB:OK`, `KM:PIXEL:AFTER`; optional `KM:CPU:FAULTTEST` remained `SKIPPED:NOT_ENABLED`. QEMU/OVMF validation is confirmed; real hardware and the optional fault-test path remain unvalidated.
