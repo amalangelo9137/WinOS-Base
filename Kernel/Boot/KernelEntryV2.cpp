@@ -380,6 +380,8 @@ namespace
 			physical_limit, true, true))
 			return false;
 
+		/* Keep metadata loads after the page-table proof in optimized builds. */
+		_ReadBarrier();
 		/* The boot-info object is now mapped, identity-backed and readable. */
 		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
@@ -397,6 +399,7 @@ namespace
 				recursive_index, physical_limit, true, true))
 			return false;
 
+		_ReadBarrier();
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
 				boot_info->ArchitectureDataAddress);
@@ -3460,9 +3463,12 @@ extern "C" [[noreturn]] void KernelStartV2(
 
 	if (!PreVmmVerifyBootHandoff(
 		boot_info, page_table_root_physical, kernel_stack_top,
-		static_cast<uint32_t>(recursive_mapping_index), physical_limit) ||
-		!ValidateBootTransitionInputs(
-			boot_info, page_table_root_physical, kernel_stack_top))
+		static_cast<uint32_t>(recursive_mapping_index), physical_limit))
+		Halt();
+
+	_ReadBarrier();
+	if (!ValidateBootTransitionInputs(
+		boot_info, page_table_root_physical, kernel_stack_top))
 		Halt();
 
 	DebugPortWrite("KM:BOOTVMM:VERIFIED\n");
