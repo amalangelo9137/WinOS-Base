@@ -153,8 +153,8 @@ Implemented on `main`; owner Release x64 build and QEMU/OVMF validation pending.
 - On success, clears all target leaf PTEs and invalidates each address with `INVLPG`. It does not free frames or prune intermediate tables.
 - VMM regression suite runs pre- and post-kernel-owned-CR3 switch, including failure atomicity and guard cases.
 
-Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 15 named range-unmap assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
+Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 16 named range-unmap assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
 
-Commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`.
+Commits: `234636900dd247bd78e91732833bc2d60acea98d`, `7c733f76c9d504899e25fa781434f94df93e48d3`, `ddeaab72c7f4fb47d5f8d8ed14fb5c5284d1e785`, `08804da15afed452f278183e9f7b56f2df5dea2e`. A 1024-page maximum bounds local interrupt-disabled latency; the regression suite also checks rejection above this limit.
 
 Guardrails: v3 remains active; v4 remains validation-only; the old EFI page-table allocation remains mapped and reserved. This operation is a primitive only, not a resource-release path. Current VMM synchronization is single-core/local-interrupt only; no SMP TLB shootdown is claimed.
