@@ -1786,7 +1786,11 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// ------------------------------------------------------------
 	//
 
-	typedef void (*KERNEL_ENTRY)(void*);
+	typedef void (*KERNEL_ENTRY)(
+	void* BootInfo,
+	UINT64 PageTableRootPhysical,
+	UINT64 KernelStackTop,
+	UINT64 RecursiveMappingIndex);
 
 	KERNEL_ENTRY KernelStart =
 		(KERNEL_ENTRY)
@@ -2379,7 +2383,22 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	// DO NOT use gBS from this point onward.
 	//
 
-	KernelStart(WinOSBootInfo);
+	/*
+	 * Private EFI-to-kernel transition envelope. These values come from
+	 * producer-owned locals, not by asking the kernel to dereference metadata
+	 * before it has installed and inspected the producer page tables.
+	 */
+	const UINT64 KernelPageTableRootPhysical = X64PageTables.RootPhysical;
+	const UINT64 KernelStackTop =
+		(UINT64)KernelStackBase + (UINT64)KernelStackSize;
+	const UINT64 KernelRecursiveMappingIndex =
+		(UINT64)WINOS_X64_RECURSIVE_INDEX;
+
+	KernelStart(
+		WinOSBootInfo,
+		KernelPageTableRootPhysical,
+		KernelStackTop,
+		KernelRecursiveMappingIndex);
 
 	while (TRUE)
 		__halt();
