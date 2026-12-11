@@ -122,3 +122,8 @@ The owner supplied a QEMU/OVMF log with 23 passing synthetic hierarchy assertion
 ## Synthetic harness successful owner validation — 2026-12-12
 
 The corrected Release x64 QEMU/OVMF run passed all 24 named `KM:BOOTVMM:TABLETEST:PASS` assertions and emitted `KM:BOOTVMM:TABLETEST:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and `KM:ENTRY`. All subsequent listed PMM/VMM, ownership-switch, permission, framebuffer, and pixel markers passed; the log ended with `KM:PIXEL:AFTER`. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` is expected because that optional suite remains disabled. This is QEMU validation only; real-hardware transition validation remains outstanding.
+
+
+## Next task — post-switch kernel page-table ownership audit
+
+Implemented on `main`, pending owner Release x64 build and QEMU/OVMF validation. Added `VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace()` and invoke it immediately after `ActivateKernelOwnedAddressSpace()` succeeds, before post-switch smoke tests. It independently checks active CR3, supported CR4 paging mode, VMM active/root/index state, root-page membership and virtual alias within the kernel page-table pool, exact recursive self-reference, and recursively re-walks the active tree to prove every present intermediate table page is backed by the kernel pool. The recursive walk also checks the mapped leaf count remains equal to the pre-switch validated count. New markers: `KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE` and `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`. This is an ownership proof/checkpoint only; it does not reclaim or unmap producer page-table storage, change v3, or activate v4. Implementation commits: `be1fb75804fec25d0cf6652748c37440dd5f4935`, `690bb187304b89c4de92f1f826b462b583d26396`, `45ce0fa4fa2d3c25ed9253c0edebaf5f1263ee3e`.
