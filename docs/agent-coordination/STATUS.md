@@ -116,3 +116,12 @@ The kernel now runs `VirtualMemoryManager::ValidateActiveKernelOwnedAddressSpace
 Source audit only; no code/ABI changes. EFI's separate 128-page `EfiLoaderData` page-table allocation is mapped identity/read-write/NX. Kernel `CloneTable` deep-copies all intermediate tables into the bootstrap pool but preserves leaf mappings, so the old allocation remains identity-mapped in the new hierarchy. After CR3 activation, VMM state references the kernel-owned root/pool and retains no direct pointer to the old allocation. This does not prove that all other consumers are gone.
 
 Active v3 translation classifies `EfiLoaderData` as `RESERVED`; the v4 reclaimable classification remains diagnostic-only. PMM frees only `USABLE` pages. The allocation must remain reserved. Future gates: prove no references remain, remove its active identity mapping, consume a versioned resource descriptor, and add a tested PMM reclaim path. No code/ABI change was made.
+
+
+## Transactional range-unmap implementation — 2026-12-12
+
+Added the VMM contiguous-range unmap primitive and regression suite on `main`. It validates the entire virtual-to-physical range before changing PTEs, then clears leaves and invalidates each page. It protects the kernel page-table pool, current stack page, caller continuation, and recursive slot. Local interrupts are disabled during preflight/commit and restored only if originally enabled.
+
+Expected pre-switch markers: `KM:VMMTEST:RANGEUNMAP:BEFORE`, 15 named assertions, `KM:VMMTEST:RANGEUNMAP:COMPLETE`. Expected post-switch markers: `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE` and `KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK`.
+
+Owner Release x64 build and QEMU/OVMF run pending. No physical frames are freed by the primitive; no PMM policy, v3 ABI, v4 dispatch, or EFI resource reclamation changes. The old 128-page EFI table allocation remains reserved.
