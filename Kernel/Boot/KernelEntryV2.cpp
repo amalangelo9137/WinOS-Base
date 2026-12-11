@@ -2644,6 +2644,86 @@ namespace
 		Check("range-unmap-physical-frame-free",
 			PhysicalMemory.FreePage(physical));
 
+		/*
+		 * Exercise a successful multi-page transaction using two contiguous
+		 * pages from a dedicated writable kernel-data object. The aliases are
+		 * removed without freeing the kernel image's backing pages.
+		 */
+		alignas(Page) static uint8_t multi_page_backing[2 * Page] = {};
+		const uint64_t backing_virtual =
+			reinterpret_cast<uint64_t>(&multi_page_backing[0]);
+		uint64_t backing_physical = 0;
+		uint64_t backing_second_physical = 0;
+		const bool backing_contiguous =
+			(backing_virtual & (Page - 1)) == 0 &&
+			VirtualMemory.Translate(backing_virtual, &backing_physical) &&
+			VirtualMemory.Translate(backing_virtual + Page,
+				&backing_second_physical) &&
+			(backing_physical & (Page - 1)) == 0 &&
+			backing_second_physical == backing_physical + Page;
+		Check("range-unmap-multipage-backing-contiguous",
+			backing_contiguous);
+
+		constexpr uint64_t MultiBase = Base + 16 * Page;
+		bool multi_first_mapped = false;
+		bool multi_second_mapped = false;
+		if (backing_contiguous)
+		{
+			multi_first_mapped =
+				VirtualMemory.MapPage(MultiBase, backing_physical, TestFlags);
+			Check("range-unmap-multipage-first-map", multi_first_mapped);
+			if (multi_first_mapped)
+			{
+				multi_second_mapped = VirtualMemory.MapPage(
+					MultiBase + Page, backing_second_physical, TestFlags);
+				Check("range-unmap-multipage-second-map",
+					multi_second_mapped);
+			}
+		}
+		else
+		{
+			Check("range-unmap-multipage-first-map", false);
+			Check("range-unmap-multipage-second-map", false);
+		}
+
+		uint64_t multi_translation_first = UINT64_MAX;
+		uint64_t multi_translation_second = UINT64_MAX;
+		const bool multi_translations_valid =
+			multi_first_mapped && multi_second_mapped &&
+			VirtualMemory.Translate(MultiBase, &multi_translation_first) &&
+			VirtualMemory.Translate(MultiBase + Page,
+				&multi_translation_second) &&
+			multi_translation_first == backing_physical &&
+			multi_translation_second == backing_second_physical;
+		Check("range-unmap-multipage-translations",
+			multi_translations_valid);
+
+		const bool multi_unmapped = multi_translations_valid &&
+			VirtualMemory.UnmapRange(
+				MultiBase, backing_physical, 2 * Page);
+		Check("range-unmap-multipage-accepted", multi_unmapped);
+
+		uint64_t multi_after_first = UINT64_MAX;
+		uint64_t multi_after_second = UINT64_MAX;
+		const bool multi_removed =
+			multi_unmapped &&
+			!VirtualMemory.Translate(MultiBase, &multi_after_first) &&
+			multi_after_first == UINT64_MAX &&
+			!VirtualMemory.Translate(MultiBase + Page, &multi_after_second) &&
+			multi_after_second == UINT64_MAX;
+		Check("range-unmap-multipage-both-removed", multi_removed);
+		Check("range-unmap-multipage-double-remove-rejected",
+			multi_unmapped && !VirtualMemory.UnmapRange(
+				MultiBase, backing_physical, 2 * Page));
+
+		if (!multi_unmapped)
+		{
+			if (multi_second_mapped)
+				VirtualMemory.UnmapPage(MultiBase + Page);
+			if (multi_first_mapped)
+				VirtualMemory.UnmapPage(MultiBase);
+		}
+
 		return success;
 	}
 
