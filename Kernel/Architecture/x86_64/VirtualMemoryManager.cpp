@@ -815,6 +815,100 @@ namespace WinOS::Architecture::X86_64
         return true;
     }
 
+    bool VirtualMemoryManager::UnmapRange(
+        uint64_t virtual_base,
+        uint64_t physical_base,
+        uint64_t size)
+    {
+        if (!m_initialized || virtual_base == 0 || size == 0 ||
+            (virtual_base & PoolAlignmentMask) != 0 ||
+            (physical_base & PoolAlignmentMask) != 0 ||
+            (size & PoolAlignmentMask) != 0 ||
+            virtual_base > UINT64_MAX - size ||
+            physical_base > UINT64_MAX - size)
+            return false;
+
+        const uint64_t virtual_end = virtual_base + size;
+        const uint64_t physical_end = physical_base + size;
+        const uint64_t virtual_last = virtual_end - PageSize;
+        const uint64_t physical_last = physical_end - PageSize;
+
+        if (!IsCanonical(virtual_base) || !IsCanonical(virtual_last) ||
+            (virtual_base >> 48) != (virtual_last >> 48) ||
+            (physical_end > m_physical_address_limit_exclusive) ||
+            (physical_last & ~AddressMask) != 0)
+            return false;
+
+        // The active page-table pool is both backing storage and live paging
+        // structures. It must never be removed by this general range primitive.
+        const uint64_t pool_virtual =
+            reinterpret_cast<uint64_t>(m_pool_virtual);
+        const uint64_t pool_virtual_end = pool_virtual + m_pool_size;
+        const uint64_t pool_physical_end = m_pool_physical + m_pool_size;
+        if ((virtual_base < pool_virtual_end &&
+             pool_virtual < virtual_end) ||
+            (physical_base < pool_physical_end &&
+             m_pool_physical < physical_end))
+            return false;
+
+        // Refuse to remove the current stack page or the caller's continuation.
+        // Callers remain responsible for proving that no other code/data
+        // references the target range before requesting its removal.
+        volatile uint8_t stack_marker = 0;
+        const uint64_t stack_address =
+            reinterpret_cast<uint64_t>(&stack_marker);
+        const uint64_t caller_return_address =
+            reinterpret_cast<uint64_t>(_ReturnAddress());
+        if ((stack_address >= virtual_base && stack_address < virtual_end) ||
+            (caller_return_address >= virtual_base &&
+             caller_return_address < virtual_end))
+            return false;
+
+        // This VMM is currently an early single-core, externally serialized
+        // component. Disable local interrupts so an interrupt handler cannot
+        // observe or mutate a partially processed range. Preserve the caller's
+        // original IF state exactly.
+        const uint64_t original_rflags = __readeflags();
+        _disable();
+
+        bool valid = true;
+        for (uint64_t offset = 0; offset < size; offset += PageSize)
+        {
+            const uint64_t page = virtual_base + offset;
+            const uint64_t expected_physical = physical_base + offset;
+            const size_t pml4 = (page >> 39) & PageIndexMask;
+            uint64_t translated_physical = 0;
+
+            if (pml4 == m_recursive_index ||
+                !Translate(page, &translated_physical) ||
+                translated_physical != expected_physical)
+            {
+                valid = false;
+                break;
+            }
+        }
+
+        // No page-table entry is changed until the complete range has passed
+        // preflight. With local interrupts disabled and no SMP VMM callers,
+        // the commit walk is deterministic and cannot encounter a new hole.
+        if (valid)
+        {
+            for (uint64_t offset = 0; offset < size; offset += PageSize)
+            {
+                const uint64_t page = virtual_base + offset;
+                uint64_t* pt_table = GetTable(page, 0);
+                const size_t pt = (page >> 12) & PageIndexMask;
+                pt_table[pt] = 0;
+                InvalidatePage(page);
+            }
+        }
+
+        if ((original_rflags & (1ULL << 9)) != 0)
+            _enable();
+
+        return valid;
+    }
+
     bool VirtualMemoryManager::Translate(
         uint64_t virtual_address,
         uint64_t* physical_address) const
