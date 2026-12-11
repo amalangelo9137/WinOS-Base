@@ -1,6 +1,6 @@
 # Pre-VMM Mapping Verifier — Design Contract
 
-**Status:** first implementation committed in source; local build and QEMU validation are pending.
+**Status:** first implementation committed; owner-confirmed QEMU/OVMF smoke validation passed on 2026-12-12. Synthetic hierarchy harness and real-hardware validation remain pending.
 **Date:** 2026-12-12
 **Scope:** x86-64 four-level paging, 4 KiB leaf pages, current EFI producer contract.
 **Active boot protocol:** v3. The v4 resource inventory remains validation-only.
@@ -116,7 +116,7 @@ The first implementation adds preflight assertions for:
 - all four slot-510 recursive alias address tuples, including nonzero PML4/PDPT/PD indices;
 - canonical low/high ranges, noncanonical addresses, cross-half ranges, overflow, and alignment.
 
-The live walker also performs four-level 4 KiB translation, rejects non-present/large-page/recursive-slot paths, accumulates effective Writable/User/NX permissions, checks identity backing, and verifies PCD for the framebuffer. Those live branches do not yet have an isolated synthetic page-table test harness. The live verifier must be exercised in QEMU before C-01 is considered validated. Expected new markers are `KM:BOOTVMM:PREFLIGHT:COMPLETE` and `KM:BOOTVMM:VERIFIED`; all existing markers and six framebuffer pixels must remain intact. The owner runs the build and QEMU tests; no pass is claimed until logs are supplied.
+The live walker also performs four-level 4 KiB translation, rejects non-present/large-page/recursive-slot paths, accumulates effective Writable/User/NX permissions, checks identity backing, and verifies PCD for the framebuffer. Those live branches do not yet have an isolated synthetic page-table test harness. The owner supplied a QEMU/OVMF serial log containing `KM:BOOTVMM:PREFLIGHT:COMPLETE`, `KM:BOOTVMM:VERIFIED`, and subsequent kernel/VMM/framebuffer success markers, and confirmed all six expected framebuffer pixels were visible. This validates the current smoke path in QEMU. It does not replace the isolated synthetic hierarchy harness or real-hardware validation. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` confirms that the optional fault-test suite was not enabled in this run.
 
 ## 8. Activation boundary
 
