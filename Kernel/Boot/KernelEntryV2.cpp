@@ -78,6 +78,355 @@ namespace
 		return (address & (1ULL << 47)) ? upper == 0xFFFF : upper == 0;
 	}
 
+	constexpr uint64_t PreVmmPageSize = 4096;
+	constexpr uint64_t PreVmmPageMask = PreVmmPageSize - 1;
+	constexpr uint64_t PreVmmAddressMask = 0x000FFFFFFFFFF000ULL;
+	constexpr uint64_t PreVmmPresent = 1ULL;
+	constexpr uint64_t PreVmmWritable = 1ULL << 1;
+	constexpr uint64_t PreVmmUser = 1ULL << 2;
+	constexpr uint64_t PreVmmLargePage = 1ULL << 7;
+	constexpr uint64_t PreVmmCacheDisable = 1ULL << 4;
+	constexpr uint64_t PreVmmNoExecute = 1ULL << 63;
+
+	struct PRE_VMM_PAGE_INFO
+	{
+		uint64_t PhysicalPage;
+		bool Writable;
+		bool User;
+		bool NoExecute;
+		bool CacheDisable;
+	};
+
+	bool IsCanonicalRange(uint64_t address, uint64_t size, uint64_t alignment)
+	{
+		if (address == 0 || size == 0 || alignment == 0 ||
+			(address & (alignment - 1)) != 0 ||
+			address > UINT64_MAX - (size - 1))
+			return false;
+
+		const uint64_t last = address + size - 1;
+		return IsCanonicalAddress(address) &&
+			IsCanonicalAddress(last) &&
+			((address >> 48) == (last >> 48));
+	}
+
+	uint64_t MakeRecursiveAddress(
+		uint32_t recursive_index,
+		uint32_t first,
+		uint32_t second,
+		uint32_t third,
+		uint32_t fourth)
+	{
+		uint64_t address =
+			(static_cast<uint64_t>(first & 0x1FFU) << 39) |
+			(static_cast<uint64_t>(second & 0x1FFU) << 30) |
+			(static_cast<uint64_t>(third & 0x1FFU) << 21) |
+			(static_cast<uint64_t>(fourth & 0x1FFU) << 12);
+		(void)recursive_index;
+		if ((address & (1ULL << 47)) != 0)
+			address |= 0xFFFF000000000000ULL;
+		return address;
+	}
+
+	bool IsValidPreVmmTableEntry(uint64_t entry, uint64_t physical_limit)
+	{
+		const uint64_t physical = entry & PreVmmAddressMask;
+		return (entry & PreVmmPresent) != 0 &&
+			(entry & PreVmmWritable) != 0 &&
+			(entry & PreVmmUser) == 0 &&
+			(entry & PreVmmLargePage) == 0 &&
+			physical != 0 && physical < physical_limit;
+	}
+
+	bool PreVmmTranslatePage(
+		uint64_t virtual_page,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		PRE_VMM_PAGE_INFO* result)
+	{
+		if (result == nullptr ||
+			(virtual_page & PreVmmPageMask) != 0 ||
+			!IsCanonicalAddress(virtual_page) ||
+			recursive_index == 0 || recursive_index > 511)
+			return false;
+
+		/*
+		 * The root is the one unavoidable trust anchor: EFI supplies its
+		 * physical address in RDX and guarantees that the complete bootstrap
+		 * arena (including the root page) remains identity-mapped. The root
+		 * entry then establishes the recursive aliases used for all lower
+		 * levels; no metadata pointer is used to find a page table.
+		 */
+		const volatile uint64_t* root =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(root_physical));
+		const uint64_t recursive_entry = root[recursive_index];
+		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
+			(PreVmmPresent | PreVmmWritable) ||
+			(recursive_entry & PreVmmUser) != 0 ||
+			(recursive_entry & PreVmmNoExecute) == 0 ||
+			(recursive_entry & PreVmmAddressMask) != root_physical)
+			return false;
+
+		const uint32_t pml4_index =
+			static_cast<uint32_t>((virtual_page >> 39) & 0x1FF);
+		const uint32_t pdpt_index =
+			static_cast<uint32_t>((virtual_page >> 30) & 0x1FF);
+		const uint32_t pd_index =
+			static_cast<uint32_t>((virtual_page >> 21) & 0x1FF);
+		const uint32_t pt_index =
+			static_cast<uint32_t>((virtual_page >> 12) & 0x1FF);
+
+		const uint64_t pml4_entry = root[pml4_index];
+		if (!IsValidPreVmmTableEntry(pml4_entry, physical_limit))
+			return false;
+
+		const uint64_t pdpt_address = MakeRecursiveAddress(
+			recursive_index, recursive_index, pml4_index,
+			recursive_index, recursive_index);
+		const volatile uint64_t* pdpt =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(pdpt_address));
+		const uint64_t pdpt_entry = pdpt[pdpt_index];
+		if (!IsValidPreVmmTableEntry(pdpt_entry, physical_limit))
+			return false;
+
+		const uint64_t pd_address = MakeRecursiveAddress(
+			recursive_index, recursive_index, pml4_index,
+			pdpt_index, recursive_index);
+		const volatile uint64_t* pd =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(pd_address));
+		const uint64_t pd_entry = pd[pd_index];
+		if (!IsValidPreVmmTableEntry(pd_entry, physical_limit))
+			return false;
+
+		const uint64_t pt_address = MakeRecursiveAddress(
+			recursive_index, recursive_index, pml4_index,
+			pdpt_index, pd_index);
+		const volatile uint64_t* pt =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(pt_address));
+		const uint64_t pt_entry = pt[pt_index];
+		const uint64_t physical_page = pt_entry & PreVmmAddressMask;
+		if ((pt_entry & PreVmmPresent) == 0 ||
+			physical_page == 0 || physical_page >= physical_limit)
+			return false;
+
+		result->PhysicalPage = physical_page;
+		result->Writable =
+			((pml4_entry & pdpt_entry & pd_entry & pt_entry) &
+				PreVmmWritable) != 0;
+		result->User =
+			((pml4_entry | pdpt_entry | pd_entry | pt_entry) &
+				PreVmmUser) != 0;
+		result->NoExecute =
+			((pml4_entry | pdpt_entry | pd_entry | pt_entry) &
+				PreVmmNoExecute) != 0;
+		result->CacheDisable = (pt_entry & PreVmmCacheDisable) != 0;
+		return true;
+	}
+
+	bool PreVmmValidateIdentityRange(
+		uint64_t address,
+		uint64_t size,
+		uint64_t alignment,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		bool require_writable,
+		bool require_no_execute,
+		bool require_cache_disable = false)
+	{
+		if (!IsCanonicalRange(address, size, alignment))
+			return false;
+
+		const uint64_t last = address + size - 1;
+		uint64_t page = address & ~PreVmmPageMask;
+		const uint64_t last_page = last & ~PreVmmPageMask;
+		for (;;)
+		{
+			PRE_VMM_PAGE_INFO info{};
+			if (!PreVmmTranslatePage(page, root_physical,
+				recursive_index, physical_limit, &info) ||
+				info.PhysicalPage != page ||
+				info.User ||
+				(require_writable && !info.Writable) ||
+				(require_no_execute && !info.NoExecute) ||
+				(require_cache_disable && !info.CacheDisable))
+				return false;
+
+			if (page == last_page)
+				break;
+			if (page > UINT64_MAX - PreVmmPageSize)
+				return false;
+			page += PreVmmPageSize;
+		}
+		return true;
+	}
+
+	bool ValidateTransitionScalars(
+		const WINOS_BOOT_INFO* boot_info,
+		uint64_t root_physical,
+		uint64_t kernel_stack_top,
+		uint64_t recursive_index,
+		uint64_t* physical_limit_out)
+	{
+		uint64_t physical_limit = 0;
+		if (physical_limit_out == nullptr ||
+			!WinOS::Architecture::X86_64::GetPhysicalAddressLimit(
+				&physical_limit))
+			return false;
+
+		const uint64_t boot_info_address =
+			reinterpret_cast<uint64_t>(boot_info);
+		if (!IsCanonicalRange(boot_info_address, sizeof(WINOS_BOOT_INFO),
+			alignof(WINOS_BOOT_INFO)) ||
+			root_physical == 0 ||
+			(root_physical & PreVmmPageMask) != 0 ||
+			(root_physical & ~PreVmmAddressMask) != 0 ||
+			root_physical >= physical_limit ||
+			!IsCanonicalAddress(kernel_stack_top) ||
+			(kernel_stack_top & 0xFULL) != 0 ||
+			recursive_index == 0 || recursive_index > 511)
+			return false;
+
+		const uint64_t cr0 = __readcr0();
+		const uint64_t cr4 = __readcr4();
+		const uint64_t efer = __readmsr(0xC0000080UL);
+		if ((cr0 & (1ULL << 31)) == 0 ||
+			(cr4 & ((1ULL << 12) | (1ULL << 17))) != 0 ||
+			(efer & (1ULL << 10)) == 0 ||
+			(efer & (1ULL << 11)) == 0)
+			return false;
+
+		*physical_limit_out = physical_limit;
+		return true;
+	}
+
+	bool PreVmmVerifyBootHandoff(
+		const WINOS_BOOT_INFO* boot_info,
+		uint64_t root_physical,
+		uint64_t kernel_stack_top,
+		uint32_t recursive_index,
+		uint64_t physical_limit)
+	{
+		if ((__readcr3() & PreVmmAddressMask) != root_physical)
+			return false;
+
+		const volatile uint64_t* root =
+			reinterpret_cast<const volatile uint64_t*>(
+				static_cast<uintptr_t>(root_physical));
+		const uint64_t recursive_entry = root[recursive_index];
+		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
+			(PreVmmPresent | PreVmmWritable) ||
+			(recursive_entry & PreVmmUser) != 0 ||
+			(recursive_entry & PreVmmNoExecute) == 0 ||
+			(recursive_entry & PreVmmAddressMask) != root_physical)
+			return false;
+
+		const uint64_t boot_info_address =
+			reinterpret_cast<uint64_t>(boot_info);
+		if (!PreVmmValidateIdentityRange(
+			boot_info_address, sizeof(WINOS_BOOT_INFO),
+			alignof(WINOS_BOOT_INFO), root_physical, recursive_index,
+			physical_limit, true, true))
+			return false;
+
+		/* The boot-info object is now mapped, identity-backed and readable. */
+		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+			boot_info->Flags != 0 || boot_info->Reserved != 0)
+			return false;
+
+		if (boot_info->ArchitectureDataSize <
+			sizeof(WINOS_BOOT_X86_64_STATE) ||
+			!PreVmmValidateIdentityRange(
+				boot_info->ArchitectureDataAddress,
+				sizeof(WINOS_BOOT_X86_64_STATE),
+				alignof(WINOS_BOOT_X86_64_STATE), root_physical,
+				recursive_index, physical_limit, true, true))
+			return false;
+
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info->ArchitectureDataAddress);
+		if (state->Flags != 0 ||
+			state->PageTableRootPhysicalAddress != root_physical ||
+			state->RecursiveMappingIndex != recursive_index ||
+			state->KernelStackBase == 0 ||
+			state->KernelStackSize < PreVmmPageSize ||
+			(state->KernelStackBase & PreVmmPageMask) != 0 ||
+			(state->KernelStackSize & PreVmmPageMask) != 0 ||
+			state->KernelStackBase >
+				UINT64_MAX - state->KernelStackSize ||
+			state->KernelStackBase + state->KernelStackSize != kernel_stack_top ||
+			state->StackBase == 0 || state->StackSize < PreVmmPageSize ||
+			(state->StackBase & PreVmmPageMask) != 0 ||
+			(state->StackSize & PreVmmPageMask) != 0 ||
+			state->StackBase > UINT64_MAX - state->StackSize)
+			return false;
+
+		if (!PreVmmValidateIdentityRange(
+				state->StackBase, state->StackSize, PreVmmPageSize,
+				root_physical, recursive_index, physical_limit, true, true) ||
+			!PreVmmValidateIdentityRange(
+				state->KernelStackBase, state->KernelStackSize,
+				PreVmmPageSize, root_physical, recursive_index,
+				physical_limit, true, true))
+			return false;
+
+		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
+		if (arena.PhysicalAddress == 0 ||
+			arena.VirtualAddress != arena.PhysicalAddress ||
+			arena.Size == 0 ||
+			(arena.PhysicalAddress & PreVmmPageMask) != 0 ||
+			(arena.Size & PreVmmPageMask) != 0 ||
+			arena.PhysicalAddress > UINT64_MAX - arena.Size ||
+			arena.PageTablePoolOffset > arena.Size ||
+			arena.PageTablePoolSize < PreVmmPageSize ||
+			arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
+			arena.PhysicalAddress + arena.PageTablePoolOffset >
+				UINT64_MAX - arena.PageTablePoolSize ||
+			root_physical < arena.PhysicalAddress + arena.PageTablePoolOffset ||
+			root_physical >= arena.PhysicalAddress +
+				arena.PageTablePoolOffset + arena.PageTablePoolSize ||
+			!PreVmmValidateIdentityRange(
+				arena.VirtualAddress, arena.Size, PreVmmPageSize,
+				root_physical, recursive_index, physical_limit, true, true))
+			return false;
+
+		if (boot_info->MemoryMapCount == 0 ||
+			boot_info->MemoryMapEntrySize < sizeof(WINOS_MEMORY_REGION) ||
+			boot_info->MemoryMapCount >
+				UINT64_MAX / boot_info->MemoryMapEntrySize)
+			return false;
+		const uint64_t memory_map_size =
+			boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize;
+		if (!PreVmmValidateIdentityRange(
+				boot_info->MemoryMapAddress, memory_map_size,
+				alignof(WINOS_MEMORY_REGION), root_physical,
+				recursive_index, physical_limit, true, true))
+			return false;
+
+		const WINOS_FRAMEBUFFER& framebuffer = boot_info->Framebuffer;
+		if ((framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0 ||
+			(framebuffer.Flags & (WINOS_FRAMEBUFFER_MAPPED |
+				WINOS_FRAMEBUFFER_WRITABLE)) !=
+				(WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
+			framebuffer.VirtualAddress != framebuffer.PhysicalAddress ||
+			!PreVmmValidateIdentityRange(
+				framebuffer.VirtualAddress, framebuffer.Size, 1,
+				root_physical, recursive_index, physical_limit,
+				true, true, true))
+			return false;
+
+		return true;
+	}
+
 
 	bool ValidateBootTransitionInputs(
 		const WINOS_BOOT_INFO* boot_info,
@@ -3020,31 +3369,29 @@ bool RunKernelOwnedAddressSpaceSmokeTests(const WINOS_BOOT_INFO* boot_info)
  * instruction remains mapped after loading the producer's CR3.
  */
 extern "C" [[noreturn]] void KernelStartV2(
-	const WINOS_BOOT_INFO* boot_info)
+	const WINOS_BOOT_INFO* boot_info,
+	uint64_t page_table_root_physical,
+	uint64_t kernel_stack_top,
+	uint64_t recursive_mapping_index)
 {
 	if (!RunBootTransitionPreflightTests() ||
-		!RunBootProtocolV4MetadataPreflightTests() ||
-		!ValidateBootTransitionInputs(boot_info, 0, 0, false))
+		!RunBootProtocolV4MetadataPreflightTests())
 		Halt();
 
-	// The validator has now checked the boot-info and architecture-state
-	// ranges before either structure is dereferenced for transition values.
-	const auto* state =
-		reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
-			boot_info->ArchitectureDataAddress);
-	const uint64_t page_table_root_physical =
-		state->PageTableRootPhysicalAddress;
-	const uint64_t kernel_stack_top =
-		state->KernelStackBase + state->KernelStackSize;
+	uint64_t physical_limit = 0;
+	if (!ValidateTransitionScalars(
+		boot_info, page_table_root_physical, kernel_stack_top,
+		recursive_mapping_index, &physical_limit))
+		Halt();
 
 	const unsigned __int64 cr4 = __readcr4();
-	// This VMM currently supports four-level paging without PCIDs.
-	if ((cr4 & ((1ULL << 12) | (1ULL << 17))) != 0)
-		Halt();
-
 	_disable();
 
-	// Drop stale global translations before installing the loader's root.
+	/*
+	 * Keep executing on the firmware stack while the producer CR3 is active.
+	 * Boot Protocol v3 explicitly requires EFI to retain this stack mapping.
+	 * The dedicated kernel stack is verified before the assembly transition.
+	 */
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
 
@@ -3053,6 +3400,14 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4);
 
+	if (!PreVmmVerifyBootHandoff(
+		boot_info, page_table_root_physical, kernel_stack_top,
+		static_cast<uint32_t>(recursive_mapping_index), physical_limit) ||
+		!ValidateBootTransitionInputs(
+			boot_info, page_table_root_physical, kernel_stack_top))
+		Halt();
+
+	DebugPortWrite("KM:BOOTVMM:VERIFIED\n");
 	WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
 
