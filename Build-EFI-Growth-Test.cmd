@@ -1,14 +1,28 @@
 @echo off
 setlocal
 
-rem Build the WinOS solution with the one-shot EFI memory-map growth test enabled.
+rem Build only WinOS-EFI with the one-shot memory-map growth test enabled.
+rem The existing Release x64 kernel image is intentionally left untouched.
 set "ROOT=%~dp0"
-set "SOLUTION=%ROOT%WinOS.sln"
+set "PROJECT=%ROOT%EFI\WinOS-EFI.vcxproj"
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+set "EDK_HACKS=%ROOT%..\EDK-II\BaseLib\vshacks.h"
 set "MSBUILD="
 
-if not exist "%SOLUTION%" (
-    echo [ERROR] WinOS.sln was not found beside this script.
+if not exist "%PROJECT%" (
+    echo [ERROR] EFI project was not found:
+    echo "%PROJECT%"
+    pause
+    exit /b 1
+)
+
+if not exist "%EDK_HACKS%" (
+    echo [ERROR] VisualUefi EDK-II dependency is missing:
+    echo "%EDK_HACKS%"
+    echo.
+    echo WinOS.props force-includes this file. Restore/configure the EDK-II
+    echo dependency at the sibling path expected by the VisualUefi setup,
+    echo then run this shortcut again.
     pause
     exit /b 1
 )
@@ -35,22 +49,24 @@ if not defined MSBUILD (
 )
 
 echo.
-echo Building WinOS.sln - Release x64
+echo Building WinOS-EFI.vcxproj - Release x64
 echo EFI memory-map growth test: ENABLED
+echo Kernel build: SKIPPED (existing Release image will be reused)
 echo.
 
-call "%MSBUILD%" "%SOLUTION%" /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:WinOSEfiForceMemoryMapGrowth=true "/p:SolutionDir=%ROOT%"
+call "%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:WinOSEfiForceMemoryMapGrowth=true "/p:SolutionDir=%ROOT%"
 set "BUILD_EXIT=%ERRORLEVEL%"
 
 echo.
 if not "%BUILD_EXIT%"=="0" (
-    echo [FAILED] Build failed with exit code %BUILD_EXIT%.
+    echo [FAILED] EFI build failed with exit code %BUILD_EXIT%.
     pause
     exit /b %BUILD_EXIT%
 )
 
-echo [SUCCESS] Growth-test build completed.
-echo Check the QEMU/OVMF serial log for:
+echo [SUCCESS] EFI growth-test build completed.
+echo The EFI post-build step copied the loader into Build\VirtualDrive.
+echo Boot QEMU/OVMF and check for:
 echo TEST: EFI memory-map growth cycle completed.
 echo.
 pause
