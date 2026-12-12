@@ -55,6 +55,13 @@
       <AdditionalIncludeDirectories>$(SolutionDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
+    <ClCompile Condition="'$(Configuration)'=='Debug'">
+      <!-- EFI is freestanding: keep Debug diagnostics, but do not emit MSVC CRT runtime-check calls. -->
+      <Optimization>Disabled</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <SDLCheck>false</SDLCheck>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+    </ClCompile>
     <PostBuildEvent>
       <Command>if not exist "$(SolutionDir)Build\VirtualDrive\EFI\BOOT" mkdir "$(SolutionDir)Build\VirtualDrive\EFI\BOOT"
 copy /Y "$(OutDir)WinOS-EFI.efi" "$(SolutionDir)Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI"</Command>
