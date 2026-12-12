@@ -47,7 +47,7 @@ The fixture must also verify the root/recursive-slot proof through the injected 
 - Accept a complete producer envelope with external metadata allocations outside the bootstrap arena.
 - Accept page-aligned, identity-backed, writable, supervisor-only, NX metadata and stack ranges.
 - Accept the documented framebuffer mapping policy.
-- Accept the current producer's conservative memory classifications, with live producer allocations never marked WINOS_MEMORY_USABLE.
+- Accept the current producer's conservative memory classifications. The fixture's producer model must keep every still-live producer-owned allocation out of WINOS_MEMORY_USABLE; this is checked by the fixture's producer-conformance oracle, not by the shared kernel verifier.
 
 ### Negative mutations
 
@@ -57,10 +57,18 @@ The fixture must also verify the root/recursive-slot proof through the injected 
 - Reject shared backing pages between any two independently owned handoff ranges.
 - Reject malformed recursive mapping and non-identity root backing.
 - Reject invalid memory-map count, stride, overflow, overlap, or unknown memory types.
-- Reject a producer map that classifies still-live image, stack, page tables, metadata, or arena pages as WINOS_MEMORY_USABLE.
+- Producer-conformance oracle (outside the shared kernel verifier): detect a synthetic producer map that classifies any fixture-known still-live image, stack, page-table, metadata, or arena pages as WINOS_MEMORY_USABLE. This is a producer-fixture assertion only; do not expect PreVmmVerifyBootHandoffWithReaders or the generic v3 kernel path to reject it. v3 does not expose a general kernel-image extent, and adding loader-specific PE parsing to the pre-VMM trust path is explicitly out of scope.
 - Reject invalid stack ranges, arena layout, and framebuffer policy.
 
 Every negative test must prove rejection occurs before the affected metadata bytes are consumed. The test should expose read counters or equivalent instrumentation so this ordering is observable.
+
+## Producer memory-classification obligation
+
+The producer is responsible for ensuring that every physical page still owned by a live handoff allocation is classified as non-usable in the memory map. This includes the loaded kernel image, producer page tables, transition and kernel stacks, boot-info, architecture state, memory-map storage, bootstrap arena, and any other live producer-owned allocation. Such pages must not be advertised as WINOS_MEMORY_USABLE until ownership has explicitly transferred and the protocol defines a safe release point.
+
+The current v3 shared pre-VMM verifier proves the memory-map array's identity backing and required mapping permissions before later consumers read it; it does not parse the map entries to cross-check every live producer allocation. The PMM validates map structure and bitmap backing, then allocates only WINOS_MEMORY_USABLE pages. Because v3 has no general kernel-image extent, this fixture's producer-conformance oracle uses its own known synthetic layout to detect incorrect classifications. That oracle must be reported separately from kernel-verifier results and must not be described as a runtime kernel rejection.
+
+Do not add loader-specific PE parsing or an incomplete live-range check to the generic pre-VMM trust path to satisfy this fixture assertion. v4 descriptors remain validation-only and do not authorize reclamation.
 
 ## Design constraints
 
