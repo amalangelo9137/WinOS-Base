@@ -1607,10 +1607,14 @@ namespace
 			address + size <= fixture->MemoryMapAddress + map_bytes)
 		{
 			++fixture->MemoryMapReads;
-			if (size > sizeof(fixture->MemoryMap))
+			const uint64_t offset = address - fixture->MemoryMapAddress;
+			if (map_bytes > sizeof(fixture->MemoryMap) ||
+				offset > map_bytes || size > map_bytes - offset)
 				return false;
+			const auto* map_bytes_source =
+				reinterpret_cast<const uint8_t*>(fixture->MemoryMap);
 			return CopySyntheticBytes(
-				fixture->MemoryMap, destination, size);
+				map_bytes_source + offset, destination, size);
 		}
 		return false;
 	}
