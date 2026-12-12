@@ -347,6 +347,77 @@ namespace
 	 * has independently established the incoming root/recursive-slot trust
 	 * anchor and validated the boot-info header fields used below.
 	 */
+	/*
+	 * Validate metadata storage before reading any fields from it. The caller
+	 * must establish the root/recursive-slot trust anchor independently.
+	 */
+	bool PreVmmValidateBootInfoBackingWithReader(
+		uint64_t address,
+		uint64_t object_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& reader)
+	{
+		return object_size >= sizeof(WINOS_BOOT_INFO) &&
+			PreVmmValidateIdentityRangeWithReader(
+				address, object_size, alignof(WINOS_BOOT_INFO),
+				root_physical, recursive_index, physical_limit, reader,
+				true, true);
+	}
+
+	bool PreVmmValidateBootInfoBacking(
+		uint64_t address,
+		uint64_t object_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit)
+	{
+		uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			&root_context, &ReadLivePreVmmEntry };
+		return PreVmmValidateBootInfoBackingWithReader(
+			address, object_size, root_physical, recursive_index,
+			physical_limit, reader);
+	}
+
+	bool PreVmmValidateMemoryMapBackingWithReader(
+		uint64_t address,
+		uint64_t count,
+		uint32_t entry_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& reader)
+	{
+		if (count == 0 ||
+			entry_size < sizeof(WINOS_MEMORY_REGION) ||
+			count > UINT64_MAX / entry_size)
+			return false;
+
+		const uint64_t bytes = count * entry_size;
+		return PreVmmValidateIdentityRangeWithReader(
+			address, bytes, alignof(WINOS_MEMORY_REGION),
+			root_physical, recursive_index, physical_limit, reader,
+			true, true);
+	}
+
+	bool PreVmmValidateMemoryMapBacking(
+		uint64_t address,
+		uint64_t count,
+		uint32_t entry_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit)
+	{
+		uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			&root_context, &ReadLivePreVmmEntry };
+		return PreVmmValidateMemoryMapBackingWithReader(
+			address, count, entry_size, root_physical,
+			recursive_index, physical_limit, reader);
+	}
+
 	bool PreVmmValidateResourceMapBackingWithReader(
 		uint64_t address,
 		uint64_t count,
@@ -732,6 +803,96 @@ namespace
 				sizeof(WINOS_BOOT_RESOURCE) - 1, SyntheticRootPhysical,
 				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
+		/* Boot-info backing must be proven before any header field is read. */
+		ResetSyntheticPreVmmTables();
+		const uint64_t boot_info_boundary =
+			SyntheticVirtualPage + PreVmmPageSize -
+			alignof(WINOS_BOOT_INFO);
+		Check("boot-info-backing-valid-page-boundary",
+			PreVmmValidateBootInfoBackingWithReader(
+				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+			0x7000 | SyntheticPresentWritableNx;
+		Check("boot-info-backing-rejects-second-page-mismatch",
+			!PreVmmValidateBootInfoBackingWithReader(
+				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+			~PreVmmPresent;
+		Check("boot-info-backing-rejects-unmapped-second-page",
+			!PreVmmValidateBootInfoBackingWithReader(
+				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("boot-info-backing-rejects-short-object",
+			!PreVmmValidateBootInfoBackingWithReader(
+				SyntheticVirtualPage, sizeof(WINOS_BOOT_INFO) - 1,
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		/* The complete strided memory-map array is checked before iteration. */
+		ResetSyntheticPreVmmTables();
+		const uint64_t memory_map_boundary =
+			SyntheticVirtualPage + PreVmmPageSize -
+			alignof(WINOS_MEMORY_REGION);
+		Check("memory-map-backing-valid-page-boundary",
+			PreVmmValidateMemoryMapBackingWithReader(
+				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+			0x7000 | SyntheticPresentWritableNx;
+		Check("memory-map-backing-rejects-second-page-mismatch",
+			!PreVmmValidateMemoryMapBackingWithReader(
+				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+			~PreVmmPresent;
+		Check("memory-map-backing-rejects-unmapped-second-page",
+			!PreVmmValidateMemoryMapBackingWithReader(
+				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+				SyntheticRootPhysical, SyntheticRecursiveIndex,
+				SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("memory-map-backing-rejects-count-overflow",
+			!PreVmmValidateMemoryMapBackingWithReader(
+				SyntheticVirtualPage, UINT64_MAX,
+				sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("memory-map-backing-rejects-short-stride",
+			!PreVmmValidateMemoryMapBackingWithReader(
+				SyntheticVirtualPage, 1,
+				sizeof(WINOS_MEMORY_REGION) - 1, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("memory-map-backing-rejects-empty-array",
+			!PreVmmValidateMemoryMapBackingWithReader(
+				SyntheticVirtualPage, 0,
+				sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
 		DebugPortWrite(success ? "KM:BOOTVMM:TABLETEST:COMPLETE\n" :
 			"KM:BOOTVMM:TABLETEST:FAILURE\n");
 		return success;
@@ -857,10 +1018,9 @@ namespace
 
 		const uint64_t boot_info_address =
 			reinterpret_cast<uint64_t>(boot_info);
-		if (!PreVmmValidateIdentityRange(
-			boot_info_address, sizeof(WINOS_BOOT_INFO),
-			alignof(WINOS_BOOT_INFO), root_physical, recursive_index,
-			physical_limit, true, true))
+		if (!PreVmmValidateBootInfoBacking(
+			boot_info_address, sizeof(WINOS_BOOT_INFO), root_physical,
+			recursive_index, physical_limit))
 			return false;
 
 		/* Keep metadata loads after the mapping proof and block speculation. */
@@ -944,17 +1104,10 @@ namespace
 				root_physical, recursive_index, physical_limit, true, true))
 			return false;
 
-		if (boot_info->MemoryMapCount == 0 ||
-			boot_info->MemoryMapEntrySize < sizeof(WINOS_MEMORY_REGION) ||
-			boot_info->MemoryMapCount >
-				UINT64_MAX / boot_info->MemoryMapEntrySize)
-			return false;
-		const uint64_t memory_map_size =
-			boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize;
-		if (!PreVmmValidateIdentityRange(
-				boot_info->MemoryMapAddress, memory_map_size,
-				alignof(WINOS_MEMORY_REGION), root_physical,
-				recursive_index, physical_limit, true, true))
+		if (!PreVmmValidateMemoryMapBacking(
+			boot_info->MemoryMapAddress, boot_info->MemoryMapCount,
+			boot_info->MemoryMapEntrySize, root_physical,
+			recursive_index, physical_limit))
 			return false;
 
 		const WINOS_FRAMEBUFFER& framebuffer = boot_info->Framebuffer;
