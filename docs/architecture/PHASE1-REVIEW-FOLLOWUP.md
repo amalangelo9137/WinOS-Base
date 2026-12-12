@@ -139,3 +139,12 @@ Phase 1 still requires a separately implemented producer to boot the same x86-64
 The next design must state the independence boundary precisely. Sharing protocol definitions and generic validation utilities is acceptable; reusing the current EFI producer's PE loading, page-table construction, allocation/classification, or handoff-construction implementation would undermine the test. The candidate must preserve the current private Microsoft x64 four-register entry envelope and public v3 structures. No v4 dispatch, resource reclamation, or kernel ABI changes are authorized by this work item.
 
 Acceptance requires a separate producer binary/path, QEMU/OVMF boot of the existing kernel, successful established kernel/VMM/framebuffer markers, and all six pixels. Physical-machine validation remains a separate gate.
+
+
+## Independent producer design — second-architect conditions — 2026-12-13
+
+The initial proposal received **APPROVE WITH CONDITIONS**. The second architect accepted the standalone UEFI producer strategy but blocked implementation pending C-01…C-11. Required topics included complete CPU/paging/stack/memory-map/ExitBootServices/PE/framebuffer requirements, strict independence auditing, safe isolated packaging, and acceptance tests that exercise non-happy paths.
+
+The revised design is in `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md`, commit `c0ff3168695d49afab03f39339e1550569324e4e`. It incorporates all 11 requested condition groups. A key design decision is to allocate and switch to a separate transition stack before final memory-map acquisition, rather than cloning the existing producer's firmware-stack discovery algorithm. It also requires forced PE relocation, malformed-image negatives, pre-attempt map-buffer growth, an EFI_INVALID_PARAMETER retry, exact kernel markers, identical kernel SHA-256 across producers, unchanged default EFI artifact hash, disposable OVMF NVRAM, and six-pixel screendump/readback in Debug and Release.
+
+**Disposition:** revised design only; implementation remains blocked pending focused second-architect re-review. No EFI-Alt project/source has been created. Existing v3 ABI, current EFI producer, v4 validation-only status, and PMM reclamation policy remain unchanged.
