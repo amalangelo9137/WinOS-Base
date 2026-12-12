@@ -215,3 +215,12 @@ New assertions:
 - range-unmap-pt-boundary-double-remove-rejected
 
 Implementation commit: d0e8b97db0c1cf6c8e9f539d1248eb6ec0ad7280. Expected suite total is now 30 named assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. Keep v3 active, v4 validation-only, and the EFI producer page-table allocation reserved.
+
+
+## Owner validation — cross-page-table-boundary transactional unmap — 2026-12-12
+
+The owner supplied a complete Release x64 QEMU/OVMF log. All 30 named range-unmap assertions passed in both pre-switch and post-switch runs, including the successful two-page transaction across a 2 MiB page-table boundary. The run continued through active ownership audit, all downstream VMM suites, framebuffer checks, and `KM:PIXEL:AFTER`. The optional CPU fault-test suite remains skipped (`NOT_ENABLED`); real-hardware validation remains outstanding.
+
+## Current task — cross-page-table-boundary UnmapRange failure atomicity
+
+Commit `b94f2aa5f57a29a95d5c71b907f933a08ce5a0fd` adds seven assertions for a rejected two-page transaction whose first page is mapped at the final PTE of one page table and whose second page is absent in the next table. It verifies the missing page is detected, the transaction is rejected, the first mapping remains intact, the hole remains absent, and cleanup succeeds. Expected total: 37 named range-unmap assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. No physical frames are freed; v3 remains active, v4 validation-only, and the EFI producer page-table allocation remains reserved.
