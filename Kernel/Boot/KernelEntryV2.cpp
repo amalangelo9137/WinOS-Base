@@ -1088,12 +1088,12 @@ namespace
 	 */
 	bool AreBootHandoffRangesDisjoint(
 		const BOOT_HANDOFF_RANGE* ranges,
-		size_t range_count)
+		uint64_t range_count)
 	{
 		if (ranges == nullptr || range_count == 0)
 			return false;
 
-		for (size_t i = 0; i < range_count; ++i)
+		for (uint64_t i = 0; i < range_count; ++i)
 		{
 			if (ranges[i].Address == 0 || ranges[i].Size == 0 ||
 				ranges[i].Address > UINT64_MAX - (ranges[i].Size - 1))
@@ -1101,7 +1101,7 @@ namespace
 
 			const uint64_t first_i = ranges[i].Address;
 			const uint64_t last_i = first_i + ranges[i].Size - 1;
-			for (size_t j = i + 1; j < range_count; ++j)
+			for (uint64_t j = i + 1; j < range_count; ++j)
 			{
 				if (ranges[j].Address == 0 || ranges[j].Size == 0 ||
 					ranges[j].Address > UINT64_MAX - (ranges[j].Size - 1))
