@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Rule Name="WinOSDebugFlags"
+      DisplayName="WinOS Debug Flags"
+      PageTemplate="generic"
+      Order="1"
+      xmlns="http://schemas.microsoft.com/build/2009/properties"
+      xmlns:sys="clr-namespace:System;assembly=mscorlib">
+  <Rule.DataSource>
+    <DataSource Persistence="ProjectFile" HasConfigurationCondition="true" />
+  </Rule.DataSource>
+  <Rule.Categories>
+    <Category Name="EFI" DisplayName="EFI" />
+  </Rule.Categories>
+  <BoolProperty Name="WinOSDebugEfiForceMemoryMapGrowth"
+                Category="EFI"
+                DefaultValue="false">
+    <BoolProperty.DisplayName>
+      <sys:String>Force EFI memory-map growth</sys:String>
+    </BoolProperty.DisplayName>
+    <BoolProperty.Description>
+      <sys:String>Debug-only fault injection that forces the EFI loader through its memory-map growth and replacement path. Ignored by Release builds.</sys:String>
+    </BoolProperty.Description>
+  </BoolProperty>
+</Rule>
