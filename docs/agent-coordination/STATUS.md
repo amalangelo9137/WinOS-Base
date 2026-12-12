@@ -265,3 +265,13 @@ Commit `66594be3975b632a303a276591279c143fb92d28` adds a pre-VMM helper that val
 This is helper/test infrastructure only. It is not wired into the v4 metadata validator or production dispatch, and it does not establish a complete safe v4 consumer. The next integration design must validate boot-info backing before reading v4 fields, then validate memory-map backing before coverage iteration, then resource-array backing before descriptor iteration. The active v3 path remains unchanged; v4 stays validation-only; no resource reclamation or PMM policy changes are permitted. Retain the 128-page producer page-table allocation.
 
 Owner Debug x64 startup-preflight build/QEMU validation and Release x64 build are pending. No local build or QEMU execution has been performed by the assistant.
+
+## Pre-VMM boot-info and memory-map backing — 2026-12-12
+
+Commit `2143f9ce73436f2adbe8ed7a87b2c1ffefdd8e42` adds reusable pre-VMM backing checks for the boot-info object and memory-map array. The live v3 handoff verifies the complete boot-info range before reading its header, then validates the memory-map count/stride and proves the complete strided array is identity-backed, writable, supervisor-only, and NX before downstream consumption.
+
+Ten synthetic assertions cover page-boundary crossings, second-page identity mismatches, missing second pages, short boot-info size, memory-map count overflow, invalid stride, and empty arrays. These tests share the same pre-VMM walker as production.
+
+The helpers are not wired into the v4 metadata validator or any v4 dispatch path. v3 remains active, v4 validation-only, no resource reclamation/PMM changes, and the 128-page producer page-table allocation remains reserved.
+
+**Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run, plus Release x64 build. No local build or runtime validation has been performed by the assistant.
