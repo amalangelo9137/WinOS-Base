@@ -178,3 +178,12 @@ Commit `b94f2aa5f57a29a95d5c71b907f933a08ce5a0fd` adds seven assertions for a re
 ## Current validation pending — range-unmap physical-mismatch atomicity
 
 Added seven regression assertions for a two-page range crossing a 2 MiB page-table boundary where both virtual pages are mapped but the second maps the wrong physical frame (an alias of the first). The test expects rejection with both mappings preserved, followed by independent alias cleanup. Expected range-unmap suite total: 44 assertions per pre-switch and post-switch run. Implementation is on `main`; owner Release x64 build and QEMU/OVMF validation are pending. v3 remains active, v4 validation-only, and the EFI producer page-table allocation remains reserved.
+
+
+## Owner validation — range-unmap physical-mismatch atomicity — 2026-12-12
+
+The owner's latest Release x64 QEMU/OVMF log confirms the 44-assertion range-unmap suite passed in both the pre-switch and post-switch runs. This includes the 2 MiB page-table-boundary case where both virtual pages are mapped but the second resolves to the wrong physical frame: the transaction is rejected, both original mappings remain intact, and each alias is independently cleaned up. The run also passed the active kernel-owned address-space audit, downstream VMM suites, framebuffer checks, and ended at `KM:PIXEL:AFTER`. EFI descriptor and v4 translator preflights, kernel BOOTPREFLIGHT (40), BOOTV4 preflight (40), synthetic BOOTVMM table tests (24), and PMM preflight all completed. Optional CPU fault tests remain skipped (`NOT_ENABLED`); real-hardware validation remains outstanding. The second-architect review of `UnmapRange` is approved. No v3 ABI change, v4 activation, or EFI resource reclamation was made.
+
+## Next Phase 1 focus
+
+With transactional unmapping validated, continue the ownership work at the producer/kernel boundary. First inspect the EFI map-growth and producer-page-table teardown paths for exact allocation identity, mapping lifetime, and rollback behavior. Do not call `UnmapRange` to reclaim producer page tables until the kernel can consume a versioned resource descriptor and independently prove all references are gone. Keep protocol v3 active and v4 validation-only.
