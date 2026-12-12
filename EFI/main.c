@@ -2393,10 +2393,29 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			NewRegions = (WINOS_MEMORY_REGION*)(UINTN)NewRegionsPhysical;
 
 			/*
+			 * Install and verify the replacement mapping while the old array
+			 * is still mapped and allocated. If this fails, the original
+			 * handoff metadata remains intact (the loader then halts).
+			 */
+			if (!WinOSX64MapRange(&X64PageTables,
+				(UINT64)(UINTN)NewRegions,
+				(UINT64)(UINTN)NewRegions,
+				(UINT64)NewRegionPages * EFI_PAGE_SIZE,
+				0x3ULL | (1ULL << 63)) ||
+				!WinOSX64VerifyRangePermissions(&X64PageTables,
+					(UINT64)(UINTN)NewRegions,
+					(UINT64)NewRegionPages * EFI_PAGE_SIZE,
+					TRUE, TRUE, FALSE))
+			{
+				DEBUG_PRINT(ERROR, L"Failed to map or verify the expanded WinOS memory-region array!");
+				while (TRUE) __halt();
+			}
+
+			/*
 			 * The provider page tables are not active yet, so their leaf
 			 * mappings can be edited directly without a TLB shootdown.
-			 * Verify and remove the old identity mapping before its physical
-			 * pages are returned to firmware.
+			 * Only after the replacement is verified do we remove the old
+			 * identity mapping and return its pages to firmware.
 			 */
 			const UINT64 OldRegionsVirtual =
 				(UINT64)(UINTN)WinOSMemoryRegions;
@@ -2415,24 +2434,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			if (EFI_ERROR(Status))
 			{
 				DEBUG_PRINT(ERROR, L"Failed to release old page-backed WinOS memory-region array! %r", Status);
-				while (TRUE) __halt();
-			}
-
-			/*
-			 * Install and verify the replacement mapping before publishing
-			 * the new pointer or rebuilding the resource inventory.
-			 */
-			if (!WinOSX64MapRange(&X64PageTables,
-				(UINT64)(UINTN)NewRegions,
-				(UINT64)(UINTN)NewRegions,
-				(UINT64)NewRegionPages * EFI_PAGE_SIZE,
-				0x3ULL | (1ULL << 63)) ||
-				!WinOSX64VerifyRangePermissions(&X64PageTables,
-					(UINT64)(UINTN)NewRegions,
-					(UINT64)NewRegionPages * EFI_PAGE_SIZE,
-					TRUE, TRUE, FALSE))
-			{
-				DEBUG_PRINT(ERROR, L"Failed to map or verify the expanded WinOS memory-region array!");
 				while (TRUE) __halt();
 			}
 
