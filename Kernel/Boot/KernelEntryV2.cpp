@@ -1118,14 +1118,14 @@ namespace
 
 	bool RunBootHandoffRangeSeparationTests()
 	{
-		DebugPortWrite("KM:BOOTRANGE:PREFLIGHT:BEFORE\\n");
+		DebugPortWrite("KM:BOOTRANGE:PREFLIGHT:BEFORE\n");
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
 		{
 			DebugPortWrite(passed ? "KM:BOOTRANGE:PREFLIGHT:PASS " :
 				"KM:BOOTRANGE:PREFLIGHT:FAIL ");
 			DebugPortWrite(name);
-			DebugPortWrite("\\n");
+			DebugPortWrite("\n");
 			success = success && passed;
 		};
 
@@ -1165,8 +1165,8 @@ namespace
 			!AreBootHandoffRangesDisjoint(overflow, 1));
 
 		DebugPortWrite(success
-			? "KM:BOOTRANGE:PREFLIGHT:COMPLETE\\n"
-			: "KM:BOOTRANGE:PREFLIGHT:FAILED\\n");
+			? "KM:BOOTRANGE:PREFLIGHT:COMPLETE\n"
+			: "KM:BOOTRANGE:PREFLIGHT:FAILED\n");
 		return success;
 	}
 
