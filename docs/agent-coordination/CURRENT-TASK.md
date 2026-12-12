@@ -240,3 +240,13 @@ New assertions:
 - `range-unmap-pt-boundary-mismatch-cleanup`
 
 Expected range-unmap suite total: 44 named assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. Keep v3 active, v4 validation-only, and the EFI producer page-table allocation reserved.
+
+## Current task — pre-VMM v4 resource-map backing verifier — 2026-12-12
+
+Commit `66594be3975b632a303a276591279c143fb92d28` adds `PreVmmValidateResourceMapBackingWithReader` and its live-reader wrapper in `Kernel/Boot/KernelEntryV2.cpp`. The helper bounds the descriptor count to 64, requires the exact v4 descriptor size, checks multiplication before computing the byte span, and delegates the complete span to `PreVmmValidateIdentityRangeWithReader` with identity, writable, supervisor-only, and NX requirements. It reads no descriptor bytes.
+
+The pre-VMM synthetic hierarchy suite now covers a descriptor crossing a page boundary, a second-page physical mismatch, an unmapped second page, count overflow, and invalid stride. These tests exercise the helper through the synthetic page-table reader. They do not validate live EFI page tables or constitute a v4 consumer.
+
+**Not integrated:** the helper is intentionally not called by `ValidateBootInfoV4Metadata` or production dispatch. The current v4 metadata suite runs against synthetic ordinary memory before the trusted incoming-root verification stage. A future v4 consumer must first establish the register/CR3/recursive-slot trust anchor, prove the boot-info header backing, then validate the memory-map and resource-array backing before dereferencing either array. Keep v3 dispatch active, v4 validation-only, and all reclamation disabled. The 128-page producer page-table allocation remains reserved.
+
+**Owner validation pending:** build Debug x64 with startup preflight tests enabled and run QEMU/OVMF. Require all `KM:BOOTVMM:TABLETEST:PASS` cases including the five `resource-map-backing-*` assertions, followed by `KM:BOOTVMM:TABLETEST:COMPLETE`, `KM:BOOTVMM:VERIFIED`, downstream ownership/VMM checks, and `KM:PIXEL:AFTER`. Also build Release x64 to ensure the helper compiles without debug preflight execution. No build or QEMU run has been performed by the assistant.
