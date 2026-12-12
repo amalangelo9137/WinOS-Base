@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Shared WinOS development switches. Production configurations never consume these flags. -->
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <WinOSDebugEfiForceMemoryMapGrowth Condition="'$(WinOSDebugEfiForceMemoryMapGrowth)'==''">false</WinOSDebugEfiForceMemoryMapGrowth>
+  </PropertyGroup>
+  <ItemGroup>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)WinOS.DebugFlags.xml">
+      <Context>Project;PropertySheet</Context>
+    </PropertyPageSchema>
+  </ItemGroup>
+</Project>
