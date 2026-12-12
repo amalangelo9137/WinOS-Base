@@ -278,6 +278,7 @@ This closes the implementation's current Debug/QEMU and Release-build validation
 Commits:
 - `f11f7ae5f54cd0fad5298f6e8eba8595b7179936` — add overflow-safe pairwise range separation and integrate it into the live pre-VMM handoff verifier.
 - `d928dc4e9bb20bd2d0a33afe24bc42cc164a1921` — correct preflight log string escapes.
+- `1caf189f172f32cb277b9b613157c394e0d19264` — use fixed-width counters in the verifier to keep the kernel helper independent of `size_t` headers.
 
 The verifier now requires these independently-owned ranges to be non-empty, non-overflowing, and pairwise disjoint: boot-info, architecture state, memory-map array, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer. Adjacent ranges are accepted. The framebuffer remains independently validated with its MMIO/cache policy; it is not required to be inside the bootstrap arena. This complements, rather than replaces, page-table identity-backing and permission checks.
 
