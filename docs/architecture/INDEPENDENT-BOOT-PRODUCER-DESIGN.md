@@ -1,6 +1,6 @@
 # Independent x86-64 Boot Producer — Design Proposal
 
-Status: revised after second-architect review. **APPROVE WITH CONDITIONS** received; all C-01…C-11 amendments below are incorporated. Implementation remains unauthorized until the second architect completes the focused re-review and approves the revised design.
+Status: revised after two second-architect reviews. C-01…C-11 and the subsequent B-New-1/A-1/A-2 amendments are incorporated. **Awaiting focused re-review of the latest amendment; implementation remains unauthorized.**
 
 ## 1. Objective
 
@@ -225,7 +225,7 @@ The kernel's page-granular disjointness check compares boot-info, architecture s
 
 ## 6. Implementation sequence
 
-1. Obtain second-architect approval of this revised design and all C-01…C-11 conditions. No producer code before approval.
+1. Obtain second-architect approval of this revised design, including C-01…C-11 and B-New-1/A-1/A-2. No producer code before approval.
 2. Audit project imports, link dependencies, output directories, and post-build steps. Record the current default EFI artifact hash and prove the alternate build cannot overwrite it.
 3. Implement the owned transition-stack allocation and ABI-correct switch; validate stack alignment, shadow space, nonvolatile preservation, RSP range, guard mappings, and final-map ownership.
 4. Implement independent PE validation/loading/relocation and the malformed-image negative suite. Add a forced preferred-base collision so at least one test must take the fallback relocation path.
