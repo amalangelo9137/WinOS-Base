@@ -1398,7 +1398,6 @@ namespace
 		uint64_t BootInfoAddress = 0;
 		uint64_t ArchitectureStateAddress = 0;
 		uint64_t MemoryMapAddress = 0;
-		bool RootIdentityAvailable = true;
 	};
 
 	SYNTHETIC_BOOT_PRODUCER_FIXTURE SyntheticBootProducerFixture{};
@@ -1527,7 +1526,12 @@ namespace
 			static_cast<SYNTHETIC_BOOT_PRODUCER_FIXTURE*>(context);
 		if (table_physical == SyntheticProducerRootPhysical)
 		{
-			if (!fixture->RootIdentityAvailable)
+			const uint64_t root_mapping =
+				fixture->Tables.Pt[
+					(SyntheticProducerRootPhysical >> 12) & 0x1FF];
+			if ((root_mapping & PreVmmPresent) == 0 ||
+				(root_mapping & PreVmmAddressMask) !=
+					SyntheticProducerRootPhysical)
 				return false;
 			*entry_out = fixture->Tables.Root[index];
 			return true;
@@ -1589,11 +1593,16 @@ namespace
 			return CopySyntheticBytes(
 				&fixture->ArchitectureState, destination, size);
 		}
+		if (fixture->BootInfo.MemoryMapEntrySize == 0 ||
+			fixture->BootInfo.MemoryMapCount >
+				UINT64_MAX / fixture->BootInfo.MemoryMapEntrySize)
+			return false;
 		const uint64_t map_bytes =
 			fixture->BootInfo.MemoryMapCount *
 			fixture->BootInfo.MemoryMapEntrySize;
-		if (address >= fixture->MemoryMapAddress &&
-			address <= UINT64_MAX - (size - 1) &&
+		if (fixture->MemoryMapAddress > UINT64_MAX - map_bytes ||
+			address >= fixture->MemoryMapAddress &&
+			address <= UINT64_MAX - size &&
 			address + size <= fixture->MemoryMapAddress + map_bytes)
 		{
 			++fixture->MemoryMapReads;
@@ -1636,7 +1645,7 @@ namespace
 		for (const auto& live : live_physical_ranges)
 		{
 			if (live.Address == 0 || live.Size == 0 ||
-				live.Address > UINT64_MAX - (live.Size - 1))
+				live.Address > UINT64_MAX - live.Size)
 				return false;
 			const uint64_t live_end = live.Address + live.Size;
 			for (const auto& region : fixture.MemoryMap)
@@ -1706,7 +1715,7 @@ namespace
 			!RunCore() && fixture.BootInfoReads == 0);
 
 		ResetSyntheticBootProducerFixture(fixture);
-		fixture.RootIdentityAvailable = false;
+		fixture.Tables.Pt[(SyntheticProducerRootPhysical >> 12) & 0x1FF] = 0;
 		Check("reject-unavailable-identity-root-before-metadata-read",
 			!RunCore() && fixture.BootInfoReads == 0);
 
