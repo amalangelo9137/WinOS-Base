@@ -174,3 +174,7 @@ The owner supplied a complete Release x64 QEMU/OVMF log. All 30 named range-unma
 ## Current task — cross-page-table-boundary UnmapRange failure atomicity
 
 Commit `b94f2aa5f57a29a95d5c71b907f933a08ce5a0fd` adds seven assertions for a rejected two-page transaction whose first page is mapped at the final PTE of one page table and whose second page is absent in the next table. It verifies the missing page is detected, the transaction is rejected, the first mapping remains intact, the hole remains absent, and cleanup succeeds. Expected total: 37 named range-unmap assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. No physical frames are freed.
+
+## Current validation pending — range-unmap physical-mismatch atomicity
+
+Added seven regression assertions for a two-page range crossing a 2 MiB page-table boundary where both virtual pages are mapped but the second maps the wrong physical frame (an alias of the first). The test expects rejection with both mappings preserved, followed by independent alias cleanup. Expected range-unmap suite total: 44 assertions per pre-switch and post-switch run. Implementation is on `main`; owner Release x64 build and QEMU/OVMF validation are pending. v3 remains active, v4 validation-only, and the EFI producer page-table allocation remains reserved.
