@@ -15,7 +15,7 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 | Allocation | EFI allocation method/type | Current lifetime / use | v4 treatment |
 |---|---|---|---|
 | Kernel PE image | `AllocatePages`, `EfiLoaderCode` | Remains the executing kernel image | Exact image extent; kernel-owned; never automatic; reserved |
-| Kernel raw-file staging buffer | `AllocatePages`, `EfiLoaderData` | Supplies PE sections and section headers through `PrepareWinOSX64Handoff`; not mapped into the final kernel address space | Prefer freeing after successful handoff preparation and before final memory-map acquisition; otherwise describe exact extent as producer-owned |
+| Kernel raw-file staging buffer | `AllocatePages`, `EfiLoaderData` | Supplies PE sections and section headers through `PrepareWinOSX64Handoff`; freed immediately after successful handoff preparation | Not included in the live resource inventory; its pages return to firmware before final memory-map acquisition |
 | Bootstrap arena | `AllocatePages`, `EfiLoaderData` | Contains PMM bitmap and kernel page-table pool | Exact arena extent; kernel-owned; never automatic; reserved |
 | Dedicated kernel stack allocation | `AllocatePages`, `EfiLoaderData`; 16 usable pages plus two guard pages | Usable 64 KiB stack remains active after handoff; guard pages remain unmapped | Three non-overlapping descriptors: lower guard, usable stack, upper guard. Do not describe all 18 pages with one nonzero virtual base |
 | Separate EFI page-table storage | `AllocatePages`, `EfiLoaderData`; 128 pages | Provider-created page-table storage; mapped identity; kernel clones mappings and switches CR3 | Exact extent; producer-owned; release after address-space transition, subject to kernel dependency audit |
@@ -31,7 +31,7 @@ The inventory below is based on `EFI/main.c` and `EFI/X64Paging.h` on `main`.
 
 1. The current producer has five page-allocation families relevant to the handoff: kernel image, raw kernel staging buffer, bootstrap arena, dedicated stack plus guards, and the separate 128-page page-table allocation.
 2. The final EFI memory-map buffer remains pool-backed and untracked. The boot-info object, memory-region array, architecture-state block, and resource descriptor array use exact page-backed allocations. The v3 ABI remains unchanged.
-3. The raw kernel staging buffer is only needed until `PrepareWinOSX64Handoff` has finished using the PE section table. It is not mapped into the final address space. Freeing it before the final memory-map query is a viable way to avoid carrying it as a live v4 resource, provided the implementation confirms no later use of `KernelRaw` or `Section`.
+3. The raw kernel staging buffer is only needed until `PrepareWinOSX64Handoff` has finished using the PE section table and copying/relocating the image. It is freed immediately after successful handoff preparation, before resource inventory construction and the final memory-map query. No later code uses `KernelRaw` or the section-table pointer.
 4. The dedicated stack allocation physically contains guard pages, but only the inner 16 pages are mapped. The resource descriptors must split the physical allocation into lower guard, usable stack, and upper guard extents.
 5. The active provider root is allocated from the bootstrap arena's page-table pool. The separate 128-page allocation is additional provider page-table storage; these are distinct resources and must never be conflated.
 6. EFI pool allocations not explicitly tracked remain reserved. The v4 producer must not promote broad `EfiLoaderData` ranges to reclaimable merely because some known allocations inside them are described.
@@ -98,7 +98,7 @@ Complete. Source audit recorded in this document. No runtime changes.
 Complete. Boot info, the memory-region array (including growth), architecture state, and the resource descriptor array use page-backed allocations. The v3 ABI, v3 magic/version, v3 translator, and kernel consumer remain unchanged.
 
 ### Phase 1.3.5c — Resource descriptor construction
-Complete. The producer builds and validates 12 non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation.
+Complete. The producer builds and validates 11 non-overlapping descriptors for exact tracked allocations, including the descriptor array's own backing pages and the three-part stack allocation. The consumed raw PE staging allocation is freed before inventory construction and is not described.
 
 ### Phase 1.3.5d — v4 memory-map translation
 Implementation complete; pending local build and QEMU validation. A separate v4 translator splits EFI descriptors at resource boundaries, preserves non-reclaimable resource extents as reserved, and leaves untracked loader data reserved. The unchanged v3 translator remains the active handoff path.
@@ -113,20 +113,21 @@ Complete (runtime preflight passed). Added an isolated EFI-startup preflight for
 
 Phase 1.3.5c adds a page-backed resource array with capacity for 16 descriptors. The EFI producer maps that array into the prepared x86-64 address space, emits its self-descriptor, and validates every entry before the final memory-map / `ExitBootServices` loop. The final loop also rebuilds the inventory if memory-map growth replaces the page-backed memory-region array.
 
-The current inventory describes:
+The current inventory describes 11 allocations:
 
 1. Loaded kernel image.
-2. Raw PE staging buffer.
-3. Active firmware transition stack.
-4. Lower kernel-stack guard page.
-5. Usable dedicated kernel stack.
-6. Upper kernel-stack guard page.
-7. Separate producer page-table storage.
-8. Boot-info allocation.
-9. WinOS memory-region array allocation.
-10. Architecture-state allocation.
-11. Bootstrap arena.
-12. Resource descriptor array backing pages (self-description).
+2. Active firmware transition stack.
+3. Lower kernel-stack guard page.
+4. Usable dedicated kernel stack.
+5. Upper kernel-stack guard page.
+6. Separate producer page-table storage.
+7. Boot-info allocation.
+8. WinOS memory-region array allocation.
+9. Architecture-state allocation.
+10. Bootstrap arena.
+11. Resource descriptor array backing pages (self-description).
+
+The raw PE staging allocation is freed after `PrepareWinOSX64Handoff` succeeds, so it is absent from the final resource inventory.
 
 The producer validates page alignment, nonzero sizes, physical-address bounds, canonical virtual ranges, known kind/ownership/release values, zero reserved fields, and pairwise physical/virtual non-overlap. Unmapped guard pages and the raw staging buffer use `VirtualBase = 0`.
 
