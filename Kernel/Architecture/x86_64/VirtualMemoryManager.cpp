@@ -1,4 +1,5 @@
 #include "VirtualMemoryManager.h"
+#include "../../Memory/BootstrapMemoryLayout.h"
 
 #include <intrin.h>
 
@@ -107,17 +108,6 @@ namespace WinOS::Architecture::X86_64
             state->RecursiveMappingIndex > 511 ||
             (state->PageTableRootPhysicalAddress & PoolAlignmentMask) != 0 ||
             (state->PageTableRootVirtualAddress & PoolAlignmentMask) != 0 ||
-            (arena.PhysicalAddress & PoolAlignmentMask) != 0 ||
-            (arena.VirtualAddress & PoolAlignmentMask) != 0 ||
-            (arena.PageTablePoolOffset & PoolAlignmentMask) != 0 ||
-            (arena.PageTablePoolSize & PoolAlignmentMask) != 0 ||
-            arena.Size == 0 ||
-            arena.PhysicalAddress > UINT64_MAX - arena.Size ||
-            arena.VirtualAddress > UINT64_MAX - arena.Size ||
-            !IsCanonical(arena.VirtualAddress) ||
-            !IsCanonical(arena.VirtualAddress + arena.Size - 1) ||
-            (arena.VirtualAddress >> 48) !=
-                ((arena.VirtualAddress + arena.Size - 1) >> 48) ||
             state->StackSize == 0 ||
             state->StackBase > UINT64_MAX - state->StackSize ||
             state->KernelStackBase == 0 ||
@@ -134,39 +124,25 @@ namespace WinOS::Architecture::X86_64
             (state->StackBase >> 48) !=
                 ((state->StackBase + state->StackSize - 1) >> 48) ||
             !IsCanonical(state->PageTableRootVirtualAddress) ||
-            arena.BitmapSize == 0 ||
-            arena.BitmapOffset > arena.Size ||
-            arena.BitmapSize > UINT64_MAX - (PageSize - 1) ||
-            arena.PageTablePoolOffset > arena.Size ||
-            arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
-            arena.PageTablePoolSize < PageSize)
+            !IsCanonical(arena.VirtualAddress))
             return false;
 
-        const uint64_t bitmap_backing_size =
-            (arena.BitmapSize + PageSize - 1) & ~(PageSize - 1);
-        if (bitmap_backing_size > arena.Size - arena.BitmapOffset)
+        BootstrapMemoryLayout arena_layout{};
+        if (!ValidateBootstrapMemoryLayout(
+                arena, PageSize, physical_address_limit_exclusive,
+                &arena_layout))
             return false;
 
-        const uint64_t bitmap_end_offset =
-            arena.BitmapOffset + bitmap_backing_size;
-        const uint64_t pool_end_offset =
-            arena.PageTablePoolOffset + arena.PageTablePoolSize;
-        if (arena.BitmapOffset < pool_end_offset &&
-            arena.PageTablePoolOffset < bitmap_end_offset)
-            return false;
-
-        const uint64_t pool_physical = arena.PhysicalAddress + arena.PageTablePoolOffset;
-        const uint64_t pool_virtual = arena.VirtualAddress + arena.PageTablePoolOffset;
+        const uint64_t pool_physical =
+            arena_layout.PageTablePoolPhysicalAddress;
+        const uint64_t pool_virtual =
+            arena_layout.PageTablePoolVirtualAddress;
         const uint64_t root_physical = state->PageTableRootPhysicalAddress;
-        const uint64_t pool_end = pool_physical + arena.PageTablePoolSize;
 
         if ((pool_physical & ~AddressMask) != 0 ||
-            ((pool_end - PageSize) & ~AddressMask) != 0 ||
-            pool_physical >= physical_address_limit_exclusive ||
-            pool_end > physical_address_limit_exclusive ||
-            (root_physical & ~AddressMask) != 0 ||
-            root_physical < pool_physical ||
-            root_physical > pool_end - PageSize ||
+            ((pool_physical + arena_layout.PageTablePoolSize - PageSize) &
+                ~AddressMask) != 0 ||
+            !IsBootstrapPageTableRootInPool(arena_layout, root_physical) ||
             state->PageTableRootVirtualAddress !=
                 pool_virtual + (root_physical - pool_physical))
             return false;
