@@ -342,3 +342,14 @@ Source audit of current EFI/main.c confirms AllocateLoaderPages uses EfiLoaderDa
 Added docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md, a design-only plan for a Debug-only synthetic producer fixture using injected page-table and bounded metadata readers. The intended positive fixture deliberately keeps metadata outside the bootstrap arena while proving identity backing, permissions, and page isolation. Negative mutations cover backing, permissions, recursive mapping, range separation, memory-map policy, stack, arena, and framebuffer. The document explicitly says this is not a real independent producer and cannot by itself close Phase 1.
 
 Plan commit: ae4408653131451fb70a01ffadb25a6ffa103758. No source/runtime changes and no build required. Next: review the factoring design before modifying the live verifier. Physical-machine validation and a real independent-producer boot remain separate Phase 1 acceptance items.
+
+
+## Synthetic producer fixture review — reader seam refinement — 2026-12-12
+
+Claude's APPROVE WITH CONDITIONS is accepted as a design review, not yet implementation approval. The requested factoring is directionally correct, but the existing PRE_VMM_PAGE_TABLE_READER abstracts only page-table-entry reads. The live PreVmmVerifyBootHandoff still directly reads the recursive root entry, boot-info fields, and architecture-state fields. Thus a page-table reader alone cannot support safe synthetic addresses.
+
+The test seam plan now requires separate page-table-entry and metadata readers. The shared core must take an address rather than dereference a native boot-info pointer; the recursive root entry is read through the injected page-table reader; metadata objects are copied into local snapshots only after complete backing/permission proof. The production wrapper retains active-CR3 equality validation and supplies live readers.
+
+The proposed global volatile read counter is not adopted. Page-table reads are expected, and failure paths after the boot-info snapshot should not be expected to have zero total reads. Debug fixture context should track per-object metadata reads and assert the relevant object was not consumed before its backing proof.
+
+Plan update commit: c005b0144c01bc551128ce0b7f1ba85c8f80dfb2. No source edits, build, or runtime validation. Await targeted second-architect approval of the corrected seam before implementation.
