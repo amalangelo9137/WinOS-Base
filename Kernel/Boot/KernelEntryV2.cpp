@@ -1084,7 +1084,12 @@ namespace
 	/*
 	 * Backing validation proves that each object is mapped to its expected
 	 * physical pages. This second check proves that independently-owned
-	 * handoff objects do not alias one another.
+	 * handoff objects do not share any backing page, even when their logical
+	 * byte ranges occupy disjoint portions of that page.
+	 *
+	 * Inclusive page bounds avoid an align-up overflow at the top of the
+	 * address space: validate the byte end first, then round it outward with
+	 * the page mask.
 	 */
 	bool AreBootHandoffRangesDisjoint(
 		const BOOT_HANDOFF_RANGE* ranges,
@@ -1099,16 +1104,24 @@ namespace
 				ranges[i].Address > UINT64_MAX - (ranges[i].Size - 1))
 				return false;
 
-			const uint64_t first_i = ranges[i].Address;
-			const uint64_t last_i = first_i + ranges[i].Size - 1;
+			const uint64_t first_i =
+				ranges[i].Address & ~PreVmmPageMask;
+			const uint64_t last_i =
+				(ranges[i].Address + ranges[i].Size - 1) |
+				PreVmmPageMask;
+
 			for (uint64_t j = i + 1; j < range_count; ++j)
 			{
 				if (ranges[j].Address == 0 || ranges[j].Size == 0 ||
 					ranges[j].Address > UINT64_MAX - (ranges[j].Size - 1))
 					return false;
 
-				const uint64_t first_j = ranges[j].Address;
-				const uint64_t last_j = first_j + ranges[j].Size - 1;
+				const uint64_t first_j =
+					ranges[j].Address & ~PreVmmPageMask;
+				const uint64_t last_j =
+					(ranges[j].Address + ranges[j].Size - 1) |
+					PreVmmPageMask;
+
 				if (first_i <= last_j && first_j <= last_i)
 					return false;
 			}
@@ -1135,6 +1148,35 @@ namespace
 		};
 		Check("accept-adjacent-ranges",
 			AreBootHandoffRangesDisjoint(adjacent, 3));
+
+		const BOOT_HANDOFF_RANGE page_boundary_adjacent[] =
+		{
+			{ 0x1003, 0x0FFD }, { 0x2000, 0x1000 }
+		};
+		Check("accept-page-boundary-adjacency",
+			AreBootHandoffRangesDisjoint(page_boundary_adjacent, 2));
+
+		const BOOT_HANDOFF_RANGE same_page_disjoint_bytes[] =
+		{
+			{ 0x1100, 0x0100 }, { 0x1200, 0x0100 }
+		};
+		Check("reject-same-page-disjoint-objects",
+			!AreBootHandoffRangesDisjoint(same_page_disjoint_bytes, 2));
+
+		const BOOT_HANDOFF_RANGE cross_page_alias[] =
+		{
+			{ 0x1FF0, 0x0020 }, { 0x2FF0, 0x0020 }
+		};
+		Check("reject-cross-page-backing-alias",
+			!AreBootHandoffRangesDisjoint(cross_page_alias, 2));
+
+		const BOOT_HANDOFF_RANGE canonical_edge_adjacent[] =
+		{
+			{ 0x00007FFFFFFFF000ULL, 0x1000 },
+			{ 0xFFFF800000000000ULL, 0x1000 }
+		};
+		Check("accept-canonical-half-boundary-separation",
+			AreBootHandoffRangesDisjoint(canonical_edge_adjacent, 2));
 
 		const BOOT_HANDOFF_RANGE overlap[] =
 		{
