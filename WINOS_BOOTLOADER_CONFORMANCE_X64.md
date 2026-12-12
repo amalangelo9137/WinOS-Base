@@ -6,19 +6,19 @@ Status: source-derived conformance document for the current x86-64 kernel path. 
 
 This document records the machine-entry and mapping requirements observable in the current kernel sources. It is intended to let a future non-EFI producer target the existing protocol-v3 handoff without guessing at EFI-specific behavior.
 
-The current implementation supports:
+The current kernel implementation supports:
 - x86-64 long mode with four-level paging;
 - the Microsoft x64 calling convention at the PE kernel entry and the internal stack-switch call;
 - a producer-supplied active page-table root and recursive PML4 mapping;
 - a mapped, writable framebuffer in one of the formats accepted by the kernel.
 
-The current implementation does not provide an AArch64 entry path. The WINOS_BOOT_ARCH_AARCH64 enum value must not be treated as an implemented target.
+The current kernel does not provide an AArch64 entry path. The WINOS_BOOT_ARCH_AARCH64 enum value must not be treated as an implemented target.
 
 This is a source-derived contract, not yet a separately versioned normative protocol specification. Where this document distinguishes an observed kernel check from a producer-side recommendation, the distinction is intentional.
 
 ## 2. Entry-point invocation
 
-The kernel PE image's configured entry symbol is KernelMain. The current EFI producer loads and relocates the PE image, computes its entry-point address, and invokes it using the Microsoft x64 ABI with four arguments.
+The kernel PE image's configured entry symbol is KernelMain. The current producer loads and relocates the PE image, computes its entry-point address, and invokes it using the Microsoft x64 ABI with four arguments. A future producer must implement compatible PE loading/relocation or provide an equivalent PE-capable loading stage.
 
 The private entry envelope is:
 1. RCX: pointer to protocol-v3 WINOS_BOOT_INFO;
@@ -26,11 +26,11 @@ The private entry envelope is:
 3. R8: exclusive top of the dedicated kernel stack;
 4. R9: recursive mapping index.
 
-These four values are producer-owned scalars. EFI obtains the root, stack top, and recursive index from its own trusted handoff state/local values and passes them independently of the boot-info structure. KernelMain must not dereference the boot-info pointer or inspect its magic; it forwards the arguments to KernelStartV2.
+These four values are producer-owned scalars. The producer obtains the root, stack top, and recursive index from its own trusted state and passes them independently of the boot-info structure. KernelMain must not dereference the boot-info pointer or inspect its magic; it forwards the arguments to KernelStartV2.
 
 At the function-call boundary, the Microsoft x64 ABI requires the caller to provide the 32-byte home/shadow space and required stack alignment. The normal nonvolatile-register preservation rules apply. The four arguments occupy RCX, RDX, R8, and R9; no stack-passed arguments are used. This private entry envelope does not change the v3 in-memory structure layout or public protocol version.
 
-KernelStartV2 validates scalar form, installs the producer CR3 while retaining the firmware stack, and uses the recursive page-table mapping to prove boot-info and nested mapping ranges before reading them. The root page itself is the explicit trust anchor: the current v3 producer must identity-map it at its physical address. A merely canonical boot-info pointer is not sufficient.
+KernelStartV2 validates scalar form, installs the producer CR3 while retaining the transition stack, and uses the recursive page-table mapping to prove boot-info and nested mapping ranges before reading them. The root page itself is the explicit trust anchor: the current v3 producer must identity-map it at its physical address. A merely canonical boot-info pointer is not sufficient.
 
 ## 3. CPU and paging state
 
@@ -80,7 +80,7 @@ The following must be mapped and accessible under the incoming address space:
 - the retained producer transition-stack range described by StackBase and StackSize;
 - the framebuffer range, when supplied.
 
-The same critical objects must remain accessible after the kernel installs PageTableRootPhysicalAddress as CR3. The kernel continues executing at its existing image virtual address and retains the firmware stack while it verifies the active root, boot-info, architecture state, firmware stack, dedicated kernel stack, bootstrap arena, memory map, and framebuffer. Only after those checks pass does the assembly transition stub switch to the dedicated kernel stack.
+The same critical objects must remain accessible after the kernel installs PageTableRootPhysicalAddress as CR3. The kernel continues executing at its existing image virtual address and retains the producer transition stack while it verifies the active root, boot-info, architecture state, transition stack, dedicated kernel stack, bootstrap arena, memory map, and framebuffer. Only after those checks pass does the assembly transition stub switch to the dedicated kernel stack.
 
 The kernel's permission audit expects the following effective mappings:
 - kernel code: present, read-only, executable;
@@ -104,7 +104,7 @@ For WINOS_BOOT_X86_64_STATE:
 - Flags must be zero.
 - StackBase and StackSize describe a page-aligned, nonempty, canonical virtual range. The current validator requires at least one page and checks range overflow. The range must remain mapped and writable while the kernel is still executing on the incoming stack and across the CR3 transition.
 - KernelStackBase and KernelStackSize describe a page-aligned, nonempty, canonical virtual range. Their sum must not overflow, and the exclusive end must be 16-byte aligned. The current validator requires at least one page.
-- The dedicated kernel stack must be mapped writable and non-executable. The current EFI producer allocates a 64 KiB usable stack with one unmapped guard page on each side. The validator does not require exactly 64 KiB, but the current producer's guard-page arrangement is the established implementation pattern.
+- The dedicated kernel stack must be mapped writable and non-executable. The current producer allocates a 64 KiB usable stack with one unmapped guard page on each side. The validator does not require exactly 64 KiB; guard pages are a recommended producer-side hardening measure.
 
 The current source uses the stack base and end as virtual addresses for validation and mapping checks. Do not assume that supplying a physical address alone is sufficient.
 
@@ -134,7 +134,7 @@ Although protocol v3 can represent an unavailable framebuffer, the current x86-6
 - The virtual address must be canonical and 4-byte aligned; the declared span must cover the stride multiplied by height and the 32-bit pixel storage.
 - The pixel format must be RGB-reserved-8, BGR-reserved-8, or bit-mask with at least one color mask set.
 
-A non-EFI producer targeting the current kernel must provide a mapped, writable framebuffer matching these checks. A headless boot path requires a future kernel change and is not part of this conformance target.
+Any producer targeting the current kernel must provide a mapped, writable framebuffer matching these checks. A headless boot path requires a future kernel change and is not part of this conformance target.
 
 ## 8. Memory map and bootstrap storage
 
@@ -157,7 +157,7 @@ The PMM's current producer-facing memory-map checks are more specific:
 
 The current EFI adapter maps conventional memory to USABLE, boot-services code/data to BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to ACPI_RECLAIMABLE, MMIO to MMIO, unusable memory to BAD, and other EFI memory types to RESERVED. The PMM currently frees only USABLE pages; BOOTLOADER_RECLAIMABLE and ACPI_RECLAIMABLE are not automatically reclaimed after handoff. An external producer must preserve that conservative behavior and must not classify its own still-live image, stack, tables, metadata, or allocations as USABLE.
 
-This is the current consumer behavior, not a complete cross-platform memory-map policy. The protocol still needs a future normative definition for physical coverage, unknown/reserved ranges, reclaim timing, and retention/release of all loader-owned allocations.
+This describes current kernel-consumer behavior, not a complete cross-platform memory-map policy. The current producer-conformance contract deliberately requires unknown, unclassified, or uncovered physical ranges to remain unavailable to the PMM. More complete physical-coverage and resource-reclamation semantics belong in a future versioned protocol specification; they must not be inferred from EFI descriptor types.
 
 ## 9. Current limitations and non-claims
 
@@ -171,8 +171,7 @@ This is the current consumer behavior, not a complete cross-platform memory-map 
 
 The contract above was derived from these current main sources:
 - Boot/WinOSBootProtocol.h
-- EFI/main.c
-- EFI/X64Paging.h
+- the current EFI producer implementation (`EFI/main.c`, `EFI/X64Paging.h`)
 - Kernel/main.cpp
 - Kernel/Boot/KernelEntryV2.cpp
 - Kernel/Architecture/x86_64/Stack.asm
