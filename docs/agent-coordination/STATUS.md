@@ -229,3 +229,10 @@ A source audit found that the growth path allocated the replacement memory-regio
 ## EFI memory-map growth build shortcut — 2026-12-12
 
 Added root-level `Build-EFI-Growth-Test.cmd` (commit `fdb7c4b29224b0e99b600b73fab3bbd3cdae36c3`). Double-clicking it locates MSBuild through Visual Studio's `vswhere` (with a PATH fallback) and builds `WinOS.sln` using Release|x64 with `WinOSEfiForceMemoryMapGrowth=true`. The existing EFI post-build step copies the resulting loader into `Build\\VirtualDrive\\EFI\\BOOT\\BOOTX64.EFI`. The script reports build failure and pauses so the result remains visible. It does not launch QEMU; the owner must then run the normal QEMU/OVMF workflow and check for `TEST: EFI memory-map growth cycle completed.`. Script execution has not been tested in the owner's local environment.
+
+
+### Growth-test shortcut correction — 2026-12-12
+
+The first shortcut revision built the entire solution, which unnecessarily compiled the kernel and editor for an EFI-only growth-path test. The owner reported that run failed before linking: the local checkout could not resolve the configured VisualUefi EDK-II forced include, and the kernel compile also reported SDK/boot-header include failures. The shortcut has been narrowed to build only `EFI/WinOS-EFI.vcxproj` in Release|x64 with `WinOSEfiForceMemoryMapGrowth=true`; it deliberately reuses the already-built kernel image. It now checks for the exact EDK-II forced-include file expected by `WinOS.props` (`..\\EDK-II\\BaseLib\\vshacks.h`) and reports a clear setup error before invoking MSBuild if absent. Commit: `82731d1b5464cd81b7477b83695886fc6d078252`.
+
+The owner must rerun the updated shortcut. The reported EDK-II path issue is a local dependency-layout problem and has not been resolved or validated by this change. Kernel include diagnostics from the full-solution build are avoided because the kernel project is no longer part of this focused EFI test build; they remain a separate issue if a full solution build is attempted.
