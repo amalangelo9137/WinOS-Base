@@ -9,8 +9,19 @@
     <DataSource Persistence="ProjectFile" HasConfigurationCondition="true" />
   </Rule.DataSource>
   <Rule.Categories>
+    <Category Name="StartupTests" DisplayName="Startup Tests" />
     <Category Name="EFI" DisplayName="EFI" />
   </Rule.Categories>
+  <BoolProperty Name="WinOSDebugRunStartupPreflightTests"
+                Category="StartupTests"
+                DefaultValue="false">
+    <BoolProperty.DisplayName>
+      <sys:String>Run startup preflight test suites</sys:String>
+    </BoolProperty.DisplayName>
+    <BoolProperty.Description>
+      <sys:String>Runs synthetic EFI and kernel startup test suites in Debug builds. Mandatory boot-time integrity, mapping, permission, and ownership checks remain active regardless of this option.</sys:String>
+    </BoolProperty.Description>
+  </BoolProperty>
   <BoolProperty Name="WinOSDebugEfiForceMemoryMapGrowth"
                 Category="EFI"
                 DefaultValue="false">
