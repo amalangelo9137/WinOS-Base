@@ -129,7 +129,7 @@ The current inventory describes 11 allocations:
 
 The raw PE staging allocation is freed after `PrepareWinOSX64Handoff` succeeds, so it is absent from the final resource inventory.
 
-The producer validates page alignment, nonzero sizes, physical-address bounds, canonical virtual ranges, known kind/ownership/release values, zero reserved fields, and pairwise physical/virtual non-overlap. Unmapped guard pages and the raw staging buffer use `VirtualBase = 0`.
+The producer validates page alignment, nonzero sizes, physical-address bounds, canonical virtual ranges, known kind/ownership/release values, zero reserved fields, and pairwise physical/virtual non-overlap. Only the two unmapped guard pages use `VirtualBase = 0`; the raw staging allocation is freed before descriptor construction.
 
 The resource array and v4-translated memory map are currently internal producer-side validation artifacts. The active boot-info header remains v3 and does not expose the resource-array address or count. The v4 translation result is overwritten by the unchanged v3 translation before the active handoff is built. No resource is reclaimed. This deliberate gate prevents the current v3-only kernel from receiving a v4 handoff it cannot parse.
 
