@@ -1752,8 +1752,8 @@ namespace
 		ResetSyntheticBootProducerFixture(fixture);
 		fixture.Tables.Pt[(SyntheticProducerStateAddress >> 12) & 0x1FF] &=
 			~PreVmmNoExecute;
-		Check("reject-executable-state-before-state-read",
-			!RunCore() && fixture.ArchitectureStateReads == 0);
+		Check("accept-leaf-executable-when-parent-enforces-nx",
+			RunCore() && fixture.ArchitectureStateReads == 1);
 
 		ResetSyntheticBootProducerFixture(fixture);
 		fixture.Tables.Pt[(SyntheticProducerMemoryMapAddress >> 12) & 0x1FF] = 0;

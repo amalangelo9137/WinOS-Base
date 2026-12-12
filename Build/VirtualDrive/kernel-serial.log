@@ -259,7 +259,7 @@ KM:BOOTPRODUCER:FIXTURE:PASS reject-malformed-recursive-root-before-metadata-rea
 KM:BOOTPRODUCER:FIXTURE:PASS reject-state-backing-before-state-read
 KM:BOOTPRODUCER:FIXTURE:PASS reject-read-only-state-before-state-read
 KM:BOOTPRODUCER:FIXTURE:PASS reject-user-state-before-state-read
-KM:BOOTPRODUCER:FIXTURE:FAIL reject-executable-state-before-state-read
+KM:BOOTPRODUCER:FIXTURE:PASS accept-leaf-executable-when-parent-enforces-nx
 KM:BOOTPRODUCER:FIXTURE:PASS reject-memory-map-backing-before-map-consumption
 KM:BOOTPRODUCER:FIXTURE:PASS reject-memory-map-count-overflow-before-map-consumption
 KM:BOOTPRODUCER:FIXTURE:PASS reject-empty-memory-map-before-map-consumption
@@ -270,4 +270,562 @@ KM:BOOTPRODUCER:FIXTURE:PASS reject-invalid-bootstrap-arena
 KM:BOOTPRODUCER:FIXTURE:PASS reject-framebuffer-cache-policy
 KM:BOOTPRODUCER:FIXTURE:PASS producer-oracle-accepts-live-pages-as-reserved
 KM:BOOTPRODUCER:FIXTURE:PASS producer-oracle-rejects-live-pages-as-usable
-KM:BOOTPRODUCER:FIXTURE:FAILED
+KM:BOOTPRODUCER:FIXTURE:COMPLETE
+KM:BOOTVMM:VERIFIED
+KM:ENTRY
+KM:FBPREFLIGHT:BEFORE
+KM:FBPREFLIGHT:PASS valid-descriptor
+KM:FBPREFLIGHT:PASS missing-present
+KM:FBPREFLIGHT:PASS missing-mapped
+KM:FBPREFLIGHT:PASS missing-writable
+KM:FBPREFLIGHT:PASS unknown-flags
+KM:FBPREFLIGHT:PASS reserved-field
+KM:FBPREFLIGHT:PASS zero-physical-address
+KM:FBPREFLIGHT:PASS zero-virtual-address
+KM:FBPREFLIGHT:PASS noncanonical-virtual-address
+KM:FBPREFLIGHT:PASS overflowing-virtual-range
+KM:FBPREFLIGHT:PASS zero-width
+KM:FBPREFLIGHT:PASS short-stride
+KM:FBPREFLIGHT:PASS undersized-buffer
+KM:FBPREFLIGHT:PASS unknown-pixel-format
+KM:FBPREFLIGHT:COMPLETE
+KM:GRAPHICS:SDK:OK
+KM:GRAPHICS:PASS descriptor-state
+KM:GRAPHICS:PASS x-boundary
+KM:GRAPHICS:PASS y-boundary
+KM:GDT:BEFORE
+KM:GDT:OK
+KM:IDT:BEFORE
+KM:IDT:OK
+KM:CPU:PERMISSIONS:BEFORE
+KM:CPU:PERMISSIONS:PASS CR0.WP
+KM:CPU:PERMISSIONS:PASS EFER.NXE
+KM:CPU:PERMISSIONS:OK
+KM:PMM:BEFORE
+KM:CPU:PHYSADDR:OK
+KM:PMM:OK
+KM:PMMPREFLIGHT:BEFORE
+KM:PMMPREFLIGHT:PASS valid-map
+KM:PMMPREFLIGHT:PASS valid-map-with-reduced-physical-limit
+KM:PMMPREFLIGHT:PASS zero-physical-address-limit
+KM:PMMPREFLIGHT:PASS memory-map-exceeds-physical-address-limit
+KM:PMMPREFLIGHT:PASS null-regions
+KM:PMMPREFLIGHT:PASS zero-region-count
+KM:PMMPREFLIGHT:PASS short-region-stride
+KM:PMMPREFLIGHT:PASS unaligned-region-stride
+KM:PMMPREFLIGHT:PASS null-bitmap
+KM:PMMPREFLIGHT:PASS unaligned-bitmap-physical
+KM:PMMPREFLIGHT:PASS zero-bitmap-size
+KM:PMMPREFLIGHT:PASS undersized-bitmap
+KM:PMMPREFLIGHT:PASS noncanonical-bitmap-virtual
+KM:PMMPREFLIGHT:PASS reserved-region-field
+KM:PMMPREFLIGHT:PASS unknown-region-attributes
+KM:PMMPREFLIGHT:PASS unknown-region-type
+KM:PMMPREFLIGHT:PASS region-range-overflow
+KM:PMMPREFLIGHT:PASS unaligned-region-base
+KM:PMMPREFLIGHT:PASS unaligned-region-length
+KM:PMMPREFLIGHT:PASS overlapping-regions
+KM:PMMPREFLIGHT:PASS empty-physical-map
+KM:PMMPREFLIGHT:PASS physical-address-out-of-range
+KM:PMMPREFLIGHT:PASS bitmap-not-in-reserved-region
+KM:PMMPREFLIGHT:PASS bitmap-spans-adjacent-nonusable-regions
+KM:PMMPREFLIGHT:PASS bitmap-backing-gap-rejected
+KM:PMMPREFLIGHT:PASS bitmap-backing-usable-page-rejected
+KM:PMMPREFLIGHT:COMPLETE
+KM:PMMTEST:BEFORE
+KM:PMMTEST:OK
+KM:VMM:BEFORE
+KM:VMM:OK
+KM:VMMTEST:BEFORE
+KM:VMMTEST:PHYSADDR:PASS
+KM:VMMTEST:OK
+KM:VMMTEST:ADDRESS:BEFORE
+KM:VMMTEST:PASS upper-half-canonical-map
+KM:VMMTEST:PASS upper-half-first-byte
+KM:VMMTEST:PASS upper-half-last-byte
+KM:VMMTEST:PASS upper-half-unmap
+KM:VMMTEST:PASS failed-translate-preserves-output
+KM:VMMTEST:PASS recursive-slot-map-rejected
+KM:VMMTEST:PASS recursive-slot-translate-rejected
+KM:VMMTEST:PASS recursive-slot-unmap-rejected
+KM:VMMTEST:PASS address-edge-double-unmap-rejected
+KM:VMMTEST:PASS address-edge-unaligned-virtual-rejected
+KM:VMMTEST:PASS address-edge-noncanonical-virtual-rejected
+KM:VMMTEST:PASS address-edge-unaligned-physical-rejected
+KM:VMMTEST:PASS address-edge-out-of-range-physical-rejected
+KM:VMMTEST:PASS address-edge-present-required
+KM:VMMTEST:PASS address-edge-unknown-flag-rejected
+KM:VMMTEST:PASS address-edge-writable-executable-rejected
+KM:VMMTEST:PASS address-edge-physical-free
+KM:VMMTEST:ADDRESS:COMPLETE
+KM:VMMTEST:RANGEUNMAP:BEFORE
+KM:VMMTEST:PASS range-unmap-setup-map
+KM:VMMTEST:PASS range-unmap-setup-translation
+KM:VMMTEST:PASS range-unmap-wrong-physical-rejected
+KM:VMMTEST:PASS range-unmap-hole-rejected
+KM:VMMTEST:PASS range-unmap-preflight-failure-is-atomic
+KM:VMMTEST:PASS range-unmap-unaligned-virtual-rejected
+KM:VMMTEST:PASS range-unmap-unaligned-size-rejected
+KM:VMMTEST:PASS range-unmap-zero-size-rejected
+KM:VMMTEST:PASS range-unmap-oversized-range-rejected
+KM:VMMTEST:PASS range-unmap-active-stack-rejected
+KM:VMMTEST:PASS range-unmap-caller-continuation-rejected
+KM:VMMTEST:PASS range-unmap-recursive-slot-rejected
+KM:VMMTEST:PASS range-unmap-valid-range-accepted
+KM:VMMTEST:PASS range-unmap-translation-removed
+KM:VMMTEST:PASS range-unmap-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-physical-frame-free
+KM:VMMTEST:PASS range-unmap-multipage-backing-contiguous
+KM:VMMTEST:PASS range-unmap-multipage-first-map
+KM:VMMTEST:PASS range-unmap-multipage-second-map
+KM:VMMTEST:PASS range-unmap-multipage-translations
+KM:VMMTEST:PASS range-unmap-multipage-accepted
+KM:VMMTEST:PASS range-unmap-multipage-both-removed
+KM:VMMTEST:PASS range-unmap-multipage-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-second-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-translations
+KM:VMMTEST:PASS range-unmap-pt-boundary-accepted
+KM:VMMTEST:PASS range-unmap-pt-boundary-both-removed
+KM:VMMTEST:PASS range-unmap-pt-boundary-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-absent
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-still-absent
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-cleanup
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-physical-mismatch-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-cleanup
+KM:VMMTEST:RANGEUNMAP:COMPLETE
+KM:VMMTEST:ALIAS:BEFORE
+KM:VMMTEST:PASS alias-first-map
+KM:VMMTEST:PASS alias-second-map
+KM:VMMTEST:PASS alias-translations-match
+KM:VMMTEST:PASS alias-effective-flags-match
+KM:VMMTEST:PASS alias-first-unmap
+KM:VMMTEST:PASS alias-second-survives-first-unmap
+KM:VMMTEST:PASS alias-first-no-longer-translates
+KM:VMMTEST:PASS alias-second-unmap
+KM:VMMTEST:PASS alias-physical-free
+KM:VMMTEST:ALIAS:COMPLETE
+KM:VMMTEST:LARGEPAGE:BEFORE
+KM:VMMTEST:PASS large-page-test-architecture-state
+KM:VMMTEST:PASS large-page-test-base-map
+KM:VMMTEST:PASS large-page-test-table-addresses
+KM:VMMTEST:PASS large-page-pml4-map-rejected
+KM:VMMTEST:PASS large-page-pml4-unmap-rejected
+KM:VMMTEST:PASS large-page-pml4-translate-rejected
+KM:VMMTEST:PASS large-page-pml4-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pml4-effective-query-rejected
+KM:VMMTEST:PASS large-page-pml4-restored
+KM:VMMTEST:PASS large-page-pdpt-map-rejected
+KM:VMMTEST:PASS large-page-pdpt-unmap-rejected
+KM:VMMTEST:PASS large-page-pdpt-translate-rejected
+KM:VMMTEST:PASS large-page-pdpt-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pdpt-effective-query-rejected
+KM:VMMTEST:PASS large-page-pdpt-restored
+KM:VMMTEST:PASS large-page-pd-map-rejected
+KM:VMMTEST:PASS large-page-pd-unmap-rejected
+KM:VMMTEST:PASS large-page-pd-translate-rejected
+KM:VMMTEST:PASS large-page-pd-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pd-effective-query-rejected
+KM:VMMTEST:PASS large-page-pd-restored
+KM:VMMTEST:PASS large-page-mapping-survives-restoration
+KM:VMMTEST:PASS large-page-base-unmap
+KM:VMMTEST:PASS large-page-physical-free
+KM:VMMTEST:LARGEPAGE:COMPLETE
+KM:VMMTEST:NONPRESENT:BEFORE
+KM:VMMTEST:PASS nonpresent-test-architecture-state
+KM:VMMTEST:PASS nonpresent-test-base-map
+KM:VMMTEST:PASS nonpresent-test-table-addresses
+KM:VMMTEST:PASS nonpresent-pml4-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pml4-translate-rejected
+KM:VMMTEST:PASS nonpresent-pml4-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pml4-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pml4-entry-restored
+KM:VMMTEST:PASS nonpresent-pdpt-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-translate-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-entry-restored
+KM:VMMTEST:PASS nonpresent-pd-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pd-translate-rejected
+KM:VMMTEST:PASS nonpresent-pd-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pd-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pd-entry-restored
+KM:VMMTEST:PASS nonpresent-pt-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pt-translate-rejected
+KM:VMMTEST:PASS nonpresent-pt-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pt-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pt-entry-restored
+KM:VMMTEST:PASS nonpresent-pml4-remap-accepted
+KM:VMMTEST:PASS nonpresent-pml4-remap-translation
+KM:VMMTEST:PASS nonpresent-pml4-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pml4-remap-unmap
+KM:VMMTEST:PASS nonpresent-pml4-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pml4-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pdpt-remap-accepted
+KM:VMMTEST:PASS nonpresent-pdpt-remap-translation
+KM:VMMTEST:PASS nonpresent-pdpt-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pdpt-remap-unmap
+KM:VMMTEST:PASS nonpresent-pdpt-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pdpt-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pd-remap-accepted
+KM:VMMTEST:PASS nonpresent-pd-remap-translation
+KM:VMMTEST:PASS nonpresent-pd-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pd-remap-unmap
+KM:VMMTEST:PASS nonpresent-pd-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pd-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pt-remap-accepted
+KM:VMMTEST:PASS nonpresent-pt-remap-translation
+KM:VMMTEST:PASS nonpresent-pt-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pt-remap-unmap
+KM:VMMTEST:PASS nonpresent-pt-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pt-remap-physical-free
+KM:VMMTEST:PASS nonpresent-original-mapping-survives
+KM:VMMTEST:PASS nonpresent-base-unmap
+KM:VMMTEST:PASS nonpresent-physical-free
+KM:VMMTEST:NONPRESENT:COMPLETE
+KM:VMMTEST:PARENT:BEFORE
+KM:VMMTEST:PASS parent-contract-architecture-state
+KM:VMMTEST:PASS parent-contract-existing-pml4-valid
+KM:VMMTEST:PASS parent-contract-writable-sibling-map
+KM:VMMTEST:PASS parent-contract-writable-parent-restricted
+KM:VMMTEST:PASS parent-contract-writable-map-rejected
+KM:VMMTEST:PASS parent-contract-writable-parent-unchanged
+KM:VMMTEST:PASS parent-contract-readonly-sibling-stays-readonly
+KM:VMMTEST:PASS parent-contract-writable-sibling-unmap
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-map
+KM:VMMTEST:PASS parent-contract-user-parent-restricted
+KM:VMMTEST:PASS parent-contract-user-map-rejected
+KM:VMMTEST:PASS parent-contract-user-parent-unchanged
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-stays-supervisor
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-unmap
+KM:VMMTEST:PASS parent-contract-nx-parent-rejects-executable
+KM:VMMTEST:PASS parent-contract-nx-parent-preserved
+KM:VMMTEST:PASS parent-contract-nx-parent-allows-rw-nx
+KM:VMMTEST:PASS parent-contract-nx-leaf-effective
+KM:VMMTEST:PASS parent-contract-nx-leaf-unmap
+KM:VMMTEST:PASS parent-contract-parent-restored
+KM:VMMTEST:PASS parent-contract-physical-free-a
+KM:VMMTEST:PASS parent-contract-physical-free-b
+KM:VMMTEST:PARENT:COMPLETE
+KM:VMMTEST:DORMANT:BEFORE
+KM:VMMTEST:PASS dormant-permission-architecture-state
+KM:VMMTEST:PASS dormant-permission-existing-pml4-valid
+KM:VMMTEST:PASS dormant-writable-sibling-map
+KM:VMMTEST:PASS dormant-writable-leaf-hidden-by-parent
+KM:VMMTEST:PASS dormant-writable-trigger-rejected
+KM:VMMTEST:PASS dormant-writable-parent-remains-restricted
+KM:VMMTEST:PASS dormant-writable-leaf-remains-hidden
+KM:VMMTEST:PASS dormant-writable-sibling-unmap
+KM:VMMTEST:PASS dormant-user-sibling-map
+KM:VMMTEST:PASS dormant-user-leaf-hidden-by-parent
+KM:VMMTEST:PASS dormant-user-trigger-rejected
+KM:VMMTEST:PASS dormant-user-parent-remains-restricted
+KM:VMMTEST:PASS dormant-user-leaf-remains-hidden
+KM:VMMTEST:PASS dormant-user-sibling-unmap
+KM:VMMTEST:PASS dormant-permission-parent-restored
+KM:VMMTEST:PASS dormant-permission-free-a
+KM:VMMTEST:PASS dormant-permission-free-b
+KM:VMMTEST:DORMANT:COMPLETE
+KM:VMMTEST:PERMISSIONS:BEFORE
+KM:VMMTEST:PASS sibling-rw-nx-map
+KM:VMMTEST:PASS sibling-ro-executable-map
+KM:VMMTEST:PASS sibling-rw-nx-effective
+KM:VMMTEST:PASS sibling-ro-executable-effective
+KM:VMMTEST:PASS sibling-rw-nx-unmap
+KM:VMMTEST:PASS sibling-ro-executable-unmap
+KM:VMMTEST:PASS parent-test-architecture-state
+KM:VMMTEST:PASS parent-test-existing-pml4-entry
+KM:VMMTEST:PASS nx-parent-rejects-executable
+KM:VMMTEST:PASS nx-parent-rejection-preserves-entry
+KM:VMMTEST:PASS nx-parent-rejection-leaves-va-unmapped
+KM:VMMTEST:PASS nx-parent-allows-nx-leaf
+KM:VMMTEST:PASS nx-parent-effective-rw-nx
+KM:VMMTEST:PASS nx-parent-retained-after-nx-map
+KM:VMMTEST:PASS nx-parent-nx-leaf-unmap
+KM:VMMTEST:PASS nx-parent-restored
+KM:VMMTEST:PASS executable-map-after-parent-restore
+KM:VMMTEST:PASS executable-after-restore-unmap
+KM:VMMTEST:PASS supervisor-first-map
+KM:VMMTEST:PASS permission-parent-state-valid
+KM:VMMTEST:PASS user-map-rejected-by-supervisor-parent
+KM:VMMTEST:PASS user-map-preserves-parent
+KM:VMMTEST:PASS supervisor-leaf-remains-supervisor
+KM:VMMTEST:PASS permission-parent-restored
+KM:VMMTEST:PASS supervisor-first-unmap
+KM:VMMTEST:PASS permission-test-physical-a-free
+KM:VMMTEST:PASS permission-test-physical-b-free
+KM:VMMTEST:PERMISSIONS:OK
+KM:VMMTEST:PERMISSIONS:COMPLETE
+KM:MEMPERM:BEFORE
+KM:MEMPERM:PASS kernel-code
+KM:MEMPERM:PASS kernel-read-only-data
+KM:MEMPERM:PASS kernel-writable-data
+KM:MEMPERM:PASS active-kernel-stack
+KM:MEMPERM:PASS boot-info
+KM:MEMPERM:PASS memory-map
+KM:MEMPERM:PASS architecture-state
+KM:MEMPERM:PASS bootstrap-arena
+KM:MEMPERM:PASS firmware-stack
+KM:MEMPERM:PASS dedicated-kernel-stack
+KM:MEMPERM:PASS framebuffer
+KM:MEMPERM:OK
+KM:VMM:OWNERSHIP:BEFORE
+KM:VMM:OWNERSHIP:BUILT
+KM:VMM:OWNERSHIP:VALIDATED
+KM:VMM:OWNERSHIP:SWITCH:BEFORE
+KM:VMM:OWNERSHIP:SWITCHED
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS
+KM:VMM:OWNERSHIP:PASS kernel-code
+KM:VMM:OWNERSHIP:PASS active-stack
+KM:VMM:OWNERSHIP:PASS boot-info
+KM:VMM:OWNERSHIP:PASS framebuffer-policy
+KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:BEFORE
+KM:VMMTEST:PASS upper-half-canonical-map
+KM:VMMTEST:PASS upper-half-first-byte
+KM:VMMTEST:PASS upper-half-last-byte
+KM:VMMTEST:PASS upper-half-unmap
+KM:VMMTEST:PASS failed-translate-preserves-output
+KM:VMMTEST:PASS recursive-slot-map-rejected
+KM:VMMTEST:PASS recursive-slot-translate-rejected
+KM:VMMTEST:PASS recursive-slot-unmap-rejected
+KM:VMMTEST:PASS address-edge-double-unmap-rejected
+KM:VMMTEST:PASS address-edge-unaligned-virtual-rejected
+KM:VMMTEST:PASS address-edge-noncanonical-virtual-rejected
+KM:VMMTEST:PASS address-edge-unaligned-physical-rejected
+KM:VMMTEST:PASS address-edge-out-of-range-physical-rejected
+KM:VMMTEST:PASS address-edge-present-required
+KM:VMMTEST:PASS address-edge-unknown-flag-rejected
+KM:VMMTEST:PASS address-edge-writable-executable-rejected
+KM:VMMTEST:PASS address-edge-physical-free
+KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE
+KM:VMMTEST:PASS range-unmap-setup-map
+KM:VMMTEST:PASS range-unmap-setup-translation
+KM:VMMTEST:PASS range-unmap-wrong-physical-rejected
+KM:VMMTEST:PASS range-unmap-hole-rejected
+KM:VMMTEST:PASS range-unmap-preflight-failure-is-atomic
+KM:VMMTEST:PASS range-unmap-unaligned-virtual-rejected
+KM:VMMTEST:PASS range-unmap-unaligned-size-rejected
+KM:VMMTEST:PASS range-unmap-zero-size-rejected
+KM:VMMTEST:PASS range-unmap-oversized-range-rejected
+KM:VMMTEST:PASS range-unmap-active-stack-rejected
+KM:VMMTEST:PASS range-unmap-caller-continuation-rejected
+KM:VMMTEST:PASS range-unmap-recursive-slot-rejected
+KM:VMMTEST:PASS range-unmap-valid-range-accepted
+KM:VMMTEST:PASS range-unmap-translation-removed
+KM:VMMTEST:PASS range-unmap-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-physical-frame-free
+KM:VMMTEST:PASS range-unmap-multipage-backing-contiguous
+KM:VMMTEST:PASS range-unmap-multipage-first-map
+KM:VMMTEST:PASS range-unmap-multipage-second-map
+KM:VMMTEST:PASS range-unmap-multipage-translations
+KM:VMMTEST:PASS range-unmap-multipage-accepted
+KM:VMMTEST:PASS range-unmap-multipage-both-removed
+KM:VMMTEST:PASS range-unmap-multipage-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-second-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-translations
+KM:VMMTEST:PASS range-unmap-pt-boundary-accepted
+KM:VMMTEST:PASS range-unmap-pt-boundary-both-removed
+KM:VMMTEST:PASS range-unmap-pt-boundary-double-remove-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-absent
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-still-absent
+KM:VMMTEST:PASS range-unmap-pt-boundary-hole-cleanup
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-address
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-map
+KM:VMMTEST:PASS range-unmap-pt-boundary-physical-mismatch-rejected
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-preserved
+KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-cleanup
+KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:BEFORE
+KM:VMMTEST:PASS alias-first-map
+KM:VMMTEST:PASS alias-second-map
+KM:VMMTEST:PASS alias-translations-match
+KM:VMMTEST:PASS alias-effective-flags-match
+KM:VMMTEST:PASS alias-first-unmap
+KM:VMMTEST:PASS alias-second-survives-first-unmap
+KM:VMMTEST:PASS alias-first-no-longer-translates
+KM:VMMTEST:PASS alias-second-unmap
+KM:VMMTEST:PASS alias-physical-free
+KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:BEFORE
+KM:VMMTEST:PHYSADDR:PASS
+KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:BEFORE
+KM:VMMTEST:PASS large-page-test-architecture-state
+KM:VMMTEST:PASS large-page-test-base-map
+KM:VMMTEST:PASS large-page-test-table-addresses
+KM:VMMTEST:PASS large-page-pml4-map-rejected
+KM:VMMTEST:PASS large-page-pml4-unmap-rejected
+KM:VMMTEST:PASS large-page-pml4-translate-rejected
+KM:VMMTEST:PASS large-page-pml4-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pml4-effective-query-rejected
+KM:VMMTEST:PASS large-page-pml4-restored
+KM:VMMTEST:PASS large-page-pdpt-map-rejected
+KM:VMMTEST:PASS large-page-pdpt-unmap-rejected
+KM:VMMTEST:PASS large-page-pdpt-translate-rejected
+KM:VMMTEST:PASS large-page-pdpt-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pdpt-effective-query-rejected
+KM:VMMTEST:PASS large-page-pdpt-restored
+KM:VMMTEST:PASS large-page-pd-map-rejected
+KM:VMMTEST:PASS large-page-pd-unmap-rejected
+KM:VMMTEST:PASS large-page-pd-translate-rejected
+KM:VMMTEST:PASS large-page-pd-leaf-query-rejected
+KM:VMMTEST:PASS large-page-pd-effective-query-rejected
+KM:VMMTEST:PASS large-page-pd-restored
+KM:VMMTEST:PASS large-page-mapping-survives-restoration
+KM:VMMTEST:PASS large-page-base-unmap
+KM:VMMTEST:PASS large-page-physical-free
+KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:BEFORE
+KM:VMMTEST:PASS nonpresent-test-architecture-state
+KM:VMMTEST:PASS nonpresent-test-base-map
+KM:VMMTEST:PASS nonpresent-test-table-addresses
+KM:VMMTEST:PASS nonpresent-pml4-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pml4-translate-rejected
+KM:VMMTEST:PASS nonpresent-pml4-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pml4-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pml4-entry-restored
+KM:VMMTEST:PASS nonpresent-pdpt-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-translate-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pdpt-entry-restored
+KM:VMMTEST:PASS nonpresent-pd-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pd-translate-rejected
+KM:VMMTEST:PASS nonpresent-pd-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pd-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pd-entry-restored
+KM:VMMTEST:PASS nonpresent-pt-unmap-rejected
+KM:VMMTEST:PASS nonpresent-pt-translate-rejected
+KM:VMMTEST:PASS nonpresent-pt-leaf-query-rejected
+KM:VMMTEST:PASS nonpresent-pt-effective-query-rejected
+KM:VMMTEST:PASS nonpresent-pt-entry-restored
+KM:VMMTEST:PASS nonpresent-pml4-remap-accepted
+KM:VMMTEST:PASS nonpresent-pml4-remap-translation
+KM:VMMTEST:PASS nonpresent-pml4-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pml4-remap-unmap
+KM:VMMTEST:PASS nonpresent-pml4-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pml4-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pdpt-remap-accepted
+KM:VMMTEST:PASS nonpresent-pdpt-remap-translation
+KM:VMMTEST:PASS nonpresent-pdpt-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pdpt-remap-unmap
+KM:VMMTEST:PASS nonpresent-pdpt-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pdpt-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pd-remap-accepted
+KM:VMMTEST:PASS nonpresent-pd-remap-translation
+KM:VMMTEST:PASS nonpresent-pd-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pd-remap-unmap
+KM:VMMTEST:PASS nonpresent-pd-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pd-remap-physical-free
+KM:VMMTEST:PASS nonpresent-pt-remap-accepted
+KM:VMMTEST:PASS nonpresent-pt-remap-translation
+KM:VMMTEST:PASS nonpresent-pt-remap-effective-flags
+KM:VMMTEST:PASS nonpresent-pt-remap-unmap
+KM:VMMTEST:PASS nonpresent-pt-remap-original-restored
+KM:VMMTEST:PASS nonpresent-pt-remap-physical-free
+KM:VMMTEST:PASS nonpresent-original-mapping-survives
+KM:VMMTEST:PASS nonpresent-base-unmap
+KM:VMMTEST:PASS nonpresent-physical-free
+KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:BEFORE
+KM:VMMTEST:PASS parent-contract-architecture-state
+KM:VMMTEST:PASS parent-contract-existing-pml4-valid
+KM:VMMTEST:PASS parent-contract-writable-sibling-map
+KM:VMMTEST:PASS parent-contract-writable-parent-restricted
+KM:VMMTEST:PASS parent-contract-writable-map-rejected
+KM:VMMTEST:PASS parent-contract-writable-parent-unchanged
+KM:VMMTEST:PASS parent-contract-readonly-sibling-stays-readonly
+KM:VMMTEST:PASS parent-contract-writable-sibling-unmap
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-map
+KM:VMMTEST:PASS parent-contract-user-parent-restricted
+KM:VMMTEST:PASS parent-contract-user-map-rejected
+KM:VMMTEST:PASS parent-contract-user-parent-unchanged
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-stays-supervisor
+KM:VMMTEST:PASS parent-contract-supervisor-sibling-unmap
+KM:VMMTEST:PASS parent-contract-nx-parent-rejects-executable
+KM:VMMTEST:PASS parent-contract-nx-parent-preserved
+KM:VMMTEST:PASS parent-contract-nx-parent-allows-rw-nx
+KM:VMMTEST:PASS parent-contract-nx-leaf-effective
+KM:VMMTEST:PASS parent-contract-nx-leaf-unmap
+KM:VMMTEST:PASS parent-contract-parent-restored
+KM:VMMTEST:PASS parent-contract-physical-free-a
+KM:VMMTEST:PASS parent-contract-physical-free-b
+KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:BEFORE
+KM:VMMTEST:PASS dormant-permission-architecture-state
+KM:VMMTEST:PASS dormant-permission-existing-pml4-valid
+KM:VMMTEST:PASS dormant-writable-sibling-map
+KM:VMMTEST:PASS dormant-writable-leaf-hidden-by-parent
+KM:VMMTEST:PASS dormant-writable-trigger-rejected
+KM:VMMTEST:PASS dormant-writable-parent-remains-restricted
+KM:VMMTEST:PASS dormant-writable-leaf-remains-hidden
+KM:VMMTEST:PASS dormant-writable-sibling-unmap
+KM:VMMTEST:PASS dormant-user-sibling-map
+KM:VMMTEST:PASS dormant-user-leaf-hidden-by-parent
+KM:VMMTEST:PASS dormant-user-trigger-rejected
+KM:VMMTEST:PASS dormant-user-parent-remains-restricted
+KM:VMMTEST:PASS dormant-user-leaf-remains-hidden
+KM:VMMTEST:PASS dormant-user-sibling-unmap
+KM:VMMTEST:PASS dormant-permission-parent-restored
+KM:VMMTEST:PASS dormant-permission-free-a
+KM:VMMTEST:PASS dormant-permission-free-b
+KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:BEFORE
+KM:VMMTEST:PASS sibling-rw-nx-map
+KM:VMMTEST:PASS sibling-ro-executable-map
+KM:VMMTEST:PASS sibling-rw-nx-effective
+KM:VMMTEST:PASS sibling-ro-executable-effective
+KM:VMMTEST:PASS sibling-rw-nx-unmap
+KM:VMMTEST:PASS sibling-ro-executable-unmap
+KM:VMMTEST:PASS parent-test-architecture-state
+KM:VMMTEST:PASS parent-test-existing-pml4-entry
+KM:VMMTEST:PASS nx-parent-rejects-executable
+KM:VMMTEST:PASS nx-parent-rejection-preserves-entry
+KM:VMMTEST:PASS nx-parent-rejection-leaves-va-unmapped
+KM:VMMTEST:PASS nx-parent-allows-nx-leaf
+KM:VMMTEST:PASS nx-parent-effective-rw-nx
+KM:VMMTEST:PASS nx-parent-retained-after-nx-map
+KM:VMMTEST:PASS nx-parent-nx-leaf-unmap
+KM:VMMTEST:PASS nx-parent-restored
+KM:VMMTEST:PASS executable-map-after-parent-restore
+KM:VMMTEST:PASS executable-after-restore-unmap
+KM:VMMTEST:PASS supervisor-first-map
+KM:VMMTEST:PASS permission-parent-state-valid
+KM:VMMTEST:PASS user-map-rejected-by-supervisor-parent
+KM:VMMTEST:PASS user-map-preserves-parent
+KM:VMMTEST:PASS supervisor-leaf-remains-supervisor
+KM:VMMTEST:PASS permission-parent-restored
+KM:VMMTEST:PASS supervisor-first-unmap
+KM:VMMTEST:PASS permission-test-physical-a-free
+KM:VMMTEST:PASS permission-test-physical-b-free
+KM:VMMTEST:PERMISSIONS:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:OK
+KM:VMM:OWNERSHIP:POSTSWITCH:OK
+KM:FB:BEFORE
+KM:FB:OK
+KM:PIXEL:BEFORE
+KM:PIXEL:AFTER
+KM:CPU:FAULTTEST:BEFORE
+KM:CPU:FAULTTEST:PASS CR0-WP
+KM:CPU:FAULTTEST:PASS EFER-NXE
+KM:CPU:FAULTTEST:COMPLETE
