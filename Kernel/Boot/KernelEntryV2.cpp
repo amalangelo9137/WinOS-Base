@@ -341,6 +341,50 @@ namespace
 			require_cache_disable);
 	}
 
+	/*
+	 * Validate the complete page-table backing of a v4 resource descriptor
+	 * array without reading any descriptor bytes. Call only after the caller
+	 * has independently established the incoming root/recursive-slot trust
+	 * anchor and validated the boot-info header fields used below.
+	 */
+	bool PreVmmValidateResourceMapBackingWithReader(
+		uint64_t address,
+		uint64_t count,
+		uint32_t descriptor_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& reader)
+	{
+		constexpr uint64_t MaximumResourceCount = 64;
+		if (count == 0 || count > MaximumResourceCount ||
+			descriptor_size != sizeof(WINOS_BOOT_RESOURCE) ||
+			count > UINT64_MAX / descriptor_size)
+			return false;
+
+		const uint64_t bytes = count * descriptor_size;
+		return PreVmmValidateIdentityRangeWithReader(
+			address, bytes, alignof(WINOS_BOOT_RESOURCE),
+			root_physical, recursive_index, physical_limit, reader,
+			true, true);
+	}
+
+	bool PreVmmValidateResourceMapBacking(
+		uint64_t address,
+		uint64_t count,
+		uint32_t descriptor_size,
+		uint64_t root_physical,
+		uint32_t recursive_index,
+		uint64_t physical_limit)
+	{
+		uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER reader{
+			&root_context, &ReadLivePreVmmEntry };
+		return PreVmmValidateResourceMapBackingWithReader(
+			address, count, descriptor_size, root_physical,
+			recursive_index, physical_limit, reader);
+	}
+
 	struct PRE_VMM_SYNTHETIC_TABLES
 	{
 		uint64_t Root[512];
@@ -644,6 +688,49 @@ namespace
 				MakeRecursiveAddress(SyntheticRecursiveIndex, 0, 0, 0),
 				SyntheticRootPhysical, SyntheticRecursiveIndex,
 				SyntheticPhysicalLimit, reader, &info));
+
+		/* A 48-byte descriptor beginning 24 bytes before a page boundary
+		 * must have both backing pages verified before it can be read. */
+		ResetSyntheticPreVmmTables();
+		Check("resource-map-backing-valid-partial-boundary",
+			PreVmmValidateResourceMapBackingWithReader(
+				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+			0x7000 | SyntheticPresentWritableNx;
+		Check("resource-map-backing-rejects-second-page-mismatch",
+			!PreVmmValidateResourceMapBackingWithReader(
+				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		SyntheticPreVmmTables.Pt[
+			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+			~PreVmmPresent;
+		Check("resource-map-backing-rejects-unmapped-second-page",
+			!PreVmmValidateResourceMapBackingWithReader(
+				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("resource-map-backing-rejects-count-overflow",
+			!PreVmmValidateResourceMapBackingWithReader(
+				SyntheticVirtualPage, UINT64_MAX,
+				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+
+		ResetSyntheticPreVmmTables();
+		Check("resource-map-backing-rejects-invalid-stride",
+			!PreVmmValidateResourceMapBackingWithReader(
+				SyntheticVirtualPage, 1,
+				sizeof(WINOS_BOOT_RESOURCE) - 1, SyntheticRootPhysical,
+				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
 		DebugPortWrite(success ? "KM:BOOTVMM:TABLETEST:COMPLETE\n" :
 			"KM:BOOTVMM:TABLETEST:FAILURE\n");
