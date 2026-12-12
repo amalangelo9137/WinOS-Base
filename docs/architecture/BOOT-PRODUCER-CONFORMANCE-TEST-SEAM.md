@@ -26,11 +26,19 @@ Create a Debug-only SyntheticBootProducerFixture containing:
 
 1. A synthetic four-level page-table hierarchy and recursive PML4 entry.
 2. A bounded virtual-memory image containing the v3 boot-info object, x86-64 state, memory-region array, bootstrap arena, transition stack, dedicated kernel stack, and framebuffer backing.
-3. A page-table reader and a bounded metadata reader. The metadata reader must reject reads outside explicitly populated fixture pages.
+3. Two explicit reader interfaces:
+   - A page-table-entry reader for synthetic and live page-table walks. The core must obtain the recursive root entry through this reader too; it must not directly dereference the synthetic root.
+   - A metadata reader that copies a requested, already-validated object into a caller-provided local snapshot. The synthetic implementation rejects reads outside explicitly populated fixture pages. The live implementation performs the copy only after the core has proved the complete backing range and required permissions.
 4. A valid baseline layout in which boot-info, architecture state, and memory-map storage are separate from the bootstrap arena, but each is identity-backed, permission-checked, and page-isolated. This is intentional: the fixture must prove that the current valid producer layout is accepted without blanket arena containment.
 5. Mutation helpers that alter exactly one property per negative case.
 
-The live verifier should remain the production wrapper. If factoring is required, factor the proof/validation core behind injected readers; do not let the synthetic fixture call live CR3 operations or dereference synthetic addresses as native pointers.
+The live verifier should remain a thin production wrapper. The shared core should accept a boot-info address, the page-table reader, and the metadata reader; it should not accept a native boot-info pointer that it dereferences internally. The production wrapper checks that the supplied root matches active CR3, constructs live readers, and calls the core. The core obtains the recursive root entry through the page-table reader, proves the boot-info backing, then copies boot-info into a local snapshot through the metadata reader. It repeats this proof-then-copy sequence for architecture state before consuming state fields. It proves the complete memory-map backing before returning to later consumers.
+
+The current PRE_VMM_PAGE_TABLE_READER only abstracts page-table-entry reads. It does not abstract metadata loads, and the current verifier directly reads the recursive root entry, boot-info fields, and architecture-state fields. Therefore, adding only the page-table reader parameter is insufficient for a safe synthetic fixture; a distinct metadata reader is required.
+
+Do not use one global volatile read counter. Page-table reads are expected during backing proof, and later validation failures legitimately occur after earlier objects have been read. Instead, let the synthetic metadata-reader context maintain per-object read counters (at minimum boot-info, architecture-state, and memory-map). Assert zero boot-info reads when boot-info backing fails; assert zero architecture-state reads when architecture-state backing fails while allowing the already-proven boot-info snapshot read; and assert that no memory-map contents are read before its complete backing is proven. Keep this instrumentation inside the Debug fixture context, not as a global production counter.
+
+The fixture must also verify the root/recursive-slot proof through the injected page-table reader. The production wrapper alone performs the active-CR3 equality check; synthetic tests must not execute privileged CR3 operations.
 
 ## Required fixture cases
 
@@ -66,8 +74,9 @@ Every negative test must prove rejection occurs before the affected metadata byt
 
 ## Acceptance sequence
 
-1. Review the factoring design before modifying the live verifier.
-2. Implement the fixture and mutation cases without changing production behavior.
+1. Review the revised two-reader factoring design before modifying the live verifier.
+2. Factor the core with page-table and metadata readers; keep active-CR3 validation in the live wrapper and preserve production validation order.
+3. Implement the fixture and mutation cases without changing production behavior.
 3. Owner runs Debug x64 build and QEMU/OVMF; all fixture cases and the established full boot path must pass.
 4. Owner runs Release x64 build and QEMU/OVMF; synthetic fixture markers must be absent while the normal boot path succeeds.
 5. Obtain second-architect review of the fixture design and implementation.
