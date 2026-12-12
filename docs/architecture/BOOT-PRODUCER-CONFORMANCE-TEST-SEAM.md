@@ -1,6 +1,6 @@
 # Independent Boot Producer Conformance Test Seam
 
-Status: Debug-only synthetic fixture implemented on `main`; owner Debug x64/QEMU validation and second-architect implementation review are pending. No second real producer exists or is claimed to have been tested. The active x86-64 v3 ABI, live handoff path, and v4 validation-only status remain unchanged.
+Status: Synthetic fixture implementation approved and owner Debug/Release QEMU-validated. No independent non-current producer has been implemented or tested; that remains a separate Phase 1 compatibility gate.
 
 ## Goal
 
@@ -115,3 +115,10 @@ Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab` (dual-reader verifier core),
 The second architect returned **APPROVE WITH CONDITIONS** and explicitly chose to keep live-allocation memory classification as a producer-conformance obligation, not a generic v3 pre-VMM kernel rejection. v3 has no general kernel-image extent; loader-specific PE parsing and incomplete range checks remain out of the pre-VMM trust path. The fixture therefore uses its known synthetic physical layout in a separate producer-conformance oracle. This oracle is not reported as shared-core enforcement.
 
 The producer must classify all still-live handoff allocations (kernel image, page tables, stacks, boot-info, architecture state, memory-map storage, bootstrap arena, framebuffer, and other producer-owned allocations) as non-usable until the protocol defines a safe ownership-transfer/release point. v4 resource descriptors remain validation-only and do not authorize reclamation. No production code change was required for this architecture decision.
+
+
+## Final fixture validation — 2026-12-13
+
+The second architect approved the corrected fixture, including the effective-NX test expectation. Owner Debug x64/QEMU validation passed all 20 named fixture assertions and the established full boot path through CPU fault-test completion and six-pixel framebuffer output. Owner Release x64/QEMU validation also succeeded and displayed all six expected pixels. The fixture remains Debug-only and introduces no Release execution path.
+
+This document's fixture goal is complete. The fixture is not an independent bootloader and is not cross-producer compatibility evidence. The next work item is a separately implemented x86-64 producer that boots the same kernel under the existing v3 contract.
