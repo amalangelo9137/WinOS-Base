@@ -1212,6 +1212,185 @@ namespace
 		return success;
 	}
 
+
+	typedef bool (*PRE_VMM_READ_METADATA)(
+		void* context,
+		uint64_t address,
+		void* destination,
+		uint64_t size);
+
+	struct PRE_VMM_METADATA_READER
+	{
+		void* Context;
+		PRE_VMM_READ_METADATA ReadMetadata;
+	};
+
+	bool ReadLivePreVmmMetadata(
+		void*,
+		uint64_t address,
+		void* destination,
+		uint64_t size)
+	{
+		if (address == 0 || destination == nullptr || size == 0 ||
+			address > UINT64_MAX - (size - 1) ||
+			!IsCanonicalRange(address, size, 1))
+			return false;
+
+		const volatile uint8_t* source =
+			reinterpret_cast<const volatile uint8_t*>(
+				static_cast<uintptr_t>(address));
+		auto* output = static_cast<uint8_t*>(destination);
+		for (uint64_t index = 0; index < size; ++index)
+			output[index] = source[index];
+		return true;
+	}
+
+	/*
+	 * Shared consumer-side handoff verifier. Every metadata load is routed
+	 * through the injected metadata reader, and every page-table read,
+	 * including the recursive root slot, is routed through the PTE reader.
+	 * Callers must establish any execution-context preconditions (notably
+	 * active CR3 equality for the live path) before entering this core.
+	 */
+	bool PreVmmVerifyBootHandoffWithReaders(
+		uint64_t boot_info_address,
+		uint64_t root_physical,
+		uint64_t kernel_stack_top,
+		uint32_t recursive_index,
+		uint64_t physical_limit,
+		const PRE_VMM_PAGE_TABLE_READER& page_table_reader,
+		const PRE_VMM_METADATA_READER& metadata_reader)
+	{
+		if (page_table_reader.ReadEntry == nullptr ||
+			metadata_reader.ReadMetadata == nullptr ||
+			!PreVmmValidateBootInfoBackingWithReader(
+				boot_info_address, sizeof(WINOS_BOOT_INFO), root_physical,
+				recursive_index, physical_limit, page_table_reader))
+			return false;
+
+		_ReadBarrier();
+		_mm_lfence();
+
+		WINOS_BOOT_INFO boot_info{};
+		if (!metadata_reader.ReadMetadata(metadata_reader.Context,
+			boot_info_address, &boot_info, sizeof(boot_info)))
+			return false;
+
+		if (boot_info.Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+			boot_info.Version != WINOS_BOOT_PROTOCOL_VERSION ||
+			boot_info.HeaderSize < sizeof(WINOS_BOOT_INFO) ||
+			boot_info.Architecture != WINOS_BOOT_ARCH_X86_64 ||
+			boot_info.Flags != 0 || boot_info.Reserved != 0 ||
+			boot_info.ArchitectureDataSize <
+				sizeof(WINOS_BOOT_X86_64_STATE))
+			return false;
+
+		if (!PreVmmValidateIdentityRangeWithReader(
+				boot_info.ArchitectureDataAddress,
+				sizeof(WINOS_BOOT_X86_64_STATE),
+				alignof(WINOS_BOOT_X86_64_STATE), root_physical,
+				recursive_index, physical_limit, page_table_reader,
+				true, true))
+			return false;
+
+		_ReadBarrier();
+		_mm_lfence();
+
+		WINOS_BOOT_X86_64_STATE state{};
+		if (!metadata_reader.ReadMetadata(metadata_reader.Context,
+			boot_info.ArchitectureDataAddress, &state, sizeof(state)))
+			return false;
+
+		if (state.Flags != 0 ||
+			state.PageTableRootPhysicalAddress != root_physical ||
+			state.PageTableRootVirtualAddress != root_physical ||
+			state.RecursiveMappingIndex != recursive_index ||
+			state.KernelStackBase == 0 ||
+			state.KernelStackSize < PreVmmPageSize ||
+			(state.KernelStackBase & PreVmmPageMask) != 0 ||
+			(state.KernelStackSize & PreVmmPageMask) != 0 ||
+			state.KernelStackBase >
+				UINT64_MAX - state.KernelStackSize ||
+			state.KernelStackBase + state.KernelStackSize != kernel_stack_top ||
+			state.StackBase == 0 || state.StackSize < PreVmmPageSize ||
+			(state.StackBase & PreVmmPageMask) != 0 ||
+			(state.StackSize & PreVmmPageMask) != 0 ||
+			state.StackBase > UINT64_MAX - state.StackSize)
+			return false;
+
+		if (!PreVmmValidateIdentityRangeWithReader(
+				state.StackBase, state.StackSize, PreVmmPageSize,
+				root_physical, recursive_index, physical_limit,
+				page_table_reader, true, true) ||
+			!PreVmmValidateIdentityRangeWithReader(
+				state.KernelStackBase, state.KernelStackSize,
+				PreVmmPageSize, root_physical, recursive_index,
+				physical_limit, page_table_reader, true, true))
+			return false;
+
+		volatile uint8_t current_stack_probe = 0;
+		const uint64_t current_stack_address =
+			reinterpret_cast<uint64_t>(&current_stack_probe);
+		if (current_stack_address < state.StackBase ||
+			current_stack_address >= state.StackBase + state.StackSize)
+			return false;
+
+		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info.BootstrapMemory;
+		WinOS::Memory::BootstrapMemoryLayout arena_layout{};
+		if (arena.VirtualAddress != arena.PhysicalAddress ||
+			!WinOS::Memory::ValidateBootstrapMemoryLayout(
+				arena, PreVmmPageSize, physical_limit, &arena_layout) ||
+			!WinOS::Memory::IsBootstrapPageTableRootInPool(
+				arena_layout, root_physical) ||
+			!PreVmmValidateIdentityRangeWithReader(
+				arena.VirtualAddress, arena.Size, PreVmmPageSize,
+				root_physical, recursive_index, physical_limit,
+				page_table_reader, true, true))
+			return false;
+
+		if (!PreVmmValidateMemoryMapBackingWithReader(
+				boot_info.MemoryMapAddress, boot_info.MemoryMapCount,
+				boot_info.MemoryMapEntrySize, root_physical,
+				recursive_index, physical_limit, page_table_reader))
+			return false;
+
+		const WINOS_FRAMEBUFFER& framebuffer = boot_info.Framebuffer;
+		if ((framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0 ||
+			(framebuffer.Flags & (WINOS_FRAMEBUFFER_MAPPED |
+				WINOS_FRAMEBUFFER_WRITABLE)) !=
+				(WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
+			framebuffer.VirtualAddress != framebuffer.PhysicalAddress ||
+			!PreVmmValidateIdentityRangeWithReader(
+				framebuffer.VirtualAddress, framebuffer.Size, 1,
+				root_physical, recursive_index, physical_limit,
+				page_table_reader, true, true, true))
+			return false;
+
+		if (boot_info.MemoryMapCount >
+			UINT64_MAX / boot_info.MemoryMapEntrySize)
+			return false;
+		const uint64_t memory_map_bytes =
+			boot_info.MemoryMapCount * boot_info.MemoryMapEntrySize;
+		const BOOT_HANDOFF_RANGE owned_ranges[] =
+		{
+			{ boot_info_address, sizeof(WINOS_BOOT_INFO) },
+			{ boot_info.ArchitectureDataAddress,
+				sizeof(WINOS_BOOT_X86_64_STATE) },
+			{ boot_info.MemoryMapAddress, memory_map_bytes },
+			{ arena.VirtualAddress, arena.Size },
+			{ state.StackBase, state.StackSize },
+			{ state.KernelStackBase, state.KernelStackSize },
+			{ framebuffer.VirtualAddress, framebuffer.Size }
+		};
+		return AreBootHandoffRangesDisjoint(
+			owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]));
+	}
+
+	/*
+	 * Live wrapper: preserve the active-CR3 precondition, then supply readers
+	 * that access the current producer hierarchy and its already-validated
+	 * identity-mapped metadata.
+	 */
 	bool PreVmmVerifyBootHandoff(
 		const WINOS_BOOT_INFO* boot_info,
 		uint64_t root_physical,
@@ -1222,135 +1401,17 @@ namespace
 		if ((__readcr3() & PreVmmAddressMask) != root_physical)
 			return false;
 
-		const volatile uint64_t* root =
-			reinterpret_cast<const volatile uint64_t*>(
-				static_cast<uintptr_t>(root_physical));
-		const uint64_t recursive_entry = root[recursive_index];
-		if ((recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
-			(PreVmmPresent | PreVmmWritable) ||
-			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
-			(recursive_entry & PreVmmNoExecute) == 0 ||
-			(recursive_entry & PreVmmAddressMask) != root_physical)
-			return false;
+		uint64_t root_context = root_physical;
+		const PRE_VMM_PAGE_TABLE_READER page_table_reader{
+			&root_context, &ReadLivePreVmmEntry };
+		const PRE_VMM_METADATA_READER metadata_reader{
+			nullptr, &ReadLivePreVmmMetadata };
 
-		const uint64_t boot_info_address =
-			reinterpret_cast<uint64_t>(boot_info);
-		if (!PreVmmValidateBootInfoBacking(
-			boot_info_address, sizeof(WINOS_BOOT_INFO), root_physical,
-			recursive_index, physical_limit))
-			return false;
-
-		/* Keep metadata loads after the mapping proof and block speculation. */
-		_ReadBarrier();
-		_mm_lfence();
-		/* The boot-info object is now mapped, identity-backed and readable. */
-		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
-			boot_info->Version != WINOS_BOOT_PROTOCOL_VERSION ||
-			boot_info->HeaderSize < sizeof(WINOS_BOOT_INFO) ||
-			boot_info->Architecture != WINOS_BOOT_ARCH_X86_64 ||
-			boot_info->Flags != 0 || boot_info->Reserved != 0)
-			return false;
-
-		if (boot_info->ArchitectureDataSize <
-			sizeof(WINOS_BOOT_X86_64_STATE) ||
-			!PreVmmValidateIdentityRange(
-				boot_info->ArchitectureDataAddress,
-				sizeof(WINOS_BOOT_X86_64_STATE),
-				alignof(WINOS_BOOT_X86_64_STATE), root_physical,
-				recursive_index, physical_limit, true, true))
-			return false;
-
-		_ReadBarrier();
-		_mm_lfence();
-		const auto* state =
-			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
-				boot_info->ArchitectureDataAddress);
-		if (state->Flags != 0 ||
-			state->PageTableRootPhysicalAddress != root_physical ||
-			state->PageTableRootVirtualAddress != root_physical ||
-			state->RecursiveMappingIndex != recursive_index ||
-			state->KernelStackBase == 0 ||
-			state->KernelStackSize < PreVmmPageSize ||
-			(state->KernelStackBase & PreVmmPageMask) != 0 ||
-			(state->KernelStackSize & PreVmmPageMask) != 0 ||
-			state->KernelStackBase >
-				UINT64_MAX - state->KernelStackSize ||
-			state->KernelStackBase + state->KernelStackSize != kernel_stack_top ||
-			state->StackBase == 0 || state->StackSize < PreVmmPageSize ||
-			(state->StackBase & PreVmmPageMask) != 0 ||
-			(state->StackSize & PreVmmPageMask) != 0 ||
-			state->StackBase > UINT64_MAX - state->StackSize)
-			return false;
-
-		if (!PreVmmValidateIdentityRange(
-				state->StackBase, state->StackSize, PreVmmPageSize,
-				root_physical, recursive_index, physical_limit, true, true) ||
-			!PreVmmValidateIdentityRange(
-				state->KernelStackBase, state->KernelStackSize,
-				PreVmmPageSize, root_physical, recursive_index,
-				physical_limit, true, true))
-			return false;
-
-		volatile uint8_t current_stack_probe = 0;
-		const uint64_t current_stack_address =
-			reinterpret_cast<uint64_t>(&current_stack_probe);
-		if (current_stack_address < state->StackBase ||
-			current_stack_address >= state->StackBase + state->StackSize)
-			return false;
-
-		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
-		WinOS::Memory::BootstrapMemoryLayout arena_layout{};
-		if (arena.VirtualAddress != arena.PhysicalAddress ||
-			!WinOS::Memory::ValidateBootstrapMemoryLayout(
-				arena, PreVmmPageSize, physical_limit, &arena_layout) ||
-			!WinOS::Memory::IsBootstrapPageTableRootInPool(
-				arena_layout, root_physical) ||
-			!PreVmmValidateIdentityRange(
-				arena.VirtualAddress, arena.Size, PreVmmPageSize,
-				root_physical, recursive_index, physical_limit, true, true))
-			return false;
-
-		if (!PreVmmValidateMemoryMapBacking(
-			boot_info->MemoryMapAddress, boot_info->MemoryMapCount,
-			boot_info->MemoryMapEntrySize, root_physical,
-			recursive_index, physical_limit))
-			return false;
-
-		const WINOS_FRAMEBUFFER& framebuffer = boot_info->Framebuffer;
-		if ((framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0 ||
-			(framebuffer.Flags & (WINOS_FRAMEBUFFER_MAPPED |
-				WINOS_FRAMEBUFFER_WRITABLE)) !=
-				(WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
-			framebuffer.VirtualAddress != framebuffer.PhysicalAddress ||
-			!PreVmmValidateIdentityRange(
-				framebuffer.VirtualAddress, framebuffer.Size, 1,
-				root_physical, recursive_index, physical_limit,
-				true, true, true))
-			return false;
-
-		if (boot_info->MemoryMapCount >
-			UINT64_MAX / boot_info->MemoryMapEntrySize)
-			return false;
-		const uint64_t memory_map_bytes =
-			boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize;
-		const BOOT_HANDOFF_RANGE owned_ranges[] =
-		{
-			{ boot_info_address, sizeof(WINOS_BOOT_INFO) },
-			{ boot_info->ArchitectureDataAddress,
-				sizeof(WINOS_BOOT_X86_64_STATE) },
-			{ boot_info->MemoryMapAddress, memory_map_bytes },
-			{ arena.VirtualAddress, arena.Size },
-			{ state->StackBase, state->StackSize },
-			{ state->KernelStackBase, state->KernelStackSize },
-			{ framebuffer.VirtualAddress, framebuffer.Size }
-		};
-		if (!AreBootHandoffRangesDisjoint(
-			owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0])))
-			return false;
-
-		return true;
+		return PreVmmVerifyBootHandoffWithReaders(
+			reinterpret_cast<uint64_t>(boot_info), root_physical,
+			kernel_stack_top, recursive_index, physical_limit,
+			page_table_reader, metadata_reader);
 	}
-
 
 	bool ValidateBootTransitionInputs(
 		const WINOS_BOOT_INFO* boot_info,
