@@ -156,3 +156,12 @@ The owner reported the follow-up build working with all six framebuffer pixels r
 ## Current validation pending — two-page UnmapRange transaction
 
 The successful two-page transaction regression was added after that owner smoke report. It still requires a fresh Release x64 build and QEMU/OVMF run. Expected total named range-unmap assertions: 23 in each pre-switch and post-switch run.
+
+
+## Owner validation — multi-page transactional unmap — 2026-12-12
+
+The owner's complete Release x64 QEMU/OVMF log confirms all 23 named range-unmap assertions in both pre-switch and post-switch runs, including successful two-page mapping, contiguous backing verification, one-call removal, both translations disappearing, and double-remove rejection. The active kernel-owned address-space audit and downstream VMM suites passed; the run ended with KM:FB:OK and KM:PIXEL:AFTER. Optional CPU fault tests remain skipped because they are not enabled. Real-hardware validation remains outstanding.
+
+## Current validation pending — cross-page-table-boundary UnmapRange transaction
+
+Commit d0e8b97db0c1cf6c8e9f539d1248eb6ec0ad7280 adds seven assertions for a two-page transaction straddling a 2 MiB page-table boundary. The first alias is the last PTE in one PT and the second alias is the first PTE in the next PT. Expected total: 30 named range-unmap assertions in each pre-switch and post-switch run. Await owner Release x64 build and QEMU/OVMF serial log. No frames are freed by this test, and the EFI producer page-table allocation remains reserved.
