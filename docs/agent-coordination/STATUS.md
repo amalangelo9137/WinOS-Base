@@ -314,3 +314,20 @@ Implementation commits:
 Implemented on `main` in commit `a726df31429a8dda2e20884c1b4dbb3567cfc17a`. The handoff alias check now compares page-rounded inclusive backing extents rather than only logical byte ranges. This rejects disjoint metadata objects sharing a page, catches aliases across a page boundary, accepts page-boundary adjacency, and uses overflow-safe inclusive-end arithmetic. The same seven live handoff ranges are checked; no arena-containment assumption was added. The v3 structure layout is unchanged; v3 remains active and v4 validation-only.
 
 New synthetic cases are wired into the existing Debug startup preflight. Owner Debug x64 build and QEMU/OVMF validation are pending. No assistant build/runtime execution. After validation, obtain Claude review if findings warrant it; next Release checkpoint is due after this implementation cycle.
+
+
+## Compatibility audit — producer-neutral contract cleanup — 2026-12-12
+
+The source audit found no active EFI service or EFI descriptor dependency in the inspected kernel entry, PMM, VMM, stack-transition, or graphics source paths. The kernel project remains isolated from the EDK-II property sheet. The x86-64 kernel still requires a PE-capable producer using the Microsoft x64 entry ABI and the private RCX/RDX/R8/R9 handoff envelope; this is a deliberate loader contract, not a dependency on EFI.
+
+Clarified the producer-conformance guide and shared protocol comments:
+- Generic producer transition-stack terminology replaces EFI/firmware-specific wording in kernel-facing comments.
+- The PE relocation note now refers to any PE-capable producer.
+- The conformance guide distinguishes current EFI adapter memory-type translations from protocol requirements.
+- It explicitly preserves conservative PMM behavior: only `WINOS_MEMORY_USABLE` is allocatable; bootloader-reclaimable, ACPI-reclaimable, unknown, and uncovered ranges are not automatically reclaimed or allocated.
+- `KernelStackBase` is documented as a virtual address.
+- No second producer implementation or test is claimed.
+
+Commits: `f19b3a6`, `a73e093`, `dbe035f`, `4774c03`, `8d18fe3`, `f3070e3`.
+
+This was documentation/comment cleanup only. No protocol structure layout, runtime behavior, v3 dispatch, v4 validation-only status, PMM reclamation, or producer allocation behavior changed. No new build/runtime validation was performed. The owner previously confirmed Release x64 QEMU/OVMF smoke success after the page-granular handoff change; physical-machine validation remains outstanding.
