@@ -281,3 +281,21 @@ The helpers are not wired into the v4 metadata validator or any v4 dispatch path
 Owner-provided Debug x64 QEMU/OVMF log confirms all ten new backing assertions pass. The complete boot/VMM regression path continues through `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE`. Owner confirms Release x64 build succeeds and displays all six pixels. This validates the current change in Debug/QEMU and Release build configurations; physical hardware remains a Phase 1 closeout activity.
 
 **Release validation cadence:** run a Release x64 build approximately every five substantive implementation tasks, and earlier whenever a change touches build configuration, ABI, linker behavior, or Release-specific code. Continue Debug/QEMU testing for runtime-affecting changes. Documentation-only edits do not count toward the five-task interval.
+
+
+## Shared bootstrap-memory layout contract — 2026-12-12
+
+A source audit found that the early handoff verifier, PMM, and VMM independently validated overlapping parts of `WINOS_BOOTSTRAP_MEMORY`, with small differences. Added `Kernel/Memory/BootstrapMemoryLayout.h` as a shared structural validator. It checks arena physical/virtual extent arithmetic, canonical virtual range, physical-address limit, bitmap offset and rounded backing size, page-table-pool offset/size, bitmap/pool non-overlap, and derives the validated physical/virtual subranges. It separately exposes a root-in-pool predicate.
+
+The pre-VMM handoff verifier, PMM, and VMM now consume this shared layout result. Their separate responsibilities remain: pre-VMM proves the whole arena identity mapping and root placement; PMM proves bitmap backing is continuously covered by reserved/non-USABLE memory-map regions; VMM validates page-table address-mask constraints and recursive-root semantics. This is structural contract unification, not a replacement for mapping or memory-map coverage proof.
+
+Added `RunBootstrapMemoryLayoutTests` with valid layout, unaligned bitmap offset, bitmap/pool overlap, pool outside arena, physical-limit overflow, bitmap rounding overflow, noncanonical range, and root-outside-pool cases. The suite is enabled only with the existing Debug startup-preflight option.
+
+Implementation commits:
+- `c03a920c08d653609a21c4af80e6277d1d6c1781` — shared layout contract
+- `2798718046088395db4d5c8b1b7aea042ba5a978` — PMM uses shared contract
+- `425c703fc5800a282c2105d03ba95e8270bb1a4e` — VMM uses shared contract
+- `ee39f13331525503dd6c6abf5c70e07ac4957d62` — pre-VMM verifier uses shared contract
+- `7dc14eb3f4284a9909202e465b8d34c748d75467` — synthetic layout preflight suite
+
+**Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run, then Release x64 build if this is the fifth substantive implementation task or an earlier build concern emerges. No source build or runtime execution has been performed by the assistant. v3 remains active, v4 validation-only, no PMM reclamation policy changes, and the producer page-table allocation remains reserved.
