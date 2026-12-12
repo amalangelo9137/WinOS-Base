@@ -96,3 +96,16 @@ The transition-stack probe address is injected as a scalar because the synthetic
 Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab` (dual-reader verifier core), `e89a7da578848e3cd1fcd02b601f457baa3bf739` (inject transition-stack probe).
 
 **Validation status:** source refactor only. No Debug/Release build or QEMU/OVMF run has been performed for these commits. The synthetic producer fixture, bounded metadata reader, and per-object read-order assertions are not implemented yet. Next: implement the Debug-only fixture against the shared core, then owner-run Debug/QEMU validation before any Release checkpoint.
+
+
+## Open contract issue found during implementation review
+
+The current shared pre-VMM core proves the complete memory-map backing but deliberately does not consume memory-map entries. A source audit of `PhysicalMemoryManager::Initialize` shows that it validates map structure, non-overlap, page alignment, and bitmap backing, then uses `WINOS_MEMORY_USABLE` entries for allocation; it does not cross-check all still-live handoff allocations against the map before making those pages allocatable.
+
+The fixture plan's negative case requiring rejection when live image, stack, page-table, metadata, or arena pages are classified `WINOS_MEMORY_USABLE` therefore is not covered by the current verifier or PMM contract. The v3 boot-info also does not provide a general kernel-image extent, so the exact set of producer-owned live ranges that can be checked must be defined before implementing this assertion.
+
+Do not silently weaken the requested negative case or add an incomplete range check. Before implementing the fixture, obtain a focused architecture decision on whether to:
+- add a bounded memory-map policy validation step after full backing proof, with a precisely specified set of live physical extents and explicit behavior for the kernel image; or
+- keep this as a producer conformance obligation outside the current v3 kernel verifier, and revise the fixture's negative-case scope accordingly.
+
+The dual-reader source factoring is implemented, but this policy question blocks claiming the full fixture plan is ready for implementation.
