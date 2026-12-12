@@ -1,9 +1,9 @@
-# Current Task — Independent Boot Producer Conformance
+# Current Task — Independent x86-64 Boot Producer
 
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Synthetic producer fixture approved and Debug/Release QEMU-validated; independent producer design is next.
+**Status:** Design proposal committed; awaiting second-architect approval before implementation.
 
 ## Direction and scope
 
@@ -429,3 +429,14 @@ Before implementation:
 4. Obtain second-architect review of the proposed scope and acceptance criteria before coding.
 
 Keep protocol v3 active, v4 validation-only, PMM reclamation disabled, and the current EFI producer unchanged. The acceptance target is a separate producer booting the same kernel in QEMU/OVMF and satisfying the existing boot markers and six-pixel output. Physical-machine validation remains a separate Phase 1 closeout gate.
+
+
+## Independent producer design proposal — 2026-12-13
+
+Committed `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` (commit `f879564c6b85e4bfe5a6c41468a3ce74b8aa9fb9`).
+
+Proposed strategy: a second standalone UEFI application that independently loads/relocates the same PE kernel, allocates and classifies memory, builds four-level page tables, constructs the v3 handoff, and invokes the existing four-register entry contract. It may share the v3 protocol header and standard UEFI/EDK-II interfaces, but must not reuse `EFI/main.c`, `EFI/X64Paging.h`, or current producer helper implementations.
+
+The alternate executable will be packaged at a distinct path and launched explicitly in OVMF/UEFI Shell. The current EFI producer and default boot path remain unchanged. No kernel ABI change, v4 activation, or reclamation is in scope.
+
+**Awaiting Claude review:** validate that this is a meaningful independent-producer test, challenge the independence boundary, identify omitted v3 obligations, and approve or reject the acceptance criteria before any implementation.
