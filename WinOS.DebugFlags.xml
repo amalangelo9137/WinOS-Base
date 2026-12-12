@@ -16,6 +16,11 @@
         <sys:String>Startup Tests</sys:String>
       </Category.DisplayName>
     </Category>
+    <Category Name="CPU">
+      <Category.DisplayName>
+        <sys:String>CPU</sys:String>
+      </Category.DisplayName>
+    </Category>
     <Category Name="EFI">
       <Category.DisplayName>
         <sys:String>EFI</sys:String>
@@ -30,6 +35,16 @@
     </BoolProperty.DisplayName>
     <BoolProperty.Description>
       <sys:String>Runs synthetic EFI and kernel startup test suites in Debug builds. Mandatory boot-time integrity, mapping, permission, and ownership checks remain active regardless of this option.</sys:String>
+    </BoolProperty.Description>
+  </BoolProperty>
+  <BoolProperty Name="WinOSDebugRunCpuPermissionFaultTests"
+                Category="CPU"
+                DefaultValue="false">
+    <BoolProperty.DisplayName>
+      <sys:String>Run CPU permission fault tests (QEMU/OVMF only)</sys:String>
+    </BoolProperty.DisplayName>
+    <BoolProperty.Description>
+      <sys:String>Debug-only tests that deliberately trigger CPU permission exceptions to verify CR0.WP and EFER.NXE enforcement. Enabled automatically in Debug builds. Run Debug builds only in QEMU/OVMF; never boot a build with this option enabled on physical hardware. Release builds do not define the test macro.</sys:String>
     </BoolProperty.Description>
   </BoolProperty>
   <BoolProperty Name="WinOSDebugEfiForceMemoryMapGrowth"
