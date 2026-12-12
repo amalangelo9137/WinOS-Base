@@ -390,3 +390,18 @@ No public ABI or runtime policy changes are intended. v3 remains active; v4 vali
 A source audit found a mismatch in the fixture plan: the shared pre-VMM verifier proves memory-map backing but does not read map entries. `PhysicalMemoryManager::Initialize` validates structure and uses `WINOS_MEMORY_USABLE` entries for allocation, but does not cross-check every still-live producer allocation against those entries. The planned negative test for live image/stack/page-table/metadata/arena pages classified USABLE is therefore not currently enforceable by the verifier or PMM. The v3 boot-info also does not provide a general kernel-image extent, so the exact checkable ownership set is undefined. This is documented in `BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md` (commit `06de0f3432620344392183c283f245952e517c3e`).
 
 Do not implement a partial range check. Obtain a focused architecture decision: either define and implement a bounded post-backing memory-map ownership validator with exact live extents, or revise the fixture so this remains an explicit producer conformance obligation outside the v3 kernel verifier. The dual-reader factoring is source-only and still awaits owner Debug/QEMU validation; fixture implementation is paused at this design boundary.
+
+
+## Current task — synthetic boot producer conformance fixture
+
+Second-architect decision: **APPROVE WITH CONDITIONS**. Live-allocation memory classification remains a producer-conformance obligation, not a generic v3 pre-VMM kernel rejection. v3 has no general kernel-image extent; do not add loader-specific PE parsing or an incomplete live-range validator. The fixture's producer-only oracle uses its known synthetic layout and is reported separately from shared-core checks. v3 remains active; v4 remains validation-only with no reclamation.
+
+Implemented on `main` in `Kernel/Boot/KernelEntryV2.cpp` behind `WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS`:
+- A bounded synthetic four-level page-table hierarchy, including root identity and recursive-slot checks.
+- A bounded metadata reader with per-object counters for boot-info, architecture state, and memory-map storage.
+- Twenty assertions covering the valid external-metadata layout, boot-info backing failures before read, state backing/permission failures before read, memory-map backing/count/stride failures without map consumption, page-granular alias rejection, stack/arena/framebuffer failures, and the separate producer memory-classification oracle.
+- No synthetic CR3 installation, privileged CR3 operation, v3 ABI change, production behavior change, v4 activation, or reclamation.
+
+Source commits: `e20cfb4967e26a95e2fb4d32df4c2746643c7606`, `d59eebd0ab21e4a98063d7a956270500842d45d4`, `b2a322523d5ed2a72d8443fc2dc7c1f33d903fa1`, `3fcba70447c7effa47df486ebf62ab9176378744`, `c006b9f48f41c46f7ff5b1d055497367817fa208`. Documentation commits: `af3db2778a93129267b6297fa56bba7f909e2aff`, `1c16c9d9513d1ec595db9d5ebc044411683fe296`, `a6d571b95f832638543046bacaadf160d3f475a5`.
+
+**Validation is pending.** The source has not been built or run. Next gates: owner Debug x64 build + QEMU/OVMF and review of all 20 fixture markers; then Release x64 build + QEMU/OVMF confirming fixture markers/code are absent; then second-architect implementation review. A real independent producer boot remains a separate Phase 1 compatibility gate.
