@@ -214,7 +214,6 @@ static BOOLEAN ValidateBootResourceMap(
 static BOOLEAN BuildBootResourceMap(
 	WINOS_BOOT_RESOURCE* Resources, UINTN Capacity, UINTN* ResourceCount,
 	EFI_PHYSICAL_ADDRESS KernelBase, UINTN KernelPages,
-	EFI_PHYSICAL_ADDRESS KernelRawBase, UINTN KernelRawPages,
 	const WINOS_BOOTSTRAP_MEMORY* Arena,
 	EFI_PHYSICAL_ADDRESS KernelStackAllocationBase, UINTN KernelStackSize,
 	const WINOS_BOOT_X86_64_STATE* State, const WINOS_X64_PAGE_TABLES* Tables,
@@ -226,7 +225,7 @@ static BOOLEAN BuildBootResourceMap(
 	const UINT64 PageSize = EFI_PAGE_SIZE;
 	if (Resources == NULL || ResourceCount == NULL || Arena == NULL ||
 		State == NULL || Tables == NULL || KernelPages == 0 ||
-		KernelRawPages == 0 || KernelStackSize == 0 ||
+		KernelStackSize == 0 ||
 		(KernelStackSize & (PageSize - 1)) != 0 ||
 		Tables->PagesCount == 0 || Arena->Size == 0 ||
 		BootInfoPages == 0 || MemoryRegionsPages == 0 ||
@@ -238,7 +237,6 @@ static BOOLEAN BuildBootResourceMap(
 	const UINT64 KernelStackBase = KernelStackAllocationBase + PageSize;
 	const UINT64 KernelStackUpperGuard = KernelStackBase + KernelStackSize;
 	const UINT64 KernelImageSize = (UINT64)KernelPages * PageSize;
-	const UINT64 KernelRawSize = (UINT64)KernelRawPages * PageSize;
 	const UINT64 PageTableSize = (UINT64)Tables->PagesCount * PageSize;
 	const UINT64 BootInfoSize = (UINT64)BootInfoPages * PageSize;
 	const UINT64 MemoryRegionsSize = (UINT64)MemoryRegionsPages * PageSize;
@@ -252,9 +250,6 @@ static BOOLEAN BuildBootResourceMap(
 	WINOS_ADD_RESOURCE(KernelBase, KernelBase, KernelImageSize,
 		WINOS_BOOT_RESOURCE_KERNEL_IMAGE, WINOS_BOOT_OWNERSHIP_KERNEL,
 		WINOS_BOOT_RELEASE_NEVER_AUTOMATIC);
-	WINOS_ADD_RESOURCE(KernelRawBase, 0, KernelRawSize,
-		WINOS_BOOT_RESOURCE_OTHER, WINOS_BOOT_OWNERSHIP_PRODUCER,
-		WINOS_BOOT_RELEASE_AFTER_HANDOFF_CONSUMED);
 	WINOS_ADD_RESOURCE(State->StackBase, State->StackBase, State->StackSize,
 		WINOS_BOOT_RESOURCE_PRODUCER_STACK, WINOS_BOOT_OWNERSHIP_PRODUCER,
 		WINOS_BOOT_RELEASE_AFTER_STACK_TRANSITION);
@@ -2028,6 +2023,20 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
+	/* PE staging data is no longer referenced after handoff preparation. */
+	UINTN KernelRawPages = 0;
+	if (!CalculateLoaderPageCount(KernelFileSize, &KernelRawPages))
+		while (TRUE) __halt();
+
+	Status = gBS->FreePages(
+		(EFI_PHYSICAL_ADDRESS)(UINTN)KernelRaw, KernelRawPages);
+	if (EFI_ERROR(Status))
+	{
+		DEBUG_PRINT(ERROR, L"Failed to release consumed kernel staging pages: %r", Status);
+		while (TRUE) __halt();
+	}
+	KernelRaw = NULL;
+	DEBUG_PRINT(INFO, L"Released consumed kernel PE staging allocation (%u pages).", KernelRawPages);
 
 	/*
 	 * Construct and validate the v4 resource inventory in parallel with
@@ -2064,15 +2073,10 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE) __halt();
 	}
 
-	UINTN KernelRawPages = 0;
-	if (!CalculateLoaderPageCount(KernelFileSize, &KernelRawPages))
-		while (TRUE) __halt();
-
 	UINTN BootResourceCount = 0;
 	if (!BuildBootResourceMap(
 		BootResources, WINOS_EFI_BOOT_RESOURCE_CAPACITY, &BootResourceCount,
 		KernelBase, KernelPages,
-		(EFI_PHYSICAL_ADDRESS)(UINTN)KernelRaw, KernelRawPages,
 		&BootstrapMemory, KernelStackAllocationBase, KernelStackSize,
 		X64State, &X64PageTables,
 		WinOSBootInfoPhysical, WinOSBootInfoPages,
