@@ -353,3 +353,10 @@ The test seam plan now requires separate page-table-entry and metadata readers. 
 The proposed global volatile read counter is not adopted. Page-table reads are expected, and failure paths after the boot-info snapshot should not be expected to have zero total reads. Debug fixture context should track per-object metadata reads and assert the relevant object was not consumed before its backing proof.
 
 Plan update commit: c005b0144c01bc551128ce0b7f1ba85c8f80dfb2. No source edits, build, or runtime validation. Await targeted second-architect approval of the corrected seam before implementation.
+
+
+## Synthetic producer fixture — dual-reader factoring implemented
+
+Claude approved the revised two-reader seam. Source commits `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab` and `e89a7da578848e3cd1fcd02b601f457baa3bf739` factor the live pre-VMM handoff verifier into a shared core using injected page-table and metadata readers. The live wrapper retains active-CR3 equality validation. Boot-info and architecture-state snapshots are copied only after backing/permission validation; memory-map backing is fully checked before later consumers. The transition-stack probe address is injected to support deterministic synthetic stack validation.
+
+This is source-only and has not been built or run. The Debug-only fixture, bounded synthetic metadata reader, and per-object read-order assertions remain outstanding. v3 remains active, v4 validation-only, and no reclamation behavior changed. Next: implement the fixture, then obtain owner Debug x64/QEMU/OVMF validation.
