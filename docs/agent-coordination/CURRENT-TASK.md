@@ -367,3 +367,19 @@ Revised docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md to require two 
 Rejected the proposed single global volatile metadata counter. Page-table reads are expected, and later failures legitimately follow earlier metadata reads. Instead, the Debug fixture should maintain per-object metadata read counters and assert ordering precisely: boot-info backing failure => zero boot-info reads; architecture-state backing failure => zero architecture-state reads (while allowing the already validated boot-info snapshot); memory-map backing failure => no memory-map content reads.
 
 No source changes yet. This is a design refinement before implementation, preserving v3 ABI, production validation order, v4 validation-only status, and active-CR3 behavior. Plan update commit: c005b0144c01bc551128ce0b7f1ba85c8f80dfb2. Next: ask Claude to approve the corrected two-reader seam, then implement only after that review.
+
+
+## Synthetic producer fixture — dual-reader factoring implemented
+
+Claude returned **APPROVE** for the revised two-reader seam. The live verifier has now been factored in `Kernel/Boot/KernelEntryV2.cpp`:
+
+- `PreVmmVerifyBootHandoffWithReaders` accepts a boot-info address, page-table reader, metadata reader, and explicit transition-stack probe address.
+- Recursive-root and all lower page-table reads use the injected PTE reader.
+- Boot-info and architecture-state objects are copied into local snapshots only after full identity/backing/permission proof.
+- The complete memory-map array is proven before the verifier returns; no memory-map contents are consumed by this core.
+- The live wrapper retains active-CR3 equality validation and supplies live readers.
+- The transition-stack probe is injected as a scalar so a synthetic fixture can use its own modeled stack range.
+
+Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab`, `e89a7da578848e3cd1fcd02b601f457baa3bf739`.
+
+No public ABI or runtime policy changes are intended. v3 remains active; v4 validation-only; no reclamation changes. **Build/QEMU validation is pending.** The bounded synthetic metadata reader, fixture, and per-object read-order counters remain to be implemented. Do not treat this factoring checkpoint as fixture completion or Phase 1 closure.
