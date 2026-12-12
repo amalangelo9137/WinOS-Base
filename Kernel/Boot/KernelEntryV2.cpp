@@ -4668,8 +4668,8 @@ bool RunKernelOwnedAddressSpaceSmokeTests(const WINOS_BOOT_INFO* boot_info)
 
 
 /*
- * The kernel PE entry dispatches here while the firmware page tables are
- * still active. This function lives in the kernel image, so its next
+ * The kernel PE entry dispatches here while the producer-supplied page tables
+ * are still active. This function lives in the kernel image, so its next
  * instruction remains mapped after loading the producer's CR3.
  */
 extern "C" [[noreturn]] void KernelStartV2(
@@ -4698,8 +4698,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 	_disable();
 
 	/*
-	 * Keep executing on the firmware stack while the producer CR3 is active.
-	 * Boot Protocol v3 explicitly requires EFI to retain this stack mapping.
+	 * Keep executing on the transition stack while the producer CR3 is active.
+	 * Boot Protocol v3 requires the producer to retain this stack mapping.
 	 * The dedicated kernel stack is verified before the assembly transition.
 	 */
 	if ((cr4 & (1ULL << 7)) != 0)
