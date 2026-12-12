@@ -91,3 +91,16 @@ The root remains a trusted producer input. The current v3 contract now explicitl
 - `f76e2768137fbd3bc153b703f66a08db1fcf1f18` — v3 root identity trust contract documented without changing structure layout.
 
 The v3 in-memory structures remain unchanged. The private EFI-to-kernel call convention changed; the public v3 structure ABI did not. Local build and QEMU/OVMF validation of this implementation are still pending. Keep v4 dispatch, PMM integration, and resource reclamation disabled.
+
+
+## Review follow-up — C-01 trust boundary and shared bootstrap layout
+
+Current source cross-check confirms the highest-level C-01 bootstrap trust concern was addressed by the private four-register EFI-to-kernel transition envelope. EFI passes boot-info pointer, root physical address, kernel-stack top, and recursive index independently. PE entry forwards without dereferencing boot-info. KernelStartV2 installs producer CR3 while retaining the firmware stack, proves the boot-info object's identity backing before reading it, then proves architecture-state backing before reading it, and validates stack, arena, memory-map, and framebuffer ranges before stack transition.
+
+The proposal to require every metadata pointer to reside inside BootstrapMemory is rejected: the current EFI producer separately allocates/maps boot-info, architecture state, and memory-map storage. Their legitimacy is established through page-table backing verification, not arena containment.
+
+The review's missing ResourceMapCount condition is stale: v4 already contains ResourceMapCount and ResourceDescriptorSize, and the v4 validator bounds count, stride, and multiplication. The framebuffer cache-flag mismatch is also not supported by current code: EFI uses Present/Writable/NX plus PCD, and kernel checks those properties.
+
+A real maintainability issue was found: pre-VMM, PMM, and VMM independently validated overlapping bootstrap-arena layout fields. A shared structural contract was added in `Kernel/Memory/BootstrapMemoryLayout.h`, with eight synthetic tests. Mapping identity, page permissions, bitmap memory-map coverage, and root recursive semantics remain separate caller responsibilities.
+
+Implementation is committed on main; owner Debug/QEMU validation is pending. Do not activate v4 dispatch or reclaim producer page tables.
