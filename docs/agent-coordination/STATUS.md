@@ -165,3 +165,12 @@ The owner's complete Release x64 QEMU/OVMF log confirms all 23 named range-unmap
 ## Current validation pending — cross-page-table-boundary UnmapRange transaction
 
 Commit d0e8b97db0c1cf6c8e9f539d1248eb6ec0ad7280 adds seven assertions for a two-page transaction straddling a 2 MiB page-table boundary. The first alias is the last PTE in one PT and the second alias is the first PTE in the next PT. Expected total: 30 named range-unmap assertions in each pre-switch and post-switch run. Await owner Release x64 build and QEMU/OVMF serial log. No frames are freed by this test, and the EFI producer page-table allocation remains reserved.
+
+
+## Owner validation — cross-page-table-boundary transactional unmap — 2026-12-12
+
+The owner supplied a complete Release x64 QEMU/OVMF log. All 30 named range-unmap assertions passed in both pre-switch and post-switch runs, including the successful two-page transaction across a 2 MiB page-table boundary. The run continued through active ownership audit, all downstream VMM suites, framebuffer checks, and `KM:PIXEL:AFTER`. Optional CPU fault tests remain skipped (`NOT_ENABLED`); real-hardware validation remains outstanding. The EFI producer page-table allocation remains reserved.
+
+## Current task — cross-page-table-boundary UnmapRange failure atomicity
+
+Commit `b94f2aa5f57a29a95d5c71b907f933a08ce5a0fd` adds seven assertions for a rejected two-page transaction whose first page is mapped at the final PTE of one page table and whose second page is absent in the next table. It verifies the missing page is detected, the transaction is rejected, the first mapping remains intact, the hole remains absent, and cleanup succeeds. Expected total: 37 named range-unmap assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. No physical frames are freed.
