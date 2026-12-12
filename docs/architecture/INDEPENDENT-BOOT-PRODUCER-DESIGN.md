@@ -76,12 +76,15 @@ The alternate producer will allocate its own page-backed transition stack as `Ef
 Requirements:
 
 - Allocate the stack and its guard-page address space before the final-map/ExitBootServices phase.
-- Switch to the owned stack through a small ABI-correct assembly trampoline; preserve required nonvolatile registers and maintain Microsoft x64 alignment/shadow-space rules for every subsequent UEFI call.
+- Switch to the owned stack through a small assembly trampoline with an explicit register-save/restore contract. The trampoline must preserve every nonvolatile register it uses (RBX, RBP, RDI, RSI, and R12–R15), preserve the caller's required live nonvolatile values across the switch, establish the new stack top with correct alignment, and retain a recoverable old-stack value until the switch is complete. The transition is one-way for this producer path; it must not return to the old firmware stack after the final-map phase begins.
+- **Every Boot Services call after the switch must obey the Microsoft x64 ABI.** At each CALL instruction, the caller's RSP must be 16-byte aligned (RSP % 16 == 0); after the processor pushes the return address, the callee observes RSP % 16 == 8. The caller must reserve the 32-byte shadow/home area and any stack arguments. The firmware callee is required to preserve RBX, RBP, RDI, RSI, and R12–R15; the producer must preserve any live values it needs across calls. This distinction between call-site and callee-entry alignment must be checked in generated code/disassembly for every GetMemoryMap and ExitBootServices call, including retry paths. Do not interpret the callee-entry RSP % 16 == 8 rule as the call-site alignment.
+- Document the trampoline's exact save/restore sequence, stack alignment calculation, shadow-space ownership, and frame/unwind behavior. Preserve RBP and maintain a valid frame chain for any assembly frame that is required to participate in unwinding; provide the toolchain-required unwind metadata where applicable. Do not assume that firmware requires a frame-pointer chain if its ABI/unwind contract does not.
+- Before integrating the trampoline into the boot path, test it in isolation in a UEFI Shell application. From the switched stack, exercise AllocatePages and GetMemoryMap, verify alignment and shadow-space at the call boundaries, and verify that nonvolatile register sentinels survive each call.
 - Keep the stack mapped and writable under the firmware address space while Boot Services calls are still made.
 - Map its usable range identity-backed, writable, supervisor, and NX in the producer page tables. Leave the guard pages unmapped in the producer page tables.
 - Keep the usable range and backing allocation live and non-USABLE in the final WinOS memory map.
 - Prove immediately before the kernel entry call that the actual RSP lies within the declared `StackBase/StackSize` range.
-- Size the usable stack from compiler stack-usage data and the maximum preflight call path, with a documented safety margin. Do not copy the current producer's fixed window/minimum values. The initial proposed size is a design variable to be settled by that analysis before implementation.
+- **Design minimum: 256 KiB usable stack**, exclusive of guard pages. This is an initial minimum, not permission to skip measurement. The implementation's compiler stack-usage/call-graph analysis must show that the maximum reachable preflight path—including the trampoline, PE loading/relocation, allocation tracking, page-table construction/self-walk, final-map construction, and all retry-path frames—uses no more than 128 KiB. The remaining 128 KiB is a 100% safety margin. Add one unmapped guard page at each end; guard pages are additional to the 256 KiB usable range. Record the compiler report, call-path calculation, and measured/derived maximum in the implementation review. If the analyzed maximum exceeds 128 KiB, increase usable capacity to at least twice that maximum, rounded up to a page boundary; do not reduce the 256 KiB minimum. Implementation review is blocked until the concrete compiler/call-path analysis and margin are recorded. Do not copy the current producer's fixed window/minimum values.
 - The kernel retains this stack across the CR3 write and later switches one-way to the dedicated kernel stack. The alternate producer must not expect the kernel entry to return.
 
 ## 4. Repository layout, build isolation, and launch safety
@@ -134,7 +137,7 @@ The alternate producer must satisfy the source-derived contract in `WINOS_BOOTLO
 - Map PE headers as read-only and NX. Map code present/read-only/executable, read-only data present/read-only/NX, and writable data present/writable/NX. BSS must be zero-filled before entry.
 - Map boot-info, architecture state, memory map, arena, transition stack, and dedicated kernel stack present/writable/supervisor/NX. Map framebuffer present/writable/supervisor/NX with the required cache policy.
 - Independently walk the completed page tables before handoff and verify every required mapping, effective parent/leaf permissions, physical backing, recursive mapping, and root identity. Halt on table-store exhaustion or any failed mapping; never silently omit a mapping.
-- Calculate table-store capacity from the alternate producer's mapping plan. Keep all non-root live table pages outside the pool and track every table page as live/reserved.
+- Calculate table-store capacity from the alternate producer's own mapping plan; never copy the current producer's fixed page-table count. The sizing policy is: enumerate every planned virtual mapping and split it at page-size/large-page eligibility and canonical-region boundaries; derive the number of distinct PML4/PDP/PD/PT pages required after accounting for shared ancestors and the recursive slot; then add an explicit guard reserve of at least 25% (rounded up to whole pages, with a minimum of four pages). The resulting capacity is a checked upper bound for the planned hierarchy, not a magic constant. Track planned and consumed table pages, reject arithmetic overflow, and halt before writing beyond capacity. The implementation review must include the mapping-plan inputs, derived distinct-table-page count, guard reserve, and final capacity, and verify that changing the mapping plan changes the calculated capacity as expected. Keep all non-root live table pages outside the pool and track every table page as live/reserved.
 
 ### 5.3 Bootstrap arena, bitmap, and range separation
 
@@ -284,6 +287,16 @@ The independent-producer task passes only when all of the following are demonstr
 - The second architect reviews the actual alternate source, source-audit declaration, Debug/Release logs, forced relocation and retry logs, and screendumps.
 - The existing EFI producer and its default boot path remain unchanged.
 - A successful run establishes compatibility with this second UEFI producer implementation only. It does not prove non-UEFI loader support, universal UEFI firmware compatibility, GOP diversity, or physical-machine support.
+
+## 7.3 Transition-stack and capacity implementation evidence
+
+Before the alternate producer can pass implementation review, provide:
+- An isolated UEFI Shell trampoline test using AllocatePages and GetMemoryMap from the owned stack, with register sentinels and disassembly evidence for call-site alignment, 32-byte shadow space, and nonvolatile preservation.
+- Compiler stack-usage output and a maximum reachable preflight call-path calculation demonstrating the 256 KiB usable-stack minimum has at least the specified 100% margin. Increase the allocation if the measured bound exceeds 128 KiB.
+- A page-table mapping-plan worksheet or generated report showing distinct table-page demand, the 25%/minimum-four-page guard reserve, calculated capacity, and fail-closed exhaustion behavior.
+- A diff audit confirming recursive index 509 agrees in the PML4 entry, architecture-state field, and R9, with all three sourced from one validated local policy value.
+
+The optional near-guard stress scenario may be added as a separate QEMU-only robustness test after the basic stack proof; it is not a substitute for compiler/call-path sizing or the isolated ABI test.
 
 ## 8. Non-goals and preserved guardrails
 
