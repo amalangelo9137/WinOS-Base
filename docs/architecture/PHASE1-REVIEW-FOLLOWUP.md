@@ -110,3 +110,12 @@ The review's missing ResourceMapCount condition is stale: v4 already contains Re
 A real maintainability issue was found: pre-VMM, PMM, and VMM independently validated overlapping bootstrap-arena layout fields. A shared structural contract was added in `Kernel/Memory/BootstrapMemoryLayout.h`, with eight synthetic tests. Mapping identity, page permissions, bitmap memory-map coverage, and root recursive semantics remain separate caller responsibilities.
 
 Implementation is committed on main; owner Debug/QEMU validation is pending. Do not activate v4 dispatch or reclaim producer page tables.
+
+
+## Follow-up — page-granular handoff backing separation
+
+The byte-range disjointness check was strengthened to compare page-rounded inclusive backing extents. This closes the case where two logically disjoint metadata objects occupy different byte intervals within the same mapped page, and the case where ranges cross different page boundaries but share one backing page. The verifier validates nonzero ranges and overflow-safe inclusive byte ends before rounding outward with the page mask; using inclusive page ends avoids a potentially overflowing align-up operation. It accepts adjacency only when the next range begins on the following page.
+
+The live check covers boot-info, architecture state, memory-map storage, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer after each range's identity backing and policy have been verified. It does not require metadata or framebuffer to be inside BootstrapMemory. The EFI producer allocates boot-info, architecture state, and the region array as page-backed allocations; the EFI memory-map buffer is a pool allocation whose actual used extent is checked. v3 structures and layout remain unchanged. The v3 producer contract now documents page-level isolation; v3 remains active and v4 validation-only.
+
+Synthetic cases added: same-page byte-disjoint rejection, cross-page backing alias rejection, page-boundary adjacency acceptance, and separation across the canonical low/high halves. Existing overlap/containment/zero/overflow tests remain. Implementation commit: `a726df31429a8dda2e20884c1b4dbb3567cfc17a`. Owner Debug x64/QEMU validation is pending; no assistant build or runtime execution has been performed.

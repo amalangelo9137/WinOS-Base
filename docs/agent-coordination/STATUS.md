@@ -307,3 +307,10 @@ Implementation commits:
 - `7dc14eb3f4284a9909202e465b8d34c748d75467` — synthetic layout preflight suite
 
 **Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run, then Release x64 build if this is the fifth substantive implementation task or an earlier build concern emerges. No source build or runtime execution has been performed by the assistant. v3 remains active, v4 validation-only, no PMM reclamation policy changes, and the producer page-table allocation remains reserved.
+
+
+## Current task — page-granular boot handoff backing separation
+
+Implemented on `main` in commit `a726df31429a8dda2e20884c1b4dbb3567cfc17a`. The handoff alias check now compares page-rounded inclusive backing extents rather than only logical byte ranges. This rejects disjoint metadata objects sharing a page, catches aliases across a page boundary, accepts page-boundary adjacency, and uses overflow-safe inclusive-end arithmetic. The same seven live handoff ranges are checked; no arena-containment assumption was added. The v3 structure layout is unchanged; v3 remains active and v4 validation-only.
+
+New synthetic cases are wired into the existing Debug startup preflight. Owner Debug x64 build and QEMU/OVMF validation are pending. No assistant build/runtime execution. After validation, obtain Claude review if findings warrant it; next Release checkpoint is due after this implementation cycle.

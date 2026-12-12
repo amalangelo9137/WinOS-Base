@@ -302,3 +302,24 @@ Implementation commits:
 - `7dc14eb3f4284a9909202e465b8d34c748d75467` — synthetic layout preflight suite
 
 **Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run, then Release x64 build if this is the fifth substantive implementation task or an earlier build concern emerges. No source build or runtime execution has been performed by the assistant. v3 remains active, v4 validation-only, no PMM reclamation policy changes, and the producer page-table allocation remains reserved.
+
+
+## Current task — page-granular boot handoff backing separation
+
+Implemented on `main`; owner Debug x64 build and QEMU/OVMF validation pending.
+
+The live pre-VMM handoff verifier now rejects independently-owned objects whose byte ranges do not overlap but whose page-rounded backing extents share a page. Each range is validated for nonzero address/size and overflow-safe inclusive last byte, then compared using inclusive page-rounded bounds. This avoids align-up overflow at the top of the address space and preserves adjacency when the next object begins on the following page.
+
+The seven checked ranges remain boot-info, architecture state, memory-map array, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer. The producer's page-backed allocations and the firmware memory-map pool buffer remain distinct; no BootstrapMemory containment rule is added. The public v3 structure layout is unchanged; the v3 producer contract now documents page-level separation. v3 remains active; v4 remains validation-only.
+
+New Debug preflight cases:
+- accept-page-boundary-adjacency
+- reject-same-page-disjoint-objects
+- reject-cross-page-backing-alias
+- accept-canonical-half-boundary-separation
+
+Existing overlap, containment, zero-size, and arithmetic-overflow cases remain. Expected marker family remains `KM:BOOTRANGE:PREFLIGHT`.
+
+Implementation commit: `a726df31429a8dda2e20884c1b4dbb3567cfc17a` — Reject shared backing pages in boot handoff.
+
+**Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run. Require every named BOOTRANGE PASS marker and COMPLETE, followed by the established full boot path through `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE`. No build or runtime test has been performed by the assistant.

@@ -149,6 +149,14 @@ typedef struct WINOS_BOOT_X86_64_STATE {
  * ArchitectureDataAddress points to the structure selected by Architecture:
  * WINOS_BOOT_X86_64_STATE for x86-64 in protocol v3. It must be readable
  * throughout the initial handoff.
+ *
+ * For the active x86-64 v3 transition, the backing pages of independently
+ * owned handoff ranges must be pairwise disjoint: boot info, architecture
+ * state, memory-map storage, bootstrap arena, firmware stack, dedicated
+ * kernel stack, and framebuffer. Byte-level non-overlap is insufficient
+ * because two objects sharing one page also share the page's mapping and
+ * protection state. The kernel verifies this after proving each range's
+ * identity backing; producers must provide page-isolated ranges.
  */
 typedef struct WINOS_BOOT_INFO {
     uint64_t Magic;
