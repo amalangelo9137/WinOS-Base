@@ -1258,6 +1258,7 @@ namespace
 		uint64_t kernel_stack_top,
 		uint32_t recursive_index,
 		uint64_t physical_limit,
+		uint64_t current_stack_address,
 		const PRE_VMM_PAGE_TABLE_READER& page_table_reader,
 		const PRE_VMM_METADATA_READER& metadata_reader)
 	{
@@ -1328,9 +1329,6 @@ namespace
 				physical_limit, page_table_reader, true, true))
 			return false;
 
-		volatile uint8_t current_stack_probe = 0;
-		const uint64_t current_stack_address =
-			reinterpret_cast<uint64_t>(&current_stack_probe);
 		if (current_stack_address < state.StackBase ||
 			current_stack_address >= state.StackBase + state.StackSize)
 			return false;
@@ -1406,11 +1404,14 @@ namespace
 			&root_context, &ReadLivePreVmmEntry };
 		const PRE_VMM_METADATA_READER metadata_reader{
 			nullptr, &ReadLivePreVmmMetadata };
+		volatile uint8_t current_stack_probe = 0;
+		const uint64_t current_stack_address =
+			reinterpret_cast<uint64_t>(&current_stack_probe);
 
 		return PreVmmVerifyBootHandoffWithReaders(
 			reinterpret_cast<uint64_t>(boot_info), root_physical,
 			kernel_stack_top, recursive_index, physical_limit,
-			page_table_reader, metadata_reader);
+			current_stack_address, page_table_reader, metadata_reader);
 	}
 
 	bool ValidateBootTransitionInputs(
