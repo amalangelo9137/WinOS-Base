@@ -250,3 +250,16 @@ The pre-VMM synthetic hierarchy suite now covers a descriptor crossing a page bo
 **Not integrated:** the helper is intentionally not called by `ValidateBootInfoV4Metadata` or production dispatch. The current v4 metadata suite runs against synthetic ordinary memory before the trusted incoming-root verification stage. A future v4 consumer must first establish the register/CR3/recursive-slot trust anchor, prove the boot-info header backing, then validate the memory-map and resource-array backing before dereferencing either array. Keep v3 dispatch active, v4 validation-only, and all reclamation disabled. The 128-page producer page-table allocation remains reserved.
 
 **Owner validation pending:** build Debug x64 with startup preflight tests enabled and run QEMU/OVMF. Require all `KM:BOOTVMM:TABLETEST:PASS` cases including the five `resource-map-backing-*` assertions, followed by `KM:BOOTVMM:TABLETEST:COMPLETE`, `KM:BOOTVMM:VERIFIED`, downstream ownership/VMM checks, and `KM:PIXEL:AFTER`. Also build Release x64 to ensure the helper compiles without debug preflight execution. No build or QEMU run has been performed by the assistant.
+
+## Current task — pre-VMM boot-info and memory-map backing — 2026-12-12
+
+Commit `2143f9ce73436f2adbe8ed7a87b2c1ffefdd8e42` adds reader-backed and live-reader helpers for validating the complete boot-info object range and the complete strided memory-map array before their contents are consumed.
+
+- The live v3 handoff now calls the boot-info backing helper before reading the header fields.
+- After the trusted header is read, the live v3 handoff validates count/stride arithmetic and proves the complete memory-map array is identity-backed, writable, supervisor-only, and NX before later consumers iterate it.
+- Added ten synthetic page-table assertions: boot-info boundary crossing, second-page mismatch, unmapped second page, short object; memory-map boundary crossing, second-page mismatch, unmapped second page, count overflow, short stride, and empty array.
+- The helpers use the existing pre-VMM walker and synthetic reader. They do not dereference metadata while proving its backing.
+
+This is backing-verifier infrastructure, not a v4 consumer. The v4 metadata validator remains validation-only and is not wired to a live boot-info pointer. v3 remains active; no v4 dispatch, PMM integration, or reclamation is enabled. Keep the 128-page producer page-table allocation reserved.
+
+**Owner validation pending:** build Debug x64 with startup preflight tests enabled and run QEMU/OVMF. Require all ten new `KM:BOOTVMM:TABLETEST:PASS` assertions and `KM:BOOTVMM:TABLETEST:COMPLETE`, then the existing downstream ownership/VMM/framebuffer path through `KM:PIXEL:AFTER`. Also build Release x64. No local build or QEMU execution has been performed by the assistant.
