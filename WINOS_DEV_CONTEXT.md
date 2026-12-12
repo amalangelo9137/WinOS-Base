@@ -926,7 +926,7 @@ No project configuration or build behavior was changed.
 
 - Source review found that `RunCpuPermissionFaultTests()` was called unconditionally at the end of kernel initialization. It deliberately triggers a supervisor write-protection page fault and an NX instruction-fetch page fault. These tests are appropriate for QEMU/OVMF regression testing but must not run during the planned physical-machine validation.
 - Commit `66cd612` wraps both the test function and its invocation in `#if defined(WINOS_ENABLE_CPU_FAULT_TESTS)`. The default path emits `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`; enabling the macro runs the intentional fault tests. The macro must only be enabled for QEMU/OVMF, never for a physical machine.
-- README now documents this restriction. No project configuration defines the macro by default.
+- README documents this restriction. At the time of the original guard commit, no project configuration defined the macro by default; the current shared build setup now enables it automatically for Debug|x64 only, which is reserved for QEMU/OVMF.
 - This source change has not yet been compiled or boot-tested. Before any physical-machine test, the user must build Release | x64 and confirm in QEMU/OVMF that the boot completes with `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` and no `KM:CPU:FAULTTEST:BEFORE` marker.
 - The previously reported QEMU log validates the pre-guard implementation's fault-test behavior. It does not validate this new opt-in guard or the default skip path.
 
