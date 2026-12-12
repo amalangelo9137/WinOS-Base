@@ -93,6 +93,12 @@ The root remains a trusted producer input. The current v3 contract now explicitl
 The v3 in-memory structures remain unchanged. The private EFI-to-kernel call convention changed; the public v3 structure ABI did not. Local build and QEMU/OVMF validation of this implementation are still pending. Keep v4 dispatch, PMM integration, and resource reclamation disabled.
 
 
+## Follow-up — disjoint ownership of boot handoff ranges
+
+A further source hardening step addresses a gap not covered by mapping-backing proofs alone: two independently-owned handoff objects could otherwise alias the same identity-mapped pages. The live pre-VMM verifier now checks pairwise disjointness of boot-info, architecture state, memory-map storage, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer ranges. It uses inclusive last-byte arithmetic with overflow rejection, accepts adjacency, and rejects zero-sized ranges. This does not impose bootstrap-arena containment on separately allocated metadata or framebuffer MMIO.
+
+Synthetic Debug preflight cases cover adjacency, partial overlap, containment, zero-sized range, and arithmetic overflow. Commits: `f11f7ae5f54cd0fad5298f6e8eba8595b7179936` and `d928dc4e9bb20bd2d0a33afe24bc42cc164a1921`. Owner Debug/QEMU validation is pending; no assistant build/runtime test has been run. v3 remains active and v4 validation-only.
+
 ## Review follow-up — C-01 trust boundary and shared bootstrap layout
 
 Current source cross-check confirms the highest-level C-01 bootstrap trust concern was addressed by the private four-register EFI-to-kernel transition envelope. EFI passes boot-info pointer, root physical address, kernel-stack top, and recursive index independently. PE entry forwards without dereferencing boot-info. KernelStartV2 installs producer CR3 while retaining the firmware stack, proves the boot-info object's identity backing before reading it, then proves architecture-state backing before reading it, and validates stack, arena, memory-map, and framebuffer ranges before stack transition.
