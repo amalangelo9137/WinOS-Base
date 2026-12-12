@@ -123,14 +123,14 @@ typedef struct WINOS_BOOTSTRAP_MEMORY {
  * uses that mapping to access page-table levels without assuming that
  * arbitrary physical memory is identity-mapped.
  *
- * The firmware stack range remains mapped and writable during the transition.
+ * The producer transition-stack range remains mapped and writable during the transition.
  * The dedicated kernel stack is mapped read/write and non-executable. The
  * kernel entry switches to it before invoking kernel initialization.
  */
 typedef struct WINOS_BOOT_X86_64_STATE {
     uint64_t PageTableRootPhysicalAddress;
     uint64_t PageTableRootVirtualAddress;
-    uint64_t StackBase;             /* Firmware stack range retained for transition. */
+    uint64_t StackBase;             /* Producer transition-stack range retained for handoff. */
     uint64_t StackSize;
     uint64_t KernelStackBase;        /* Dedicated kernel stack physical/virtual base. */
     uint64_t KernelStackSize;
@@ -152,7 +152,7 @@ typedef struct WINOS_BOOT_X86_64_STATE {
  *
  * For the active x86-64 v3 transition, the backing pages of independently
  * owned handoff ranges must be pairwise disjoint: boot info, architecture
- * state, memory-map storage, bootstrap arena, firmware stack, dedicated
+ * state, memory-map storage, bootstrap arena, producer transition stack, dedicated
  * kernel stack, and framebuffer. Byte-level non-overlap is insufficient
  * because two objects sharing one page also share the page's mapping and
  * protection state. The kernel verifies this after proving each range's
