@@ -43,6 +43,7 @@
     </Link>
     <ClCompile>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug' and '$(WinOSDebugEfiForceMemoryMapGrowth)'=='true'">WINOS_EFI_TEST_FORCE_MEMORY_MAP_GROWTH;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug' and '$(WinOSDebugRunStartupPreflightTests)'=='true'">WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
