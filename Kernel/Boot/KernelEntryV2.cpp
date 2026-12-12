@@ -2724,6 +2724,81 @@ namespace
 				VirtualMemory.UnmapPage(MultiBase);
 		}
 
+		/*
+		 * Repeat the transaction across a 2 MiB page-table boundary. The first
+		 * alias occupies the final PTE in one page table; the second occupies
+		 * the first PTE in the next table.
+		 */
+		constexpr uint64_t PageTableBoundaryBase = Base + 511 * Page;
+		const bool boundary_is_aligned =
+			(PageTableBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
+				(2 * 1024 * 1024) - Page;
+		Check("range-unmap-pt-boundary-address", boundary_is_aligned);
+
+		bool boundary_first_mapped = false;
+		bool boundary_second_mapped = false;
+		if (backing_contiguous && boundary_is_aligned)
+		{
+			boundary_first_mapped = VirtualMemory.MapPage(
+				PageTableBoundaryBase, backing_physical, TestFlags);
+			Check("range-unmap-pt-boundary-first-map",
+				boundary_first_mapped);
+			if (boundary_first_mapped)
+			{
+				boundary_second_mapped = VirtualMemory.MapPage(
+					PageTableBoundaryBase + Page,
+					backing_second_physical, TestFlags);
+				Check("range-unmap-pt-boundary-second-map",
+					boundary_second_mapped);
+			}
+		}
+		else
+		{
+			Check("range-unmap-pt-boundary-first-map", false);
+			Check("range-unmap-pt-boundary-second-map", false);
+		}
+
+		uint64_t boundary_translation_first = UINT64_MAX;
+		uint64_t boundary_translation_second = UINT64_MAX;
+		const bool boundary_translations_valid =
+			boundary_first_mapped && boundary_second_mapped &&
+			VirtualMemory.Translate(
+				PageTableBoundaryBase, &boundary_translation_first) &&
+			VirtualMemory.Translate(
+				PageTableBoundaryBase + Page, &boundary_translation_second) &&
+			boundary_translation_first == backing_physical &&
+			boundary_translation_second == backing_second_physical;
+		Check("range-unmap-pt-boundary-translations",
+			boundary_translations_valid);
+
+		const bool boundary_unmapped = boundary_translations_valid &&
+			VirtualMemory.UnmapRange(
+				PageTableBoundaryBase, backing_physical, 2 * Page);
+		Check("range-unmap-pt-boundary-accepted", boundary_unmapped);
+
+		uint64_t boundary_after_first = UINT64_MAX;
+		uint64_t boundary_after_second = UINT64_MAX;
+		const bool boundary_removed =
+			boundary_unmapped &&
+			!VirtualMemory.Translate(
+				PageTableBoundaryBase, &boundary_after_first) &&
+			boundary_after_first == UINT64_MAX &&
+			!VirtualMemory.Translate(
+				PageTableBoundaryBase + Page, &boundary_after_second) &&
+			boundary_after_second == UINT64_MAX;
+		Check("range-unmap-pt-boundary-both-removed", boundary_removed);
+		Check("range-unmap-pt-boundary-double-remove-rejected",
+			boundary_unmapped && !VirtualMemory.UnmapRange(
+				PageTableBoundaryBase, backing_physical, 2 * Page));
+
+		if (!boundary_removed)
+		{
+			if (boundary_second_mapped)
+				VirtualMemory.UnmapPage(PageTableBoundaryBase + Page);
+			if (boundary_first_mapped)
+				VirtualMemory.UnmapPage(PageTableBoundaryBase);
+		}
+
 		return success;
 	}
 
