@@ -1600,8 +1600,9 @@ namespace
 		const uint64_t map_bytes =
 			fixture->BootInfo.MemoryMapCount *
 			fixture->BootInfo.MemoryMapEntrySize;
-		if (fixture->MemoryMapAddress > UINT64_MAX - map_bytes ||
-			address >= fixture->MemoryMapAddress &&
+		if (fixture->MemoryMapAddress > UINT64_MAX - map_bytes)
+			return false;
+		if (address >= fixture->MemoryMapAddress &&
 			address <= UINT64_MAX - size &&
 			address + size <= fixture->MemoryMapAddress + map_bytes)
 		{
