@@ -127,8 +127,8 @@ namespace WinOS::Architecture::X86_64
             !IsCanonical(arena.VirtualAddress))
             return false;
 
-        BootstrapMemoryLayout arena_layout{};
-        if (!ValidateBootstrapMemoryLayout(
+        WinOS::Memory::BootstrapMemoryLayout arena_layout{};
+        if (!WinOS::Memory::ValidateBootstrapMemoryLayout(
                 arena, PageSize, physical_address_limit_exclusive,
                 &arena_layout))
             return false;
@@ -142,7 +142,7 @@ namespace WinOS::Architecture::X86_64
         if ((pool_physical & ~AddressMask) != 0 ||
             ((pool_physical + arena_layout.PageTablePoolSize - PageSize) &
                 ~AddressMask) != 0 ||
-            !IsBootstrapPageTableRootInPool(arena_layout, root_physical) ||
+            !WinOS::Memory::IsBootstrapPageTableRootInPool(arena_layout, root_physical) ||
             state->PageTableRootVirtualAddress !=
                 pool_virtual + (root_physical - pool_physical))
             return false;
