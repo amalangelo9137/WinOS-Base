@@ -267,7 +267,7 @@ The repository's current Visual Studio debugger launch configuration uses QEMU w
 
 A successful build is not proof of a successful boot. Confirm the debug log and visible QEMU result when validating a change.
 
-The deliberate CR0.WP and NX page-fault tests are disabled by default. They are opt-in through the `WINOS_ENABLE_CPU_FAULT_TESTS` compile-time definition and must only be enabled in QEMU/OVMF. Do not enable them for a physical-machine boot.
+The deliberate CR0.WP and NX page-fault tests are enabled automatically in the Debug|x64 configuration through the shared WinOS Debug Flags. **Debug builds containing these tests are for QEMU/OVMF only; never boot them on physical hardware.** Release builds do not define `WINOS_ENABLE_CPU_FAULT_TESTS`, so the tests remain skipped.
 
 ## Contributing
 
