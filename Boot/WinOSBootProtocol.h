@@ -132,7 +132,7 @@ typedef struct WINOS_BOOT_X86_64_STATE {
     uint64_t PageTableRootVirtualAddress;
     uint64_t StackBase;             /* Producer transition-stack range retained for handoff. */
     uint64_t StackSize;
-    uint64_t KernelStackBase;        /* Dedicated kernel stack physical/virtual base. */
+    uint64_t KernelStackBase;        /* Dedicated kernel stack virtual base. */
     uint64_t KernelStackSize;
     uint32_t RecursiveMappingIndex; /* Valid PML4 index: 1..511; zero is reserved. */
     uint32_t Flags;                  /* Must be zero in protocol v3. */
