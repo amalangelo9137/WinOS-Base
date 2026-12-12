@@ -2859,6 +2859,68 @@ namespace
 		Check("range-unmap-pt-boundary-hole-cleanup",
 			hole_boundary_cleanup);
 
+		/*
+		 * Both pages are present, but the second aliases the first physical
+		 * frame instead of the next contiguous frame. UnmapRange must reject
+		 * the physical-extent mismatch without clearing either mapping.
+		 */
+		constexpr uint64_t MismatchBoundaryBase = Base + 2047 * Page;
+		const bool mismatch_boundary_is_aligned =
+			(MismatchBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
+				(2 * 1024 * 1024) - Page;
+		Check("range-unmap-pt-boundary-mismatch-address",
+			mismatch_boundary_is_aligned);
+
+		bool mismatch_first_mapped = false;
+		bool mismatch_second_mapped = false;
+		if (mismatch_boundary_is_aligned && backing_contiguous)
+		{
+			mismatch_first_mapped = VirtualMemory.MapPage(
+				MismatchBoundaryBase, backing_physical, TestFlags);
+			if (mismatch_first_mapped)
+			{
+				mismatch_second_mapped = VirtualMemory.MapPage(
+					MismatchBoundaryBase + Page,
+					backing_physical, TestFlags);
+			}
+		}
+		Check("range-unmap-pt-boundary-mismatch-first-map",
+			mismatch_first_mapped);
+		Check("range-unmap-pt-boundary-mismatch-second-map",
+			mismatch_second_mapped);
+
+		const bool mismatch_rejected =
+			mismatch_first_mapped && mismatch_second_mapped &&
+			!VirtualMemory.UnmapRange(
+				MismatchBoundaryBase, backing_physical, 2 * Page);
+		Check("range-unmap-pt-boundary-physical-mismatch-rejected",
+			mismatch_rejected);
+
+		uint64_t mismatch_first_after = UINT64_MAX;
+		const bool mismatch_first_preserved =
+			mismatch_rejected && VirtualMemory.Translate(
+				MismatchBoundaryBase, &mismatch_first_after) &&
+			mismatch_first_after == backing_physical;
+		Check("range-unmap-pt-boundary-mismatch-first-preserved",
+			mismatch_first_preserved);
+
+		uint64_t mismatch_second_after = UINT64_MAX;
+		const bool mismatch_second_preserved =
+			mismatch_rejected && VirtualMemory.Translate(
+				MismatchBoundaryBase + Page, &mismatch_second_after) &&
+			mismatch_second_after == backing_physical;
+		Check("range-unmap-pt-boundary-mismatch-second-preserved",
+			mismatch_second_preserved);
+
+		const bool mismatch_first_cleanup =
+			!mismatch_first_mapped ||
+			VirtualMemory.UnmapPage(MismatchBoundaryBase);
+		const bool mismatch_second_cleanup =
+			!mismatch_second_mapped ||
+			VirtualMemory.UnmapPage(MismatchBoundaryBase + Page);
+		Check("range-unmap-pt-boundary-mismatch-cleanup",
+			mismatch_first_cleanup && mismatch_second_cleanup);
+
 		return success;
 	}
 
