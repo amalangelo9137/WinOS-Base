@@ -323,3 +323,25 @@ Existing overlap, containment, zero-size, and arithmetic-overflow cases remain. 
 Implementation commit: `a726df31429a8dda2e20884c1b4dbb3567cfc17a` — Reject shared backing pages in boot handoff.
 
 **Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run. Require every named BOOTRANGE PASS marker and COMPLETE, followed by the established full boot path through `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE`. No build or runtime test has been performed by the assistant.
+
+## Compatibility audit — producer-neutral contract cleanup
+
+Source audit on current `main` confirmed that the kernel entry and core memory-management sources do not consume EFI services or EFI descriptor types. The kernel project remains isolated from the EDK-II property sheet. The active x86-64 entry remains a PE image using the Microsoft x64 calling convention and a private four-register handoff envelope (RCX boot-info, RDX root physical address, R8 dedicated kernel-stack top, R9 recursive index). This is an explicit producer contract, not an EFI dependency.
+
+The source-derived producer conformance guide was clarified to distinguish protocol requirements from current EFI-adapter translation choices. It now describes the producer transition stack generically, explains that an independent producer must provide compatible PE loading/relocation and the same entry ABI, and records the conservative memory-map rule: only explicitly USABLE pages are allocated; unknown, uncovered, and loader-owned ranges remain unavailable. No second producer is claimed to exist or have been tested.
+
+Producer-neutral terminology was corrected in:
+- `Kernel/main.cpp` — PE relocation comment.
+- `Kernel/Boot/KernelEntryV2.cpp` — producer page-table and transition-stack comments.
+- `Boot/WinOSBootProtocol.h` — transition-stack contract and virtual address comment for KernelStackBase.
+- `WINOS_BOOTLOADER_CONFORMANCE_X64.md` — current x86-64 producer conformance guide.
+
+Commits:
+- `f19b3a615947387302b6934867e6ee01dc48099e` — producer-neutral PE relocation comment.
+- `a73e09383a89c46b1ea5a45c6a2235b11e8d805d` — producer-neutral kernel transition comments.
+- `dbe035ffe96044ec2ff12d09971fc99025ea3953` — clarify producer-neutral conformance.
+- `4774c03964789daded7feea95621e53ec0c43061` — separate EFI memory translation from protocol policy.
+- `8d18fe33e388db58f6868ac104fc5de52de67e06` — producer-neutral stack wording in protocol header.
+- `f3070e3aac16492b75d5c1688eef389008469f7f` — clarify kernel stack address is virtual.
+
+No ABI layout, runtime behavior, v3 dispatch, v4 validation-only status, PMM reclamation, or producer allocation behavior changed. These were comment/documentation changes; no build or runtime validation is claimed. Next: second-architect review of the compatibility package, then a reusable producer-conformance test seam.
