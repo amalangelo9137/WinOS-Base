@@ -236,3 +236,24 @@ Added root-level `Build-EFI-Growth-Test.cmd` (commit `fdb7c4b29224b0e99b600b73fa
 The first shortcut revision built the entire solution, which unnecessarily compiled the kernel and editor for an EFI-only growth-path test. The owner reported that run failed before linking: the local checkout could not resolve the configured VisualUefi EDK-II forced include, and the kernel compile also reported SDK/boot-header include failures. The shortcut has been narrowed to build only `EFI/WinOS-EFI.vcxproj` in Release|x64 with `WinOSEfiForceMemoryMapGrowth=true`; it deliberately reuses the already-built kernel image. It now checks for the exact EDK-II forced-include file expected by `WinOS.props` (`..\\EDK-II\\BaseLib\\vshacks.h`) and reports a clear setup error before invoking MSBuild if absent. Commit: `82731d1b5464cd81b7477b83695886fc6d078252`.
 
 The owner must rerun the updated shortcut. The reported EDK-II path issue is a local dependency-layout problem and has not been resolved or validated by this change. Kernel include diagnostics from the full-solution build are avoided because the kernel project is no longer part of this focused EFI test build; they remain a separate issue if a full solution build is attempted.
+
+## Shared Visual Studio Debug Flags — 2026-12-12
+
+Added a single shared **WinOS Debug Flags** property page, imported by both EFI and Kernel projects only for Debug configurations. Release does not import the debug property sheet or consume its switches.
+
+Current options:
+- **Startup Tests → Run startup preflight test suites** (default off): enables the synthetic EFI and kernel startup test suites. EFI descriptor/map preflights, kernel transition/VMM synthetic tests, framebuffer descriptor tests, PMM/VMM regression suites, and post-switch smoke suites are now opt-in.
+- **EFI → Force EFI memory-map growth** (default off): enables the existing one-shot EFI growth-path injection.
+
+Mandatory production boot validation remains active regardless of these options: transition scalar and handoff mapping checks, framebuffer validation, PMM/VMM initialization, memory-region permission audit, kernel-owned address-space validation, and active-root ownership audit. Do not gate these safety/ownership checks behind Debug flags.
+
+Build-system changes:
+- Added WinOS.DebugFlags.props and WinOS.DebugFlags.xml.
+- Added an EFI Debug|x64 project configuration and mapped solution Debug|x64 to it (previously EFI Debug mapped to Release).
+- Kernel Debug now emits the .bin kernel artifact and copies it into the virtual drive.
+- Updated Build-EFI-Growth-Test.cmd to use the shared Debug property.
+- Release project configuration remains separate and does not define the debug test macros.
+
+Commits include: 93fcc963f79892c8697beedce53fdb1cfb49fbad, fe6588cfcfbcf03dd548d01fd3550ad133df09fe, 4c741f8827bfe03551ed679e7384c50478ca097e, dfcd6a2f4e8bc839f37c538eb29a9451704bf4b0, 6f0c9c748d66f2dba67ae3b4ba7734a5218e614e, 01a9e6c5b4297f59a4422bc493e4e496efcf5609, 718f1a0cf08a764cf04b9040a2e4b1376ad226d4.
+
+**Validation pending:** Visual Studio must reload the solution to discover the custom property page. Confirm the checkboxes appear in both EFI and Kernel Project Properties under Debug, then build Debug x64 with both options off and on as appropriate. Release x64 must build with neither test macro defined and must not run the optional preflight suites. No local VS/MSBuild build has been performed here. The existing EDK-II dependency path issue remains unresolved.
