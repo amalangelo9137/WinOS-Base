@@ -390,3 +390,12 @@ The corrected Debug-only `SyntheticBootProducerFixture` has completed its valida
 The fixture remains Debug-only. Its producer-classification oracle is explicitly a fixture-side conformance check, not a generic v3 kernel rejection. No v3 ABI change, v4 activation, or reclamation was introduced.
 
 **Next:** design a genuinely independent x86-64 producer for the existing v3 contract. The synthetic fixture is not an independent loader and does not close cross-producer compatibility. Keep the current EFI producer as the known-good baseline. Require a separate producer implementation, QEMU/OVMF boot, established kernel markers, and six-pixel output. Physical-machine validation remains outstanding for Phase 1 closeout.
+
+
+## Independent producer design proposal — awaiting review — 2026-12-13
+
+The synthetic fixture task is closed: second-architect APPROVED; owner Debug x64/QEMU passed all 20 fixture assertions and the full Debug boot path; owner Release x64/QEMU succeeded with all six framebuffer pixels.
+
+Added `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` proposing a separate standalone UEFI application as the second producer. It will independently implement PE loading/relocation, allocations and memory classification, x86-64 page tables, framebuffer setup, v3 metadata, ExitBootServices sequencing, and the exact existing entry envelope. Only the public v3 protocol definitions and standard UEFI/EDK-II interfaces may be shared. Existing producer implementation files/helpers are prohibited dependencies. The alternate binary must use a separate package path and must not replace the current default EFI boot path.
+
+This is a design proposal only. No alternate producer source/project has been created. Await Claude's architecture review before implementation. The target proves a second UEFI producer implementation, not non-UEFI loader support or universal firmware compatibility. Physical-machine validation remains outstanding.
