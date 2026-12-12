@@ -1,9 +1,9 @@
-# Current Task — C-01 Trusted Entry Transition
+# Current Task — Independent Boot Producer Conformance
 
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** C-01 QEMU smoke validation passed; synthetic hierarchy harness implemented on `main`; owner Release x64 build/QEMU validation pending.
+**Status:** Synthetic producer fixture approved and Debug/Release QEMU-validated; independent producer design is next.
 
 ## Direction and scope
 
@@ -405,3 +405,27 @@ Implemented on `main` in `Kernel/Boot/KernelEntryV2.cpp` behind `WINOS_DEBUG_RUN
 Source commits: `e20cfb4967e26a95e2fb4d32df4c2746643c7606`, `d59eebd0ab21e4a98063d7a956270500842d45d4`, `b2a322523d5ed2a72d8443fc2dc7c1f33d903fa1`, `3fcba70447c7effa47df486ebf62ab9176378744`, `c006b9f48f41c46f7ff5b1d055497367817fa208`. Documentation commits: `af3db2778a93129267b6297fa56bba7f909e2aff`, `1c16c9d9513d1ec595db9d5ebc044411683fe296`, `a6d571b95f832638543046bacaadf160d3f475a5`.
 
 **Validation is pending.** The source has not been built or run. Next gates: owner Debug x64 build + QEMU/OVMF and review of all 20 fixture markers; then Release x64 build + QEMU/OVMF confirming fixture markers/code are absent; then second-architect implementation review. A real independent producer boot remains a separate Phase 1 compatibility gate.
+
+
+## Synthetic boot producer fixture — final validation — 2026-12-13
+
+The corrected fixture implementation is now closed.
+
+- Second-architect review: **APPROVED**. The review accepted the corrected effective-NX assertion; production verifier logic was not weakened.
+- Owner Debug x64/QEMU run: all 20 named `KM:BOOTPRODUCER:FIXTURE:PASS` assertions passed, followed by `KM:BOOTPRODUCER:FIXTURE:COMPLETE`.
+- The same Debug run completed the established boot path, including PMM/VMM initialization, active-address-space ownership audit, permission checks, framebuffer, six-pixel output, and CPU fault tests.
+- Owner Release x64 build/QEMU run: succeeded and displayed all six expected framebuffer pixels. Debug-only fixture instrumentation is not part of the Release execution path.
+
+This closes the synthetic verifier-conformance task. It does **not** prove a separately implemented boot producer can satisfy the contract, and it does not establish physical-machine compatibility.
+
+## Next task — independent x86-64 boot producer design
+
+Define the smallest credible second producer for the existing v3 x86-64 contract. It must be a separately implemented producer path, not another fixture adapter or a renamed call into the current EFI producer.
+
+Before implementation:
+1. Compare realistic producer strategies against the current PE image, Microsoft x64 four-register entry envelope, four-level paging, bootstrap arena, memory map, and required framebuffer.
+2. Decide whether a standalone UEFI PE producer is the lowest-risk independent implementation, or whether a different loader can meet the contract without changing the kernel ABI.
+3. Define exactly what is independent and what may be shared (protocol structs and generic test utilities may be shared; producer-side PE loading, page-table construction, memory classification, and handoff assembly must not silently reuse the current producer implementation).
+4. Obtain second-architect review of the proposed scope and acceptance criteria before coding.
+
+Keep protocol v3 active, v4 validation-only, PMM reclamation disabled, and the current EFI producer unchanged. The acceptance target is a separate producer booting the same kernel in QEMU/OVMF and satisfying the existing boot markers and six-pixel output. Physical-machine validation remains a separate Phase 1 closeout gate.
