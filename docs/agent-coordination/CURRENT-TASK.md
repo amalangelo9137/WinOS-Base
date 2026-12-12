@@ -195,3 +195,23 @@ New assertions:
 - `range-unmap-multipage-double-remove-rejected`
 
 Commits: `7a4cf98a49f267900c5266325c27754f900b0ded`, `da438ff80575e3f26b3c2c5c7292023f2473a66b`. Owner Release x64 build/QEMU validation pending. The resource-lifetime audit remains unchanged: v3 active, v4 validation-only, producer page-table allocation reserved.
+
+
+## Owner validation — multi-page transactional unmap — 2026-12-12
+
+The owner supplied a complete Release x64 QEMU/OVMF serial log. All 23 named range-unmap assertions passed in both pre-switch and post-switch runs, including the seven successful two-page transaction assertions. The run continued through active kernel-owned address-space audit, all post-switch VMM suites, KM:FB:OK, and KM:PIXEL:AFTER. KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED remains an explicit optional-suite skip. This confirms the two-page transaction on QEMU/OVMF; real-hardware behavior remains unvalidated.
+
+## Next task — transactional unmap across a page-table boundary
+
+Added a second successful two-page regression that places the aliases on opposite sides of a 2 MiB page-table boundary: the first page is the final PTE in one page table and the second is the first PTE in the next. It verifies boundary placement, both mappings, contiguous physical translations, one-call transactional removal, both translations disappearing, and double-remove rejection. The existing two-page backing object is reused; its kernel-image physical pages are never freed.
+
+New assertions:
+- range-unmap-pt-boundary-address
+- range-unmap-pt-boundary-first-map
+- range-unmap-pt-boundary-second-map
+- range-unmap-pt-boundary-translations
+- range-unmap-pt-boundary-accepted
+- range-unmap-pt-boundary-both-removed
+- range-unmap-pt-boundary-double-remove-rejected
+
+Implementation commit: d0e8b97db0c1cf6c8e9f539d1248eb6ec0ad7280. Expected suite total is now 30 named assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. Keep v3 active, v4 validation-only, and the EFI producer page-table allocation reserved.
