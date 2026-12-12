@@ -10,8 +10,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t recursive_mapping_index);
 
 // Keep one absolute image-relative pointer in the PE data image. The linker
-// must emit a DIR64 base-relocation entry for this initializer so the EFI
-// loader can safely load the kernel away from its preferred ImageBase.
+// must emit a DIR64 base-relocation entry for this initializer so a PE-capable
+// producer can load the kernel away from its preferred ImageBase.
 static volatile uint64_t KernelRelocationTarget = 0;
 static volatile uint64_t* volatile KernelRelocationAnchor = &KernelRelocationTarget;
 
