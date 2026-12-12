@@ -1075,6 +1075,101 @@ namespace
 		return true;
 	}
 
+	struct BOOT_HANDOFF_RANGE
+	{
+		uint64_t Address;
+		uint64_t Size;
+	};
+
+	/*
+	 * Backing validation proves that each object is mapped to its expected
+	 * physical pages. This second check proves that independently-owned
+	 * handoff objects do not alias one another.
+	 */
+	bool AreBootHandoffRangesDisjoint(
+		const BOOT_HANDOFF_RANGE* ranges,
+		size_t range_count)
+	{
+		if (ranges == nullptr || range_count == 0)
+			return false;
+
+		for (size_t i = 0; i < range_count; ++i)
+		{
+			if (ranges[i].Address == 0 || ranges[i].Size == 0 ||
+				ranges[i].Address > UINT64_MAX - (ranges[i].Size - 1))
+				return false;
+
+			const uint64_t first_i = ranges[i].Address;
+			const uint64_t last_i = first_i + ranges[i].Size - 1;
+			for (size_t j = i + 1; j < range_count; ++j)
+			{
+				if (ranges[j].Address == 0 || ranges[j].Size == 0 ||
+					ranges[j].Address > UINT64_MAX - (ranges[j].Size - 1))
+					return false;
+
+				const uint64_t first_j = ranges[j].Address;
+				const uint64_t last_j = first_j + ranges[j].Size - 1;
+				if (first_i <= last_j && first_j <= last_i)
+					return false;
+			}
+		}
+		return true;
+	}
+
+	bool RunBootHandoffRangeSeparationTests()
+	{
+		DebugPortWrite("KM:BOOTRANGE:PREFLIGHT:BEFORE\\n");
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTRANGE:PREFLIGHT:PASS " :
+				"KM:BOOTRANGE:PREFLIGHT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\\n");
+			success = success && passed;
+		};
+
+		const BOOT_HANDOFF_RANGE adjacent[] =
+		{
+			{ 0x1000, 0x1000 }, { 0x2000, 0x1000 }, { 0x4000, 0x1000 }
+		};
+		Check("accept-adjacent-ranges",
+			AreBootHandoffRangesDisjoint(adjacent, 3));
+
+		const BOOT_HANDOFF_RANGE overlap[] =
+		{
+			{ 0x1000, 0x2000 }, { 0x2FFF, 0x1000 }
+		};
+		Check("reject-partial-overlap",
+			!AreBootHandoffRangesDisjoint(overlap, 2));
+
+		const BOOT_HANDOFF_RANGE containment[] =
+		{
+			{ 0x1000, 0x4000 }, { 0x2000, 0x1000 }
+		};
+		Check("reject-contained-range",
+			!AreBootHandoffRangesDisjoint(containment, 2));
+
+		const BOOT_HANDOFF_RANGE zero[] =
+		{
+			{ 0x1000, 0x1000 }, { 0x3000, 0 }
+		};
+		Check("reject-zero-sized-range",
+			!AreBootHandoffRangesDisjoint(zero, 2));
+
+		const BOOT_HANDOFF_RANGE overflow[] =
+		{
+			{ UINT64_MAX - 0x7FF, 0x1000 }
+		};
+		Check("reject-overflowing-range",
+			!AreBootHandoffRangesDisjoint(overflow, 1));
+
+		DebugPortWrite(success
+			? "KM:BOOTRANGE:PREFLIGHT:COMPLETE\\n"
+			: "KM:BOOTRANGE:PREFLIGHT:FAILED\\n");
+		return success;
+	}
+
 	bool PreVmmVerifyBootHandoff(
 		const WINOS_BOOT_INFO* boot_info,
 		uint64_t root_physical,
@@ -1189,6 +1284,26 @@ namespace
 				framebuffer.VirtualAddress, framebuffer.Size, 1,
 				root_physical, recursive_index, physical_limit,
 				true, true, true))
+			return false;
+
+		if (boot_info->MemoryMapCount >
+			UINT64_MAX / boot_info->MemoryMapEntrySize)
+			return false;
+		const uint64_t memory_map_bytes =
+			boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize;
+		const BOOT_HANDOFF_RANGE owned_ranges[] =
+		{
+			{ boot_info_address, sizeof(WINOS_BOOT_INFO) },
+			{ boot_info->ArchitectureDataAddress,
+				sizeof(WINOS_BOOT_X86_64_STATE) },
+			{ boot_info->MemoryMapAddress, memory_map_bytes },
+			{ arena.VirtualAddress, arena.Size },
+			{ state->StackBase, state->StackSize },
+			{ state->KernelStackBase, state->KernelStackSize },
+			{ framebuffer.VirtualAddress, framebuffer.Size }
+		};
+		if (!AreBootHandoffRangesDisjoint(
+			owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0])))
 			return false;
 
 		return true;
@@ -4526,6 +4641,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 		!RunBootProtocolV4MetadataPreflightTests() ||
 		!RunPreVmmAddressPreflightTests() ||
 		!RunBootstrapMemoryLayoutTests() ||
+		!RunBootHandoffRangeSeparationTests() ||
 		!RunPreVmmSyntheticHierarchyTests())
 		Halt();
 #endif
