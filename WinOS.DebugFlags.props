@@ -3,6 +3,7 @@
   <!-- Shared WinOS development switches. Production configurations never consume these flags. -->
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <WinOSDebugEfiForceMemoryMapGrowth Condition="'$(WinOSDebugEfiForceMemoryMapGrowth)'==''">false</WinOSDebugEfiForceMemoryMapGrowth>
+    <WinOSDebugRunStartupPreflightTests Condition="'$(WinOSDebugRunStartupPreflightTests)'==''">false</WinOSDebugRunStartupPreflightTests>
   </PropertyGroup>
   <ItemGroup>
     <PropertyPageSchema Include="$(MSBuildThisFileDirectory)WinOS.DebugFlags.xml">
