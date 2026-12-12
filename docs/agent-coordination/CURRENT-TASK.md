@@ -263,3 +263,11 @@ Commit `2143f9ce73436f2adbe8ed7a87b2c1ffefdd8e42` adds reader-backed and live-re
 This is backing-verifier infrastructure, not a v4 consumer. The v4 metadata validator remains validation-only and is not wired to a live boot-info pointer. v3 remains active; no v4 dispatch, PMM integration, or reclamation is enabled. Keep the 128-page producer page-table allocation reserved.
 
 **Owner validation pending:** build Debug x64 with startup preflight tests enabled and run QEMU/OVMF. Require all ten new `KM:BOOTVMM:TABLETEST:PASS` assertions and `KM:BOOTVMM:TABLETEST:COMPLETE`, then the existing downstream ownership/VMM/framebuffer path through `KM:PIXEL:AFTER`. Also build Release x64. No local build or QEMU execution has been performed by the assistant.
+
+## Validation result — pre-VMM boot-info and memory-map backing — 2026-12-12
+
+Owner-provided Debug x64 QEMU/OVMF log confirms all ten new boot-info and memory-map backing assertions pass, followed by `KM:BOOTVMM:TABLETEST:COMPLETE`, `KM:BOOTVMM:VERIFIED`, downstream PMM/VMM and ownership suites, `KM:PIXEL:AFTER`, and `KM:CPU:FAULTTEST:COMPLETE`. Owner also confirms the Release x64 build succeeds and displays all six pixels.
+
+This closes the implementation's current Debug/QEMU and Release-build validation. It does not constitute physical-hardware verification or prove firmware compatibility beyond the tested QEMU/OVMF environment.
+
+**Validation cadence:** perform a Release x64 build after approximately every five substantive implementation tasks (or sooner for build-system, ABI, linker, configuration, or Release-specific changes). Continue Debug/QEMU validation for each change that affects boot/runtime behavior. Track the count from one Release checkpoint to the next; tiny documentation-only edits do not count as implementation tasks.
