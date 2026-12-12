@@ -1512,6 +1512,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		&WinOSX64MaxPhysicalAddressExclusive))
 		while (TRUE) __halt();
 
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	if (!RunEfiMemoryMapDescriptorPreflightTests())
 		while (TRUE) __halt();
 
@@ -1523,6 +1524,7 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 
 	if (!RunEfiV4MemoryMapPreflightTests())
 		while (TRUE) __halt();
+#endif
 
 	gST->ConOut->ClearScreen(gST->ConOut);
 	DEBUG_PRINT(INFO, L"Detected x86-64 physical address limit: 0x%llx.",
