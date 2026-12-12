@@ -399,3 +399,19 @@ The synthetic fixture task is closed: second-architect APPROVED; owner Debug x64
 Added `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` proposing a separate standalone UEFI application as the second producer. It will independently implement PE loading/relocation, allocations and memory classification, x86-64 page tables, framebuffer setup, v3 metadata, ExitBootServices sequencing, and the exact existing entry envelope. Only the public v3 protocol definitions and standard UEFI/EDK-II interfaces may be shared. Existing producer implementation files/helpers are prohibited dependencies. The alternate binary must use a separate package path and must not replace the current default EFI boot path.
 
 This is a design proposal only. No alternate producer source/project has been created. Await Claude's architecture review before implementation. The target proves a second UEFI producer implementation, not non-UEFI loader support or universal firmware compatibility. Physical-machine validation remains outstanding.
+
+
+## Independent producer design — conditional review and amendment — 2026-12-13
+
+Claude reviewed the initial standalone UEFI producer proposal and returned **APPROVE WITH CONDITIONS**. The concept was accepted, but implementation was explicitly not authorized until C-01…C-11 were addressed.
+
+The revised design is committed as `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` in commit `c0ff3168695d49afab03f39339e1550569324e4e`. Major amendments:
+- Independently allocated transition stack, switched to before final map acquisition; no cloned firmware-stack-window discovery.
+- Full CPU, paging, parent/leaf permission, root/pool, table-store, bitmap, and page-granular range requirements.
+- Final-map-only WinOS translation, explicit EFI descriptor validation and memory-type table, live-allocation carve-out, and strict ExitBootServices retry window.
+- PE header/section/relocation validation, forced relocation and malformed-image tests, exact PE entry point and Microsoft x64 call ABI.
+- Complete v3 header/framebuffer requirements.
+- Isolated output paths and disposable OVMF variable stores; no BootOrder mutation; default EFI artifact hash and kernel SHA-256 gates.
+- Strong acceptance requiring forced map growth and EFI_INVALID_PARAMETER retry, named kernel markers, Debug/Release runs, screendump/readback pixel proof, and source-clone audit.
+
+**No alternate producer code has been created.** Await focused second-architect re-review of the amended design. Physical-machine validation remains a separate Phase 1 closeout gate.
