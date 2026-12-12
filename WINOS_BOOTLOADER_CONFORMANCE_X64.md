@@ -4,7 +4,7 @@ Status: source-derived conformance document for the current x86-64 kernel path. 
 
 ## 1. Scope and status
 
-This document records the machine-entry and mapping requirements observable in the current kernel sources. It is intended to let a future non-EFI producer target the existing protocol-v3 handoff without guessing at EFI-specific behavior.
+This document records the machine-entry and mapping requirements observable in the current kernel sources. It is intended to let a future independent producer target the existing protocol-v3 handoff without guessing at implementation-specific behavior.
 
 The current kernel implementation supports:
 - x86-64 long mode with four-level paging;
@@ -155,7 +155,7 @@ The PMM's current producer-facing memory-map checks are more specific:
 - The highest described physical end must be nonzero and no greater than the detected physical-address limit. The map's highest end determines bitmap coverage.
 - The bitmap must be large enough to cover every page up to that highest end. Its physical backing must be page-aligned and contained wholly within one non-USABLE region. The rounded backing range must fit inside the bootstrap arena and must not overlap the page-table pool.
 
-The current EFI adapter maps conventional memory to USABLE, boot-services code/data to BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to ACPI_RECLAIMABLE, MMIO to MMIO, unusable memory to BAD, and other EFI memory types to RESERVED. The PMM currently frees only USABLE pages; BOOTLOADER_RECLAIMABLE and ACPI_RECLAIMABLE are not automatically reclaimed after handoff. An external producer must preserve that conservative behavior and must not classify its own still-live image, stack, tables, metadata, or allocations as USABLE.
+The current EFI adapter maps conventional memory to WINOS_MEMORY_USABLE, boot-services code/data to WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, ACPI reclaim memory to WINOS_MEMORY_ACPI_RECLAIMABLE, MMIO to WINOS_MEMORY_MMIO, unusable memory to WINOS_MEMORY_BAD, and other EFI memory types to WINOS_MEMORY_RESERVED. These are EFI-adapter translation choices, not protocol requirements. The PMM currently frees only WINOS_MEMORY_USABLE pages; WINOS_MEMORY_BOOTLOADER_RECLAIMABLE and WINOS_MEMORY_ACPI_RECLAIMABLE are not automatically reclaimed after handoff. Every producer must preserve that conservative ownership rule and must not classify its own still-live image, stack, tables, metadata, or allocations as WINOS_MEMORY_USABLE.
 
 This describes current kernel-consumer behavior, not a complete cross-platform memory-map policy. The current producer-conformance contract deliberately requires unknown, unclassified, or uncovered physical ranges to remain unavailable to the PMM. More complete physical-coverage and resource-reclamation semantics belong in a future versioned protocol specification; they must not be inferred from EFI descriptor types.
 
