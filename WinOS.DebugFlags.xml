@@ -1,16 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Rule Name="WinOSDebugFlags"
-      DisplayName="WinOS Debug Flags"
       PageTemplate="generic"
       Order="1"
       xmlns="http://schemas.microsoft.com/build/2009/properties"
       xmlns:sys="clr-namespace:System;assembly=mscorlib">
+  <Rule.DisplayName>
+    <sys:String>WinOS Debug Flags</sys:String>
+  </Rule.DisplayName>
   <Rule.DataSource>
     <DataSource Persistence="ProjectFile" HasConfigurationCondition="true" />
   </Rule.DataSource>
   <Rule.Categories>
-    <Category Name="StartupTests" DisplayName="Startup Tests" />
-    <Category Name="EFI" DisplayName="EFI" />
+    <Category Name="StartupTests">
+      <Category.DisplayName>
+        <sys:String>Startup Tests</sys:String>
+      </Category.DisplayName>
+    </Category>
+    <Category Name="EFI">
+      <Category.DisplayName>
+        <sys:String>EFI</sys:String>
+      </Category.DisplayName>
+    </Category>
   </Rule.Categories>
   <BoolProperty Name="WinOSDebugRunStartupPreflightTests"
                 Category="StartupTests"
