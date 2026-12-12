@@ -457,3 +457,18 @@ The design was amended in commit `c0ff3168695d49afab03f39339e1550569324e4e`:
 - Defined allowed EDK-II byte-copy/fill utilities, prohibited helper/clone patterns, consulted-code declaration, and second-architect source-diff audit.
 
 **Current gate:** send the revised design for focused review of C-01…C-11. Do not create `EFI-Alt/` source or project files until Claude approves the revised text. If further conditions are returned, amend the design and re-review first. Keep v3 active, v4 validation-only, PMM policy unchanged, and the existing EFI producer/default path untouched.
+
+## Independent producer design — second focused re-review — 2026-12-13
+
+Claude's focused re-review confirmed that all original C-01…C-11 conditions are satisfied, but returned **APPROVE WITH CONDITIONS** with one new blocker and two design ambiguities:
+- B-New-1: specify Microsoft x64 ABI correctness for every Boot Services call after switching to the owned transition stack, including call-site/callee-entry alignment, 32-byte shadow space, nonvolatile preservation, trampoline save/restore, and frame/unwind behavior.
+- A-1: replace the unresolved stack-size design variable with a concrete minimum and a compiler/call-path-derived maximum plus explicit safety margin.
+- A-2: define a reproducible page-table-store capacity policy from the alternate producer's mapping plan, including a guard reserve and fail-closed exhaustion.
+
+Amended `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` in commit `5f56a25e0aa5bca9c850e29c048deffc5d4bdeed`:
+- Every post-switch Boot Services call must use Microsoft x64 ABI. At the CALL instruction RSP is 16-byte aligned; after CALL pushes the return address, callee-entry RSP is 8 mod 16. Require 32-byte shadow space, stack-argument space, preservation of RBX/RBP/RDI/RSI/R12–R15, trampoline save/restore documentation, and disassembly checks for all GetMemoryMap/ExitBootServices retry call sites.
+- Set 256 KiB as the minimum usable transition stack, excluding one unmapped guard page at each end. The compiler/call-graph analysis must prove the maximum preflight path is at most 128 KiB, leaving a 100% margin; if it exceeds that bound, increase usable capacity to at least twice the measured bound. The compiler evidence remains a mandatory implementation-review gate, not something claimed complete by this design amendment.
+- Define table-store capacity from the count of distinct required paging-structure pages derived from the mapping plan, plus at least 25% reserve (minimum four pages), with overflow rejection and fail-closed exhaustion. Require the derivation in implementation review.
+- Add an isolated UEFI Shell trampoline test and an explicit three-location audit for recursive index 509 (PML4 entry, architecture-state field, R9). The optional near-guard stress test is deferred and not a substitute for sizing evidence.
+
+**Current gate:** the revised document is awaiting Claude's focused re-review of B-New-1/A-1/A-2. No `EFI-Alt/` project or producer source has been created; implementation remains unauthorized until the second architect approves. Existing EFI producer, v3 ABI, v4 validation-only status, and PMM reclamation policy remain unchanged.
