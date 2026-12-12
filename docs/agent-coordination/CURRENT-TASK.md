@@ -345,3 +345,14 @@ Commits:
 - `f3070e3aac16492b75d5c1688eef389008469f7f` — clarify kernel stack address is virtual.
 
 No ABI layout, runtime behavior, v3 dispatch, v4 validation-only status, PMM reclamation, or producer allocation behavior changed. These were comment/documentation changes; no build or runtime validation is claimed. Next: second-architect review of the compatibility package, then a reusable producer-conformance test seam.
+
+
+## Independent producer conformance seam — design plan
+
+Claude's revised compatibility review is accepted as APPROVED with no confirmed defects. Arena containment remains a possible future v4 normative-spec recommendation, not a v3 requirement; framebuffer flag extensibility remains a future design recommendation, not an arbitrary-flag acceptance change.
+
+A source audit confirmed that the current EFI producer allocates boot-info, memory-region storage, architecture state, and the v4 resource inventory with AllocatePages(EfiLoaderData). The active v3 translator maps EfiLoaderData through its default case to WINOS_MEMORY_RESERVED, not WINOS_MEMORY_USABLE. These live metadata allocations therefore remain unavailable to the current PMM, which allocates only WINOS_MEMORY_USABLE pages.
+
+Added docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md as a design-only plan for a Debug-only synthetic producer fixture. It specifies an injected page-table reader and bounded metadata reader, a valid producer envelope with metadata outside the bootstrap arena, negative mutations, and an acceptance sequence. It explicitly distinguishes kernel-side synthetic conformance from a real second-producer boot. No source behavior, ABI, v3 dispatch, v4 status, or reclamation policy changed.
+
+Plan commit: ae4408653131451fb70a01ffadb25a6ffa103758. No build or runtime validation applies to this documentation-only task. Next: review the proposed factoring seam before touching the live pre-VMM verifier; do not claim Phase 1 complete or Phase 2 authorized.
