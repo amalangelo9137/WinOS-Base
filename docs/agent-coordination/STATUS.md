@@ -187,3 +187,10 @@ The owner's latest Release x64 QEMU/OVMF log confirms the 44-assertion range-unm
 ## Next Phase 1 focus
 
 With transactional unmapping validated, continue the ownership work at the producer/kernel boundary. First inspect the EFI map-growth and producer-page-table teardown paths for exact allocation identity, mapping lifetime, and rollback behavior. Do not call `UnmapRange` to reclaim producer page tables until the kernel can consume a versioned resource descriptor and independently prove all references are gone. Keep protocol v3 active and v4 validation-only.
+
+
+## EFI allocation-lifetime task — release consumed PE staging buffer — 2026-12-12
+
+Source audit confirmed that after `PrepareWinOSX64Handoff` returns successfully, the raw PE staging allocation is no longer read: the kernel image sections have been copied/zero-filled, relocation has completed, and the producer page-table mappings and handoff state have been prepared. The loader now computes the exact page count with `CalculateLoaderPageCount`, calls `FreePages` on the original `KernelRaw` allocation, and halts on failure before constructing the resource inventory or acquiring the final memory map. The pointer is then nulled. The resource inventory no longer describes the staging allocation; it now contains 11 tracked descriptors rather than 12. Both initial construction and memory-map-growth rebuild use the revised signature.
+
+This reduces a live producer allocation and ensures the final EFI memory map reflects those pages as available according to firmware's updated map. It does not change protocol v3, enable v4 dispatch, or reclaim the separate 128-page producer page-table allocation. Static source cross-check confirms no `KernelRaw` or section-table use after the free and no stale staging arguments in either resource-map construction call. **Owner Release x64 build and QEMU/OVMF validation are pending.** Expected new diagnostic marker: `Released consumed kernel PE staging allocation (... pages).` Existing v3/v4 behavior otherwise remains unchanged.
