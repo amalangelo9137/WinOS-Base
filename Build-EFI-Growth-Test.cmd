@@ -49,12 +49,12 @@ if not defined MSBUILD (
 )
 
 echo.
-echo Building WinOS-EFI.vcxproj - Release x64
+echo Building WinOS-EFI.vcxproj - Debug x64
 echo EFI memory-map growth test: ENABLED
 echo Kernel build: SKIPPED (existing Release image will be reused)
 echo.
 
-call "%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:WinOSEfiForceMemoryMapGrowth=true "/p:SolutionDir=%ROOT%"
+call "%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WinOSDebugEfiForceMemoryMapGrowth=true "/p:SolutionDir=%ROOT%"
 set "BUILD_EXIT=%ERRORLEVEL%"
 
 echo.
