@@ -356,3 +356,14 @@ A source audit confirmed that the current EFI producer allocates boot-info, memo
 Added docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md as a design-only plan for a Debug-only synthetic producer fixture. It specifies an injected page-table reader and bounded metadata reader, a valid producer envelope with metadata outside the bootstrap arena, negative mutations, and an acceptance sequence. It explicitly distinguishes kernel-side synthetic conformance from a real second-producer boot. No source behavior, ABI, v3 dispatch, v4 status, or reclamation policy changed.
 
 Plan commit: ae4408653131451fb70a01ffadb25a6ffa103758. No build or runtime validation applies to this documentation-only task. Next: review the proposed factoring seam before touching the live pre-VMM verifier; do not claim Phase 1 complete or Phase 2 authorized.
+
+
+## Synthetic producer fixture review — reader seam refinement
+
+Claude returned APPROVE WITH CONDITIONS. Accepted the requirement to factor the pre-VMM handoff validation core behind injected readers, but corrected an important gap in the review: the existing PRE_VMM_PAGE_TABLE_READER abstracts page-table-entry reads only. The live verifier still directly dereferences the recursive root entry, boot-info object, and architecture-state object. A page-table reader alone cannot safely support synthetic metadata addresses.
+
+Revised docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md to require two injected interfaces: (1) page-table-entry reader, including the recursive root entry, and (2) metadata reader that copies fully backing-validated objects into local snapshots. The production wrapper retains active-CR3 equality validation and constructs live readers; the shared core performs no native dereference of synthetic addresses.
+
+Rejected the proposed single global volatile metadata counter. Page-table reads are expected, and later failures legitimately follow earlier metadata reads. Instead, the Debug fixture should maintain per-object metadata read counters and assert ordering precisely: boot-info backing failure => zero boot-info reads; architecture-state backing failure => zero architecture-state reads (while allowing the already validated boot-info snapshot); memory-map backing failure => no memory-map content reads.
+
+No source changes yet. This is a design refinement before implementation, preserving v3 ABI, production validation order, v4 validation-only status, and active-CR3 behavior. Plan update commit: c005b0144c01bc551128ce0b7f1ba85c8f80dfb2. Next: ask Claude to approve the corrected two-reader seam, then implement only after that review.
