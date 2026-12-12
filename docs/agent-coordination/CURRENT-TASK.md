@@ -273,6 +273,18 @@ This closes the implementation's current Debug/QEMU and Release-build validation
 **Validation cadence:** perform a Release x64 build after approximately every five substantive implementation tasks (or sooner for build-system, ABI, linker, configuration, or Release-specific changes). Continue Debug/QEMU validation for each change that affects boot/runtime behavior. Track the count from one Release checkpoint to the next; tiny documentation-only edits do not count as implementation tasks.
 
 
+## Boot handoff allocation separation — 2026-12-12
+
+Commits:
+- `f11f7ae5f54cd0fad5298f6e8eba8595b7179936` — add overflow-safe pairwise range separation and integrate it into the live pre-VMM handoff verifier.
+- `d928dc4e9bb20bd2d0a33afe24bc42cc164a1921` — correct preflight log string escapes.
+
+The verifier now requires these independently-owned ranges to be non-empty, non-overflowing, and pairwise disjoint: boot-info, architecture state, memory-map array, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer. Adjacent ranges are accepted. The framebuffer remains independently validated with its MMIO/cache policy; it is not required to be inside the bootstrap arena. This complements, rather than replaces, page-table identity-backing and permission checks.
+
+Added Debug startup-preflight cases for adjacent ranges, partial overlap, containment, zero size, and overflow. v3 remains active; v4 remains validation-only; no reclamation or ABI changes.
+
+**Owner validation pending:** Debug x64 build and QEMU/OVMF run. Require all five `KM:BOOTRANGE:PREFLIGHT:PASS` markers and `KM:BOOTRANGE:PREFLIGHT:COMPLETE`, followed by the existing complete boot path through `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE`. Assistant has not run the build or QEMU.
+
 ## Shared bootstrap-memory layout contract — 2026-12-12
 
 A source audit found that the early handoff verifier, PMM, and VMM independently validated overlapping parts of `WINOS_BOOTSTRAP_MEMORY`, with small differences. Added `Kernel/Memory/BootstrapMemoryLayout.h` as a shared structural validator. It checks arena physical/virtual extent arithmetic, canonical virtual range, physical-address limit, bitmap offset and rounded backing size, page-table-pool offset/size, bitmap/pool non-overlap, and derives the validated physical/virtual subranges. It separately exposes a root-in-pool predicate.
