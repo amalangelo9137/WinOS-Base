@@ -32,7 +32,7 @@ Create a Debug-only SyntheticBootProducerFixture containing:
 4. A valid baseline layout in which boot-info, architecture state, and memory-map storage are separate from the bootstrap arena, but each is identity-backed, permission-checked, and page-isolated. This is intentional: the fixture must prove that the current valid producer layout is accepted without blanket arena containment.
 5. Mutation helpers that alter exactly one property per negative case.
 
-The live verifier should remain a thin production wrapper. The shared core should accept a boot-info address, the page-table reader, and the metadata reader; it should not accept a native boot-info pointer that it dereferences internally. The production wrapper checks that the supplied root matches active CR3, constructs live readers, and calls the core. The core obtains the recursive root entry through the page-table reader, proves the boot-info backing, then copies boot-info into a local snapshot through the metadata reader. It repeats this proof-then-copy sequence for architecture state before consuming state fields. It proves the complete memory-map backing before returning to later consumers.
+The live verifier should remain a thin production wrapper. The shared core should accept a boot-info address, the page-table reader, and the metadata reader; it should not accept a native boot-info pointer that it dereferences internally. The production wrapper checks that the supplied root matches active CR3, constructs live readers, captures the current transition-stack probe address, and calls the core. The core receives that probe address as a scalar so the synthetic fixture can validate a fixture-owned transition stack without pretending the test's real C++ stack is mapped in the synthetic hierarchy. The core obtains the recursive root entry through the page-table reader, proves the boot-info backing, then copies boot-info into a local snapshot through the metadata reader. It repeats this proof-then-copy sequence for architecture state before consuming state fields. It proves the complete memory-map backing before returning to later consumers.
 
 The current PRE_VMM_PAGE_TABLE_READER only abstracts page-table-entry reads. It does not abstract metadata loads, and the current verifier directly reads the recursive root entry, boot-info fields, and architecture-state fields. Therefore, adding only the page-table reader parameter is insufficient for a safe synthetic fixture; a distinct metadata reader is required.
 
@@ -85,3 +85,14 @@ Every negative test must prove rejection occurs before the affected metadata byt
 ## Current status
 
 The existing component-level tests and the current EFI producer's QEMU path are validated by owner-provided logs. The integrated synthetic fixture described here is not implemented. No source behavior or ABI is changed by this plan.
+
+
+## Reader factoring implementation checkpoint
+
+The two-reader design received Claude APPROVE. Implemented the first source step in `Kernel/Boot/KernelEntryV2.cpp`: `PreVmmVerifyBootHandoffWithReaders` now accepts the boot-info address, injected page-table and metadata readers, and a transition-stack probe address. The production wrapper retains active-CR3 equality validation and supplies the live readers. The core reads the recursive root slot through the page-table reader, copies boot-info and architecture state into local snapshots only after their complete backing/permission proofs, and proves the complete memory-map array before any content iteration (the core does not consume memory-map entries).
+
+The transition-stack probe address is injected as a scalar because the synthetic fixture's transition stack is distinct from the actual C++ test call stack. No v3 structure layout, entry register ABI, v3 dispatch, v4 validation-only status, PMM policy, or reclamation behavior changed.
+
+Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab` (dual-reader verifier core), `e89a7da578848e3cd1fcd02b601f457baa3bf739` (inject transition-stack probe).
+
+**Validation status:** source refactor only. No Debug/Release build or QEMU/OVMF run has been performed for these commits. The synthetic producer fixture, bounded metadata reader, and per-object read-order assertions are not implemented yet. Next: implement the Debug-only fixture against the shared core, then owner-run Debug/QEMU validation before any Release checkpoint.
