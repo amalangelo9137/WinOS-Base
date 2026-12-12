@@ -2282,7 +2282,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			if (!BuildBootResourceMap(
 				BootResources, WINOS_EFI_BOOT_RESOURCE_CAPACITY, &BootResourceCount,
 				KernelBase, KernelPages,
-				(EFI_PHYSICAL_ADDRESS)(UINTN)KernelRaw, KernelRawPages,
 				&BootstrapMemory, KernelStackAllocationBase, KernelStackSize,
 				X64State, &X64PageTables,
 				WinOSBootInfoPhysical, WinOSBootInfoPages,
