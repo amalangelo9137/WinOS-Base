@@ -1,6 +1,6 @@
 # Independent Boot Producer Conformance Test Seam
 
-Status: design plan only. No second producer exists or is claimed to have been tested. The active x86-64 v3 ABI, live handoff path, and v4 validation-only status remain unchanged.
+Status: Debug-only synthetic fixture implemented on `main`; owner Debug x64/QEMU validation and second-architect implementation review are pending. No second real producer exists or is claimed to have been tested. The active x86-64 v3 ABI, live handoff path, and v4 validation-only status remain unchanged.
 
 ## Goal
 
@@ -20,9 +20,9 @@ The current Debug startup-preflight suites already cover important pieces:
 
 Do not duplicate these tests or weaken their existing assertions.
 
-## Proposed synthetic fixture
+## Implemented synthetic fixture
 
-Create a Debug-only SyntheticBootProducerFixture containing:
+The Debug-only `SyntheticBootProducerFixture` now contains:
 
 1. A synthetic four-level page-table hierarchy and recursive PML4 entry.
 2. A bounded virtual-memory image containing the v3 boot-info object, x86-64 state, memory-region array, bootstrap arena, transition stack, dedicated kernel stack, and framebuffer backing.
@@ -32,7 +32,7 @@ Create a Debug-only SyntheticBootProducerFixture containing:
 4. A valid baseline layout in which boot-info, architecture state, and memory-map storage are separate from the bootstrap arena, but each is identity-backed, permission-checked, and page-isolated. This is intentional: the fixture must prove that the current valid producer layout is accepted without blanket arena containment.
 5. Mutation helpers that alter exactly one property per negative case.
 
-The live verifier should remain a thin production wrapper. The shared core should accept a boot-info address, the page-table reader, and the metadata reader; it should not accept a native boot-info pointer that it dereferences internally. The production wrapper checks that the supplied root matches active CR3, constructs live readers, captures the current transition-stack probe address, and calls the core. The core receives that probe address as a scalar so the synthetic fixture can validate a fixture-owned transition stack without pretending the test's real C++ stack is mapped in the synthetic hierarchy. The core obtains the recursive root entry through the page-table reader, proves the boot-info backing, then copies boot-info into a local snapshot through the metadata reader. It repeats this proof-then-copy sequence for architecture state before consuming state fields. It proves the complete memory-map backing before returning to later consumers.
+The live verifier remains a thin production wrapper. The shared core should accept a boot-info address, the page-table reader, and the metadata reader; it should not accept a native boot-info pointer that it dereferences internally. The production wrapper checks that the supplied root matches active CR3, constructs live readers, captures the current transition-stack probe address, and calls the core. The core receives that probe address as a scalar so the synthetic fixture can validate a fixture-owned transition stack without pretending the test's real C++ stack is mapped in the synthetic hierarchy. The core obtains the recursive root entry through the page-table reader, proves the boot-info backing, then copies boot-info into a local snapshot through the metadata reader. It repeats this proof-then-copy sequence for architecture state before consuming state fields. It proves the complete memory-map backing before returning to later consumers.
 
 The current PRE_VMM_PAGE_TABLE_READER only abstracts page-table-entry reads. It does not abstract metadata loads, and the current verifier directly reads the recursive root entry, boot-info fields, and architecture-state fields. Therefore, adding only the page-table reader parameter is insufficient for a safe synthetic fixture; a distinct metadata reader is required.
 
@@ -84,15 +84,19 @@ Do not add loader-specific PE parsing or an incomplete live-range check to the g
 
 1. Review the revised two-reader factoring design before modifying the live verifier.
 2. Factor the core with page-table and metadata readers; keep active-CR3 validation in the live wrapper and preserve production validation order.
-3. Implement the fixture and mutation cases without changing production behavior.
-3. Owner runs Debug x64 build and QEMU/OVMF; all fixture cases and the established full boot path must pass.
-4. Owner runs Release x64 build and QEMU/OVMF; synthetic fixture markers must be absent while the normal boot path succeeds.
-5. Obtain second-architect review of the fixture design and implementation.
-6. Keep a real independent producer boot as a separate Phase 1 compatibility acceptance item. Do not close Phase 1 based on the synthetic fixture alone.
+3. Implement the Debug-only fixture and mutation cases without changing production behavior. **Implemented on `main`; source review and owner validation are pending.**
+4. Owner runs Debug x64 build and QEMU/OVMF; all fixture cases and the established full boot path must pass.
+5. Owner runs Release x64 build and QEMU/OVMF; synthetic fixture markers must be absent while the normal boot path succeeds.
+6. Obtain second-architect review of the fixture implementation.
+7. Keep a real independent producer boot as a separate Phase 1 compatibility acceptance item. Do not close Phase 1 based on the synthetic fixture alone.
 
 ## Current status
 
-The existing component-level tests and the current EFI producer's QEMU path are validated by owner-provided logs. The integrated synthetic fixture described here is not implemented. No source behavior or ABI is changed by this plan.
+The existing component-level tests and current EFI producer's QEMU path are validated by owner-provided logs. The integrated synthetic fixture is now implemented in `Kernel/Boot/KernelEntryV2.cpp` behind `WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS`. It calls the shared `PreVmmVerifyBootHandoffWithReaders` core with a synthetic four-level hierarchy and bounded metadata reader; it does not install synthetic tables into CR3 or invoke privileged CR3 operations. Per-object counters assert boot-info and architecture-state proof-before-read ordering and that the shared core never consumes memory-map contents. The producer-only oracle separately checks that fixture-known live allocations are not classified `WINOS_MEMORY_USABLE`.
+
+Source commits: `e20cfb4967e26a95e2fb4d32df4c2746643c7606` (fixture), `d59eebd0ab21e4a98063d7a956270500842d45d4` (framebuffer fields and map cases), `b2a322523d5ed2a72d8443fc2dc7c1f33d903fa1` and `3fcba70447c7effa47df486ebf62ab9176378744` (reader hardening and overflow guard). Documentation commits: `af3db2778a93129267b6297fa56bba7f909e2aff` (producer-classification decision), `1c16c9d9513d1ec595db9d5ebc044411683fe296` (map validation boundary).
+
+**Validation status:** no build or QEMU/OVMF run has been performed for the fixture commits. Owner Debug x64 build/QEMU validation is the next gate; then Release x64 must confirm that fixture code/markers are absent. A real independent producer boot remains separate and outstanding.
 
 
 ## Reader factoring implementation checkpoint
@@ -103,17 +107,11 @@ The transition-stack probe address is injected as a scalar because the synthetic
 
 Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab` (dual-reader verifier core), `e89a7da578848e3cd1fcd02b601f457baa3bf739` (inject transition-stack probe).
 
-**Validation status:** source refactor only. No Debug/Release build or QEMU/OVMF run has been performed for these commits. The synthetic producer fixture, bounded metadata reader, and per-object read-order assertions are not implemented yet. Next: implement the Debug-only fixture against the shared core, then owner-run Debug/QEMU validation before any Release checkpoint.
+**Validation status:** the dual-reader source refactor and Debug-only synthetic producer fixture are implemented. No Debug/Release build or QEMU/OVMF run has been performed for these fixture commits. The owner must run Debug x64/QEMU first, then Release x64/QEMU to verify the fixture is absent from production output.
 
 
-## Open contract issue found during implementation review
+## Memory-map ownership decision — second-architect review
 
-The current shared pre-VMM core proves the complete memory-map backing but deliberately does not consume memory-map entries. A source audit of `PhysicalMemoryManager::Initialize` shows that it validates map structure, non-overlap, page alignment, and bitmap backing, then uses `WINOS_MEMORY_USABLE` entries for allocation; it does not cross-check all still-live handoff allocations against the map before making those pages allocatable.
+The second architect returned **APPROVE WITH CONDITIONS** and explicitly chose to keep live-allocation memory classification as a producer-conformance obligation, not a generic v3 pre-VMM kernel rejection. v3 has no general kernel-image extent; loader-specific PE parsing and incomplete range checks remain out of the pre-VMM trust path. The fixture therefore uses its known synthetic physical layout in a separate producer-conformance oracle. This oracle is not reported as shared-core enforcement.
 
-The fixture plan's negative case requiring rejection when live image, stack, page-table, metadata, or arena pages are classified `WINOS_MEMORY_USABLE` therefore is not covered by the current verifier or PMM contract. The v3 boot-info also does not provide a general kernel-image extent, so the exact set of producer-owned live ranges that can be checked must be defined before implementing this assertion.
-
-Do not silently weaken the requested negative case or add an incomplete range check. Before implementing the fixture, obtain a focused architecture decision on whether to:
-- add a bounded memory-map policy validation step after full backing proof, with a precisely specified set of live physical extents and explicit behavior for the kernel image; or
-- keep this as a producer conformance obligation outside the current v3 kernel verifier, and revise the fixture's negative-case scope accordingly.
-
-The dual-reader source factoring is implemented, but this policy question blocks claiming the full fixture plan is ready for implementation.
+The producer must classify all still-live handoff allocations (kernel image, page tables, stacks, boot-info, architecture state, memory-map storage, bootstrap arena, framebuffer, and other producer-owned allocations) as non-usable until the protocol defines a safe ownership-transfer/release point. v4 resource descriptors remain validation-only and do not authorize reclamation. No production code change was required for this architecture decision.
