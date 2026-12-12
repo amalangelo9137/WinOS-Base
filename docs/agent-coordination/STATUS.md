@@ -254,6 +254,6 @@ Build-system changes:
 - Updated Build-EFI-Growth-Test.cmd to use the shared Debug property.
 - Release project configuration remains separate and does not define the debug test macros.
 
-Commits include: 93fcc963f79892c8697beedce53fdb1cfb49fbad, fe6588cfcfbcf03dd548d01fd3550ad133df09fe, 4c741f8827bfe03551ed679e7384c50478ca097e, dfcd6a2f4e8bc839f37c538eb29a9451704bf4b0, 6f0c9c748d66f2dba67ae3b4ba7734a5218e614e, 01a9e6c5b4297f59a4422bc493e4e496efcf5609, 718f1a0cf08a764cf04b9040a2e4b1376ad226d4.
+Commits include: 93fcc963f79892c8697beedce53fdb1cfb49fbad, fe6588cfcfbcf03dd548d01fd3550ad133df09fe, 4c741f8827bfe03551ed679e7384c50478ca097e, dfcd6a2f4e8bc839f37c538eb29a9451704bf4b0, 6f0c9c748d66f2dba67ae3b4ba7734a5218e614e, 01a9e6c5b4297f59a4422bc493e4e496efcf5609, 718f1a0cf08a764cf04b9040a2e4b1376ad226d4, aecee680d560b6c8db0fc2599df65ea3faa3e055, cfb9a01b59fa9e4f4c1136be256ab849381b0a03.
 
 **Validation pending:** Visual Studio must reload the solution to discover the custom property page. Confirm the checkboxes appear in both EFI and Kernel Project Properties under Debug, then build Debug x64 with both options off and on as appropriate. Release x64 must build with neither test macro defined and must not run the optional preflight suites. No local VS/MSBuild build has been performed here. The existing EDK-II dependency path issue remains unresolved.
