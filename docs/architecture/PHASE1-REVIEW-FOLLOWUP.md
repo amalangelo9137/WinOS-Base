@@ -119,3 +119,23 @@ The byte-range disjointness check was strengthened to compare page-rounded inclu
 The live check covers boot-info, architecture state, memory-map storage, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer after each range's identity backing and policy have been verified. It does not require metadata or framebuffer to be inside BootstrapMemory. The EFI producer allocates boot-info, architecture state, and the region array as page-backed allocations; the EFI memory-map buffer is a pool allocation whose actual used extent is checked. v3 structures and layout remain unchanged. The v3 producer contract now documents page-level isolation; v3 remains active and v4 validation-only.
 
 Synthetic cases added: same-page byte-disjoint rejection, cross-page backing alias rejection, page-boundary adjacency acceptance, and separation across the canonical low/high halves. Existing overlap/containment/zero/overflow tests remain. Implementation commit: `a726df31429a8dda2e20884c1b4dbb3567cfc17a`. Owner Debug x64/QEMU validation is pending; no assistant build or runtime execution has been performed.
+
+
+## Synthetic producer fixture — final implementation review and validation — 2026-12-13
+
+The second architect approved the integrated Debug-only synthetic producer fixture, including the corrected effective-NX test expectation. The fixture tests the shared pre-VMM verifier through injected page-table and metadata readers; it does not install synthetic tables into CR3 or perform privileged CR3 operations. Its producer memory-classification oracle remains separate from shared-kernel-verifier assertions.
+
+Owner validation is complete:
+- Debug x64/QEMU: all 20 fixture assertions passed.
+- The full Debug boot continued through PMM/VMM, active address-space ownership audit, memory permissions, framebuffer, six-pixel output, and CPU fault-test completion.
+- Release x64/QEMU: successful boot and all six expected framebuffer pixels confirmed; the fixture is Debug-only.
+
+**Disposition:** close the synthetic fixture task. Do not treat it as an independent boot producer or cross-loader proof.
+
+## Remaining compatibility acceptance — independent producer
+
+Phase 1 still requires a separately implemented producer to boot the same x86-64 kernel under the current v3 contract. The existing EFI producer remains the known-good implementation; the synthetic fixture validates kernel-side acceptance logic only.
+
+The next design must state the independence boundary precisely. Sharing protocol definitions and generic validation utilities is acceptable; reusing the current EFI producer's PE loading, page-table construction, allocation/classification, or handoff-construction implementation would undermine the test. The candidate must preserve the current private Microsoft x64 four-register entry envelope and public v3 structures. No v4 dispatch, resource reclamation, or kernel ABI changes are authorized by this work item.
+
+Acceptance requires a separate producer binary/path, QEMU/OVMF boot of the existing kernel, successful established kernel/VMM/framebuffer markers, and all six pixels. Physical-machine validation remains a separate gate.
