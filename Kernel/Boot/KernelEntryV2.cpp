@@ -1384,6 +1384,411 @@ namespace
 			owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]));
 	}
 
+
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
+	struct SYNTHETIC_BOOT_PRODUCER_FIXTURE
+	{
+		PRE_VMM_SYNTHETIC_TABLES Tables{};
+		WINOS_BOOT_INFO BootInfo{};
+		WINOS_BOOT_X86_64_STATE ArchitectureState{};
+		WINOS_MEMORY_REGION MemoryMap[2]{};
+		uint64_t BootInfoReads = 0;
+		uint64_t ArchitectureStateReads = 0;
+		uint64_t MemoryMapReads = 0;
+		uint64_t BootInfoAddress = 0;
+		uint64_t ArchitectureStateAddress = 0;
+		uint64_t MemoryMapAddress = 0;
+		bool RootIdentityAvailable = true;
+	};
+
+	SYNTHETIC_BOOT_PRODUCER_FIXTURE SyntheticBootProducerFixture{};
+
+	constexpr uint64_t SyntheticProducerArenaBase = 0x01000000ULL;
+	constexpr uint64_t SyntheticProducerArenaSize = 0x00010000ULL;
+	constexpr uint64_t SyntheticProducerRootPhysical = 0x01001000ULL;
+	constexpr uint64_t SyntheticProducerPdptPhysical = 0x01002000ULL;
+	constexpr uint64_t SyntheticProducerPdPhysical = 0x01003000ULL;
+	constexpr uint64_t SyntheticProducerPtPhysical = 0x01004000ULL;
+	constexpr uint64_t SyntheticProducerBootInfoAddress = 0x01010FF0ULL;
+	constexpr uint64_t SyntheticProducerStateAddress = 0x01012000ULL;
+	constexpr uint64_t SyntheticProducerMemoryMapAddress = 0x01013000ULL;
+	constexpr uint64_t SyntheticProducerTransitionStackBase = 0x01014000ULL;
+	constexpr uint64_t SyntheticProducerKernelStackBase = 0x01016000ULL;
+	constexpr uint64_t SyntheticProducerFramebufferAddress = 0x01018000ULL;
+	constexpr uint64_t SyntheticProducerKernelImageBase = 0x01020000ULL;
+	constexpr uint64_t SyntheticProducerPhysicalLimit = 0x04000000ULL;
+
+	void ResetSyntheticBootProducerFixture(
+		SYNTHETIC_BOOT_PRODUCER_FIXTURE& fixture)
+	{
+		fixture = {};
+		fixture.BootInfoAddress = SyntheticProducerBootInfoAddress;
+		fixture.ArchitectureStateAddress = SyntheticProducerStateAddress;
+		fixture.MemoryMapAddress = SyntheticProducerMemoryMapAddress;
+
+		const uint64_t table_flags =
+			PreVmmPresent | PreVmmWritable | PreVmmNoExecute;
+		fixture.Tables.Root[SyntheticRecursiveIndex] =
+			SyntheticProducerRootPhysical | table_flags;
+		fixture.Tables.Root[0] =
+			SyntheticProducerPdptPhysical | table_flags;
+		fixture.Tables.Pdpt[0] =
+			SyntheticProducerPdPhysical | table_flags;
+		fixture.Tables.Pd[8] =
+			SyntheticProducerPtPhysical | table_flags;
+
+		/*
+		 * All fixture addresses are within one 2 MiB leaf-table window.
+		 * Identity-map the arena and all handoff objects; the framebuffer
+		 * additionally receives the cache-disable policy required by v3.
+		 */
+		for (uint32_t page = 0; page <= 24; ++page)
+		{
+			const uint64_t address =
+				SyntheticProducerArenaBase +
+				static_cast<uint64_t>(page) * PreVmmPageSize;
+			uint64_t entry = address | table_flags;
+			if (page == 24)
+				entry |= PreVmmCacheDisable;
+			fixture.Tables.Pt[(address >> 12) & 0x1FF] = entry;
+		}
+
+		fixture.BootInfo.Magic = WINOS_BOOT_PROTOCOL_MAGIC;
+		fixture.BootInfo.Version = WINOS_BOOT_PROTOCOL_VERSION;
+		fixture.BootInfo.HeaderSize = sizeof(WINOS_BOOT_INFO);
+		fixture.BootInfo.Architecture = WINOS_BOOT_ARCH_X86_64;
+		fixture.BootInfo.MemoryMapAddress = fixture.MemoryMapAddress;
+		fixture.BootInfo.MemoryMapCount = 2;
+		fixture.BootInfo.MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
+		fixture.BootInfo.ArchitectureDataAddress =
+			fixture.ArchitectureStateAddress;
+		fixture.BootInfo.ArchitectureDataSize =
+			sizeof(WINOS_BOOT_X86_64_STATE);
+
+		fixture.BootInfo.BootstrapMemory.PhysicalAddress =
+			SyntheticProducerArenaBase;
+		fixture.BootInfo.BootstrapMemory.VirtualAddress =
+			SyntheticProducerArenaBase;
+		fixture.BootInfo.BootstrapMemory.Size =
+			SyntheticProducerArenaSize;
+		fixture.BootInfo.BootstrapMemory.BitmapOffset = 0x5000;
+		fixture.BootInfo.BootstrapMemory.BitmapSize = 0x1000;
+		fixture.BootInfo.BootstrapMemory.PageTablePoolOffset = 0x1000;
+		fixture.BootInfo.BootstrapMemory.PageTablePoolSize = 0x4000;
+
+		fixture.BootInfo.Framebuffer.PhysicalAddress =
+			SyntheticProducerFramebufferAddress;
+		fixture.BootInfo.Framebuffer.VirtualAddress =
+			SyntheticProducerFramebufferAddress;
+		fixture.BootInfo.Framebuffer.Size = PreVmmPageSize;
+		fixture.BootInfo.Framebuffer.Pitch = 2560;
+		fixture.BootInfo.Framebuffer.Width = 640;
+		fixture.BootInfo.Framebuffer.Height = 480;
+		fixture.BootInfo.Framebuffer.BitsPerPixel = 32;
+		fixture.BootInfo.Framebuffer.Flags =
+			WINOS_FRAMEBUFFER_PRESENT |
+			WINOS_FRAMEBUFFER_MAPPED |
+			WINOS_FRAMEBUFFER_WRITABLE;
+
+		fixture.ArchitectureState.PageTableRootPhysicalAddress =
+			SyntheticProducerRootPhysical;
+		fixture.ArchitectureState.PageTableRootVirtualAddress =
+			SyntheticProducerRootPhysical;
+		fixture.ArchitectureState.StackBase =
+			SyntheticProducerTransitionStackBase;
+		fixture.ArchitectureState.StackSize = 0x2000;
+		fixture.ArchitectureState.KernelStackBase =
+			SyntheticProducerKernelStackBase;
+		fixture.ArchitectureState.KernelStackSize = 0x2000;
+		fixture.ArchitectureState.RecursiveMappingIndex =
+			SyntheticRecursiveIndex;
+
+		/* Live allocations are reserved; only the lower range is usable. */
+		fixture.MemoryMap[0] = {
+			0, SyntheticProducerArenaBase, WINOS_MEMORY_USABLE, 0, 0
+		};
+		fixture.MemoryMap[1] = {
+			SyntheticProducerArenaBase, 0x00100000ULL,
+			WINOS_MEMORY_RESERVED, 0, 0
+		};
+	}
+
+	bool ReadSyntheticBootProducerEntry(
+		void* context,
+		uint64_t table_physical,
+		uint64_t,
+		uint32_t index,
+		uint64_t* entry_out)
+	{
+		if (context == nullptr || entry_out == nullptr || index > 511)
+			return false;
+		auto* fixture =
+			static_cast<SYNTHETIC_BOOT_PRODUCER_FIXTURE*>(context);
+		if (table_physical == SyntheticProducerRootPhysical)
+		{
+			if (!fixture->RootIdentityAvailable)
+				return false;
+			*entry_out = fixture->Tables.Root[index];
+			return true;
+		}
+		if (table_physical == SyntheticProducerPdptPhysical)
+		{
+			*entry_out = fixture->Tables.Pdpt[index];
+			return true;
+		}
+		if (table_physical == SyntheticProducerPdPhysical)
+		{
+			*entry_out = fixture->Tables.Pd[index];
+			return true;
+		}
+		if (table_physical == SyntheticProducerPtPhysical)
+		{
+			*entry_out = fixture->Tables.Pt[index];
+			return true;
+		}
+		return false;
+	}
+
+	bool CopySyntheticBytes(
+		const void* source,
+		void* destination,
+		uint64_t size)
+	{
+		if (source == nullptr || destination == nullptr || size == 0)
+			return false;
+		const auto* input = static_cast<const uint8_t*>(source);
+		auto* output = static_cast<uint8_t*>(destination);
+		for (uint64_t index = 0; index < size; ++index)
+			output[index] = input[index];
+		return true;
+	}
+
+	bool ReadSyntheticBootProducerMetadata(
+		void* context,
+		uint64_t address,
+		void* destination,
+		uint64_t size)
+	{
+		if (context == nullptr || destination == nullptr || size == 0)
+			return false;
+		auto* fixture =
+			static_cast<SYNTHETIC_BOOT_PRODUCER_FIXTURE*>(context);
+
+		if (address == fixture->BootInfoAddress &&
+			size == sizeof(WINOS_BOOT_INFO))
+		{
+			++fixture->BootInfoReads;
+			return CopySyntheticBytes(
+				&fixture->BootInfo, destination, size);
+		}
+		if (address == fixture->ArchitectureStateAddress &&
+			size == sizeof(WINOS_BOOT_X86_64_STATE))
+		{
+			++fixture->ArchitectureStateReads;
+			return CopySyntheticBytes(
+				&fixture->ArchitectureState, destination, size);
+		}
+		const uint64_t map_bytes =
+			fixture->BootInfo.MemoryMapCount *
+			fixture->BootInfo.MemoryMapEntrySize;
+		if (address >= fixture->MemoryMapAddress &&
+			address <= UINT64_MAX - (size - 1) &&
+			address + size <= fixture->MemoryMapAddress + map_bytes)
+		{
+			++fixture->MemoryMapReads;
+			if (size > sizeof(fixture->MemoryMap))
+				return false;
+			return CopySyntheticBytes(
+				fixture->MemoryMap, destination, size);
+		}
+		return false;
+	}
+
+	bool SyntheticProducerMapKeepsLiveAllocationsReserved(
+		const SYNTHETIC_BOOT_PRODUCER_FIXTURE& fixture)
+	{
+		const uint64_t boot_info_first =
+			fixture.BootInfoAddress & ~PreVmmPageMask;
+		const uint64_t boot_info_last =
+			(fixture.BootInfoAddress + sizeof(WINOS_BOOT_INFO) - 1) |
+			PreVmmPageMask;
+		const BOOT_HANDOFF_RANGE live_physical_ranges[] =
+		{
+			{ SyntheticProducerKernelImageBase, 0x8000 },
+			{ SyntheticProducerRootPhysical, 0x4000 },
+			{ boot_info_first, boot_info_last - boot_info_first + 1 },
+			{ fixture.ArchitectureStateAddress,
+				sizeof(WINOS_BOOT_X86_64_STATE) },
+			{ fixture.MemoryMapAddress,
+				fixture.BootInfo.MemoryMapCount *
+					fixture.BootInfo.MemoryMapEntrySize },
+			{ fixture.BootInfo.BootstrapMemory.PhysicalAddress,
+				fixture.BootInfo.BootstrapMemory.Size },
+			{ fixture.ArchitectureState.StackBase,
+				fixture.ArchitectureState.StackSize },
+			{ fixture.ArchitectureState.KernelStackBase,
+				fixture.ArchitectureState.KernelStackSize },
+			{ fixture.BootInfo.Framebuffer.PhysicalAddress,
+				fixture.BootInfo.Framebuffer.Size }
+		};
+
+		for (const auto& live : live_physical_ranges)
+		{
+			if (live.Address == 0 || live.Size == 0 ||
+				live.Address > UINT64_MAX - (live.Size - 1))
+				return false;
+			const uint64_t live_end = live.Address + live.Size;
+			for (const auto& region : fixture.MemoryMap)
+			{
+				if (region.Length == 0 ||
+					region.Type != WINOS_MEMORY_USABLE)
+					continue;
+				if (region.Base > UINT64_MAX - region.Length)
+					return false;
+				const uint64_t region_end = region.Base + region.Length;
+				if (live.Address < region_end && region.Base < live_end)
+					return false;
+			}
+		}
+		return true;
+	}
+
+	bool RunSyntheticBootProducerFixtureTests()
+	{
+		DebugPortWrite("KM:BOOTPRODUCER:FIXTURE:BEFORE\n");
+		auto& fixture = SyntheticBootProducerFixture;
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTPRODUCER:FIXTURE:PASS " :
+				"KM:BOOTPRODUCER:FIXTURE:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+		auto RunCore = [&fixture]()
+		{
+			const PRE_VMM_PAGE_TABLE_READER page_reader{
+				&fixture, &ReadSyntheticBootProducerEntry };
+			const PRE_VMM_METADATA_READER metadata_reader{
+				&fixture, &ReadSyntheticBootProducerMetadata };
+			return PreVmmVerifyBootHandoffWithReaders(
+				fixture.BootInfoAddress,
+				SyntheticProducerRootPhysical,
+				SyntheticProducerKernelStackBase + 0x2000,
+				SyntheticRecursiveIndex,
+				SyntheticProducerPhysicalLimit,
+				SyntheticProducerTransitionStackBase + 0x1000,
+				page_reader, metadata_reader);
+		};
+
+		ResetSyntheticBootProducerFixture(fixture);
+		Check("accept-valid-external-metadata-layout",
+			RunCore() && fixture.BootInfoReads == 1 &&
+			fixture.ArchitectureStateReads == 1 &&
+			fixture.MemoryMapReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerBootInfoAddress >> 12) & 0x1FF] = 0;
+		Check("reject-boot-info-unmapped-first-backing-page-before-read",
+			!RunCore() && fixture.BootInfoReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[((SyntheticProducerBootInfoAddress >> 12) & 0x1FF) + 1] = 0;
+		Check("reject-boot-info-unmapped-second-backing-page-before-read",
+			!RunCore() && fixture.BootInfoReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[((SyntheticProducerBootInfoAddress >> 12) & 0x1FF) + 1] =
+			0x03000000ULL | PreVmmPresent | PreVmmWritable | PreVmmNoExecute;
+		Check("reject-boot-info-mismatched-second-backing-page-before-read",
+			!RunCore() && fixture.BootInfoReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.RootIdentityAvailable = false;
+		Check("reject-unavailable-identity-root-before-metadata-read",
+			!RunCore() && fixture.BootInfoReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Root[SyntheticRecursiveIndex] &= ~PreVmmPresent;
+		Check("reject-malformed-recursive-root-before-metadata-read",
+			!RunCore() && fixture.BootInfoReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerStateAddress >> 12) & 0x1FF] = 0;
+		Check("reject-state-backing-before-state-read",
+			!RunCore() && fixture.BootInfoReads == 1 &&
+			fixture.ArchitectureStateReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerStateAddress >> 12) & 0x1FF] &=
+			~PreVmmWritable;
+		Check("reject-read-only-state-before-state-read",
+			!RunCore() && fixture.ArchitectureStateReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerStateAddress >> 12) & 0x1FF] |=
+			PreVmmUser;
+		Check("reject-user-state-before-state-read",
+			!RunCore() && fixture.ArchitectureStateReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerStateAddress >> 12) & 0x1FF] &=
+			~PreVmmNoExecute;
+		Check("reject-executable-state-before-state-read",
+			!RunCore() && fixture.ArchitectureStateReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerMemoryMapAddress >> 12) & 0x1FF] = 0;
+		Check("reject-memory-map-backing-before-map-consumption",
+			!RunCore() && fixture.BootInfoReads == 1 &&
+			fixture.ArchitectureStateReads == 1 &&
+			fixture.MemoryMapReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.BootInfo.MemoryMapCount = UINT64_MAX;
+		Check("reject-memory-map-count-overflow-before-map-consumption",
+			!RunCore() && fixture.MemoryMapReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.ArchitectureStateAddress =
+			fixture.BootInfoAddress - 0x100;
+		fixture.BootInfo.ArchitectureDataAddress =
+			fixture.ArchitectureStateAddress;
+		Check("reject-disjoint-objects-sharing-one-backing-page",
+			!RunCore() && fixture.BootInfoReads == 1 &&
+			fixture.ArchitectureStateReads == 1);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.ArchitectureState.StackBase = 0;
+		Check("reject-invalid-transition-stack",
+			!RunCore() && fixture.ArchitectureStateReads == 1);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.BootInfo.BootstrapMemory.PageTablePoolSize = 0;
+		Check("reject-invalid-bootstrap-arena",
+			!RunCore() && fixture.ArchitectureStateReads == 1);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.Tables.Pt[(SyntheticProducerFramebufferAddress >> 12) & 0x1FF] &=
+			~PreVmmCacheDisable;
+		Check("reject-framebuffer-cache-policy",
+			!RunCore() && fixture.ArchitectureStateReads == 1);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		Check("producer-oracle-accepts-live-pages-as-reserved",
+			SyntheticProducerMapKeepsLiveAllocationsReserved(fixture));
+		fixture.MemoryMap[1].Type = WINOS_MEMORY_USABLE;
+		Check("producer-oracle-rejects-live-pages-as-usable",
+			!SyntheticProducerMapKeepsLiveAllocationsReserved(fixture));
+
+		DebugPortWrite(success
+			? "KM:BOOTPRODUCER:FIXTURE:COMPLETE\n"
+			: "KM:BOOTPRODUCER:FIXTURE:FAILED\n");
+		return success;
+	}
+#endif
+
 	/*
 	 * Live wrapper: preserve the active-CR3 precondition, then supply readers
 	 * that access the current producer hierarchy and its already-validated
@@ -4746,7 +5151,8 @@ extern "C" [[noreturn]] void KernelStartV2(
 		!RunPreVmmAddressPreflightTests() ||
 		!RunBootstrapMemoryLayoutTests() ||
 		!RunBootHandoffRangeSeparationTests() ||
-		!RunPreVmmSyntheticHierarchyTests())
+		!RunPreVmmSyntheticHierarchyTests() ||
+		!RunSyntheticBootProducerFixtureTests())
 		Halt();
 #endif
 
