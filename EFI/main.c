@@ -307,6 +307,57 @@ static uint32_t TranslateEfiMemoryType(UINT32 Type)
 #define WINOS_EFI_MEMORY_REGION_CAPACITY_EXTRA \
 	(WINOS_EFI_BOOT_RESOURCE_CAPACITY * 2U)
 
+static BOOLEAN CalculateMemoryMapBufferCapacity(
+	UINTN RequiredSize, UINTN SafetyBuffer, UINTN* Capacity)
+{
+	if (RequiredSize == 0 || SafetyBuffer == 0 || Capacity == NULL ||
+		RequiredSize > (UINTN)-1 - SafetyBuffer)
+		return FALSE;
+
+	*Capacity = RequiredSize + SafetyBuffer;
+	return *Capacity > RequiredSize;
+}
+
+static BOOLEAN RunMemoryMapCapacityPreflightTests(void)
+{
+	UINTN Capacity = 0;
+
+	const BOOLEAN ValidAccepted =
+		CalculateMemoryMapBufferCapacity(5952, 4096, &Capacity) &&
+		Capacity == 10048;
+	if (ValidAccepted)
+		DEBUG_PRINT(INFO, L"EFI memory-map capacity preflight: PASS valid-capacity");
+	else
+		DEBUG_PRINT(ERROR, L"EFI memory-map capacity preflight: FAIL valid-capacity");
+
+	const BOOLEAN ZeroRequiredRejected =
+		!CalculateMemoryMapBufferCapacity(0, 4096, &Capacity);
+	if (ZeroRequiredRejected)
+		DEBUG_PRINT(INFO, L"EFI memory-map capacity preflight: PASS zero-required-size");
+	else
+		DEBUG_PRINT(ERROR, L"EFI memory-map capacity preflight: FAIL zero-required-size");
+
+	const BOOLEAN OverflowRejected =
+		!CalculateMemoryMapBufferCapacity((UINTN)-1 - 1024, 4096, &Capacity);
+	if (OverflowRejected)
+		DEBUG_PRINT(INFO, L"EFI memory-map capacity preflight: PASS addition-overflow");
+	else
+		DEBUG_PRINT(ERROR, L"EFI memory-map capacity preflight: FAIL addition-overflow");
+
+	const BOOLEAN NullOutputRejected =
+		!CalculateMemoryMapBufferCapacity(4096, 4096, NULL);
+	if (NullOutputRejected)
+		DEBUG_PRINT(INFO, L"EFI memory-map capacity preflight: PASS null-output");
+	else
+		DEBUG_PRINT(ERROR, L"EFI memory-map capacity preflight: FAIL null-output");
+
+	const BOOLEAN Success = ValidAccepted && ZeroRequiredRejected &&
+		OverflowRejected && NullOutputRejected;
+	if (Success)
+		DEBUG_PRINT(INFO, L"EFI memory-map capacity preflight: COMPLETE");
+	return Success;
+}
+
 static BOOLEAN CalculateWinOSRegionCapacity(
 	UINTN MapCapacity, UINTN DescriptorSize, UINTN* RegionCapacity)
 {
@@ -1355,6 +1406,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	if (!RunEfiMemoryMapDescriptorPreflightTests())
 		while (TRUE) __halt();
 
+	if (!RunMemoryMapCapacityPreflightTests())
+		while (TRUE) __halt();
+
 	if (!RunEfiV4MemoryMapPreflightTests())
 		while (TRUE) __halt();
 
@@ -1870,8 +1924,15 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 	//
 
 	UINTN MMapSafetyBuffer = 4096;
+	UINTN MMapCapacity = 0;
+	if (!CalculateMemoryMapBufferCapacity(
+		MMapSize, MMapSafetyBuffer, &MMapCapacity))
+	{
+		DEBUG_PRINT(ERROR, L"Initial memory-map capacity calculation overflowed or was invalid!");
+		while (TRUE) __halt();
+	}
 
-	MMapSize += MMapSafetyBuffer;
+	MMapSize = MMapCapacity;
 
 	DEBUG_PRINT(INFO, L"Allocating memory map buffer - buffer size %u bytes and safety buffer %u bytes.",
 		MMapSize, MMapSafetyBuffer);
@@ -1889,7 +1950,6 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 			__halt();
 	}
 
-	UINTN MMapCapacity = MMapSize;
 
 	/* Allocate protocol storage before the final memory-map query. */
 	if (DSize < sizeof(EFI_MEMORY_DESCRIPTOR) || MMapCapacity / DSize == 0)
