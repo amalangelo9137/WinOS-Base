@@ -415,3 +415,11 @@ The revised design is committed as `docs/architecture/INDEPENDENT-BOOT-PRODUCER-
 - Strong acceptance requiring forced map growth and EFI_INVALID_PARAMETER retry, named kernel markers, Debug/Release runs, screendump/readback pixel proof, and source-clone audit.
 
 **No alternate producer code has been created.** Await focused second-architect re-review of the amended design. Physical-machine validation remains a separate Phase 1 closeout gate.
+
+## Independent producer design — second focused re-review pending — 2026-12-13
+
+The focused review confirmed C-01…C-11 but returned **APPROVE WITH CONDITIONS** for B-New-1 (UEFI ABI after owned-stack switch), A-1 (concrete stack sizing), and A-2 (table-store capacity policy). The design amendment is committed as `5f56a25e0aa5bca9c850e29c048deffc5d4bdeed`.
+
+The revised specification now requires Microsoft x64 call-site alignment (`RSP % 16 == 0` before CALL; callee entry is `RSP % 16 == 8` after the return-address push), 32-byte shadow space, nonvolatile preservation, trampoline/unwind documentation, and an isolated UEFI Shell test of `AllocatePages`/`GetMemoryMap` from the owned stack. The usable transition-stack minimum is 256 KiB, with compiler/call-path analysis required to prove a maximum of 128 KiB and a 100% margin; increase capacity if needed. Page-table capacity is derived from distinct paging-structure pages in the mapping plan plus at least 25% reserve (minimum four pages), with overflow checks and fail-closed exhaustion. Recursive index 509 must agree in the PML4 entry, architecture-state field, and R9.
+
+These are design requirements, not completed implementation evidence. **Await Claude's focused re-review before implementation.** No alternate producer source/project exists yet. Keep the current EFI producer/default path unchanged, v3 active, v4 validation-only, and PMM reclamation disabled. Physical-machine validation remains outstanding for Phase 1.
