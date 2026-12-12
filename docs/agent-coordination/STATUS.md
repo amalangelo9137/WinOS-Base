@@ -331,3 +331,14 @@ Clarified the producer-conformance guide and shared protocol comments:
 Commits: `f19b3a6`, `a73e093`, `dbe035f`, `4774c03`, `8d18fe3`, `f3070e3`.
 
 This was documentation/comment cleanup only. No protocol structure layout, runtime behavior, v3 dispatch, v4 validation-only status, PMM reclamation, or producer allocation behavior changed. No new build/runtime validation was performed. The owner previously confirmed Release x64 QEMU/OVMF smoke success after the page-granular handoff change; physical-machine validation remains outstanding.
+
+
+## Independent producer conformance seam — design plan — 2026-12-12
+
+Accepted Claude's revised compatibility review as APPROVED; no confirmed defects. Arena containment is retained only as a possible future v4 normative-spec recommendation. Framebuffer flag extensibility remains a future design consideration; the current required flags and validation are unchanged.
+
+Source audit of current EFI/main.c confirms AllocateLoaderPages uses EfiLoaderData for boot-info, memory-region storage, architecture state, and resource inventory. TranslateEfiMemoryType maps EfiConventionalMemory to WINOS_MEMORY_USABLE, boot-services code/data to WINOS_MEMORY_BOOTLOADER_RECLAIMABLE, and all other types—including EfiLoaderData—to WINOS_MEMORY_RESERVED. Thus the current live metadata allocations are not PMM-allocatable. The final memory-map query occurs after those allocations.
+
+Added docs/architecture/BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md, a design-only plan for a Debug-only synthetic producer fixture using injected page-table and bounded metadata readers. The intended positive fixture deliberately keeps metadata outside the bootstrap arena while proving identity backing, permissions, and page isolation. Negative mutations cover backing, permissions, recursive mapping, range separation, memory-map policy, stack, arena, and framebuffer. The document explicitly says this is not a real independent producer and cannot by itself close Phase 1.
+
+Plan commit: ae4408653131451fb70a01ffadb25a6ffa103758. No source/runtime changes and no build required. Next: review the factoring design before modifying the live verifier. Physical-machine validation and a real independent-producer boot remain separate Phase 1 acceptance items.
