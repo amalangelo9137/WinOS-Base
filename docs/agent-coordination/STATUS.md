@@ -283,6 +283,14 @@ Owner-provided Debug x64 QEMU/OVMF log confirms all ten new backing assertions p
 **Release validation cadence:** run a Release x64 build approximately every five substantive implementation tasks, and earlier whenever a change touches build configuration, ABI, linker behavior, or Release-specific code. Continue Debug/QEMU testing for runtime-affecting changes. Documentation-only edits do not count toward the five-task interval.
 
 
+## Boot handoff allocation separation — 2026-12-12
+
+Commits `f11f7ae5f54cd0fad5298f6e8eba8595b7179936` and `d928dc4e9bb20bd2d0a33afe24bc42cc164a1921` add and correct the live pre-VMM range-separation check. The verifier now rejects zero-sized, overflowing, or pairwise-overlapping ranges for boot-info, architecture state, memory map, bootstrap arena, firmware stack, dedicated kernel stack, and framebuffer. Adjacent ranges are valid. Existing per-object identity backing and permission proofs remain in place; framebuffer remains a separately-policy-checked MMIO range.
+
+Five synthetic preflight cases cover adjacency, partial overlap, containment, zero size, and overflow. v3 remains active; v4 validation-only; no ABI or reclamation changes.
+
+**Owner validation pending:** Debug x64 build and QEMU/OVMF. Require `KM:BOOTRANGE:PREFLIGHT:COMPLETE` and the full downstream boot path. No assistant build or runtime execution has occurred.
+
 ## Shared bootstrap-memory layout contract — 2026-12-12
 
 A source audit found that the early handoff verifier, PMM, and VMM independently validated overlapping parts of `WINOS_BOOTSTRAP_MEMORY`, with small differences. Added `Kernel/Memory/BootstrapMemoryLayout.h` as a shared structural validator. It checks arena physical/virtual extent arithmetic, canonical virtual range, physical-address limit, bitmap offset and rounded backing size, page-table-pool offset/size, bitmap/pool non-overlap, and derives the validated physical/virtual subranges. It separately exposes a root-in-pool predicate.
