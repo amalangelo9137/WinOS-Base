@@ -395,6 +395,132 @@ static BOOLEAN ValidateEfiMemoryMapDescriptor(
 	return TRUE;
 }
 
+static BOOLEAN CalculateEfiMemoryMapHighestAddress(
+	const EFI_MEMORY_DESCRIPTOR* EfiMap, UINTN EfiMapSize,
+	UINTN DescriptorSize, UINT64* HighestAddress)
+{
+	if (EfiMap == NULL || HighestAddress == NULL ||
+		DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+		EfiMapSize == 0 || EfiMapSize % DescriptorSize != 0)
+		return FALSE;
+
+	const UINTN DescriptorCount = EfiMapSize / DescriptorSize;
+	if (DescriptorCount == 0)
+		return FALSE;
+
+	UINT64 Highest = 0;
+	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
+	{
+		const EFI_MEMORY_DESCRIPTOR* Descriptor =
+			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap +
+				Index * DescriptorSize);
+		UINT64 DescriptorEnd = 0;
+		if (!ValidateEfiMemoryMapDescriptor(Descriptor, &DescriptorEnd))
+			return FALSE;
+		if (DescriptorEnd > Highest)
+			Highest = DescriptorEnd;
+	}
+
+	if (Highest == 0)
+		return FALSE;
+	*HighestAddress = Highest;
+	return TRUE;
+}
+
+static BOOLEAN RunEfiMemoryMapHighestAddressPreflightTests(void)
+{
+	EFI_MEMORY_DESCRIPTOR Map[2];
+	UINT64 HighestAddress = 0;
+
+	SetMem(Map, sizeof(Map), 0);
+	Map[0].PhysicalStart = 0x00200000ULL;
+	Map[0].NumberOfPages = 2;
+	Map[1].PhysicalStart = 0x00800000ULL;
+	Map[1].NumberOfPages = 3;
+	const BOOLEAN ValidAccepted =
+		CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress) &&
+		HighestAddress == 0x00803000ULL;
+	if (ValidAccepted)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS valid-map");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL valid-map");
+
+	Map[0].NumberOfPages = 0;
+	const BOOLEAN ZeroPagesRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress);
+	if (ZeroPagesRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS zero-pages");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL zero-pages");
+
+	Map[0].NumberOfPages = 1;
+	Map[0].PhysicalStart = 0x00200001ULL;
+	const BOOLEAN UnalignedRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress);
+	if (UnalignedRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS unaligned-base");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL unaligned-base");
+
+	Map[0].PhysicalStart = UINT64_MAX - EFI_PAGE_SIZE + 1;
+	Map[0].NumberOfPages = 2;
+	const BOOLEAN OverflowRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress);
+	if (OverflowRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS overflowing-range");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL overflowing-range");
+
+	Map[0].PhysicalStart = WinOSX64MaxPhysicalAddressExclusive;
+	Map[0].NumberOfPages = 1;
+	const BOOLEAN PhysicalLimitRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress);
+	if (PhysicalLimitRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS beyond-physical-limit");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL beyond-physical-limit");
+
+	Map[0].PhysicalStart = 0x00200000ULL;
+	Map[0].NumberOfPages = 1;
+	const BOOLEAN ShortStrideRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(Map),
+			sizeof(EFI_MEMORY_DESCRIPTOR) - 1, &HighestAddress);
+	if (ShortStrideRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS short-descriptor-stride");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL short-descriptor-stride");
+
+	const BOOLEAN EmptyMapRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, 0,
+			sizeof(EFI_MEMORY_DESCRIPTOR), &HighestAddress);
+	if (EmptyMapRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS empty-map");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL empty-map");
+
+	const BOOLEAN NullOutputRejected =
+		!CalculateEfiMemoryMapHighestAddress(Map, sizeof(EFI_MEMORY_DESCRIPTOR),
+			sizeof(EFI_MEMORY_DESCRIPTOR), NULL);
+	if (NullOutputRejected)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: PASS null-output");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAIL null-output");
+
+	const BOOLEAN Success = ValidAccepted && ZeroPagesRejected &&
+		UnalignedRejected && OverflowRejected && PhysicalLimitRejected &&
+		ShortStrideRejected && EmptyMapRejected && NullOutputRejected;
+	if (Success)
+		DEBUG_PRINT(INFO, L"EFI map extent preflight: COMPLETE");
+	else
+		DEBUG_PRINT(ERROR, L"EFI map extent preflight: FAILED");
+	return Success;
+}
+
 static BOOLEAN RunEfiMemoryMapDescriptorPreflightTests(void)
 {
 	EFI_MEMORY_DESCRIPTOR Descriptor;
@@ -875,27 +1001,10 @@ static BOOLEAN AllocateWinOSBootstrapArena(
 		return FALSE;
 
 	UINT64 HighestAddress = 0;
-	const UINTN DescriptorCount = EfiMapSize / DescriptorSize;
-	for (UINTN Index = 0; Index < DescriptorCount; ++Index)
-	{
-		const EFI_MEMORY_DESCRIPTOR* Descriptor =
-			(const EFI_MEMORY_DESCRIPTOR*)((const UINT8*)EfiMap + Index * DescriptorSize);
-		if (Descriptor->NumberOfPages == 0)
-			continue;
-		if (Descriptor->NumberOfPages >
-			((UINT64)-1 - Descriptor->PhysicalStart) / PageSize)
-			return FALSE;
-
-		const UINT64 End = Descriptor->PhysicalStart +
-			Descriptor->NumberOfPages * PageSize;
-		if (End > HighestAddress)
-			HighestAddress = End;
-	}
-
-	if (HighestAddress == 0 || HighestAddress > WinOSX64MaxPhysicalAddressExclusive ||
+	if (!CalculateEfiMemoryMapHighestAddress(
+		EfiMap, EfiMapSize, DescriptorSize, &HighestAddress) ||
 		HighestAddress > (UINT64)-1 - PageMask)
 		return FALSE;
-
 	const UINT64 TotalPages = (HighestAddress + PageMask) / PageSize;
 	if (TotalPages > (UINT64)-1 - 7)
 		return FALSE;
@@ -1404,6 +1513,9 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE* Syste
 		while (TRUE) __halt();
 
 	if (!RunEfiMemoryMapDescriptorPreflightTests())
+		while (TRUE) __halt();
+
+	if (!RunEfiMemoryMapHighestAddressPreflightTests())
 		while (TRUE) __halt();
 
 	if (!RunMemoryMapCapacityPreflightTests())
