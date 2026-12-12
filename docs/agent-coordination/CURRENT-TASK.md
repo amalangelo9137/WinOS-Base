@@ -224,3 +224,19 @@ The owner supplied a complete Release x64 QEMU/OVMF log. All 30 named range-unma
 ## Current task — cross-page-table-boundary UnmapRange failure atomicity
 
 Commit `b94f2aa5f57a29a95d5c71b907f933a08ce5a0fd` adds seven assertions for a rejected two-page transaction whose first page is mapped at the final PTE of one page table and whose second page is absent in the next table. It verifies the missing page is detected, the transaction is rejected, the first mapping remains intact, the hole remains absent, and cleanup succeeds. Expected total: 37 named range-unmap assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. No physical frames are freed; v3 remains active, v4 validation-only, and the EFI producer page-table allocation remains reserved.
+
+
+## Current task — cross-page-table-boundary physical-mismatch failure atomicity
+
+Added seven assertions to `RunVmmTransactionalRangeUnmapTests`. Both pages are mapped across a 2 MiB page-table boundary, but the second virtual page deliberately aliases the first physical frame. A two-page unmap request that expects a contiguous physical extent must reject this mismatch and preserve both mappings. The test then removes both aliases independently for cleanup. It does not free the shared backing frame or change the active v3/v4 boundary.
+
+New assertions:
+- `range-unmap-pt-boundary-mismatch-address`
+- `range-unmap-pt-boundary-mismatch-first-map`
+- `range-unmap-pt-boundary-mismatch-second-map`
+- `range-unmap-pt-boundary-physical-mismatch-rejected`
+- `range-unmap-pt-boundary-mismatch-first-preserved`
+- `range-unmap-pt-boundary-mismatch-second-preserved`
+- `range-unmap-pt-boundary-mismatch-cleanup`
+
+Expected range-unmap suite total: 44 named assertions in each pre-switch and post-switch run. Owner Release x64 build and QEMU/OVMF validation are pending. Keep v3 active, v4 validation-only, and the EFI producer page-table allocation reserved.
