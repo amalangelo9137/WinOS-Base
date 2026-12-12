@@ -275,3 +275,9 @@ Ten synthetic assertions cover page-boundary crossings, second-page identity mis
 The helpers are not wired into the v4 metadata validator or any v4 dispatch path. v3 remains active, v4 validation-only, no resource reclamation/PMM changes, and the 128-page producer page-table allocation remains reserved.
 
 **Owner validation pending:** Debug x64 startup-preflight build and QEMU/OVMF run, plus Release x64 build. No local build or runtime validation has been performed by the assistant.
+
+## Boot-info and memory-map backing validation — 2026-12-12
+
+Owner-provided Debug x64 QEMU/OVMF log confirms all ten new backing assertions pass. The complete boot/VMM regression path continues through `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE`. Owner confirms Release x64 build succeeds and displays all six pixels. This validates the current change in Debug/QEMU and Release build configurations; physical hardware remains a Phase 1 closeout activity.
+
+**Release validation cadence:** run a Release x64 build approximately every five substantive implementation tasks, and earlier whenever a change touches build configuration, ABI, linker behavior, or Release-specific code. Continue Debug/QEMU testing for runtime-affecting changes. Documentation-only edits do not count toward the five-task interval.
