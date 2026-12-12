@@ -534,6 +534,85 @@ namespace
 			SyntheticPresentWritableNx | PreVmmCacheDisable;
 	}
 
+	bool RunBootstrapMemoryLayoutTests()
+	{
+		DebugPortWrite("KM:BOOTSTRAP:LAYOUT:BEFORE\n");
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+		{
+			DebugPortWrite(passed ? "KM:BOOTSTRAP:LAYOUT:PASS " :
+				"KM:BOOTSTRAP:LAYOUT:FAIL ");
+			DebugPortWrite(name);
+			DebugPortWrite("\n");
+			success = success && passed;
+		};
+
+		constexpr uint64_t Page = 4096;
+		constexpr uint64_t Limit = 0x40000000;
+		WINOS_BOOTSTRAP_MEMORY arena{};
+		arena.PhysicalAddress = 0x100000;
+		arena.VirtualAddress = 0x100000;
+		arena.Size = 0x200000;
+		arena.BitmapOffset = 0;
+		arena.BitmapSize = 0x1000;
+		arena.PageTablePoolOffset = 0x1000;
+		arena.PageTablePoolSize = 128 * Page;
+
+		WinOS::Memory::BootstrapMemoryLayout layout{};
+		const bool valid = WinOS::Memory::ValidateBootstrapMemoryLayout(
+			arena, Page, Limit, &layout);
+		Check("valid-arena-layout", valid &&
+			layout.BitmapPhysicalAddress == arena.PhysicalAddress &&
+			layout.BitmapBackingSize == Page &&
+			layout.PageTablePoolPhysicalAddress ==
+				arena.PhysicalAddress + arena.PageTablePoolOffset &&
+			WinOS::Memory::IsBootstrapPageTableRootInPool(
+				layout, layout.PageTablePoolPhysicalAddress));
+
+		auto Reject = [&](const char* name, WINOS_BOOTSTRAP_MEMORY candidate)
+		{
+			WinOS::Memory::BootstrapMemoryLayout ignored{};
+			Check(name, !WinOS::Memory::ValidateBootstrapMemoryLayout(
+				candidate, Page, Limit, &ignored));
+		};
+
+		auto invalid = arena;
+		invalid.BitmapOffset = 1;
+		Reject("reject-unaligned-bitmap-offset", invalid);
+
+		invalid = arena;
+		invalid.BitmapOffset = arena.PageTablePoolOffset;
+		Reject("reject-bitmap-pool-overlap", invalid);
+
+		invalid = arena;
+		invalid.PageTablePoolOffset = arena.Size - Page;
+		invalid.PageTablePoolSize = 2 * Page;
+		Reject("reject-pool-outside-arena", invalid);
+
+		invalid = arena;
+		invalid.PhysicalAddress = Limit - Page;
+		invalid.Size = 2 * Page;
+		Reject("reject-arena-beyond-physical-limit", invalid);
+
+		invalid = arena;
+		invalid.BitmapSize = UINT64_MAX;
+		Reject("reject-bitmap-rounding-overflow", invalid);
+
+		invalid = arena;
+		invalid.VirtualAddress = 0x0000800000000000ULL;
+		Reject("reject-noncanonical-arena-range", invalid);
+
+		Check("reject-root-outside-pool", valid &&
+			!WinOS::Memory::IsBootstrapPageTableRootInPool(
+				layout, layout.PageTablePoolPhysicalAddress +
+				layout.PageTablePoolSize));
+
+		DebugPortWrite(success
+			? "KM:BOOTSTRAP:LAYOUT:COMPLETE\n"
+			: "KM:BOOTSTRAP:LAYOUT:FAILED\n");
+		return success;
+	}
+
 	bool RunPreVmmSyntheticHierarchyTests()
 	{
 		DebugPortWrite("KM:BOOTVMM:TABLETEST:BEFORE\n");
@@ -4446,6 +4525,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 	if (!RunBootTransitionPreflightTests() ||
 		!RunBootProtocolV4MetadataPreflightTests() ||
 		!RunPreVmmAddressPreflightTests() ||
+		!RunBootstrapMemoryLayoutTests() ||
 		!RunPreVmmSyntheticHierarchyTests())
 		Halt();
 #endif
