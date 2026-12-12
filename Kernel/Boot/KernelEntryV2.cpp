@@ -7,6 +7,7 @@
 #include "../Architecture/x86_64/VirtualMemoryManager.h"
 #include "../Architecture/x86_64/PhysicalAddressPolicy.h"
 #include "../Memory/PhysicalMemoryManager.h"
+#include "../Memory/BootstrapMemoryLayout.h"
 #include "../Graphics/Graphics.h"
 
 #include "../Architecture/x86_64/GDT.h"
@@ -1082,23 +1083,12 @@ namespace
 			return false;
 
 		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
-		if (arena.PhysicalAddress == 0 ||
-			arena.VirtualAddress != arena.PhysicalAddress ||
-			arena.Size == 0 ||
-			(arena.PhysicalAddress & PreVmmPageMask) != 0 ||
-			(arena.Size & PreVmmPageMask) != 0 ||
-			arena.PhysicalAddress > UINT64_MAX - arena.Size ||
-			(arena.PageTablePoolOffset & PreVmmPageMask) != 0 ||
-			arena.PageTablePoolOffset > arena.Size ||
-			arena.PageTablePoolSize < PreVmmPageSize ||
-			(arena.PageTablePoolSize & PreVmmPageMask) != 0 ||
-			arena.PageTablePoolSize > arena.Size - arena.PageTablePoolOffset ||
-			arena.PhysicalAddress + arena.PageTablePoolOffset >
-				UINT64_MAX - arena.PageTablePoolSize ||
-			root_physical < arena.PhysicalAddress + arena.PageTablePoolOffset ||
-			root_physical > arena.PhysicalAddress +
-				arena.PageTablePoolOffset + arena.PageTablePoolSize -
-				PreVmmPageSize ||
+		WinOS::Memory::BootstrapMemoryLayout arena_layout{};
+		if (arena.VirtualAddress != arena.PhysicalAddress ||
+			!WinOS::Memory::ValidateBootstrapMemoryLayout(
+				arena, PreVmmPageSize, physical_limit, &arena_layout) ||
+			!WinOS::Memory::IsBootstrapPageTableRootInPool(
+				arena_layout, root_physical) ||
 			!PreVmmValidateIdentityRange(
 				arena.VirtualAddress, arena.Size, PreVmmPageSize,
 				root_physical, recursive_index, physical_limit, true, true))
