@@ -4212,11 +4212,13 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t kernel_stack_top,
 	uint64_t recursive_mapping_index)
 {
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	if (!RunBootTransitionPreflightTests() ||
 		!RunBootProtocolV4MetadataPreflightTests() ||
 		!RunPreVmmAddressPreflightTests() ||
 		!RunPreVmmSyntheticHierarchyTests())
 		Halt();
+#endif
 
 	uint64_t physical_limit = 0;
 	if (!ValidateTransitionScalars(
@@ -4268,14 +4270,19 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		boot_info->Reserved != 0)
 		Halt();
 
-	if (!RunFramebufferDescriptorTests() ||
-		!ValidateFramebuffer(boot_info->Framebuffer))
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
+	if (!RunFramebufferDescriptorTests())
+		Halt();
+#endif
+	if (!ValidateFramebuffer(boot_info->Framebuffer))
 		Halt();
 	if (!WinOS::Graphics::Initialize(boot_info->Framebuffer))
 		Halt();
 	DebugPortWrite("KM:GRAPHICS:SDK:OK\n");
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	if (!RunGraphicsApiTests(boot_info->Framebuffer))
 		Halt();
+#endif
 
 	DrawStatusPixel(boot_info->Framebuffer, 0);
 	DebugPortWrite("KM:GDT:BEFORE\n");
@@ -4299,18 +4306,21 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 
 	DrawStatusPixel(boot_info->Framebuffer, 1);
 	DebugPortWrite("KM:PMM:OK\n");
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	if (!RunPmmInputValidationTests())
 		Halt();
 	DebugPortWrite("KM:PMMTEST:BEFORE\n");
 	if (!RunPmmBasicTest())
 		Halt();
 	DebugPortWrite("KM:PMMTEST:OK\n");
+#endif
 	DebugPortWrite("KM:VMM:BEFORE\n");
 	if (!VirtualMemory.Initialize(boot_info, physical_address_limit))
 		Halt();
 
 	DrawStatusPixel(boot_info->Framebuffer, 2);
 	DebugPortWrite("KM:VMM:OK\n");
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	DebugPortWrite("KM:VMMTEST:BEFORE\n");
 	if (!RunVmmBasicTest())
 		Halt();
@@ -4347,6 +4357,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!RunVmmPermissionRegressionTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMMTEST:PERMISSIONS:COMPLETE\n");
+#endif
 	DebugPortWrite("KM:MEMPERM:BEFORE\n");
 	if (!RunMemoryRegionPermissionAudit(boot_info))
 		Halt();
@@ -4365,6 +4376,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	if (!VirtualMemory.ValidateActiveKernelOwnedAddressSpace())
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS\n");
+#if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	if (!RunKernelOwnedAddressSpaceSmokeTests(boot_info))
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:BEFORE\n");
@@ -4404,6 +4416,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 		Halt();
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:OK\n");
 	DebugPortWrite("KM:VMM:OWNERSHIP:POSTSWITCH:OK\n");
+#endif
 	DebugPortWrite("KM:FB:BEFORE\n");
 	DrawStatusPixel(boot_info->Framebuffer, 3);
 	DebugPortWrite("KM:FB:OK\n");
