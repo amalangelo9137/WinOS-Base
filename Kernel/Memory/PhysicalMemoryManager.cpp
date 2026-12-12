@@ -1,4 +1,5 @@
 #include "PhysicalMemoryManager.h"
+#include "BootstrapMemoryLayout.h"
 
 namespace WinOS::Memory
 {
@@ -67,31 +68,16 @@ namespace WinOS::Memory
             return false;
 
         const WINOS_BOOTSTRAP_MEMORY& arena = boot_info->BootstrapMemory;
-        if (arena.Size == 0 ||
-            (arena.PhysicalAddress & (PageSize - 1)) != 0 ||
-            (arena.VirtualAddress & (PageSize - 1)) != 0 ||
-            arena.PhysicalAddress > UINT64_MAX - arena.Size ||
-            arena.VirtualAddress > UINT64_MAX - arena.Size ||
-            arena.BitmapOffset > arena.Size ||
-            arena.BitmapSize == 0 ||
-            arena.BitmapSize > arena.Size - arena.BitmapOffset ||
-            (arena.BitmapOffset & (PageSize - 1)) != 0 ||
-            arena.BitmapSize > UINT64_MAX - (PageSize - 1))
-            return false;
-
-        const uint64_t bitmap_backing_size =
-            (arena.BitmapSize + PageSize - 1) & ~(PageSize - 1);
-        if (bitmap_backing_size > arena.Size - arena.BitmapOffset)
+        BootstrapMemoryLayout arena_layout{};
+        if (!ValidateBootstrapMemoryLayout(
+                arena, PageSize, physical_address_limit_exclusive,
+                &arena_layout))
             return false;
 
         const uint64_t bitmap_physical =
-            arena.PhysicalAddress + arena.BitmapOffset;
+            arena_layout.BitmapPhysicalAddress;
         const uint64_t bitmap_virtual =
-            arena.VirtualAddress + arena.BitmapOffset;
-
-        if (bitmap_physical > UINT64_MAX - bitmap_backing_size ||
-            !IsCanonicalVirtualRange(bitmap_virtual, bitmap_backing_size))
-            return false;
+            arena_layout.BitmapVirtualAddress;
 
         const auto* regions = reinterpret_cast<const WINOS_MEMORY_REGION*>(
             boot_info->MemoryMapAddress);
