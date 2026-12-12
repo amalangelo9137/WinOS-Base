@@ -56,7 +56,7 @@ The fixture must also verify the root/recursive-slot proof through the injected 
 - Reject user-accessible, read-only, or executable metadata pages where writable supervisor NX is required.
 - Reject shared backing pages between any two independently owned handoff ranges.
 - Reject malformed recursive mapping and non-identity root backing.
-- Reject invalid memory-map count, stride, overflow, overlap, or unknown memory types.
+- Reject empty memory maps, short strides, and count/stride multiplication overflow before attempting backing traversal. The shared pre-VMM verifier proves the complete map-storage backing but does not consume map entries; the existing PMM input-validation suite remains responsible for entry-level checks such as alignment, overlap, reserved fields, and unknown memory types.
 - Producer-conformance oracle (outside the shared kernel verifier): detect a synthetic producer map that classifies any fixture-known still-live image, stack, page-table, metadata, or arena pages as WINOS_MEMORY_USABLE. This is a producer-fixture assertion only; do not expect PreVmmVerifyBootHandoffWithReaders or the generic v3 kernel path to reject it. v3 does not expose a general kernel-image extent, and adding loader-specific PE parsing to the pre-VMM trust path is explicitly out of scope.
 - Reject invalid stack ranges, arena layout, and framebuffer policy.
 
