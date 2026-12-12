@@ -129,7 +129,11 @@ The startup synthetic suite currently covers:
 - effective Writable/User/NX aggregation across levels;
 - identity backing over a two-page range;
 - rejection of backing mismatch, read-only, user-accessible, or executable identity ranges;
+- complete boot-info object backing before header-field reads, including page-boundary crossing, second-page mismatch, unmapped-page, and undersized-object cases;
+- complete strided memory-map backing before descriptor iteration, including page-boundary crossing, second-page mismatch, unmapped-page, count-overflow, invalid-stride, and empty-array cases;
 - framebuffer PCD requirement.
+
+The live v3 handoff uses the same reader-backed boot-info and memory-map helpers. It validates the boot-info range before reading its fields, then uses the now-trusted count and stride to validate the complete memory-map array before downstream consumers iterate it. The helpers are not connected to the v4 metadata validator or v4 dispatch: the v4 suite still operates on synthetic structures, and v4 remains validation-only.
 
 The structural intermediate-entry check deliberately allows RW/US/NX bits to be accumulated into the effective result. Boot metadata policy is applied separately by the identity-range verifier, which requires writable, supervisor, NX mappings and optionally PCD.
 
