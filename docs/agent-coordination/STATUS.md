@@ -257,3 +257,11 @@ Build-system changes:
 Commits include: 93fcc963f79892c8697beedce53fdb1cfb49fbad, fe6588cfcfbcf03dd548d01fd3550ad133df09fe, 4c741f8827bfe03551ed679e7384c50478ca097e, dfcd6a2f4e8bc839f37c538eb29a9451704bf4b0, 6f0c9c748d66f2dba67ae3b4ba7734a5218e614e, 01a9e6c5b4297f59a4422bc493e4e496efcf5609, 718f1a0cf08a764cf04b9040a2e4b1376ad226d4, aecee680d560b6c8db0fc2599df65ea3faa3e055, cfb9a01b59fa9e4f4c1136be256ab849381b0a03.
 
 **Validation pending:** Visual Studio must reload the solution to discover the custom property page. Confirm the checkboxes appear in both EFI and Kernel Project Properties under Debug, then build Debug x64 with both options off and on as appropriate. Release x64 must build with neither test macro defined and must not run the optional preflight suites. No local VS/MSBuild build has been performed here. The existing EDK-II dependency path issue remains unresolved.
+
+## Pre-VMM resource-map backing verifier — 2026-12-12
+
+Commit `66594be3975b632a303a276591279c143fb92d28` adds a pre-VMM helper that validates the complete v4 resource descriptor array span through the existing page-table walker before any descriptor is read. The helper requires a bounded count (1–64), exact descriptor stride, overflow-safe byte sizing, identity backing, writable supervisor mappings, and NX. Synthetic hierarchy tests cover a valid page-boundary-crossing descriptor, second-page identity mismatch, missing second page, count overflow, and invalid stride.
+
+This is helper/test infrastructure only. It is not wired into the v4 metadata validator or production dispatch, and it does not establish a complete safe v4 consumer. The next integration design must validate boot-info backing before reading v4 fields, then validate memory-map backing before coverage iteration, then resource-array backing before descriptor iteration. The active v3 path remains unchanged; v4 stays validation-only; no resource reclamation or PMM policy changes are permitted. Retain the 128-page producer page-table allocation.
+
+Owner Debug x64 startup-preflight build/QEMU validation and Release x64 build are pending. No local build or QEMU execution has been performed by the assistant.
