@@ -200,7 +200,7 @@ namespace
 		if (!reader.ReadEntry(reader.Context, root_physical,
 			root_physical, recursive_index, &recursive_entry) ||
 			(recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
-				(PreVmmPresent | PreVmmWritable) ||
+			(PreVmmPresent | PreVmmWritable) ||
 			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
 			(recursive_entry & PreVmmNoExecute) == 0 ||
 			(recursive_entry & PreVmmAddressMask) != root_physical)
@@ -348,10 +348,10 @@ namespace
 	 * has independently established the incoming root/recursive-slot trust
 	 * anchor and validated the boot-info header fields used below.
 	 */
-	/*
-	 * Validate metadata storage before reading any fields from it. The caller
-	 * must establish the root/recursive-slot trust anchor independently.
-	 */
+	 /*
+	  * Validate metadata storage before reading any fields from it. The caller
+	  * must establish the root/recursive-slot trust anchor independently.
+	  */
 	bool PreVmmValidateBootInfoBackingWithReader(
 		uint64_t address,
 		uint64_t object_size,
@@ -539,13 +539,13 @@ namespace
 		DebugPortWrite("KM:BOOTSTRAP:LAYOUT:BEFORE\n");
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTSTRAP:LAYOUT:PASS " :
-				"KM:BOOTSTRAP:LAYOUT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTSTRAP:LAYOUT:PASS " :
+					"KM:BOOTSTRAP:LAYOUT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		constexpr uint64_t Page = 4096;
 		constexpr uint64_t Limit = 0x40000000;
@@ -565,16 +565,16 @@ namespace
 			layout.BitmapPhysicalAddress == arena.PhysicalAddress &&
 			layout.BitmapBackingSize == Page &&
 			layout.PageTablePoolPhysicalAddress ==
-				arena.PhysicalAddress + arena.PageTablePoolOffset &&
+			arena.PhysicalAddress + arena.PageTablePoolOffset &&
 			WinOS::Memory::IsBootstrapPageTableRootInPool(
 				layout, layout.PageTablePoolPhysicalAddress));
 
 		auto Reject = [&](const char* name, WINOS_BOOTSTRAP_MEMORY candidate)
-		{
-			WinOS::Memory::BootstrapMemoryLayout ignored{};
-			Check(name, !WinOS::Memory::ValidateBootstrapMemoryLayout(
-				candidate, Page, Limit, &ignored));
-		};
+			{
+				WinOS::Memory::BootstrapMemoryLayout ignored{};
+				Check(name, !WinOS::Memory::ValidateBootstrapMemoryLayout(
+					candidate, Page, Limit, &ignored));
+			};
 
 		auto invalid = arena;
 		invalid.BitmapOffset = 1;
@@ -618,13 +618,13 @@ namespace
 		DebugPortWrite("KM:BOOTVMM:TABLETEST:BEFORE\n");
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTVMM:TABLETEST:PASS " :
-				"KM:BOOTVMM:TABLETEST:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTVMM:TABLETEST:PASS " :
+					"KM:BOOTVMM:TABLETEST:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 		const PRE_VMM_PAGE_TABLE_READER reader{
 			&SyntheticPreVmmTables, &ReadSyntheticPreVmmEntry };
 		PRE_VMM_PAGE_INFO info{};
@@ -650,332 +650,332 @@ namespace
 		SyntheticPreVmmTables.Root[
 			(SyntheticVirtualPage >> 39) & 0x1FF] =
 			PreVmmPresent | PreVmmWritable;
-		Check("reject-zero-intermediate-table-address",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+			Check("reject-zero-intermediate-table-address",
+				!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+					SyntheticRootPhysical, SyntheticRecursiveIndex,
+					SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] =
-			0x7000 | SyntheticPresentWritableNx;
-		Check("reject-unresolvable-intermediate-table",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+			ResetSyntheticPreVmmTables();
+			SyntheticPreVmmTables.Root[
+				(SyntheticVirtualPage >> 39) & 0x1FF] =
+				0x7000 | SyntheticPresentWritableNx;
+				Check("reject-unresolvable-intermediate-table",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		Check("reject-intermediate-table-at-physical-limit",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPdptPhysical, reader, &info));
+				ResetSyntheticPreVmmTables();
+				Check("reject-intermediate-table-at-physical-limit",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPdptPhysical, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmPresent;
-		Check("reject-nonpresent-pml4",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Root[
+					(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmPresent;
+				Check("reject-nonpresent-pml4",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmPresent;
-		Check("reject-nonpresent-pdpt",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pdpt[
+					(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmPresent;
+				Check("reject-nonpresent-pdpt",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pd[
-			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmPresent;
-		Check("reject-nonpresent-pd",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pd[
+					(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmPresent;
+				Check("reject-nonpresent-pd",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmPresent;
-		Check("reject-nonpresent-pt",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pt[
+					(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmPresent;
+				Check("reject-nonpresent-pt",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] |= PreVmmLargePage;
-		Check("reject-large-page-at-pml4",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Root[
+					(SyntheticVirtualPage >> 39) & 0x1FF] |= PreVmmLargePage;
+				Check("reject-large-page-at-pml4",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmLargePage;
-		Check("reject-large-page-at-pdpt",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pdpt[
+					(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmLargePage;
+				Check("reject-large-page-at-pdpt",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pd[
-			(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmLargePage;
-		Check("reject-large-page-at-pd",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pd[
+					(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmLargePage;
+				Check("reject-large-page-at-pd",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] &=
-			~PreVmmNoExecute;
-		Check("reject-invalid-recursive-root-entry",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] &=
+					~PreVmmNoExecute;
+				Check("reject-invalid-recursive-root-entry",
+					!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmWritable;
-		Check("effective-readonly-from-pml4",
-			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info) && !info.Writable);
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Root[
+					(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmWritable;
+				Check("effective-readonly-from-pml4",
+					PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info) && !info.Writable);
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmUser;
-		Check("effective-user-from-pdpt",
-			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info) && info.User);
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pdpt[
+					(SyntheticVirtualPage >> 30) & 0x1FF] |= PreVmmUser;
+				Check("effective-user-from-pdpt",
+					PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info) && info.User);
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Pd[
-			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
-		Check("effective-executable-only-when-all-levels-allow",
-			PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info) && !info.NoExecute);
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Root[
+					(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
+				SyntheticPreVmmTables.Pdpt[
+					(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
+				SyntheticPreVmmTables.Pd[
+					(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
+				SyntheticPreVmmTables.Pt[
+					(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
+				Check("effective-executable-only-when-all-levels-allow",
+					PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+						SyntheticRootPhysical, SyntheticRecursiveIndex,
+						SyntheticPhysicalLimit, reader, &info) && !info.NoExecute);
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] =
-			0x200000 | SyntheticPresentWritableNx;
-		Check("reject-leaf-at-physical-limit",
-			!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				0x200000, reader, &info));
+				ResetSyntheticPreVmmTables();
+				SyntheticPreVmmTables.Pt[
+					(SyntheticVirtualPage >> 12) & 0x1FF] =
+					0x200000 | SyntheticPresentWritableNx;
+					Check("reject-leaf-at-physical-limit",
+						!PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+							SyntheticRootPhysical, SyntheticRecursiveIndex,
+							0x200000, reader, &info));
 
-		ResetSyntheticPreVmmTables();
-		Check("identity-range-valid-backing-and-policy",
-			PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize * 2, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true, true));
+					ResetSyntheticPreVmmTables();
+					Check("identity-range-valid-backing-and-policy",
+						PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+							PreVmmPageSize * 2, PreVmmPageSize, SyntheticRootPhysical,
+							SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+							true, true, true));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] =
-			0x6000 | SyntheticPresentWritableNx | PreVmmCacheDisable;
-		Check("identity-range-rejects-backing-mismatch",
-			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true, true));
+					ResetSyntheticPreVmmTables();
+					SyntheticPreVmmTables.Pt[
+						(SyntheticVirtualPage >> 12) & 0x1FF] =
+						0x6000 | SyntheticPresentWritableNx | PreVmmCacheDisable;
+						Check("identity-range-rejects-backing-mismatch",
+							!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+								PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+								SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+								true, true, true));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] &=
-			~PreVmmCacheDisable;
-		Check("identity-range-rejects-missing-framebuffer-pcd",
-			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true, true));
+						ResetSyntheticPreVmmTables();
+						SyntheticPreVmmTables.Pt[
+							(SyntheticVirtualPage >> 12) & 0x1FF] &=
+							~PreVmmCacheDisable;
+							Check("identity-range-rejects-missing-framebuffer-pcd",
+								!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+									PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+									SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+									true, true, true));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmWritable;
-		Check("identity-range-rejects-effective-readonly",
-			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true));
+							ResetSyntheticPreVmmTables();
+							SyntheticPreVmmTables.Pdpt[
+								(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmWritable;
+							Check("identity-range-rejects-effective-readonly",
+								!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+									PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+									SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+									true, true));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pd[
-			(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmUser;
-		Check("identity-range-rejects-effective-user",
-			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true));
+							ResetSyntheticPreVmmTables();
+							SyntheticPreVmmTables.Pd[
+								(SyntheticVirtualPage >> 21) & 0x1FF] |= PreVmmUser;
+							Check("identity-range-rejects-effective-user",
+								!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+									PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+									SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+									true, true));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Pd[
-			(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Pdpt[
-			(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
-		SyntheticPreVmmTables.Root[
-			(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
-		Check("identity-range-rejects-executable-page",
-			!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
-				PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
-				true, true));
+							ResetSyntheticPreVmmTables();
+							SyntheticPreVmmTables.Pt[
+								(SyntheticVirtualPage >> 12) & 0x1FF] &= ~PreVmmNoExecute;
+							SyntheticPreVmmTables.Pd[
+								(SyntheticVirtualPage >> 21) & 0x1FF] &= ~PreVmmNoExecute;
+							SyntheticPreVmmTables.Pdpt[
+								(SyntheticVirtualPage >> 30) & 0x1FF] &= ~PreVmmNoExecute;
+							SyntheticPreVmmTables.Root[
+								(SyntheticVirtualPage >> 39) & 0x1FF] &= ~PreVmmNoExecute;
+							Check("identity-range-rejects-executable-page",
+								!PreVmmValidateIdentityRangeWithReader(SyntheticVirtualPage,
+									PreVmmPageSize, PreVmmPageSize, SyntheticRootPhysical,
+									SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader,
+									true, true));
 
-		ResetSyntheticPreVmmTables();
-		Check("reject-recursive-slot-target",
-			!PreVmmTranslatePageWithReader(
-				MakeRecursiveAddress(SyntheticRecursiveIndex, 0, 0, 0),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader, &info));
+							ResetSyntheticPreVmmTables();
+							Check("reject-recursive-slot-target",
+								!PreVmmTranslatePageWithReader(
+									MakeRecursiveAddress(SyntheticRecursiveIndex, 0, 0, 0),
+									SyntheticRootPhysical, SyntheticRecursiveIndex,
+									SyntheticPhysicalLimit, reader, &info));
 
-		/* A 48-byte descriptor beginning 24 bytes before a page boundary
-		 * must have both backing pages verified before it can be read. */
-		ResetSyntheticPreVmmTables();
-		Check("resource-map-backing-valid-partial-boundary",
-			PreVmmValidateResourceMapBackingWithReader(
-				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
-				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+							/* A 48-byte descriptor beginning 24 bytes before a page boundary
+							 * must have both backing pages verified before it can be read. */
+							ResetSyntheticPreVmmTables();
+							Check("resource-map-backing-valid-partial-boundary",
+								PreVmmValidateResourceMapBackingWithReader(
+									SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+									sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+									SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
-			0x7000 | SyntheticPresentWritableNx;
-		Check("resource-map-backing-rejects-second-page-mismatch",
-			!PreVmmValidateResourceMapBackingWithReader(
-				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
-				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+							ResetSyntheticPreVmmTables();
+							SyntheticPreVmmTables.Pt[
+								((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+								0x7000 | SyntheticPresentWritableNx;
+								Check("resource-map-backing-rejects-second-page-mismatch",
+									!PreVmmValidateResourceMapBackingWithReader(
+										SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+										sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+										SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
-			~PreVmmPresent;
-		Check("resource-map-backing-rejects-unmapped-second-page",
-			!PreVmmValidateResourceMapBackingWithReader(
-				SyntheticVirtualPage + PreVmmPageSize - 24, 1,
-				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+								ResetSyntheticPreVmmTables();
+								SyntheticPreVmmTables.Pt[
+									((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+									~PreVmmPresent;
+									Check("resource-map-backing-rejects-unmapped-second-page",
+										!PreVmmValidateResourceMapBackingWithReader(
+											SyntheticVirtualPage + PreVmmPageSize - 24, 1,
+											sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+											SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("resource-map-backing-rejects-count-overflow",
-			!PreVmmValidateResourceMapBackingWithReader(
-				SyntheticVirtualPage, UINT64_MAX,
-				sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+									ResetSyntheticPreVmmTables();
+									Check("resource-map-backing-rejects-count-overflow",
+										!PreVmmValidateResourceMapBackingWithReader(
+											SyntheticVirtualPage, UINT64_MAX,
+											sizeof(WINOS_BOOT_RESOURCE), SyntheticRootPhysical,
+											SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("resource-map-backing-rejects-invalid-stride",
-			!PreVmmValidateResourceMapBackingWithReader(
-				SyntheticVirtualPage, 1,
-				sizeof(WINOS_BOOT_RESOURCE) - 1, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+									ResetSyntheticPreVmmTables();
+									Check("resource-map-backing-rejects-invalid-stride",
+										!PreVmmValidateResourceMapBackingWithReader(
+											SyntheticVirtualPage, 1,
+											sizeof(WINOS_BOOT_RESOURCE) - 1, SyntheticRootPhysical,
+											SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		/* Boot-info backing must be proven before any header field is read. */
-		ResetSyntheticPreVmmTables();
-		const uint64_t boot_info_boundary =
-			SyntheticVirtualPage + PreVmmPageSize -
-			alignof(WINOS_BOOT_INFO);
-		Check("boot-info-backing-valid-page-boundary",
-			PreVmmValidateBootInfoBackingWithReader(
-				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+									/* Boot-info backing must be proven before any header field is read. */
+									ResetSyntheticPreVmmTables();
+									const uint64_t boot_info_boundary =
+										SyntheticVirtualPage + PreVmmPageSize -
+										alignof(WINOS_BOOT_INFO);
+									Check("boot-info-backing-valid-page-boundary",
+										PreVmmValidateBootInfoBackingWithReader(
+											boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+											SyntheticRootPhysical, SyntheticRecursiveIndex,
+											SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
-			0x7000 | SyntheticPresentWritableNx;
-		Check("boot-info-backing-rejects-second-page-mismatch",
-			!PreVmmValidateBootInfoBackingWithReader(
-				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+									ResetSyntheticPreVmmTables();
+									SyntheticPreVmmTables.Pt[
+										((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+										0x7000 | SyntheticPresentWritableNx;
+										Check("boot-info-backing-rejects-second-page-mismatch",
+											!PreVmmValidateBootInfoBackingWithReader(
+												boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+												SyntheticRootPhysical, SyntheticRecursiveIndex,
+												SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
-			~PreVmmPresent;
-		Check("boot-info-backing-rejects-unmapped-second-page",
-			!PreVmmValidateBootInfoBackingWithReader(
-				boot_info_boundary, sizeof(WINOS_BOOT_INFO),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+										ResetSyntheticPreVmmTables();
+										SyntheticPreVmmTables.Pt[
+											((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+											~PreVmmPresent;
+											Check("boot-info-backing-rejects-unmapped-second-page",
+												!PreVmmValidateBootInfoBackingWithReader(
+													boot_info_boundary, sizeof(WINOS_BOOT_INFO),
+													SyntheticRootPhysical, SyntheticRecursiveIndex,
+													SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("boot-info-backing-rejects-short-object",
-			!PreVmmValidateBootInfoBackingWithReader(
-				SyntheticVirtualPage, sizeof(WINOS_BOOT_INFO) - 1,
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+											ResetSyntheticPreVmmTables();
+											Check("boot-info-backing-rejects-short-object",
+												!PreVmmValidateBootInfoBackingWithReader(
+													SyntheticVirtualPage, sizeof(WINOS_BOOT_INFO) - 1,
+													SyntheticRootPhysical, SyntheticRecursiveIndex,
+													SyntheticPhysicalLimit, reader));
 
-		/* The complete strided memory-map array is checked before iteration. */
-		ResetSyntheticPreVmmTables();
-		const uint64_t memory_map_boundary =
-			SyntheticVirtualPage + PreVmmPageSize -
-			alignof(WINOS_MEMORY_REGION);
-		Check("memory-map-backing-valid-page-boundary",
-			PreVmmValidateMemoryMapBackingWithReader(
-				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+											/* The complete strided memory-map array is checked before iteration. */
+											ResetSyntheticPreVmmTables();
+											const uint64_t memory_map_boundary =
+												SyntheticVirtualPage + PreVmmPageSize -
+												alignof(WINOS_MEMORY_REGION);
+											Check("memory-map-backing-valid-page-boundary",
+												PreVmmValidateMemoryMapBackingWithReader(
+													memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+													SyntheticRootPhysical, SyntheticRecursiveIndex,
+													SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
-			0x7000 | SyntheticPresentWritableNx;
-		Check("memory-map-backing-rejects-second-page-mismatch",
-			!PreVmmValidateMemoryMapBackingWithReader(
-				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+											ResetSyntheticPreVmmTables();
+											SyntheticPreVmmTables.Pt[
+												((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] =
+												0x7000 | SyntheticPresentWritableNx;
+												Check("memory-map-backing-rejects-second-page-mismatch",
+													!PreVmmValidateMemoryMapBackingWithReader(
+														memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+														SyntheticRootPhysical, SyntheticRecursiveIndex,
+														SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		SyntheticPreVmmTables.Pt[
-			((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
-			~PreVmmPresent;
-		Check("memory-map-backing-rejects-unmapped-second-page",
-			!PreVmmValidateMemoryMapBackingWithReader(
-				memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
-				SyntheticRootPhysical, SyntheticRecursiveIndex,
-				SyntheticPhysicalLimit, reader));
+												ResetSyntheticPreVmmTables();
+												SyntheticPreVmmTables.Pt[
+													((SyntheticVirtualPage + PreVmmPageSize) >> 12) & 0x1FF] &=
+													~PreVmmPresent;
+													Check("memory-map-backing-rejects-unmapped-second-page",
+														!PreVmmValidateMemoryMapBackingWithReader(
+															memory_map_boundary, 2, sizeof(WINOS_MEMORY_REGION),
+															SyntheticRootPhysical, SyntheticRecursiveIndex,
+															SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("memory-map-backing-rejects-count-overflow",
-			!PreVmmValidateMemoryMapBackingWithReader(
-				SyntheticVirtualPage, UINT64_MAX,
-				sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+													ResetSyntheticPreVmmTables();
+													Check("memory-map-backing-rejects-count-overflow",
+														!PreVmmValidateMemoryMapBackingWithReader(
+															SyntheticVirtualPage, UINT64_MAX,
+															sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
+															SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("memory-map-backing-rejects-short-stride",
-			!PreVmmValidateMemoryMapBackingWithReader(
-				SyntheticVirtualPage, 1,
-				sizeof(WINOS_MEMORY_REGION) - 1, SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+													ResetSyntheticPreVmmTables();
+													Check("memory-map-backing-rejects-short-stride",
+														!PreVmmValidateMemoryMapBackingWithReader(
+															SyntheticVirtualPage, 1,
+															sizeof(WINOS_MEMORY_REGION) - 1, SyntheticRootPhysical,
+															SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		ResetSyntheticPreVmmTables();
-		Check("memory-map-backing-rejects-empty-array",
-			!PreVmmValidateMemoryMapBackingWithReader(
-				SyntheticVirtualPage, 0,
-				sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
-				SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
+													ResetSyntheticPreVmmTables();
+													Check("memory-map-backing-rejects-empty-array",
+														!PreVmmValidateMemoryMapBackingWithReader(
+															SyntheticVirtualPage, 0,
+															sizeof(WINOS_MEMORY_REGION), SyntheticRootPhysical,
+															SyntheticRecursiveIndex, SyntheticPhysicalLimit, reader));
 
-		DebugPortWrite(success ? "KM:BOOTVMM:TABLETEST:COMPLETE\n" :
-			"KM:BOOTVMM:TABLETEST:FAILURE\n");
-		return success;
+													DebugPortWrite(success ? "KM:BOOTVMM:TABLETEST:COMPLETE\n" :
+														"KM:BOOTVMM:TABLETEST:FAILURE\n");
+													return success;
 	}
 
 	bool RunPreVmmAddressPreflightTests()
@@ -983,35 +983,35 @@ namespace
 		DebugPortWrite("KM:BOOTVMM:PREFLIGHT:BEFORE\n");
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTVMM:PREFLIGHT:PASS " :
-				"KM:BOOTVMM:PREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTVMM:PREFLIGHT:PASS " :
+					"KM:BOOTVMM:PREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		Check("recursive-pml4-address",
 			MakeRecursiveAddress(510, 510, 510, 510) ==
-				0xFFFFFF7FBFDFE000ULL);
+			0xFFFFFF7FBFDFE000ULL);
 		Check("recursive-pdpt-address",
 			MakeRecursiveAddress(510, 510, 510, 0) ==
-				0xFFFFFF7FBFC00000ULL);
+			0xFFFFFF7FBFC00000ULL);
 		Check("recursive-pd-address",
 			MakeRecursiveAddress(510, 510, 0, 0) ==
-				0xFFFFFF7F80000000ULL);
+			0xFFFFFF7F80000000ULL);
 		Check("recursive-pt-address",
 			MakeRecursiveAddress(510, 0, 0, 0) ==
-				0xFFFFFF0000000000ULL);
+			0xFFFFFF0000000000ULL);
 		Check("recursive-pdpt-nonzero-index",
 			MakeRecursiveAddress(510, 510, 510, 1) ==
-				0xFFFFFF7FBFC01000ULL);
+			0xFFFFFF7FBFC01000ULL);
 		Check("recursive-pd-nonzero-indices",
 			MakeRecursiveAddress(510, 510, 1, 2) ==
-				0xFFFFFF7F80202000ULL);
+			0xFFFFFF7F80202000ULL);
 		Check("recursive-pt-nonzero-indices",
 			MakeRecursiveAddress(510, 1, 2, 3) ==
-				0xFFFFFF0040403000ULL);
+			0xFFFFFF0040403000ULL);
 		Check("canonical-low-range",
 			IsCanonicalRange(0x1000, sizeof(WINOS_BOOT_INFO), 8));
 		Check("canonical-high-range",
@@ -1134,13 +1134,13 @@ namespace
 		DebugPortWrite("KM:BOOTRANGE:PREFLIGHT:BEFORE\n");
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTRANGE:PREFLIGHT:PASS " :
-				"KM:BOOTRANGE:PREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTRANGE:PREFLIGHT:PASS " :
+					"KM:BOOTRANGE:PREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		const BOOT_HANDOFF_RANGE adjacent[] =
 		{
@@ -1212,7 +1212,6 @@ namespace
 		return success;
 	}
 
-
 	typedef bool (*PRE_VMM_READ_METADATA)(
 		void* context,
 		uint64_t address,
@@ -1283,15 +1282,15 @@ namespace
 			boot_info.Architecture != WINOS_BOOT_ARCH_X86_64 ||
 			boot_info.Flags != 0 || boot_info.Reserved != 0 ||
 			boot_info.ArchitectureDataSize <
-				sizeof(WINOS_BOOT_X86_64_STATE))
+			sizeof(WINOS_BOOT_X86_64_STATE))
 			return false;
 
 		if (!PreVmmValidateIdentityRangeWithReader(
-				boot_info.ArchitectureDataAddress,
-				sizeof(WINOS_BOOT_X86_64_STATE),
-				alignof(WINOS_BOOT_X86_64_STATE), root_physical,
-				recursive_index, physical_limit, page_table_reader,
-				true, true))
+			boot_info.ArchitectureDataAddress,
+			sizeof(WINOS_BOOT_X86_64_STATE),
+			alignof(WINOS_BOOT_X86_64_STATE), root_physical,
+			recursive_index, physical_limit, page_table_reader,
+			true, true))
 			return false;
 
 		_ReadBarrier();
@@ -1311,7 +1310,7 @@ namespace
 			(state.KernelStackBase & PreVmmPageMask) != 0 ||
 			(state.KernelStackSize & PreVmmPageMask) != 0 ||
 			state.KernelStackBase >
-				UINT64_MAX - state.KernelStackSize ||
+			UINT64_MAX - state.KernelStackSize ||
 			state.KernelStackBase + state.KernelStackSize != kernel_stack_top ||
 			state.StackBase == 0 || state.StackSize < PreVmmPageSize ||
 			(state.StackBase & PreVmmPageMask) != 0 ||
@@ -1320,9 +1319,9 @@ namespace
 			return false;
 
 		if (!PreVmmValidateIdentityRangeWithReader(
-				state.StackBase, state.StackSize, PreVmmPageSize,
-				root_physical, recursive_index, physical_limit,
-				page_table_reader, true, true) ||
+			state.StackBase, state.StackSize, PreVmmPageSize,
+			root_physical, recursive_index, physical_limit,
+			page_table_reader, true, true) ||
 			!PreVmmValidateIdentityRangeWithReader(
 				state.KernelStackBase, state.KernelStackSize,
 				PreVmmPageSize, root_physical, recursive_index,
@@ -1347,16 +1346,16 @@ namespace
 			return false;
 
 		if (!PreVmmValidateMemoryMapBackingWithReader(
-				boot_info.MemoryMapAddress, boot_info.MemoryMapCount,
-				boot_info.MemoryMapEntrySize, root_physical,
-				recursive_index, physical_limit, page_table_reader))
+			boot_info.MemoryMapAddress, boot_info.MemoryMapCount,
+			boot_info.MemoryMapEntrySize, root_physical,
+			recursive_index, physical_limit, page_table_reader))
 			return false;
 
 		const WINOS_FRAMEBUFFER& framebuffer = boot_info.Framebuffer;
 		if ((framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0 ||
 			(framebuffer.Flags & (WINOS_FRAMEBUFFER_MAPPED |
 				WINOS_FRAMEBUFFER_WRITABLE)) !=
-				(WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
+			(WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
 			framebuffer.VirtualAddress != framebuffer.PhysicalAddress ||
 			!PreVmmValidateIdentityRangeWithReader(
 				framebuffer.VirtualAddress, framebuffer.Size, 1,
@@ -1383,7 +1382,6 @@ namespace
 		return AreBootHandoffRangesDisjoint(
 			owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]));
 	}
-
 
 #if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
 	struct SYNTHETIC_BOOT_PRODUCER_FIXTURE
@@ -1420,7 +1418,11 @@ namespace
 	void ResetSyntheticBootProducerFixture(
 		SYNTHETIC_BOOT_PRODUCER_FIXTURE& fixture)
 	{
-		fixture = {};
+		volatile uint8_t* bytes =
+			reinterpret_cast<volatile uint8_t*>(&fixture);
+
+		for (uint64_t i = 0; i < sizeof(fixture); ++i)
+			bytes[i] = 0;
 		fixture.BootInfoAddress = SyntheticProducerBootInfoAddress;
 		fixture.ArchitectureStateAddress = SyntheticProducerStateAddress;
 		fixture.MemoryMapAddress = SyntheticProducerMemoryMapAddress;
@@ -1531,7 +1533,7 @@ namespace
 					(SyntheticProducerRootPhysical >> 12) & 0x1FF];
 			if ((root_mapping & PreVmmPresent) == 0 ||
 				(root_mapping & PreVmmAddressMask) !=
-					SyntheticProducerRootPhysical)
+				SyntheticProducerRootPhysical)
 				return false;
 			*entry_out = fixture->Tables.Root[index];
 			return true;
@@ -1595,7 +1597,7 @@ namespace
 		}
 		if (fixture->BootInfo.MemoryMapEntrySize == 0 ||
 			fixture->BootInfo.MemoryMapCount >
-				UINT64_MAX / fixture->BootInfo.MemoryMapEntrySize)
+			UINT64_MAX / fixture->BootInfo.MemoryMapEntrySize)
 			return false;
 		const uint64_t map_bytes =
 			fixture->BootInfo.MemoryMapCount *
@@ -1674,28 +1676,28 @@ namespace
 		auto& fixture = SyntheticBootProducerFixture;
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTPRODUCER:FIXTURE:PASS " :
-				"KM:BOOTPRODUCER:FIXTURE:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTPRODUCER:FIXTURE:PASS " :
+					"KM:BOOTPRODUCER:FIXTURE:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 		auto RunCore = [&fixture]()
-		{
-			const PRE_VMM_PAGE_TABLE_READER page_reader{
-				&fixture, &ReadSyntheticBootProducerEntry };
-			const PRE_VMM_METADATA_READER metadata_reader{
-				&fixture, &ReadSyntheticBootProducerMetadata };
-			return PreVmmVerifyBootHandoffWithReaders(
-				fixture.BootInfoAddress,
-				SyntheticProducerRootPhysical,
-				SyntheticProducerKernelStackBase + 0x2000,
-				SyntheticRecursiveIndex,
-				SyntheticProducerPhysicalLimit,
-				SyntheticProducerTransitionStackBase + 0x1000,
-				page_reader, metadata_reader);
-		};
+			{
+				const PRE_VMM_PAGE_TABLE_READER page_reader{
+					&fixture, &ReadSyntheticBootProducerEntry };
+				const PRE_VMM_METADATA_READER metadata_reader{
+					&fixture, &ReadSyntheticBootProducerMetadata };
+				return PreVmmVerifyBootHandoffWithReaders(
+					fixture.BootInfoAddress,
+					SyntheticProducerRootPhysical,
+					SyntheticProducerKernelStackBase + 0x2000,
+					SyntheticRecursiveIndex,
+					SyntheticProducerPhysicalLimit,
+					SyntheticProducerTransitionStackBase + 0x1000,
+					page_reader, metadata_reader);
+			};
 
 		ResetSyntheticBootProducerFixture(fixture);
 		Check("accept-valid-external-metadata-layout",
@@ -1870,7 +1872,7 @@ namespace
 			boot_info_address > UINT64_MAX - sizeof(WINOS_BOOT_INFO) ||
 			!IsCanonicalAddress(boot_info_address + sizeof(WINOS_BOOT_INFO) - 1) ||
 			(boot_info_address >> 48) !=
-				((boot_info_address + sizeof(WINOS_BOOT_INFO) - 1) >> 48))
+			((boot_info_address + sizeof(WINOS_BOOT_INFO) - 1) >> 48))
 			return false;
 
 		if (boot_info->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
@@ -1889,7 +1891,7 @@ namespace
 			!IsCanonicalAddress(state_address +
 				sizeof(WINOS_BOOT_X86_64_STATE) - 1) ||
 			(state_address >> 48) !=
-				((state_address + sizeof(WINOS_BOOT_X86_64_STATE) - 1) >> 48))
+			((state_address + sizeof(WINOS_BOOT_X86_64_STATE) - 1) >> 48))
 			return false;
 
 		const auto* state =
@@ -1915,7 +1917,7 @@ namespace
 			!IsCanonicalAddress(state->StackBase) ||
 			!IsCanonicalAddress(state->StackBase + state->StackSize - 1) ||
 			(state->StackBase >> 48) !=
-				((state->StackBase + state->StackSize - 1) >> 48))
+			((state->StackBase + state->StackSize - 1) >> 48))
 			return false;
 
 		if (state->KernelStackBase == 0 ||
@@ -1930,15 +1932,15 @@ namespace
 		const uint64_t validated_kernel_stack_top =
 			check_transition_arguments ? kernel_stack_top : kernel_stack_end;
 		if ((check_transition_arguments &&
-				kernel_stack_top != kernel_stack_end) ||
+			kernel_stack_top != kernel_stack_end) ||
 			(validated_kernel_stack_top & 0xFULL) != 0 ||
 			!IsCanonicalAddress(state->KernelStackBase) ||
 			!IsCanonicalAddress(kernel_stack_end - 1) ||
 			!IsCanonicalAddress(validated_kernel_stack_top) ||
 			(state->KernelStackBase >> 48) !=
-				((kernel_stack_end - 1) >> 48) ||
+			((kernel_stack_end - 1) >> 48) ||
 			(state->KernelStackBase >> 48) !=
-				(validated_kernel_stack_top >> 48))
+			(validated_kernel_stack_top >> 48))
 			return false;
 
 		return true;
@@ -1971,13 +1973,13 @@ namespace
 			state.KernelStackBase + state.KernelStackSize;
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTPREFLIGHT:PASS " :
-				"KM:BOOTPREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTPREFLIGHT:PASS " :
+					"KM:BOOTPREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		Check("valid-contract",
 			ValidateBootTransitionInputs(&info, root, stack_top));
@@ -2146,7 +2148,6 @@ namespace
 		return success;
 	}
 
-
 	bool IsValidV4VirtualRange(
 		uint64_t address, uint64_t size, uint64_t alignment)
 	{
@@ -2221,8 +2222,8 @@ namespace
 			const uint32_t expected_type =
 				resource.Ownership == WINOS_BOOT_OWNERSHIP_PRODUCER &&
 				resource.ReleaseCondition != WINOS_BOOT_RELEASE_NEVER_AUTOMATIC
-					? WINOS_MEMORY_BOOTLOADER_RECLAIMABLE
-					: WINOS_MEMORY_RESERVED;
+				? WINOS_MEMORY_BOOTLOADER_RECLAIMABLE
+				: WINOS_MEMORY_RESERVED;
 			uint64_t cursor = resource.PhysicalBase;
 
 			for (uint64_t region_index = 0;
@@ -2276,7 +2277,7 @@ namespace
 		if (boot_info->MemoryMapCount == 0 ||
 			boot_info->MemoryMapEntrySize < sizeof(WINOS_MEMORY_REGION) ||
 			boot_info->MemoryMapCount >
-				UINT64_MAX / boot_info->MemoryMapEntrySize)
+			UINT64_MAX / boot_info->MemoryMapEntrySize)
 			return false;
 
 		const uint64_t memory_map_bytes =
@@ -2291,14 +2292,14 @@ namespace
 			boot_info->ArchitectureDataSize,
 			alignof(WINOS_BOOT_X86_64_STATE)) ||
 			boot_info->ArchitectureDataSize <
-				sizeof(WINOS_BOOT_X86_64_STATE))
+			sizeof(WINOS_BOOT_X86_64_STATE))
 			return false;
 
 		if (boot_info->ResourceMapCount == 0 ||
 			boot_info->ResourceMapCount > MaximumResourceCount ||
 			boot_info->ResourceDescriptorSize != sizeof(WINOS_BOOT_RESOURCE) ||
 			boot_info->ResourceMapCount >
-				UINT64_MAX / boot_info->ResourceDescriptorSize)
+			UINT64_MAX / boot_info->ResourceDescriptorSize)
 			return false;
 
 		const uint64_t resource_map_bytes =
@@ -2350,13 +2351,13 @@ namespace
 				resource.Size == 0 || (resource.Size & PageMask) != 0 ||
 				resource.PhysicalBase > UINT64_MAX - resource.Size ||
 				resource.PhysicalBase + resource.Size >
-					physical_address_limit ||
+				physical_address_limit ||
 				resource.Kind < WINOS_BOOT_RESOURCE_KERNEL_IMAGE ||
 				resource.Kind > WINOS_BOOT_RESOURCE_OTHER ||
 				resource.Ownership < WINOS_BOOT_OWNERSHIP_PRODUCER ||
 				resource.Ownership > WINOS_BOOT_OWNERSHIP_SHARED_READ_ONLY ||
 				resource.ReleaseCondition >
-					WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE ||
+				WINOS_BOOT_RELEASE_AFTER_EXPLICIT_KERNEL_RELEASE ||
 				resource.Flags != 0 || resource.Reserved != 0)
 				return false;
 
@@ -2368,7 +2369,7 @@ namespace
 			/* Non-producer resources cannot be automatically released. */
 			if (resource.Ownership != WINOS_BOOT_OWNERSHIP_PRODUCER &&
 				resource.ReleaseCondition !=
-					WINOS_BOOT_RELEASE_NEVER_AUTOMATIC)
+				WINOS_BOOT_RELEASE_NEVER_AUTOMATIC)
 				return false;
 
 			for (uint64_t prior_index = 0;
@@ -2440,17 +2441,17 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:BOOTV4:PREFLIGHT:PASS " :
-				"KM:BOOTV4:PREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:BOOTV4:PREFLIGHT:PASS " :
+					"KM:BOOTV4:PREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		const WINOS_BOOT_INFO_V4 original_info = info;
 		const WINOS_BOOT_RESOURCE original_resources[2] =
-			{ resources[0], resources[1] };
+		{ resources[0], resources[1] };
 
 		Check("valid-metadata",
 			ValidateBootInfoV4Metadata(&info, PhysicalLimit));
@@ -2682,7 +2683,6 @@ namespace
 		}
 	}
 
-
 	bool RunFramebufferDescriptorTests()
 	{
 		DebugPortWrite("KM:FBPREFLIGHT:BEFORE\n");
@@ -2700,13 +2700,13 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
-				"KM:FBPREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				DebugPortWrite(passed ? "KM:FBPREFLIGHT:PASS " :
+					"KM:FBPREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		Check("valid-descriptor", ValidateFramebuffer(framebuffer));
 
@@ -2818,12 +2818,12 @@ namespace
 		constexpr uint64_t PreferredSize = 8;
 		const uint64_t square_size =
 			framebuffer.Width / 5 < PreferredSize
-				? framebuffer.Width / 5
-				: PreferredSize;
+			? framebuffer.Width / 5
+			: PreferredSize;
 		const uint64_t bounded_size =
 			framebuffer.Height < square_size
-				? framebuffer.Height
-				: square_size;
+			? framebuffer.Height
+			: square_size;
 		if (bounded_size == 0)
 			return;
 
@@ -2832,8 +2832,8 @@ namespace
 		const uint64_t center_y = framebuffer.Height / 2;
 		const uint64_t y_start =
 			center_y + bounded_size + 1 < framebuffer.Height
-				? center_y + 2
-				: (center_y > bounded_size ? center_y - bounded_size - 1 : 0);
+			? center_y + 2
+			: (center_y > bounded_size ? center_y - bounded_size - 1 : 0);
 
 		auto* pixels = reinterpret_cast<volatile uint32_t*>(
 			framebuffer.VirtualAddress);
@@ -2849,7 +2849,6 @@ namespace
 			}
 		}
 	}
-
 
 	bool RunPmmInputValidationTests()
 	{
@@ -2872,20 +2871,20 @@ namespace
 			uint64_t bitmap_physical,
 			uint64_t bitmap_size,
 			bool expected)
-		{
-			WinOS::Memory::PhysicalMemoryManager manager;
-			const bool initialized = manager.Initialize(
-				regions, count, stride, bitmap_virtual,
-				bitmap_physical, bitmap_size,
-				test_physical_address_limit);
-			const bool passed = initialized == expected &&
-				(!expected || manager.IsInitialized());
-			DebugPortWrite(passed ? "KM:PMMPREFLIGHT:PASS " :
-				"KM:PMMPREFLIGHT:FAIL ");
-			DebugPortWrite(name);
-			DebugPortWrite("\n");
-			success = success && passed;
-		};
+			{
+				WinOS::Memory::PhysicalMemoryManager manager;
+				const bool initialized = manager.Initialize(
+					regions, count, stride, bitmap_virtual,
+					bitmap_physical, bitmap_size,
+					test_physical_address_limit);
+				const bool passed = initialized == expected &&
+					(!expected || manager.IsInitialized());
+				DebugPortWrite(passed ? "KM:PMMPREFLIGHT:PASS " :
+					"KM:PMMPREFLIGHT:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				success = success && passed;
+			};
 
 		WINOS_MEMORY_REGION regions[2] = { baseline[0], baseline[1] };
 		// Keep the 4 KiB test bitmap out of the kernel stack. MSVC emits
@@ -3399,102 +3398,101 @@ namespace
 		return success;
 	}
 
-
 	bool VmmTestCheck(const char* name, bool passed);
 
-    bool RunVmmAddressEdgeTests()
-    {
-        using namespace WinOS::Architecture::X86_64;
+	bool RunVmmAddressEdgeTests()
+	{
+		using namespace WinOS::Architecture::X86_64;
 
-        constexpr uint64_t HighCanonicalAddress = 0xFFFF800000000000ULL;
-        constexpr uint64_t TestFlags =
-            PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
-        constexpr uint64_t LastByteOffset = VirtualMemoryManager::PageSize - 1;
+		constexpr uint64_t HighCanonicalAddress = 0xFFFF800000000000ULL;
+		constexpr uint64_t TestFlags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t LastByteOffset = VirtualMemoryManager::PageSize - 1;
 
-        bool success = true;
-        auto Check = [&success](const char* name, bool passed)
-        {
-            if (!VmmTestCheck(name, passed))
-                success = false;
-        };
+		bool success = true;
+		auto Check = [&success](const char* name, bool passed)
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
-        uint64_t physical = 0;
-        if (!PhysicalMemory.AllocatePage(&physical))
-            return VmmTestCheck("address-edge-allocate", false);
+		uint64_t physical = 0;
+		if (!PhysicalMemory.AllocatePage(&physical))
+			return VmmTestCheck("address-edge-allocate", false);
 
-        const bool mapped =
-            VirtualMemory.MapPage(HighCanonicalAddress, physical, TestFlags);
-        Check("upper-half-canonical-map", mapped);
+		const bool mapped =
+			VirtualMemory.MapPage(HighCanonicalAddress, physical, TestFlags);
+		Check("upper-half-canonical-map", mapped);
 
-        if (mapped)
-        {
-            uint64_t translated = UINT64_MAX;
-            Check("upper-half-first-byte",
-                VirtualMemory.Translate(HighCanonicalAddress, &translated) &&
-                translated == physical);
+		if (mapped)
+		{
+			uint64_t translated = UINT64_MAX;
+			Check("upper-half-first-byte",
+				VirtualMemory.Translate(HighCanonicalAddress, &translated) &&
+				translated == physical);
 
-            translated = 0;
-            Check("upper-half-last-byte",
-                VirtualMemory.Translate(
-                    HighCanonicalAddress + LastByteOffset, &translated) &&
-                translated == physical + LastByteOffset);
+			translated = 0;
+			Check("upper-half-last-byte",
+				VirtualMemory.Translate(
+					HighCanonicalAddress + LastByteOffset, &translated) &&
+				translated == physical + LastByteOffset);
 
-            Check("upper-half-unmap",
-                VirtualMemory.UnmapPage(HighCanonicalAddress));
-        }
+			Check("upper-half-unmap",
+				VirtualMemory.UnmapPage(HighCanonicalAddress));
+		}
 
-        uint64_t unchanged_output = 0xA55AA55AA55AA55AULL;
-        const bool absent_translation =
-            !VirtualMemory.Translate(HighCanonicalAddress, &unchanged_output);
-        Check("failed-translate-preserves-output",
-            absent_translation &&
-            unchanged_output == 0xA55AA55AA55AA55AULL);
+		uint64_t unchanged_output = 0xA55AA55AA55AA55AULL;
+		const bool absent_translation =
+			!VirtualMemory.Translate(HighCanonicalAddress, &unchanged_output);
+		Check("failed-translate-preserves-output",
+			absent_translation &&
+			unchanged_output == 0xA55AA55AA55AA55AULL);
 
-        const uint64_t recursive_index =
-            VirtualMemory.GetRecursiveMappingIndex();
-        uint64_t recursive_address = recursive_index << 39;
-        if ((recursive_address & (1ULL << 47)) != 0)
-            recursive_address |= 0xFFFF000000000000ULL;
+		const uint64_t recursive_index =
+			VirtualMemory.GetRecursiveMappingIndex();
+		uint64_t recursive_address = recursive_index << 39;
+		if ((recursive_address & (1ULL << 47)) != 0)
+			recursive_address |= 0xFFFF000000000000ULL;
 
-        Check("recursive-slot-map-rejected",
-            !VirtualMemory.MapPage(recursive_address, physical, TestFlags));
-        Check("recursive-slot-translate-rejected",
-            !VirtualMemory.Translate(recursive_address, &unchanged_output));
-        Check("recursive-slot-unmap-rejected",
-            !VirtualMemory.UnmapPage(recursive_address));
+		Check("recursive-slot-map-rejected",
+			!VirtualMemory.MapPage(recursive_address, physical, TestFlags));
+		Check("recursive-slot-translate-rejected",
+			!VirtualMemory.Translate(recursive_address, &unchanged_output));
+		Check("recursive-slot-unmap-rejected",
+			!VirtualMemory.UnmapPage(recursive_address));
 
-        Check("address-edge-double-unmap-rejected",
-            !VirtualMemory.UnmapPage(HighCanonicalAddress));
+		Check("address-edge-double-unmap-rejected",
+			!VirtualMemory.UnmapPage(HighCanonicalAddress));
 
-        Check("address-edge-unaligned-virtual-rejected",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress + 1, physical, TestFlags));
-        Check("address-edge-noncanonical-virtual-rejected",
-            !VirtualMemory.MapPage(
-                0x0000800000000000ULL, physical, TestFlags));
-        Check("address-edge-unaligned-physical-rejected",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress, physical + 1, TestFlags));
-        Check("address-edge-out-of-range-physical-rejected",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress, 0x0010000000000000ULL, TestFlags));
-        Check("address-edge-present-required",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress, physical,
-                PageFlags::Writable | PageFlags::NoExecute));
-        Check("address-edge-unknown-flag-rejected",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress, physical,
-                TestFlags | (1ULL << 9)));
-        Check("address-edge-writable-executable-rejected",
-            !VirtualMemory.MapPage(
-                HighCanonicalAddress, physical,
-                PageFlags::Present | PageFlags::Writable));
+		Check("address-edge-unaligned-virtual-rejected",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress + 1, physical, TestFlags));
+		Check("address-edge-noncanonical-virtual-rejected",
+			!VirtualMemory.MapPage(
+				0x0000800000000000ULL, physical, TestFlags));
+		Check("address-edge-unaligned-physical-rejected",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress, physical + 1, TestFlags));
+		Check("address-edge-out-of-range-physical-rejected",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress, 0x0010000000000000ULL, TestFlags));
+		Check("address-edge-present-required",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress, physical,
+				PageFlags::Writable | PageFlags::NoExecute));
+		Check("address-edge-unknown-flag-rejected",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress, physical,
+				TestFlags | (1ULL << 9)));
+		Check("address-edge-writable-executable-rejected",
+			!VirtualMemory.MapPage(
+				HighCanonicalAddress, physical,
+				PageFlags::Present | PageFlags::Writable));
 
-        Check("address-edge-physical-free",
-            PhysicalMemory.FreePage(physical));
-        return success;
-    }
+		Check("address-edge-physical-free",
+			PhysicalMemory.FreePage(physical));
+		return success;
+	}
 
 	bool VmmTestCheck(const char* name, bool passed)
 	{
@@ -3532,10 +3530,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		uint64_t physical = 0;
 		if (!PhysicalMemory.AllocatePage(&physical))
@@ -3691,7 +3689,7 @@ namespace
 		constexpr uint64_t PageTableBoundaryBase = Base + 511 * Page;
 		const bool boundary_is_aligned =
 			(PageTableBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
-				(2 * 1024 * 1024) - Page;
+			(2 * 1024 * 1024) - Page;
 		Check("range-unmap-pt-boundary-address", boundary_is_aligned);
 
 		bool boundary_first_mapped = false;
@@ -3766,7 +3764,7 @@ namespace
 		constexpr uint64_t HoleBoundaryBase = Base + 1023 * Page;
 		const bool hole_boundary_is_aligned =
 			(HoleBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
-				(2 * 1024 * 1024) - Page;
+			(2 * 1024 * 1024) - Page;
 		Check("range-unmap-pt-boundary-hole-address",
 			hole_boundary_is_aligned);
 
@@ -3826,7 +3824,7 @@ namespace
 		constexpr uint64_t MismatchBoundaryBase = Base + 2047 * Page;
 		const bool mismatch_boundary_is_aligned =
 			(MismatchBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
-				(2 * 1024 * 1024) - Page;
+			(2 * 1024 * 1024) - Page;
 		Check("range-unmap-pt-boundary-mismatch-address",
 			mismatch_boundary_is_aligned);
 
@@ -3883,7 +3881,6 @@ namespace
 		return success;
 	}
 
-
 	bool RunVmmPhysicalAliasTests()
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -3897,10 +3894,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		uint64_t physical = 0;
 		if (!PhysicalMemory.AllocatePage(&physical))
@@ -3967,10 +3964,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
@@ -4007,27 +4004,27 @@ namespace
 
 		auto RecursiveAddress = [recursive_index](
 			size_t pml4, size_t pdpt, size_t pd, unsigned level) -> uint64_t
-		{
-			uint64_t address = 0;
-			switch (level)
 			{
-			case 2:
-				address = (recursive_index << 39) |
-					(recursive_index << 30) |
-					(recursive_index << 21) | (pml4 << 12);
-				break;
-			case 1:
-				address = (recursive_index << 39) |
-					(recursive_index << 30) |
-					(pml4 << 21) | (pdpt << 12);
-				break;
-			default:
-				return 0;
-			}
-		if (address & (1ULL << 47))
-			address |= 0xFFFF000000000000ULL;
-		return address;
-		};
+				uint64_t address = 0;
+				switch (level)
+				{
+				case 2:
+					address = (recursive_index << 39) |
+						(recursive_index << 30) |
+						(recursive_index << 21) | (pml4 << 12);
+					break;
+				case 1:
+					address = (recursive_index << 39) |
+						(recursive_index << 30) |
+						(pml4 << 21) | (pdpt << 12);
+					break;
+				default:
+					return 0;
+				}
+				if (address & (1ULL << 47))
+					address |= 0xFFFF000000000000ULL;
+				return address;
+			};
 
 		auto* root = reinterpret_cast<volatile uint64_t*>(
 			VirtualMemory.GetRootVirtualAddress());
@@ -4049,33 +4046,33 @@ namespace
 			const char* map_name, const char* unmap_name,
 			const char* translate_name, const char* leaf_name,
 			const char* effective_name)
-		{
-			const uint64_t original = *entry;
-			*entry = original | LargePageBit;
+			{
+				const uint64_t original = *entry;
+				*entry = original | LargePageBit;
 
-			uint64_t translated = 0xA55AA55AA55AA55AULL;
-			uint64_t flags = 0x5AA55AA55AA55AAULL;
-			const bool map_rejected =
-				!VirtualMemory.MapPage(Base + Page, physical, TestFlags);
-			const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
-			const bool translate_rejected =
-				!VirtualMemory.Translate(Base, &translated) &&
-				translated == 0xA55AA55AA55AA55AULL;
-			const bool leaf_flags_rejected =
-				!VirtualMemory.QueryPageFlags(Base, &flags) &&
-				flags == 0x5AA55AA55AA55AAULL;
-			const bool effective_flags_rejected =
-				!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
-				flags == 0x5AA55AA55AA55AAULL;
+				uint64_t translated = 0xA55AA55AA55AA55AULL;
+				uint64_t flags = 0x5AA55AA55AA55AAULL;
+				const bool map_rejected =
+					!VirtualMemory.MapPage(Base + Page, physical, TestFlags);
+				const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
+				const bool translate_rejected =
+					!VirtualMemory.Translate(Base, &translated) &&
+					translated == 0xA55AA55AA55AA55AULL;
+				const bool leaf_flags_rejected =
+					!VirtualMemory.QueryPageFlags(Base, &flags) &&
+					flags == 0x5AA55AA55AA55AAULL;
+				const bool effective_flags_rejected =
+					!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
+					flags == 0x5AA55AA55AA55AAULL;
 
-			*entry = original;
+				*entry = original;
 
-			Check(map_name, map_rejected);
-			Check(unmap_name, unmap_rejected);
-			Check(translate_name, translate_rejected);
-			Check(leaf_name, leaf_flags_rejected);
-			Check(effective_name, effective_flags_rejected);
-		};
+				Check(map_name, map_rejected);
+				Check(unmap_name, unmap_rejected);
+				Check(translate_name, translate_rejected);
+				Check(leaf_name, leaf_flags_rejected);
+				Check(effective_name, effective_flags_rejected);
+			};
 
 		const uint64_t original_pml4 = root[pml4_index];
 		RejectOperations(&root[pml4_index],
@@ -4116,7 +4113,6 @@ namespace
 		return success;
 	}
 
-
 	bool RunVmmNonPresentEntryTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -4129,10 +4125,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
@@ -4170,29 +4166,29 @@ namespace
 
 		auto RecursiveAddress = [recursive](
 			size_t pml4, size_t pdpt, size_t pd, unsigned level) -> uint64_t
-		{
-			uint64_t address = 0;
-			switch (level)
 			{
-			case 2:
-				address = (recursive << 39) | (recursive << 30) |
-					(recursive << 21) | (pml4 << 12);
-				break;
-			case 1:
-				address = (recursive << 39) | (recursive << 30) |
-					(pml4 << 21) | (pdpt << 12);
-				break;
-			case 0:
-				address = (recursive << 39) | (pml4 << 30) |
-					(pdpt << 21) | (pd << 12);
-				break;
-			default:
-				return 0;
-			}
-			if (address & (1ULL << 47))
-				address |= 0xFFFF000000000000ULL;
-			return address;
-		};
+				uint64_t address = 0;
+				switch (level)
+				{
+				case 2:
+					address = (recursive << 39) | (recursive << 30) |
+						(recursive << 21) | (pml4 << 12);
+					break;
+				case 1:
+					address = (recursive << 39) | (recursive << 30) |
+						(pml4 << 21) | (pdpt << 12);
+					break;
+				case 0:
+					address = (recursive << 39) | (pml4 << 30) |
+						(pdpt << 21) | (pd << 12);
+					break;
+				default:
+					return 0;
+				}
+				if (address & (1ULL << 47))
+					address |= 0xFFFF000000000000ULL;
+				return address;
+			};
 
 		auto* root = reinterpret_cast<volatile uint64_t*>(
 			VirtualMemory.GetRootVirtualAddress());
@@ -4211,34 +4207,34 @@ namespace
 				const char* unmap_name, const char* translate_name,
 				const char* leaf_name, const char* effective_name,
 				const char* preserved_name)
-			{
-				const uint64_t original = *entry;
-				const uint64_t stale = (original & ~PageFlags::Present) |
-					PageFlags::Writable | PageFlags::User |
-					PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
-				*entry = stale;
+				{
+					const uint64_t original = *entry;
+					const uint64_t stale = (original & ~PageFlags::Present) |
+						PageFlags::Writable | PageFlags::User |
+						PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
+					*entry = stale;
 
-				uint64_t translated = SentinelAddress;
-				uint64_t flags = SentinelFlags;
-				const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
-				const bool translate_rejected =
-					!VirtualMemory.Translate(Base, &translated) &&
-					translated == SentinelAddress;
-				const bool leaf_rejected =
-					!VirtualMemory.QueryPageFlags(Base, &flags) &&
-					flags == SentinelFlags;
-				const bool effective_rejected =
-					!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
-					flags == SentinelFlags;
-				const bool entry_unchanged = *entry == stale;
+					uint64_t translated = SentinelAddress;
+					uint64_t flags = SentinelFlags;
+					const bool unmap_rejected = !VirtualMemory.UnmapPage(Base);
+					const bool translate_rejected =
+						!VirtualMemory.Translate(Base, &translated) &&
+						translated == SentinelAddress;
+					const bool leaf_rejected =
+						!VirtualMemory.QueryPageFlags(Base, &flags) &&
+						flags == SentinelFlags;
+					const bool effective_rejected =
+						!VirtualMemory.QueryEffectivePageFlags(Base, &flags) &&
+						flags == SentinelFlags;
+					const bool entry_unchanged = *entry == stale;
 
-				*entry = original;
-				Check(unmap_name, unmap_rejected);
-				Check(translate_name, translate_rejected);
-				Check(leaf_name, leaf_rejected);
-				Check(effective_name, effective_rejected);
-				Check(preserved_name, entry_unchanged && *entry == original);
-			};
+					*entry = original;
+					Check(unmap_name, unmap_rejected);
+					Check(translate_name, translate_rejected);
+					Check(leaf_name, leaf_rejected);
+					Check(effective_name, effective_rejected);
+					Check(preserved_name, entry_unchanged && *entry == original);
+				};
 
 			RejectNonPresent(&root[pml4_index],
 				"nonpresent-pml4-unmap-rejected",
@@ -4273,65 +4269,65 @@ namespace
 			const char* map_name, const char* translation_name,
 			const char* effective_name, const char* unmap_name,
 			const char* restored_name, const char* free_name)
-		{
-			uint64_t replacement_physical = 0;
-			if (!PhysicalMemory.AllocatePage(&replacement_physical))
 			{
-				Check(map_name, false);
-				Check(translation_name, false);
-				Check(effective_name, false);
-				Check(unmap_name, false);
-				Check(restored_name, false);
-				Check(free_name, false);
-				return;
-			}
+				uint64_t replacement_physical = 0;
+				if (!PhysicalMemory.AllocatePage(&replacement_physical))
+				{
+					Check(map_name, false);
+					Check(translation_name, false);
+					Check(effective_name, false);
+					Check(unmap_name, false);
+					Check(restored_name, false);
+					Check(free_name, false);
+					return;
+				}
 
-			const uint64_t original = *entry;
-			const uint64_t stale = (original & ~PageFlags::Present) |
-				PageFlags::Writable | PageFlags::User |
-				PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
-			*entry = stale;
+				const uint64_t original = *entry;
+				const uint64_t stale = (original & ~PageFlags::Present) |
+					PageFlags::Writable | PageFlags::User |
+					PageFlags::NoExecute | (1ULL << 5) | (1ULL << 6);
+				*entry = stale;
 
-			const bool mapped_replacement =
-				VirtualMemory.MapPage(Base, replacement_physical, TestFlags);
-			Check(map_name, mapped_replacement);
+				const bool mapped_replacement =
+					VirtualMemory.MapPage(Base, replacement_physical, TestFlags);
+				Check(map_name, mapped_replacement);
 
-			uint64_t translated = SentinelAddress;
-			const bool translated_replacement = mapped_replacement &&
-				VirtualMemory.Translate(Base, &translated) &&
-				translated == replacement_physical;
-			Check(translation_name, translated_replacement);
+				uint64_t translated = SentinelAddress;
+				const bool translated_replacement = mapped_replacement &&
+					VirtualMemory.Translate(Base, &translated) &&
+					translated == replacement_physical;
+				Check(translation_name, translated_replacement);
 
-			uint64_t effective_flags = SentinelFlags;
-			const bool effective_permissions = mapped_replacement &&
-				VirtualMemory.QueryEffectivePageFlags(Base, &effective_flags) &&
-				effective_flags == TestFlags;
-			Check(effective_name, effective_permissions);
+				uint64_t effective_flags = SentinelFlags;
+				const bool effective_permissions = mapped_replacement &&
+					VirtualMemory.QueryEffectivePageFlags(Base, &effective_flags) &&
+					effective_flags == TestFlags;
+				Check(effective_name, effective_permissions);
 
-			const bool unmapped_replacement = mapped_replacement &&
-				VirtualMemory.UnmapPage(Base);
-			Check(unmap_name, unmapped_replacement);
+				const bool unmapped_replacement = mapped_replacement &&
+					VirtualMemory.UnmapPage(Base);
+				Check(unmap_name, unmapped_replacement);
 
-			// Restore the original parent/leaf entry so the original test mapping
-			// remains reachable after this isolated replacement check.
-			*entry = original;
+				// Restore the original parent/leaf entry so the original test mapping
+				// remains reachable after this isolated replacement check.
+				*entry = original;
 
-			// MapPage/UnmapPage invalidate the target translation while the
-			// replacement hierarchy is active. Restoring entries by directly
-			// editing page tables does not invalidate those cached translations
-			// or the recursive aliases used to inspect the original hierarchy.
-			__invlpg(reinterpret_cast<void*>(Base));
-			__invlpg(const_cast<uint64_t*>(pdpt_table));
-			__invlpg(const_cast<uint64_t*>(pd_table));
-			__invlpg(const_cast<uint64_t*>(pt_table));
+				// MapPage/UnmapPage invalidate the target translation while the
+				// replacement hierarchy is active. Restoring entries by directly
+				// editing page tables does not invalidate those cached translations
+				// or the recursive aliases used to inspect the original hierarchy.
+				__invlpg(reinterpret_cast<void*>(Base));
+				__invlpg(const_cast<uint64_t*>(pdpt_table));
+				__invlpg(const_cast<uint64_t*>(pd_table));
+				__invlpg(const_cast<uint64_t*>(pt_table));
 
-			uint64_t original_translation = 0;
-			const bool original_restored =
-				VirtualMemory.Translate(Base, &original_translation) &&
-				original_translation == physical;
-			Check(restored_name, original_restored);
-			Check(free_name, PhysicalMemory.FreePage(replacement_physical));
-		};
+				uint64_t original_translation = 0;
+				const bool original_restored =
+					VirtualMemory.Translate(Base, &original_translation) &&
+					original_translation == physical;
+				Check(restored_name, original_restored);
+				Check(free_name, PhysicalMemory.FreePage(replacement_physical));
+			};
 
 		RemapThroughNonPresentEntry(&root[pml4_index],
 			"nonpresent-pml4-remap-accepted",
@@ -4370,7 +4366,6 @@ namespace
 		return success;
 	}
 
-
 	bool RunVmmParentPermissionContractTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -4386,10 +4381,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
@@ -4500,7 +4495,7 @@ namespace
 				ReadOnlyExecutable));
 		Check("parent-contract-nx-parent-preserved",
 			root[pml4_index] ==
-				(original_parent | PageFlags::NoExecute));
+			(original_parent | PageFlags::NoExecute));
 		mapped_a = VirtualMemory.MapPage(Base + 21 * Page, physical_a,
 			ReadWriteNx);
 		Check("parent-contract-nx-parent-allows-rw-nx", mapped_a);
@@ -4522,7 +4517,6 @@ namespace
 		return success;
 	}
 
-
 	bool RunVmmDormantPermissionTests(const WINOS_BOOT_INFO* boot_info)
 	{
 		using namespace WinOS::Architecture::X86_64;
@@ -4538,10 +4532,10 @@ namespace
 
 		bool success = true;
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		const auto* state =
 			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
@@ -4703,10 +4697,10 @@ namespace
 		}
 
 		auto Check = [&success](const char* name, bool passed)
-		{
-			if (!VmmTestCheck(name, passed))
-				success = false;
-		};
+			{
+				if (!VmmTestCheck(name, passed))
+					success = false;
+			};
 
 		uint64_t flags = 0;
 		uint64_t translated = 0;
@@ -4868,218 +4862,215 @@ namespace
 		return success;
 	}
 
-
 #if defined(WINOS_ENABLE_CPU_FAULT_TESTS)
-    bool RunCpuPermissionFaultTests()
-    {
-        using namespace WinOS::Architecture::X86_64;
+	bool RunCpuPermissionFaultTests()
+	{
+		using namespace WinOS::Architecture::X86_64;
 
-        constexpr uint64_t Base = 0x0000600000000000ULL;
-        constexpr uint64_t Page = VirtualMemoryManager::PageSize;
-        constexpr uint64_t PageFaultErrorMask = 0x1FULL;
-        constexpr uint64_t WriteProtectionError = 0x03ULL;
-        constexpr uint64_t NxInstructionFetchError = 0x11ULL;
+		constexpr uint64_t Base = 0x0000600000000000ULL;
+		constexpr uint64_t Page = VirtualMemoryManager::PageSize;
+		constexpr uint64_t PageFaultErrorMask = 0x1FULL;
+		constexpr uint64_t WriteProtectionError = 0x03ULL;
+		constexpr uint64_t NxInstructionFetchError = 0x11ULL;
 
-        const uint64_t write_test_va = Base + 16 * Page;
-        uint64_t write_test_physical = 0;
-        if (!PhysicalMemory.AllocatePage(&write_test_physical))
-        {
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-wp-page\n");
-            return false;
-        }
+		const uint64_t write_test_va = Base + 16 * Page;
+		uint64_t write_test_physical = 0;
+		if (!PhysicalMemory.AllocatePage(&write_test_physical))
+		{
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-wp-page\n");
+			return false;
+		}
 
-        if (!VirtualMemory.MapPage(
-            write_test_va, write_test_physical, PageFlags::Present))
-        {
-            PhysicalMemory.FreePage(write_test_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-readonly-page\n");
-            return false;
-        }
+		if (!VirtualMemory.MapPage(
+			write_test_va, write_test_physical, PageFlags::Present))
+		{
+			PhysicalMemory.FreePage(write_test_physical);
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-readonly-page\n");
+			return false;
+		}
 
-        const bool write_armed = ArmExpectedPageFault(
-            WriteProtectionError, PageFaultErrorMask, write_test_va,
-            reinterpret_cast<uint64_t>(&WriteProtectionFaultRecovery));
-        if (!write_armed)
-        {
-            VirtualMemory.UnmapPage(write_test_va);
-            PhysicalMemory.FreePage(write_test_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-wp-fault\n");
-            return false;
-        }
+		const bool write_armed = ArmExpectedPageFault(
+			WriteProtectionError, PageFaultErrorMask, write_test_va,
+			reinterpret_cast<uint64_t>(&WriteProtectionFaultRecovery));
+		if (!write_armed)
+		{
+			VirtualMemory.UnmapPage(write_test_va);
+			PhysicalMemory.FreePage(write_test_physical);
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-wp-fault\n");
+			return false;
+		}
 
-        TriggerWriteProtectionFault(
-            reinterpret_cast<volatile uint8_t*>(write_test_va));
-        const bool write_fault_observed = CompleteExpectedPageFault();
-        DebugPortWrite(write_fault_observed
-            ? "KM:CPU:FAULTTEST:PASS CR0-WP\n"
-            : "KM:CPU:FAULTTEST:FAIL CR0-WP-NOT-ENFORCED\n");
+		TriggerWriteProtectionFault(
+			reinterpret_cast<volatile uint8_t*>(write_test_va));
+		const bool write_fault_observed = CompleteExpectedPageFault();
+		DebugPortWrite(write_fault_observed
+			? "KM:CPU:FAULTTEST:PASS CR0-WP\n"
+			: "KM:CPU:FAULTTEST:FAIL CR0-WP-NOT-ENFORCED\n");
 
-        const bool write_unmapped = VirtualMemory.UnmapPage(write_test_va);
-        const bool write_freed = PhysicalMemory.FreePage(write_test_physical);
-        if (!write_fault_observed || !write_unmapped || !write_freed)
-            return false;
+		const bool write_unmapped = VirtualMemory.UnmapPage(write_test_va);
+		const bool write_freed = PhysicalMemory.FreePage(write_test_physical);
+		if (!write_fault_observed || !write_unmapped || !write_freed)
+			return false;
 
-        const uint64_t code_write_va = Base + 18 * Page;
-        const uint64_t nx_target_va = Base + 19 * Page;
-        uint64_t code_physical = 0;
-        if (!PhysicalMemory.AllocatePage(&code_physical))
-        {
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-nx-page\n");
-            return false;
-        }
+		const uint64_t code_write_va = Base + 18 * Page;
+		const uint64_t nx_target_va = Base + 19 * Page;
+		uint64_t code_physical = 0;
+		if (!PhysicalMemory.AllocatePage(&code_physical))
+		{
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL allocate-nx-page\n");
+			return false;
+		}
 
-        const uint64_t writable_nx_flags =
-            PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
-        if (!VirtualMemory.MapPage(
-            code_write_va, code_physical, writable_nx_flags))
-        {
-            PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-code-write-alias\n");
-            return false;
-        }
+		const uint64_t writable_nx_flags =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		if (!VirtualMemory.MapPage(
+			code_write_va, code_physical, writable_nx_flags))
+		{
+			PhysicalMemory.FreePage(code_physical);
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL map-code-write-alias\n");
+			return false;
+		}
 
-        *reinterpret_cast<volatile uint8_t*>(code_write_va) = 0xC3;
-        if (!VirtualMemory.UnmapPage(code_write_va) ||
-            !VirtualMemory.MapPage(
-                nx_target_va, code_physical,
-                PageFlags::Present | PageFlags::NoExecute))
-        {
-            VirtualMemory.UnmapPage(code_write_va);
-            PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL prepare-nx-target\n");
-            return false;
-        }
+		*reinterpret_cast<volatile uint8_t*>(code_write_va) = 0xC3;
+		if (!VirtualMemory.UnmapPage(code_write_va) ||
+			!VirtualMemory.MapPage(
+				nx_target_va, code_physical,
+				PageFlags::Present | PageFlags::NoExecute))
+		{
+			VirtualMemory.UnmapPage(code_write_va);
+			PhysicalMemory.FreePage(code_physical);
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL prepare-nx-target\n");
+			return false;
+		}
 
-        const bool nx_armed = ArmExpectedPageFault(
-            NxInstructionFetchError, PageFaultErrorMask, nx_target_va,
-            reinterpret_cast<uint64_t>(&NxExecutionFaultRecovery));
-        if (!nx_armed)
-        {
-            VirtualMemory.UnmapPage(nx_target_va);
-            PhysicalMemory.FreePage(code_physical);
-            DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-nx-fault\n");
-            return false;
-        }
+		const bool nx_armed = ArmExpectedPageFault(
+			NxInstructionFetchError, PageFaultErrorMask, nx_target_va,
+			reinterpret_cast<uint64_t>(&NxExecutionFaultRecovery));
+		if (!nx_armed)
+		{
+			VirtualMemory.UnmapPage(nx_target_va);
+			PhysicalMemory.FreePage(code_physical);
+			DebugPortWrite("KM:CPU:FAULTTEST:FAIL arm-nx-fault\n");
+			return false;
+		}
 
-        TriggerNxExecutionFault(reinterpret_cast<void*>(nx_target_va));
-        const bool nx_fault_observed = CompleteExpectedPageFault();
-        DebugPortWrite(nx_fault_observed
-            ? "KM:CPU:FAULTTEST:PASS EFER-NXE\n"
-            : "KM:CPU:FAULTTEST:FAIL NX-NOT-ENFORCED\n");
+		TriggerNxExecutionFault(reinterpret_cast<void*>(nx_target_va));
+		const bool nx_fault_observed = CompleteExpectedPageFault();
+		DebugPortWrite(nx_fault_observed
+			? "KM:CPU:FAULTTEST:PASS EFER-NXE\n"
+			: "KM:CPU:FAULTTEST:FAIL NX-NOT-ENFORCED\n");
 
-        const bool nx_unmapped = VirtualMemory.UnmapPage(nx_target_va);
-        const bool code_freed = PhysicalMemory.FreePage(code_physical);
-        return nx_fault_observed && nx_unmapped && code_freed;
-    }
-
+		const bool nx_unmapped = VirtualMemory.UnmapPage(nx_target_va);
+		const bool code_freed = PhysicalMemory.FreePage(code_physical);
+		return nx_fault_observed && nx_unmapped && code_freed;
+	}
 
 #endif // WINOS_ENABLE_CPU_FAULT_TESTS
 
-    bool RunMemoryRegionPermissionAudit(const WINOS_BOOT_INFO* boot_info)
-    {
-        using namespace WinOS::Architecture::X86_64;
+	bool RunMemoryRegionPermissionAudit(const WINOS_BOOT_INFO* boot_info)
+	{
+		using namespace WinOS::Architecture::X86_64;
 
-        constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
-        constexpr uint64_t ReadOnlyNx =
-            PageFlags::Present | PageFlags::NoExecute;
-        constexpr uint64_t ReadWriteNx =
-            PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
+		constexpr uint64_t ReadOnlyExecutable = PageFlags::Present;
+		constexpr uint64_t ReadOnlyNx =
+			PageFlags::Present | PageFlags::NoExecute;
+		constexpr uint64_t ReadWriteNx =
+			PageFlags::Present | PageFlags::Writable | PageFlags::NoExecute;
 
-        bool success = true;
-        auto Check = [&success](const char* name, uint64_t address,
-                                uint64_t size, uint64_t expected_flags)
-        {
-            bool passed = size != 0 && address <= UINT64_MAX - size;
-            uint64_t first_page = address & ~(VirtualMemoryManager::PageSize - 1);
-            uint64_t last_page = 0;
-            if (passed)
-                last_page = (address + size - 1) & ~(VirtualMemoryManager::PageSize - 1);
+		bool success = true;
+		auto Check = [&success](const char* name, uint64_t address,
+			uint64_t size, uint64_t expected_flags)
+			{
+				bool passed = size != 0 && address <= UINT64_MAX - size;
+				uint64_t first_page = address & ~(VirtualMemoryManager::PageSize - 1);
+				uint64_t last_page = 0;
+				if (passed)
+					last_page = (address + size - 1) & ~(VirtualMemoryManager::PageSize - 1);
 
-            if (passed)
-            {
-                for (uint64_t page = first_page;; page += VirtualMemoryManager::PageSize)
-                {
-                    uint64_t effective_flags = 0;
-                    if (!VirtualMemory.QueryEffectivePageFlags(page, &effective_flags) ||
-                        effective_flags != expected_flags)
-                    {
-                        passed = false;
-                        break;
-                    }
-                    if (page == last_page)
-                        break;
-                    if (page > UINT64_MAX - VirtualMemoryManager::PageSize)
-                    {
-                        passed = false;
-                        break;
-                    }
-                }
-            }
+				if (passed)
+				{
+					for (uint64_t page = first_page;; page += VirtualMemoryManager::PageSize)
+					{
+						uint64_t effective_flags = 0;
+						if (!VirtualMemory.QueryEffectivePageFlags(page, &effective_flags) ||
+							effective_flags != expected_flags)
+						{
+							passed = false;
+							break;
+						}
+						if (page == last_page)
+							break;
+						if (page > UINT64_MAX - VirtualMemoryManager::PageSize)
+						{
+							passed = false;
+							break;
+						}
+					}
+				}
 
-            DebugPortWrite(passed ? "KM:MEMPERM:PASS " : "KM:MEMPERM:FAIL ");
-            DebugPortWrite(name);
-            DebugPortWrite("\n");
-            if (!passed)
-                success = false;
-        };
+				DebugPortWrite(passed ? "KM:MEMPERM:PASS " : "KM:MEMPERM:FAIL ");
+				DebugPortWrite(name);
+				DebugPortWrite("\n");
+				if (!passed)
+					success = false;
+			};
 
-        if (boot_info == nullptr ||
-            boot_info->ArchitectureDataAddress == 0 ||
-            boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
-        {
-            DebugPortWrite("KM:MEMPERM:FAIL boot-state\n");
-            return false;
-        }
+		if (boot_info == nullptr ||
+			boot_info->ArchitectureDataAddress == 0 ||
+			boot_info->ArchitectureDataSize < sizeof(WINOS_BOOT_X86_64_STATE))
+		{
+			DebugPortWrite("KM:MEMPERM:FAIL boot-state\n");
+			return false;
+		}
 
-        const auto* state =
-            reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
-                boot_info->ArchitectureDataAddress);
+		const auto* state =
+			reinterpret_cast<const WINOS_BOOT_X86_64_STATE*>(
+				boot_info->ArchitectureDataAddress);
 
-        Check("kernel-code", reinterpret_cast<uint64_t>(&RunMemoryRegionPermissionAudit),
-            1, ReadOnlyExecutable);
-        (void)PermissionAuditReadOnlyData;
-        Check("kernel-read-only-data",
-            reinterpret_cast<uint64_t>(&PermissionAuditReadOnlyData),
-            sizeof(PermissionAuditReadOnlyData), ReadOnlyNx);
-        (void)PermissionAuditWritableData;
-        Check("kernel-writable-data",
-            reinterpret_cast<uint64_t>(&PermissionAuditWritableData),
-            sizeof(PermissionAuditWritableData), ReadWriteNx);
+		Check("kernel-code", reinterpret_cast<uint64_t>(&RunMemoryRegionPermissionAudit),
+			1, ReadOnlyExecutable);
+		(void)PermissionAuditReadOnlyData;
+		Check("kernel-read-only-data",
+			reinterpret_cast<uint64_t>(&PermissionAuditReadOnlyData),
+			sizeof(PermissionAuditReadOnlyData), ReadOnlyNx);
+		(void)PermissionAuditWritableData;
+		Check("kernel-writable-data",
+			reinterpret_cast<uint64_t>(&PermissionAuditWritableData),
+			sizeof(PermissionAuditWritableData), ReadWriteNx);
 
-        volatile uint64_t stack_probe = 0;
-        Check("active-kernel-stack",
-            reinterpret_cast<uint64_t>(&stack_probe), sizeof(stack_probe), ReadWriteNx);
+		volatile uint64_t stack_probe = 0;
+		Check("active-kernel-stack",
+			reinterpret_cast<uint64_t>(&stack_probe), sizeof(stack_probe), ReadWriteNx);
 
-        Check("boot-info",
-            reinterpret_cast<uint64_t>(boot_info), sizeof(*boot_info), ReadWriteNx);
-        if (boot_info->MemoryMapCount != 0 &&
-            boot_info->MemoryMapEntrySize != 0 &&
-            boot_info->MemoryMapCount <=
-                UINT64_MAX / boot_info->MemoryMapEntrySize)
-        {
-            Check("memory-map", boot_info->MemoryMapAddress,
-                boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize,
-                ReadWriteNx);
-        }
-        else
-        {
-            Check("memory-map", 0, 0, ReadWriteNx);
-        }
+		Check("boot-info",
+			reinterpret_cast<uint64_t>(boot_info), sizeof(*boot_info), ReadWriteNx);
+		if (boot_info->MemoryMapCount != 0 &&
+			boot_info->MemoryMapEntrySize != 0 &&
+			boot_info->MemoryMapCount <=
+			UINT64_MAX / boot_info->MemoryMapEntrySize)
+		{
+			Check("memory-map", boot_info->MemoryMapAddress,
+				boot_info->MemoryMapCount * boot_info->MemoryMapEntrySize,
+				ReadWriteNx);
+		}
+		else
+		{
+			Check("memory-map", 0, 0, ReadWriteNx);
+		}
 
-        Check("architecture-state", boot_info->ArchitectureDataAddress,
-            sizeof(WINOS_BOOT_X86_64_STATE), ReadWriteNx);
-        Check("bootstrap-arena", boot_info->BootstrapMemory.VirtualAddress,
-            boot_info->BootstrapMemory.Size, ReadWriteNx);
-        Check("firmware-stack", state->StackBase, state->StackSize, ReadWriteNx);
-        Check("dedicated-kernel-stack", state->KernelStackBase,
-            state->KernelStackSize, ReadWriteNx);
-        Check("framebuffer", boot_info->Framebuffer.VirtualAddress,
-            boot_info->Framebuffer.Size, ReadWriteNx);
+		Check("architecture-state", boot_info->ArchitectureDataAddress,
+			sizeof(WINOS_BOOT_X86_64_STATE), ReadWriteNx);
+		Check("bootstrap-arena", boot_info->BootstrapMemory.VirtualAddress,
+			boot_info->BootstrapMemory.Size, ReadWriteNx);
+		Check("firmware-stack", state->StackBase, state->StackSize, ReadWriteNx);
+		Check("dedicated-kernel-stack", state->KernelStackBase,
+			state->KernelStackSize, ReadWriteNx);
+		Check("framebuffer", boot_info->Framebuffer.VirtualAddress,
+			boot_info->Framebuffer.Size, ReadWriteNx);
 
-        DebugPortWrite(success ? "KM:MEMPERM:OK\n" : "KM:MEMPERM:FAIL\n");
-        return success;
-    }
-
+		DebugPortWrite(success ? "KM:MEMPERM:OK\n" : "KM:MEMPERM:FAIL\n");
+		return success;
+	}
 }
 
 extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info);
@@ -5088,77 +5079,76 @@ extern "C" [[noreturn]] void WinOSX64EnterKernelStack(
 
 bool RunKernelOwnedAddressSpaceSmokeTests(const WINOS_BOOT_INFO* boot_info)
 {
-    if (boot_info == nullptr ||
-        !VirtualMemory.IsKernelOwnedAddressSpaceActive() ||
-        VirtualMemory.GetRecursiveMappingIndex() !=
-            VirtualMemory.GetKernelOwnedRecursiveMappingIndex())
-        return false;
+	if (boot_info == nullptr ||
+		!VirtualMemory.IsKernelOwnedAddressSpaceActive() ||
+		VirtualMemory.GetRecursiveMappingIndex() !=
+		VirtualMemory.GetKernelOwnedRecursiveMappingIndex())
+		return false;
 
-    volatile uint8_t stack_marker = 0;
-    const uint64_t addresses[] =
-    {
-        reinterpret_cast<uint64_t>(&RunKernelOwnedAddressSpaceSmokeTests),
-        reinterpret_cast<uint64_t>(&stack_marker),
-        reinterpret_cast<uint64_t>(boot_info),
-        boot_info->ArchitectureDataAddress,
-        boot_info->BootstrapMemory.VirtualAddress,
-        boot_info->Framebuffer.VirtualAddress
-    };
+	volatile uint8_t stack_marker = 0;
+	const uint64_t addresses[] =
+	{
+		reinterpret_cast<uint64_t>(&RunKernelOwnedAddressSpaceSmokeTests),
+		reinterpret_cast<uint64_t>(&stack_marker),
+		reinterpret_cast<uint64_t>(boot_info),
+		boot_info->ArchitectureDataAddress,
+		boot_info->BootstrapMemory.VirtualAddress,
+		boot_info->Framebuffer.VirtualAddress
+	};
 
-    for (const uint64_t address : addresses)
-    {
-        uint64_t physical_address = 0;
-        if (address == 0 ||
-            !VirtualMemory.Translate(address, &physical_address) ||
-            physical_address != address)
-            return false;
-    }
+	for (const uint64_t address : addresses)
+	{
+		uint64_t physical_address = 0;
+		if (address == 0 ||
+			!VirtualMemory.Translate(address, &physical_address) ||
+			physical_address != address)
+			return false;
+	}
 
-    uint64_t code_flags = 0;
-    uint64_t stack_flags = 0;
-    uint64_t boot_info_flags = 0;
-    uint64_t framebuffer_flags = 0;
-    if (!VirtualMemory.QueryPageFlags(addresses[0], &code_flags) ||
-        !VirtualMemory.QueryPageFlags(addresses[1], &stack_flags) ||
-        !VirtualMemory.QueryPageFlags(addresses[2], &boot_info_flags) ||
-        !VirtualMemory.QueryPageFlags(addresses[5], &framebuffer_flags))
-        return false;
+	uint64_t code_flags = 0;
+	uint64_t stack_flags = 0;
+	uint64_t boot_info_flags = 0;
+	uint64_t framebuffer_flags = 0;
+	if (!VirtualMemory.QueryPageFlags(addresses[0], &code_flags) ||
+		!VirtualMemory.QueryPageFlags(addresses[1], &stack_flags) ||
+		!VirtualMemory.QueryPageFlags(addresses[2], &boot_info_flags) ||
+		!VirtualMemory.QueryPageFlags(addresses[5], &framebuffer_flags))
+		return false;
 
-    constexpr uint64_t Present = 1ULL;
-    constexpr uint64_t Writable = 1ULL << 1;
-    constexpr uint64_t CacheDisable = 1ULL << 4;
-    constexpr uint64_t NoExecute = 1ULL << 63;
+	constexpr uint64_t Present = 1ULL;
+	constexpr uint64_t Writable = 1ULL << 1;
+	constexpr uint64_t CacheDisable = 1ULL << 4;
+	constexpr uint64_t NoExecute = 1ULL << 63;
 
-    const bool code_policy =
-        (code_flags & Present) != 0 &&
-        (code_flags & (Writable | NoExecute)) == 0;
-    const bool stack_policy =
-        (stack_flags & (Present | Writable | NoExecute)) ==
-            (Present | Writable | NoExecute);
-    const bool boot_info_policy =
-        (boot_info_flags & (Present | Writable | NoExecute)) ==
-            (Present | Writable | NoExecute);
-    const bool framebuffer_policy =
-        (framebuffer_flags & (Present | Writable | CacheDisable | NoExecute)) ==
-            (Present | Writable | CacheDisable | NoExecute);
+	const bool code_policy =
+		(code_flags & Present) != 0 &&
+		(code_flags & (Writable | NoExecute)) == 0;
+	const bool stack_policy =
+		(stack_flags & (Present | Writable | NoExecute)) ==
+		(Present | Writable | NoExecute);
+	const bool boot_info_policy =
+		(boot_info_flags & (Present | Writable | NoExecute)) ==
+		(Present | Writable | NoExecute);
+	const bool framebuffer_policy =
+		(framebuffer_flags & (Present | Writable | CacheDisable | NoExecute)) ==
+		(Present | Writable | CacheDisable | NoExecute);
 
-    DebugPortWrite(code_policy
-        ? "KM:VMM:OWNERSHIP:PASS kernel-code\n"
-        : "KM:VMM:OWNERSHIP:FAIL kernel-code\n");
-    DebugPortWrite(stack_policy
-        ? "KM:VMM:OWNERSHIP:PASS active-stack\n"
-        : "KM:VMM:OWNERSHIP:FAIL active-stack\n");
-    DebugPortWrite(boot_info_policy
-        ? "KM:VMM:OWNERSHIP:PASS boot-info\n"
-        : "KM:VMM:OWNERSHIP:FAIL boot-info\n");
-    DebugPortWrite(framebuffer_policy
-        ? "KM:VMM:OWNERSHIP:PASS framebuffer-policy\n"
-        : "KM:VMM:OWNERSHIP:FAIL framebuffer-policy\n");
+	DebugPortWrite(code_policy
+		? "KM:VMM:OWNERSHIP:PASS kernel-code\n"
+		: "KM:VMM:OWNERSHIP:FAIL kernel-code\n");
+	DebugPortWrite(stack_policy
+		? "KM:VMM:OWNERSHIP:PASS active-stack\n"
+		: "KM:VMM:OWNERSHIP:FAIL active-stack\n");
+	DebugPortWrite(boot_info_policy
+		? "KM:VMM:OWNERSHIP:PASS boot-info\n"
+		: "KM:VMM:OWNERSHIP:FAIL boot-info\n");
+	DebugPortWrite(framebuffer_policy
+		? "KM:VMM:OWNERSHIP:PASS framebuffer-policy\n"
+		: "KM:VMM:OWNERSHIP:FAIL framebuffer-policy\n");
 
-    return code_policy && stack_policy &&
-        boot_info_policy && framebuffer_policy;
+	return code_policy && stack_policy &&
+		boot_info_policy && framebuffer_policy;
 }
-
 
 /*
  * The kernel PE entry dispatches here while the producer-supplied page tables
@@ -5389,7 +5379,7 @@ extern "C" void KernelMainV2(const WINOS_BOOT_INFO* boot_info)
 	DebugPortWrite("KM:PIXEL:AFTER\n");
 
 #if defined(WINOS_ENABLE_CPU_FAULT_TESTS)
-DebugPortWrite("KM:CPU:FAULTTEST:BEFORE\n");
+	DebugPortWrite("KM:CPU:FAULTTEST:BEFORE\n");
 	if (!RunCpuPermissionFaultTests())
 		Halt();
 	DebugPortWrite("KM:CPU:FAULTTEST:COMPLETE\n");
