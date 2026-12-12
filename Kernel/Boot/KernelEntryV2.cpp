@@ -2799,6 +2799,66 @@ namespace
 				VirtualMemory.UnmapPage(PageTableBoundaryBase);
 		}
 
+		/*
+		 * A rejected transaction must remain atomic even when its first mapped
+		 * page is the final PTE of one table and the next page is absent in the
+		 * following table.
+		 */
+		constexpr uint64_t HoleBoundaryBase = Base + 1023 * Page;
+		const bool hole_boundary_is_aligned =
+			(HoleBoundaryBase & ((2 * 1024 * 1024) - 1)) ==
+				(2 * 1024 * 1024) - Page;
+		Check("range-unmap-pt-boundary-hole-address",
+			hole_boundary_is_aligned);
+
+		bool hole_boundary_first_mapped = false;
+		if (backing_contiguous && hole_boundary_is_aligned)
+		{
+			hole_boundary_first_mapped = VirtualMemory.MapPage(
+				HoleBoundaryBase, backing_physical, TestFlags);
+		}
+		Check("range-unmap-pt-boundary-hole-first-map",
+			hole_boundary_first_mapped);
+
+		uint64_t hole_boundary_second_before = UINT64_MAX;
+		const bool hole_boundary_second_initially_absent =
+			!VirtualMemory.Translate(
+				HoleBoundaryBase + Page, &hole_boundary_second_before) &&
+			hole_boundary_second_before == UINT64_MAX;
+		Check("range-unmap-pt-boundary-hole-second-absent",
+			hole_boundary_second_initially_absent);
+
+		const bool hole_boundary_rejected =
+			hole_boundary_first_mapped &&
+			hole_boundary_second_initially_absent &&
+			!VirtualMemory.UnmapRange(
+				HoleBoundaryBase, backing_physical, 2 * Page);
+		Check("range-unmap-pt-boundary-hole-rejected",
+			hole_boundary_rejected);
+
+		uint64_t hole_boundary_first_after = UINT64_MAX;
+		const bool hole_boundary_first_preserved =
+			hole_boundary_rejected &&
+			VirtualMemory.Translate(
+				HoleBoundaryBase, &hole_boundary_first_after) &&
+			hole_boundary_first_after == backing_physical;
+		Check("range-unmap-pt-boundary-hole-first-preserved",
+			hole_boundary_first_preserved);
+
+		uint64_t hole_boundary_second_after = UINT64_MAX;
+		const bool hole_boundary_second_still_absent =
+			!VirtualMemory.Translate(
+				HoleBoundaryBase + Page, &hole_boundary_second_after) &&
+			hole_boundary_second_after == UINT64_MAX;
+		Check("range-unmap-pt-boundary-hole-second-still-absent",
+			hole_boundary_second_still_absent);
+
+		const bool hole_boundary_cleanup =
+			!hole_boundary_first_mapped ||
+			VirtualMemory.UnmapPage(HoleBoundaryBase);
+		Check("range-unmap-pt-boundary-hole-cleanup",
+			hole_boundary_cleanup);
+
 		return success;
 	}
 
