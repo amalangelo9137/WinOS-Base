@@ -1481,10 +1481,11 @@ namespace
 		fixture.BootInfo.Framebuffer.VirtualAddress =
 			SyntheticProducerFramebufferAddress;
 		fixture.BootInfo.Framebuffer.Size = PreVmmPageSize;
-		fixture.BootInfo.Framebuffer.Pitch = 2560;
 		fixture.BootInfo.Framebuffer.Width = 640;
 		fixture.BootInfo.Framebuffer.Height = 480;
-		fixture.BootInfo.Framebuffer.BitsPerPixel = 32;
+		fixture.BootInfo.Framebuffer.PixelsPerScanLine = 640;
+		fixture.BootInfo.Framebuffer.PixelFormat =
+			WINOS_PIXEL_FORMAT_RGB_RESERVED_8;
 		fixture.BootInfo.Framebuffer.Flags =
 			WINOS_FRAMEBUFFER_PRESENT |
 			WINOS_FRAMEBUFFER_MAPPED |
@@ -1748,6 +1749,17 @@ namespace
 		ResetSyntheticBootProducerFixture(fixture);
 		fixture.BootInfo.MemoryMapCount = UINT64_MAX;
 		Check("reject-memory-map-count-overflow-before-map-consumption",
+			!RunCore() && fixture.MemoryMapReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.BootInfo.MemoryMapCount = 0;
+		Check("reject-empty-memory-map-before-map-consumption",
+			!RunCore() && fixture.MemoryMapReads == 0);
+
+		ResetSyntheticBootProducerFixture(fixture);
+		fixture.BootInfo.MemoryMapEntrySize =
+			static_cast<uint32_t>(sizeof(WINOS_MEMORY_REGION) - 8);
+		Check("reject-short-memory-map-stride-before-map-consumption",
 			!RunCore() && fixture.MemoryMapReads == 0);
 
 		ResetSyntheticBootProducerFixture(fixture);
