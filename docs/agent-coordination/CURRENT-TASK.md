@@ -1,9 +1,9 @@
-# Current Task — Independent x86-64 Boot Producer
+# Current Task — Independent Producer Design Re-review
 
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design proposal committed; awaiting second-architect approval before implementation.
+**Status:** Revised design committed with C-01…C-11; awaiting focused second-architect re-review. No alternate producer implementation authorized.
 
 ## Direction and scope
 
@@ -440,3 +440,20 @@ Proposed strategy: a second standalone UEFI application that independently loads
 The alternate executable will be packaged at a distinct path and launched explicitly in OVMF/UEFI Shell. The current EFI producer and default boot path remain unchanged. No kernel ABI change, v4 activation, or reclamation is in scope.
 
 **Awaiting Claude review:** validate that this is a meaningful independent-producer test, challenge the independence boundary, identify omitted v3 obligations, and approve or reject the acceptance criteria before any implementation.
+
+
+## Claude review conditions and revised design — 2026-12-13
+
+Second-architect verdict on the initial proposal: **APPROVE WITH CONDITIONS**. Implementation was explicitly not authorized. The reviewer identified 11 required amendments covering CPU preparation, page-table topology and parent permissions, live table placement outside the pool, transition-stack strategy, final-map memory ownership, ExitBootServices sequencing, PE relocation/entry ABI, boot-info/framebuffer details, isolated OVMF packaging, stronger acceptance tests, and auditable code independence.
+
+The design was amended in commit `c0ff3168695d49afab03f39339e1550569324e4e`:
+- Chose an independently allocated, identity-mapped transition stack, switched to before final memory-map acquisition. The alternate producer will not reproduce the current firmware-stack discovery/window algorithm.
+- Enumerated CPU feature/CR0/EFER requirements, page-table parent/leaf rules, root/pool identity invariants, non-root live table placement outside the pool, bitmap final-map coverage, and self-verification.
+- Specified descriptor hardening, explicit EFI-to-WinOS translation, live-allocation carve-outs, final-map-only translation, and ExitBootServices retry-window restrictions.
+- Added PE malformed-image negatives, forced non-preferred-base relocation, exact PE entry invocation, and Microsoft x64 call ABI requirements.
+- Added exact boot-info/framebuffer/range requirements.
+- Isolated build outputs and OVMF NVRAM; prohibited BootOrder mutation; required default EFI artifact hash stability and identical kernel SHA-256 across producer runs.
+- Strengthened acceptance with forced memory-map growth, EFI_INVALID_PARAMETER retry, named kernel markers, Debug/Release gates, and QEMU screendump/readback of all six pixels.
+- Defined allowed EDK-II byte-copy/fill utilities, prohibited helper/clone patterns, consulted-code declaration, and second-architect source-diff audit.
+
+**Current gate:** send the revised design for focused review of C-01…C-11. Do not create `EFI-Alt/` source or project files until Claude approves the revised text. If further conditions are returned, amend the design and re-review first. Keep v3 active, v4 validation-only, PMM policy unchanged, and the existing EFI producer/default path untouched.
