@@ -383,3 +383,10 @@ Claude returned **APPROVE** for the revised two-reader seam. The live verifier h
 Commits: `2cd08a86ff4c57d64f56707b6d53ed06b1f353ab`, `e89a7da578848e3cd1fcd02b601f457baa3bf739`.
 
 No public ABI or runtime policy changes are intended. v3 remains active; v4 validation-only; no reclamation changes. **Build/QEMU validation is pending.** The bounded synthetic metadata reader, fixture, and per-object read-order counters remain to be implemented. Do not treat this factoring checkpoint as fixture completion or Phase 1 closure.
+
+
+## Open issue before synthetic fixture implementation
+
+A source audit found a mismatch in the fixture plan: the shared pre-VMM verifier proves memory-map backing but does not read map entries. `PhysicalMemoryManager::Initialize` validates structure and uses `WINOS_MEMORY_USABLE` entries for allocation, but does not cross-check every still-live producer allocation against those entries. The planned negative test for live image/stack/page-table/metadata/arena pages classified USABLE is therefore not currently enforceable by the verifier or PMM. The v3 boot-info also does not provide a general kernel-image extent, so the exact checkable ownership set is undefined. This is documented in `BOOT-PRODUCER-CONFORMANCE-TEST-SEAM.md` (commit `06de0f3432620344392183c283f245952e517c3e`).
+
+Do not implement a partial range check. Obtain a focused architecture decision: either define and implement a bounded post-backing memory-map ownership validator with exact live extents, or revise the fixture so this remains an explicit producer conformance obligation outside the v3 kernel verifier. The dual-reader factoring is source-only and still awaits owner Debug/QEMU validation; fixture implementation is paused at this design boundary.
