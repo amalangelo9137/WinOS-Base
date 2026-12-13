@@ -518,3 +518,24 @@ The current source provides a bounded PE32+ AMD64 inspection plan and a two-pass
 **Status: source checkpoint only.** No alternate EFI project exists; these files have not been built, tested against the repository kernel PE, or reviewed by Claude. The implementation does not yet allocate the kernel image, copy headers/sections, zero BSS, or exercise preferred-base collision/fallback allocation. Those remain part of the PE-loading subsystem.
 
 Next: focused static review of the PE inspection/relocation core, then implement the allocation/copy/BSS path and malformed-image negative cases. CPU-state validation follows PE loading. Keep the existing EFI producer, kernel ABI, protocol v3, v4 validation-only status, and PMM policy unchanged.
+
+## Independent producer — PE loading implementation checkpoint — 2026-12-13
+
+Added `EFI-Alt/PeLoader.h` and `EFI-Alt/PeLoader.c` on main.
+
+The loader currently:
+- Reuses the separately reviewed `WinOSAltPeInspectFile` plan and revalidates source/destination copy extents before allocation.
+- Attempts an exact `AllocateAddress` allocation at the PE preferred base first.
+- Falls back to a bounded `AllocateMaxAddress` allocation below both the detected physical-address limit and lower-canonical boundary.
+- Allocates `EfiLoaderData`, clears the complete image extent, copies headers and section raw data, leaving virtual tails/BSS and gaps zero-filled.
+- Applies the existing two-pass DIR64 relocation validator when the actual base differs.
+- Returns allocation ownership, image size, and PE entry address; provides a pre-ExitBootServices release function.
+
+Commits:
+- `7b599a512ebdf249b32852314e8ce414bd8c8052` — loader interface.
+- `c26c1aa1f5f7456379999ee1dddf645f0bd60e48` — initial loader implementation.
+- `58956cde81786aa351b6dc1c3a67a0e446d53a4c` — allocation-width expression and cleanup preconditions hardened.
+
+**Status: source-only, not built or tested.** No alternate EFI project exists yet, and the loader has not been run against the actual kernel PE. The caller must still prove the loaded physical allocation is identity-mapped and reserved/non-USABLE in the final map, apply final page permissions, and preserve the allocation through handoff. The current implementation does not yet provide a host-side malformed-image harness or a forced preferred-base collision test.
+
+Next: focused Claude review of the loader together with the PE inspection/relocation core. Address review findings before wiring it into the alternate application. Then add only the targeted tests required by §5.6 (real kernel PE, preferred-base success/fallback relocation, and malformed-image rejection). Do not begin CPU-state validation until the PE loading subsystem is reviewed and validated. Existing EFI producer, kernel ABI, protocol v3, v4 validation-only status, and PMM policy remain unchanged.
