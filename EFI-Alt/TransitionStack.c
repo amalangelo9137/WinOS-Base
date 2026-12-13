@@ -23,6 +23,7 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
 
     if (BootServices == NULL ||
         BootServices->AllocatePages == NULL ||
+        BootServices->FreePages == NULL ||
         Stack == NULL) {
         return EFI_INVALID_PARAMETER;
     }
