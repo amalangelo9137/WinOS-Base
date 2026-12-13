@@ -21,7 +21,7 @@ The project expects:
 - prebuilt x64 Release EDK-II libraries at `../EDK-II/x64/Release`;
 - Visual Studio 2026 C++/MASM build tools and MSBuild.
 
-No `vshacks.h` forced include is used by this isolated test project.
+The project explicitly includes `../EDK-II/BaseLib/vshacks.h` and the required EDK support libraries, without importing the broad `WinOS.props` property sheet or its default EFI build behavior.
 
 ## Test behavior
 
