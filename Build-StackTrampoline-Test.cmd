@@ -27,10 +27,20 @@ if not exist "%EDK_HEADERS%" (
 )
 
 if not exist "%EDK_LIBS%\UefiApplicationEntryPoint.lib" (
-    echo [ERROR] EDK-II x64 Release libraries were not found:
+    echo [ERROR] UefiApplicationEntryPoint.lib was not found:
     echo "%EDK_LIBS%"
-    echo.
-    echo Build/restore the EDK-II libraries at the path expected by WinOS.default.props.
+    pause
+    exit /b 1
+)
+if not exist "%EDK_LIBS%\BaseLib.lib" (
+    echo [ERROR] BaseLib.lib was not found:
+    echo "%EDK_LIBS%"
+    pause
+    exit /b 1
+)
+if not exist "%EDK_LIBS%\UefiBootServicesTableLib.lib" (
+    echo [ERROR] UefiBootServicesTableLib.lib was not found:
+    echo "%EDK_LIBS%"
     pause
     exit /b 1
 )
