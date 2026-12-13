@@ -38,6 +38,7 @@ No `vshacks.h` forced include is used by this isolated test project.
 8. Return to the original firmware stack, report the result, and free the test allocations.
 
 The test does not call `ExitBootServices`. It is expected to return to UEFI Shell.
+The app prints the stack bounds, each recorded call-site RSP, the memory-map statuses, and the nonvolatile-register sentinel masks so the runtime evidence can be checked without a debugger.
 
 ## Runtime procedure
 
