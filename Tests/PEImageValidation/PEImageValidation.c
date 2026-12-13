@@ -44,11 +44,6 @@ static VOID PutU64(UINT8* Bytes, UINT64 Value)
         Bytes[Index] = (UINT8)(Value >> (Index * 8U));
 }
 
-static UINT16 GetU16(const UINT8* Bytes)
-{
-    return (UINT16)((UINT16)Bytes[0] | ((UINT16)Bytes[1] << 8));
-}
-
 static UINT64 GetU64(const UINT8* Bytes)
 {
     UINT64 Value = 0;
@@ -70,7 +65,6 @@ static VOID Check(BOOLEAN Condition, CONST CHAR8* Name)
 
 static VOID BuildFixture(BOOLEAN IncludeRelocations)
 {
-    ZeroMem:
     memset(gFixture, 0, sizeof(gFixture));
 
     PutU16(gFixture, 0x5A4D);
