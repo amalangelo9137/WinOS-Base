@@ -15,7 +15,7 @@
 - The alternate project must not import `WinOS.props`, reuse the current EFI project's output/intermediate paths, or execute its post-build copy to the default boot path.
 - Isolated test harness: `Tests/UEFIStackTrampoline/StackTrampolineTest.c`, `StackTrampolineTest.asm`, and `UEFIStackTrampolineTest.vcxproj`; build with `Build-StackTrampoline-Test.cmd`. The harness switches to a 256 KiB owned stack, calls AllocatePages/GetMemoryMap through explicit ABI wrappers, records call-site RSP values, verifies shadow/stack-argument/local-frame bounds, and checks RBX/RBP/RDI/RSI/R12–R15 sentinels. The wrappers carry unwind metadata; the test-only stack-switch interval is explicitly non-unwindable and contains no exception path.
 - The build script captures the local default EFI SHA-256 before/after the isolated build and emits linked disassembly when `dumpbin` is available. After runtime testing, run `Verify-StackTrampoline-DefaultEFI.cmd` to compare against the pre-build baseline.
-- Immediate next action: owner runs `Build-StackTrampoline-Test.cmd`, reviews the generated C listing and linked disassembly, then launches `Build/StackTrampolineTest/EFI/StackTest/STACKTEST.EFI` from UEFI Shell on a separate FAT test disk with disposable OVMF variables. Send build output and the printed RSP/status/sentinel diagnostics for review.
+- Immediate next action: obtain Claude's focused follow-up review of `EFI-Alt/PeImage.h`, `PeImage.c`, `PeLoader.h`, and `PeLoader.c` after the PE-loader review amendments. The standalone stack-trampoline test is closed; do not repeat it.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
 ## Direction and scope
