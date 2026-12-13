@@ -375,6 +375,11 @@ WINOS_ALT_PE_RESULT WinOSAltPeInspectFile(
         if ((Plan->RelocationRva == 0) != (Plan->RelocationSize == 0))
             return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
 
+        /*
+         * A missing relocation directory is permitted only when the image
+         * is loaded at its preferred base. Relocation-required loading will
+         * reject this case in WinOSAltPeApplyRelocations.
+         */
         if (Plan->RelocationRva != 0) {
             uint32_t RelocationEnd = 0;
             bool RelocationInSection = false;
