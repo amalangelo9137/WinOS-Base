@@ -28,7 +28,7 @@
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <ControlFlowGuard>false</ControlFlowGuard>
       <FunctionLevelLinking>true</FunctionLevelLinking>
-      <ForcedIncludeFiles>$(SolutionDir)..\EDK-II\BaseLib\vshacks.h</ForcedIncludeFiles>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)..\EDK-II\BaseLib\vshacks.h</ForcedIncludeFiles>
       <CallingConvention />
       <TreatWChar_tAsBuiltInType />
       <StringPooling>true</StringPooling>
