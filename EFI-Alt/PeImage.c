@@ -1,0 +1,395 @@
+#include "PeImage.h"
+
+#define WINOS_PE_DOS_MAGIC 0x5A4DU
+#define WINOS_PE_NT_MAGIC 0x00004550U
+#define WINOS_PE_MACHINE_AMD64 0x8664U
+#define WINOS_PE_OPTIONAL_MAGIC_PE32_PLUS 0x020BU
+#define WINOS_PE_FILE_EXECUTABLE_IMAGE 0x0002U
+#define WINOS_PE_FILE_DLL 0x2000U
+#define WINOS_PE_SECTION_EXECUTE 0x20000000U
+#define WINOS_PE_SECTION_READ 0x40000000U
+#define WINOS_PE_SECTION_WRITE 0x80000000U
+#define WINOS_PE_DIRECTORY_RELOCATION 5U
+#define WINOS_PE_OPTIONAL_HEADER64_MIN_SIZE 0xF0U
+#define WINOS_PE_DATA_DIRECTORY_OFFSET 112U
+#define WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE 8U
+#define WINOS_PE_RELOCATION_ABSOLUTE 0U
+#define WINOS_PE_RELOCATION_DIR64 10U
+
+static uint16_t ReadU16(const uint8_t* Bytes)
+{
+    return (uint16_t)((uint16_t)Bytes[0] | ((uint16_t)Bytes[1] << 8));
+}
+
+static uint32_t ReadU32(const uint8_t* Bytes)
+{
+    return (uint32_t)Bytes[0] |
+        ((uint32_t)Bytes[1] << 8) |
+        ((uint32_t)Bytes[2] << 16) |
+        ((uint32_t)Bytes[3] << 24);
+}
+
+static uint64_t ReadU64(const uint8_t* Bytes)
+{
+    return (uint64_t)ReadU32(Bytes) |
+        ((uint64_t)ReadU32(Bytes + 4) << 32);
+}
+
+static void WriteU64(uint8_t* Bytes, uint64_t Value)
+{
+    for (uint32_t Index = 0; Index < 8; ++Index)
+        Bytes[Index] = (uint8_t)(Value >> (Index * 8));
+}
+
+static bool RangeFits(size_t Total, size_t Offset, size_t Length)
+{
+    return Offset <= Total && Length <= Total - Offset;
+}
+
+static bool AddU32(uint32_t Left, uint32_t Right, uint32_t* Result)
+{
+    if (Result == NULL || Left > UINT32_MAX - Right)
+        return false;
+    *Result = Left + Right;
+    return true;
+}
+
+static bool IsPowerOfTwoU32(uint32_t Value)
+{
+    return Value != 0 && (Value & (Value - 1U)) == 0;
+}
+
+static bool AlignUpU32(uint32_t Value, uint32_t Alignment, uint32_t* Result)
+{
+    if (Result == NULL || !IsPowerOfTwoU32(Alignment) ||
+        Value > UINT32_MAX - (Alignment - 1U))
+        return false;
+    *Result = (Value + Alignment - 1U) & ~(Alignment - 1U);
+    return true;
+}
+
+static bool SectionPermissionsEqual(
+    uint32_t LeftCharacteristics,
+    uint32_t RightCharacteristics)
+{
+    const uint32_t PermissionMask =
+        WINOS_PE_SECTION_EXECUTE |
+        WINOS_PE_SECTION_READ |
+        WINOS_PE_SECTION_WRITE;
+    return (LeftCharacteristics & PermissionMask) ==
+        (RightCharacteristics & PermissionMask);
+}
+
+static WINOS_ALT_PE_RESULT ValidateRelocationStream(
+    const uint8_t* Image,
+    uint32_t ImageSize,
+    uint32_t RelocationRva,
+    uint32_t RelocationSize,
+    uint64_t ActualImageBase,
+    uint64_t PreferredImageBase,
+    bool Apply)
+{
+    if (Image == NULL || RelocationRva == 0 ||
+        RelocationSize < WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE ||
+        RelocationRva > ImageSize ||
+        RelocationSize > ImageSize - RelocationRva)
+        return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
+
+    const bool MovingUp = ActualImageBase >= PreferredImageBase;
+    const uint64_t Delta = MovingUp
+        ? ActualImageBase - PreferredImageBase
+        : PreferredImageBase - ActualImageBase;
+
+    uint32_t Cursor = 0;
+    while (Cursor < RelocationSize) {
+        const uint32_t Remaining = RelocationSize - Cursor;
+        if (Remaining < WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE)
+            return WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
+
+        const uint8_t* Block = Image + RelocationRva + Cursor;
+        const uint32_t PageRva = ReadU32(Block);
+        const uint32_t BlockSize = ReadU32(Block + 4);
+
+        if (BlockSize < WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE ||
+            BlockSize > Remaining ||
+            ((BlockSize - WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE) & 1U) != 0 ||
+            (PageRva & (WINOS_ALT_PE_PAGE_SIZE - 1U)) != 0 ||
+            PageRva >= ImageSize)
+            return WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
+
+        const uint32_t EntryCount =
+            (BlockSize - WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE) / 2U;
+        for (uint32_t Index = 0; Index < EntryCount; ++Index) {
+            const uint16_t Entry =
+                ReadU16(Block + WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE + Index * 2U);
+            const uint16_t Type = (uint16_t)(Entry >> 12);
+            const uint32_t Offset = (uint32_t)(Entry & 0x0FFFU);
+
+            if (Type == WINOS_PE_RELOCATION_ABSOLUTE)
+                continue;
+            if (Type != WINOS_PE_RELOCATION_DIR64)
+                return WINOS_ALT_PE_UNSUPPORTED_RELOCATION;
+
+            uint32_t TargetRva = 0;
+            if (!AddU32(PageRva, Offset, &TargetRva) ||
+                TargetRva > ImageSize ||
+                sizeof(uint64_t) > ImageSize - TargetRva)
+                return WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
+
+            const uint64_t Original = ReadU64(Image + TargetRva);
+            if (MovingUp) {
+                if (Original > UINT64_MAX - Delta)
+                    return WINOS_ALT_PE_RELOCATION_OVERFLOW;
+                if (Apply)
+                    WriteU64(Image + TargetRva, Original + Delta);
+            } else {
+                if (Original < Delta)
+                    return WINOS_ALT_PE_RELOCATION_OVERFLOW;
+                if (Apply)
+                    WriteU64(Image + TargetRva, Original - Delta);
+            }
+        }
+
+        Cursor += BlockSize;
+    }
+
+    return Cursor == RelocationSize
+        ? WINOS_ALT_PE_OK
+        : WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
+}
+
+WINOS_ALT_PE_RESULT WinOSAltPeInspectFile(
+    const uint8_t* FileBytes,
+    size_t FileSize,
+    WINOS_ALT_PE_IMAGE_PLAN* Plan)
+{
+    if (FileBytes == NULL || Plan == NULL)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    uint8_t* PlanBytes = (uint8_t*)Plan;
+    for (size_t Index = 0; Index < sizeof(*Plan); ++Index)
+        PlanBytes[Index] = 0;
+
+    if (!RangeFits(FileSize, 0, 0x40U))
+        return WINOS_ALT_PE_TRUNCATED_DOS_HEADER;
+    if (ReadU16(FileBytes) != WINOS_PE_DOS_MAGIC)
+        return WINOS_ALT_PE_BAD_DOS_SIGNATURE;
+
+    const uint32_t NtOffset = ReadU32(FileBytes + 0x3CU);
+    if (NtOffset < 0x40U || !RangeFits(FileSize, NtOffset, 4U + 20U))
+        return WINOS_ALT_PE_INVALID_NT_OFFSET;
+    if (ReadU32(FileBytes + NtOffset) != WINOS_PE_NT_MAGIC)
+        return WINOS_ALT_PE_BAD_NT_SIGNATURE;
+
+    const uint8_t* FileHeader = FileBytes + NtOffset + 4U;
+    const uint16_t Machine = ReadU16(FileHeader);
+    const uint16_t SectionCount = ReadU16(FileHeader + 2U);
+    const uint16_t OptionalHeaderSize = ReadU16(FileHeader + 16U);
+    const uint16_t FileCharacteristics = ReadU16(FileHeader + 18U);
+
+    if (Machine != WINOS_PE_MACHINE_AMD64)
+        return WINOS_ALT_PE_UNSUPPORTED_MACHINE;
+    if (SectionCount == 0 || SectionCount > WINOS_ALT_PE_MAX_SECTIONS ||
+        (FileCharacteristics & WINOS_PE_FILE_EXECUTABLE_IMAGE) == 0 ||
+        (FileCharacteristics & WINOS_PE_FILE_DLL) != 0 ||
+        OptionalHeaderSize < WINOS_PE_OPTIONAL_HEADER64_MIN_SIZE)
+        return WINOS_ALT_PE_INVALID_OPTIONAL_HEADER;
+
+    const size_t OptionalOffset = (size_t)NtOffset + 4U + 20U;
+    if (!RangeFits(FileSize, OptionalOffset, OptionalHeaderSize))
+        return WINOS_ALT_PE_TRUNCATED_NT_HEADERS;
+
+    const uint8_t* Optional = FileBytes + OptionalOffset;
+    if (ReadU16(Optional) != WINOS_PE_OPTIONAL_MAGIC_PE32_PLUS)
+        return WINOS_ALT_PE_INVALID_OPTIONAL_HEADER;
+
+    const uint32_t EntryRva = ReadU32(Optional + 16U);
+    const uint64_t PreferredBase = ReadU64(Optional + 24U);
+    const uint32_t SectionAlignment = ReadU32(Optional + 32U);
+    const uint32_t FileAlignment = ReadU32(Optional + 36U);
+    const uint32_t SizeOfImage = ReadU32(Optional + 56U);
+    const uint32_t SizeOfHeaders = ReadU32(Optional + 60U);
+    const uint32_t DirectoryCount = ReadU32(Optional + 108U);
+
+    if (!IsPowerOfTwoU32(SectionAlignment) ||
+        !IsPowerOfTwoU32(FileAlignment) ||
+        SectionAlignment < WINOS_ALT_PE_PAGE_SIZE ||
+        FileAlignment < 0x200U || FileAlignment > 0x10000U ||
+        FileAlignment > SectionAlignment ||
+        (SectionAlignment & (WINOS_ALT_PE_PAGE_SIZE - 1U)) != 0 ||
+        SizeOfImage == 0 || SizeOfHeaders == 0 ||
+        SizeOfHeaders > FileSize || SizeOfHeaders > SizeOfImage ||
+        (SizeOfImage & (SectionAlignment - 1U)) != 0 ||
+        (SizeOfHeaders & (FileAlignment - 1U)) != 0 ||
+        EntryRva == 0 || EntryRva >= SizeOfImage ||
+        PreferredBase > UINT64_MAX - SizeOfImage)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+
+    const uint32_t AvailableDirectories =
+        (OptionalHeaderSize - WINOS_PE_DATA_DIRECTORY_OFFSET) / 8U;
+    if (OptionalHeaderSize < WINOS_PE_DATA_DIRECTORY_OFFSET ||
+        DirectoryCount > AvailableDirectories)
+        return WINOS_ALT_PE_INVALID_OPTIONAL_HEADER;
+
+    const size_t SectionTableOffset = OptionalOffset + OptionalHeaderSize;
+    const size_t SectionTableSize = (size_t)SectionCount * 40U;
+    if (!RangeFits(FileSize, SectionTableOffset, SectionTableSize) ||
+        SectionTableOffset + SectionTableSize > SizeOfHeaders)
+        return WINOS_ALT_PE_INVALID_SECTION_TABLE;
+
+    uint32_t HeaderPageEnd = 0;
+    if (!AlignUpU32(SizeOfHeaders, WINOS_ALT_PE_PAGE_SIZE, &HeaderPageEnd))
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+
+    Plan->PreferredImageBase = PreferredBase;
+    Plan->SizeOfImage = SizeOfImage;
+    Plan->SizeOfHeaders = SizeOfHeaders;
+    Plan->EntryPointRva = EntryRva;
+    Plan->SectionAlignment = SectionAlignment;
+    Plan->FileAlignment = FileAlignment;
+    Plan->SectionCount = SectionCount;
+
+    bool EntryInExecutableSection = false;
+    for (uint16_t Index = 0; Index < SectionCount; ++Index) {
+        const uint8_t* SectionHeader =
+            FileBytes + SectionTableOffset + (size_t)Index * 40U;
+        WINOS_ALT_PE_SECTION* Section = &Plan->Sections[Index];
+
+        Section->VirtualSize = ReadU32(SectionHeader + 8U);
+        Section->VirtualAddress = ReadU32(SectionHeader + 12U);
+        Section->RawSize = ReadU32(SectionHeader + 16U);
+        Section->RawOffset = ReadU32(SectionHeader + 20U);
+        Section->Characteristics = ReadU32(SectionHeader + 36U);
+        Section->MappedSize = Section->VirtualSize > Section->RawSize
+            ? Section->VirtualSize : Section->RawSize;
+
+        uint32_t VirtualEnd = 0;
+        if (Section->MappedSize == 0 ||
+            (Section->VirtualAddress & (SectionAlignment - 1U)) != 0 ||
+            Section->VirtualAddress < HeaderPageEnd ||
+            !AddU32(Section->VirtualAddress, Section->MappedSize, &VirtualEnd) ||
+            VirtualEnd > SizeOfImage ||
+            (Section->Characteristics & (WINOS_PE_SECTION_READ |
+                WINOS_PE_SECTION_WRITE | WINOS_PE_SECTION_EXECUTE)) == 0 ||
+            ((Section->Characteristics & WINOS_PE_SECTION_WRITE) != 0 &&
+                (Section->Characteristics & WINOS_PE_SECTION_EXECUTE) != 0))
+            return WINOS_ALT_PE_INVALID_SECTION;
+
+        if (Section->RawSize != 0) {
+            if ((Section->RawOffset & (FileAlignment - 1U)) != 0 ||
+                (Section->RawSize & (FileAlignment - 1U)) != 0 ||
+                Section->RawOffset < SizeOfHeaders ||
+                !RangeFits(FileSize, Section->RawOffset, Section->RawSize))
+                return WINOS_ALT_PE_INVALID_SECTION;
+        } else if (Section->RawOffset != 0) {
+            if (Section->RawOffset > FileSize)
+                return WINOS_ALT_PE_INVALID_SECTION;
+        }
+
+        if (!AlignUpU32(VirtualEnd, WINOS_ALT_PE_PAGE_SIZE, &Section->PageEnd))
+            return WINOS_ALT_PE_INVALID_SECTION;
+        Section->PageStart =
+            Section->VirtualAddress & ~(WINOS_ALT_PE_PAGE_SIZE - 1U);
+
+        if (EntryRva >= Section->VirtualAddress && EntryRva < VirtualEnd &&
+            (Section->Characteristics & WINOS_PE_SECTION_EXECUTE) != 0)
+            EntryInExecutableSection = true;
+
+        for (uint16_t OtherIndex = 0; OtherIndex < Index; ++OtherIndex) {
+            const WINOS_ALT_PE_SECTION* Other = &Plan->Sections[OtherIndex];
+            const uint32_t OtherVirtualEnd =
+                Other->VirtualAddress + Other->MappedSize;
+            const uint32_t ThisVirtualEnd = VirtualEnd;
+
+            if (Section->VirtualAddress < OtherVirtualEnd &&
+                Other->VirtualAddress < ThisVirtualEnd)
+                return WINOS_ALT_PE_INVALID_SECTION;
+
+            if (Section->PageStart < Other->PageEnd &&
+                Other->PageStart < Section->PageEnd &&
+                !SectionPermissionsEqual(
+                    Section->Characteristics, Other->Characteristics))
+                return WINOS_ALT_PE_INVALID_SECTION;
+
+            if (Section->RawSize != 0 && Other->RawSize != 0) {
+                const uint64_t ThisRawEnd =
+                    (uint64_t)Section->RawOffset + Section->RawSize;
+                const uint64_t OtherRawEnd =
+                    (uint64_t)Other->RawOffset + Other->RawSize;
+                if ((uint64_t)Section->RawOffset < OtherRawEnd &&
+                    (uint64_t)Other->RawOffset < ThisRawEnd)
+                    return WINOS_ALT_PE_INVALID_SECTION;
+            }
+        }
+    }
+
+    if (!EntryInExecutableSection)
+        return WINOS_ALT_PE_INVALID_ENTRY_POINT;
+
+    if (DirectoryCount > WINOS_PE_DIRECTORY_RELOCATION) {
+        const uint32_t DirectoryOffset =
+            WINOS_PE_DATA_DIRECTORY_OFFSET +
+            WINOS_PE_DIRECTORY_RELOCATION * 8U;
+        Plan->RelocationRva = ReadU32(Optional + DirectoryOffset);
+        Plan->RelocationSize = ReadU32(Optional + DirectoryOffset + 4U);
+
+        if ((Plan->RelocationRva == 0) != (Plan->RelocationSize == 0))
+            return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
+
+        if (Plan->RelocationRva != 0) {
+            uint32_t RelocationEnd = 0;
+            bool RelocationInSection = false;
+            if (Plan->RelocationSize < WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE ||
+                !AddU32(Plan->RelocationRva, Plan->RelocationSize, &RelocationEnd) ||
+                RelocationEnd > SizeOfImage)
+                return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
+
+            for (uint16_t Index = 0; Index < SectionCount; ++Index) {
+                const WINOS_ALT_PE_SECTION* Section = &Plan->Sections[Index];
+                const uint32_t SectionEnd =
+                    Section->VirtualAddress + Section->MappedSize;
+                if (Plan->RelocationRva >= Section->VirtualAddress &&
+                    RelocationEnd <= SectionEnd &&
+                    (Section->Characteristics & WINOS_PE_SECTION_READ) != 0) {
+                    RelocationInSection = true;
+                    break;
+                }
+            }
+            if (!RelocationInSection)
+                return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
+        }
+    }
+
+    return WINOS_ALT_PE_OK;
+}
+
+WINOS_ALT_PE_RESULT WinOSAltPeApplyRelocations(
+    uint8_t* LoadedImage,
+    size_t LoadedImageSize,
+    const WINOS_ALT_PE_IMAGE_PLAN* Plan,
+    uint64_t ActualImageBase)
+{
+    if (LoadedImage == NULL || Plan == NULL ||
+        LoadedImageSize < Plan->SizeOfImage ||
+        Plan->SizeOfImage == 0 ||
+        ActualImageBase > UINT64_MAX - Plan->SizeOfImage)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    if (ActualImageBase == Plan->PreferredImageBase)
+        return WINOS_ALT_PE_OK;
+
+    if (Plan->RelocationRva == 0 || Plan->RelocationSize == 0)
+        return WINOS_ALT_PE_INVALID_RELOCATION_DIRECTORY;
+
+    WINOS_ALT_PE_RESULT Result = ValidateRelocationStream(
+        LoadedImage, Plan->SizeOfImage,
+        Plan->RelocationRva, Plan->RelocationSize,
+        ActualImageBase, Plan->PreferredImageBase, false);
+    if (Result != WINOS_ALT_PE_OK)
+        return Result;
+
+    return ValidateRelocationStream(
+        LoadedImage, Plan->SizeOfImage,
+        Plan->RelocationRva, Plan->RelocationSize,
+        ActualImageBase, Plan->PreferredImageBase, true);
+}
