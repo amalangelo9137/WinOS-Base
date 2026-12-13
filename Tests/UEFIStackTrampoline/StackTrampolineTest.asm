@@ -125,6 +125,9 @@ RunOnOwnedStack ENDP
 ; ALLOCATE_PAGES_CALL offsets:
 ; Function 0, Type 8, MemoryType 12, Pages 16, Memory 24,
 ; CallSiteRsp 32, Status 40, SentinelMask 48.
+; Entry RSP is 8 mod 16. Eight saved nonvolatile registers retain that
+; alignment; SUB 28h makes caller RSP 16-byte aligned before CALL.
+; The 28h frame is 32-byte shadow space plus the saved context pointer.
 CallAllocatePagesChecked PROC FRAME
     push    rbp
     .pushreg rbp
@@ -234,6 +237,10 @@ CallAllocatePagesChecked ENDP
 ; Status 56, SentinelMask 64.
 ;
 ; The fifth EFI argument (DescriptorVersion) is placed at caller RSP+20h.
+; Entry RSP is 8 mod 16. Eight saved nonvolatile registers retain that
+; alignment; SUB 38h makes caller RSP 16-byte aligned before CALL.
+; The 38h frame contains 32-byte shadow space, the fifth argument, and
+; local context/function-pointer slots. The callee sees entry RSP == 8 mod 16.
 CallGetMemoryMapChecked PROC FRAME
     push    rbp
     .pushreg rbp
