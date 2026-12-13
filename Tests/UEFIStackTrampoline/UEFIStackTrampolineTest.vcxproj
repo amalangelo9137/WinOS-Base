@@ -46,9 +46,11 @@
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><SubSystem>EFI Application</SubSystem><EntryPointSymbol>EfiMain</EntryPointSymbol>
       <AdditionalDependencies></AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation><GenerateMapFile>true</GenerateMapFile>
-      <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName><RandomizedBaseAddress>false</RandomizedBaseAddress>
-      <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
+      <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName>
+      <RandomizedBaseAddress />
+      <BaseAddress>0x100000000</BaseAddress>
       <DataExecutionPrevention>false</DataExecutionPrevention>
+      <AdditionalOptions>/nologo /OPT:ICF=10 /MERGE:.rdata=.data</AdditionalOptions>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest"

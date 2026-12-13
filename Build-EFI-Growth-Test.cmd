@@ -4,7 +4,7 @@ setlocal
 rem Build only WinOS-EFI with the one-shot memory-map growth test enabled.
 rem The existing Release x64 kernel image is intentionally left untouched.
 set "ROOT=%~dp0"
-set "PROJECT=%ROOT%EFI\WinOS-EFI.vcxproj"
+set "PROJECT=%ROOT%\EFI\WinOS-EFI.vcxproj"
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 set "EDK_HACKS=%ROOT%..\EDK-II\BaseLib\vshacks.h"
 set "MSBUILD="
