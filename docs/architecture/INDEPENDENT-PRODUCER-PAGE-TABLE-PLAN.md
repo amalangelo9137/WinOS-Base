@@ -1,0 +1,93 @@
+# Independent Producer — x86-64 Page-Table Mapping Plan
+
+Status: first implementation milestone. The pure 4 KiB mapping-plan capacity analyzer and its isolated synthetic test project are committed. This is **not** the page-table writer, allocation tracker, or integrated producer.
+
+## Scope and independence
+
+Implemented:
+- `EFI-Alt/X64PageTables.h`
+- `EFI-Alt/X64PageTables.c`
+- `Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c`
+- `Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.vcxproj`
+- `Tests/X64PageTablePlanValidation/Run-X64PageTablePlanValidation.cmd`
+
+The analyzer is standalone C17 and has no dependency on the current EFI producer, kernel C++ implementation, EDK-II headers, or firmware services. It consumes only caller-supplied mapping ranges and the already validated physical-address limit. It performs no allocations and writes no page-table memory.
+
+The current producer files `EFI/main.c` and `EFI/X64Paging.h` were consulted only as prohibited-reuse reference points in the approved design/source audit. No implementation helper or fixed table-store constant was copied. The selected recursive index is 509, not the current producer's 510.
+
+## Mapping-plan contract
+
+Each range describes:
+- page-aligned virtual base;
+- page-aligned physical base;
+- nonzero page-multiple length;
+- exact leaf PTE flags.
+
+The first implementation deliberately supports only 4 KiB leaf mappings. This matches the current kernel's `CloneTable` behavior, which rejects large-page entries at intermediate levels. Large-page eligibility/splitting is therefore not enabled; any future support must first update the kernel contract or continue emitting 4 KiB leaves.
+
+The analyzer rejects:
+- unaligned or empty ranges;
+- arithmetic overflow;
+- noncanonical ranges or ranges crossing the canonical hole;
+- physical extents beyond the exclusive CPU physical-address limit;
+- recursive PML4 slot 509;
+- unknown PTE flags, user mappings, and writable-executable leaves;
+- conflicting virtual overlaps (different physical backing or leaf flags).
+
+Consistent duplicate/overlapping virtual descriptions are accepted and counted once.
+
+## Distinct hierarchy-page derivation
+
+For every range, it derives three flattened index intervals:
+
+- PDPT pages: distinct PML4 indices, `(VA >> 39) & 0x1ff`.
+- PD pages: distinct (PML4, PDPT) pairs, `(VA >> 30) & 0x3ffff`.
+- PT pages: distinct (PML4, PDPT, PD) triples, `(VA >> 21) & 0x7ffffff`.
+
+Intervals from all ranges are sorted and unioned, so shared ancestors are counted once. The intervals are bounded by the 48-bit canonical halves; a range may not cross the canonical hole.
+
+The external live hierarchy requirement is:
+
+`ExternalRequired = PDPTPages + PDPages + PTPages`
+
+The root PML4 page is separate and lives inside the bootstrap arena's page-table pool. The recursive PML4 entry points back to that root and does not require another table page.
+
+The external producer-table capacity is:
+
+`ExternalCapacity = ExternalRequired + max(ceil(ExternalRequired / 4), 4)`
+
+This applies the required 25% reserve, rounded up, with a minimum of four pages. Every external live page must be separately allocated/tracked and remain outside the bootstrap pool.
+
+## Bootstrap pool budget — deliberately not finalized
+
+The current kernel's `CloneTable` allocates one destination root page and one destination page for every non-root table in the incoming hierarchy. Therefore the minimum pool needed just to clone the incoming producer hierarchy is:
+
+`CloneMinimum = 1 root page + ExternalRequired`
+
+The analyzer reports this as `BootstrapPoolMinimumPages`. This is a **minimum only**, not the final pool capacity. The approved design additionally requires a separately justified kernel VMM growth reserve. That reserve must be derived from the kernel-facing early VMM capacity requirement and added explicitly; it must not be guessed, merged into the external producer-table budget, or copied from the current producer's fixed 128-page allocation. Final pool sizing and its worksheet remain open.
+
+## Tests
+
+The isolated test harness contains 30 named assertions covering:
+- one-page path counts and both capacity budgets;
+- 2 MiB, 1 GiB, and 512 GiB boundary crossings;
+- shared ancestor counting and distinct PML4 paths;
+- upper canonical addresses and canonical-hole rejection;
+- recursive-slot rejection;
+- physical overflow and exclusive-limit enforcement;
+- alignment and zero-length rejection;
+- executable read-only and writable NX policy;
+- W+X, user, and unknown-flag rejection;
+- conflicting physical/permission overlaps and consistent duplicate overlap.
+
+The owner must run the test runner in Debug and Release and provide the output. No build or runtime result is claimed by this source commit.
+
+## Next implementation gates
+
+1. Owner Debug and Release test runs; fix any failures before proceeding.
+2. Claude second-architect review of the planner and test harness.
+3. Decide and document the kernel VMM growth reserve separately from the exact clone minimum.
+4. Build the concrete producer mapping inventory (kernel PE sections, headers, boot metadata, arena, both stacks, framebuffer, and all tracked live allocations), with exact per-range permissions and page-granular backing.
+5. Only after that inventory and the two budgets are approved, implement table allocation, 4 KiB page-table writes, recursive mapping, duplicate-map rejection, effective-permission self-walk, and explicit exhaustion halt.
+
+Protocol v3 remains active. Protocol v4 remains validation-only. No existing EFI producer, kernel ABI, PMM policy, or boot path was changed.
