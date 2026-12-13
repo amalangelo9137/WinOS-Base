@@ -80,6 +80,41 @@ static bool SectionPermissionsEqual(
         (RightCharacteristics & PermissionMask);
 }
 
+static bool RelocationTargetAppearsEarlier(
+    const uint8_t* Image,
+    uint32_t RelocationRva,
+    uint32_t CurrentBlockCursor,
+    uint32_t CurrentEntryIndex,
+    uint32_t TargetRva)
+{
+    uint32_t Cursor = 0;
+    while (Cursor <= CurrentBlockCursor) {
+        const uint8_t* Block = Image + RelocationRva + Cursor;
+        const uint32_t BlockSize = ReadU32(Block + 4U);
+        const uint32_t EntryCount =
+            (BlockSize - WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE) / 2U;
+        const uint32_t Limit = Cursor == CurrentBlockCursor
+            ? CurrentEntryIndex : EntryCount;
+        const uint32_t PageRva = ReadU32(Block);
+
+        for (uint32_t Index = 0; Index < Limit; ++Index) {
+            const uint16_t Entry =
+                ReadU16(Block + WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE + Index * 2U);
+            if ((Entry >> 12) == WINOS_PE_RELOCATION_DIR64) {
+                const uint32_t PreviousTarget =
+                    PageRva + (uint32_t)(Entry & 0x0FFFU);
+                if (PreviousTarget == TargetRva)
+                    return true;
+            }
+        }
+
+        if (Cursor == CurrentBlockCursor)
+            break;
+        Cursor += BlockSize;
+    }
+    return false;
+}
+
 static WINOS_ALT_PE_RESULT ValidateRelocationStream(
     const uint8_t* Image,
     uint32_t ImageSize,
@@ -133,7 +168,9 @@ static WINOS_ALT_PE_RESULT ValidateRelocationStream(
             uint32_t TargetRva = 0;
             if (!AddU32(PageRva, Offset, &TargetRva) ||
                 TargetRva > ImageSize ||
-                sizeof(uint64_t) > ImageSize - TargetRva)
+                sizeof(uint64_t) > ImageSize - TargetRva ||
+                RelocationTargetAppearsEarlier(
+                    Image, RelocationRva, Cursor, Index, TargetRva))
                 return WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
 
             const uint64_t Original = ReadU64(Image + TargetRva);
