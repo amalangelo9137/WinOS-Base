@@ -616,3 +616,18 @@ The harness covers valid 36/48/52-bit states, missing CPUID leaves, unsupported 
 **Validation status:** source committed; owner Debug/Release build and test output pending. The harness exercises the pure validator and does not execute privileged CPU-read intrinsics. This module is not yet wired into a complete alternate EFI application. The caller must still enforce IF=0 before the final handoff/CR3 transition; this module deliberately does not change interrupt state.
 
 No changes were made to the existing EFI producer, kernel, v3 ABI, or v4 validation-only path.
+
+
+## CPU-state validator second-architect review — APPROVED
+
+Claude's second-architect review of `EFI-Alt/CpuState.h/.c` and `Tests/CPUStateValidation/` returned **APPROVE**, with no blockers. The review confirmed the §5.1 CPUID, NX, CR0, CR4, EFER, read-only, and project-isolation requirements.
+
+Optional suggestions N1–N4 are not required for §5.1 closure:
+- N1 (explicit zero-width branch) is redundant with the existing 36-bit lower-bound rejection.
+- N2 (reserved-bit policy) is outside the current §5.1 contract.
+- N3 (multi-error reporting) is diagnostic-only.
+- N4 (combined prohibited-CR4 test) is optional coverage; each prohibited bit already has an independent negative test.
+
+**Validation distinction:** Claude's source review approves the code and test coverage. Owner-run Debug/Release build and execution output for the new host harness has not yet been recorded; do not mark the harness build/runtime validated until that output is supplied.
+
+Next subsystem: design and implement the independent four-level page-table builder under §5.2. First inspect the full approved §5.2 contract and define its mapping-plan/table-budget interfaces before writing builder code. Keep CPU-state module unchanged unless a real defect is found.
