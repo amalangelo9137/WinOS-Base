@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. The isolated stack-trampoline harness has passed its QEMU/OVMF runtime checks (owner-supplied log); integrated alternate-producer stack sizing and implementation remain pending. No `EFI-Alt/` producer implementation exists.
+**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. The isolated stack-trampoline harness passed its owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` now contains transition-stack, PE inspection/relocation, and PE image-loader source primitives. These remain source-only: no alternate EFI application project, integrated producer, build, or runtime validation exists yet.
 
 ## Current authorization and immediate next step
 
@@ -539,3 +539,20 @@ Commits:
 **Status: source-only, not built or tested.** No alternate EFI project exists yet, and the loader has not been run against the actual kernel PE. The caller must still prove the loaded physical allocation is identity-mapped and reserved/non-USABLE in the final map, apply final page permissions, and preserve the allocation through handoff. The current implementation does not yet provide a host-side malformed-image harness or a forced preferred-base collision test.
 
 Next: focused Claude review of the loader together with the PE inspection/relocation core. Address review findings before wiring it into the alternate application. Then add only the targeted tests required by §5.6 (real kernel PE, preferred-base success/fallback relocation, and malformed-image rejection). Do not begin CPU-state validation until the PE loading subsystem is reviewed and validated. Existing EFI producer, kernel ABI, protocol v3, v4 validation-only status, and PMM policy remain unchanged.
+
+
+## PE loading second-architect review — findings disposition — 2026-12-13
+
+Claude returned **APPROVE WITH CONDITIONS** for the PE inspection/relocation and image-loader subsystem.
+
+The two reported allocation blockers were checked against the UEFI 2.10 AllocatePages contract. AllocateMaxAddress constrains the **uppermost address of the complete allocated range** to be less than or equal to the input address. Since physical_limit is exclusive, passing physical_limit - 1 is the correct inclusive ceiling; the post-allocation checks independently verify the returned base and full extent. A separate AllocateAnyPages attempt would discard the required bound and could return an allocation that the producer cannot use. Therefore B1/B2 are **not accepted as code defects**; retain the single bounded AllocateMaxAddress request and treat a genuine allocation failure as failure rather than weakening the address constraint. Reference: UEFI Specification 2.10, §7.2.1, AllocatePages description.
+
+The zero-relocation-directory finding is also **not accepted as a defect**: a PE image without relocations is valid when loaded at its preferred base. WinOSAltPeApplyRelocations returns success without relocation when the actual base equals the preferred base, and rejects rebasing when no relocation directory exists. This is now documented directly at that decision point.
+
+Applied the two clarity improvements:
+- WinOSAltValidateCopyPlan now computes the raw section destination end in 64-bit arithmetic and explicitly rejects an end beyond SizeOfImage.
+- The physical-address-to-pointer access documents the pre-ExitBootServices firmware mapping assumption and distinguishes it from the producer's later page-table identity mapping.
+
+The bounded fallback comment now records why physical_limit - 1 is the correct UEFI inclusive ceiling and why an unbounded AllocateAnyPages retry is not a valid substitute.
+
+**Current status:** source changes only; no build, malformed-image tests, preferred-base collision test, or runtime validation has been performed. Send the updated four-file PE subsystem to Claude for a focused confirmation of the findings disposition and the amended source. Do not integrate it into an alternate EFI project until that review is complete. Keep the current EFI producer, protocol v3, v4 validation-only status, and PMM reclamation policy unchanged.
