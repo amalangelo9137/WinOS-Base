@@ -24,12 +24,13 @@
   <PropertyGroup>
     <!-- Deliberately isolated: do not import WinOS.props or its shared output paths,
          forced vshacks.h include, EFI libraries, or default-boot post-build behavior. -->
-    <EDK_PATH>$(SolutionDir)..\edk2</EDK_PATH>
-    <OutDir>$(SolutionDir)Build\StackTrampolineTest\Out\$(Platform)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)Build\StackTrampolineTest\Obj\$(Platform)\$(Configuration)\</IntDir>
+    <EDK_PATH>$(MSBuildThisFileDirectory)..\..\..\edk2</EDK_PATH>
+    <REPO_ROOT>$(MSBuildThisFileDirectory)..\..\</REPO_ROOT>
+    <OutDir>$(REPO_ROOT)Build\StackTrampolineTest\Out\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(REPO_ROOT)Build\StackTrampolineTest\Obj\$(Platform)\$(Configuration)\</IntDir>
     <TargetName>StackTrampolineTest</TargetName><TargetExt>.efi</TargetExt><GenerateManifest>false</GenerateManifest>
     <IncludePath>$(EDK_PATH)\MdePkg\Include;$(EDK_PATH)\MdePkg\Include\X64;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)..\EDK-II\$(Platform)\Release;$(LibraryPath)</LibraryPath>
+    <LibraryPath>$(REPO_ROOT)..\EDK-II\$(Platform)\Release;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
@@ -48,7 +49,7 @@
       <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
     </Link>
     <PostBuildEvent>
-      <Command>if not exist "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest"
+      <Command>if not exist "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest"
 copy /Y "$(TargetPath)" "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
