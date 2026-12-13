@@ -110,10 +110,11 @@ Source/build audit: **COMPLETE for the tracked repository snapshot**.
 Not yet demonstrated:
 - Local artifact hashes on the owner's machine.
 - Local EDK-II header/library availability and exact MSVC/EDK-II toolchain versions.
-- An isolated UEFI Shell trampoline test.
-- Compiler stack-usage and call-path bounds.
+- Integrated producer compiler stack-usage and complete preflight call-path bounds.
 - Any alternate producer code, build, or runtime behavior.
 
-Next task, per the approved design: create and build a **separate isolated UEFI Shell trampoline test**. It must allocate an owned stack, switch to it, exercise `AllocatePages` and `GetMemoryMap` from that stack, validate call-site alignment and 32-byte shadow space, and prove nonvolatile-register preservation with sentinels. Inspect generated disassembly for each tested firmware call. Do not integrate the trampoline into an alternate producer until the isolated test passes.
+The isolated trampoline harness has now been built and executed under QEMU/OVMF. The owner supplied output showing successful `AllocatePages`, the expected `EFI_BUFFER_TOO_SMALL` sizing response, successful final `GetMemoryMap`, all four sentinel masks at `0xFF`, and the harness's PASS lines for call-site alignment/shadow space, nonvolatile preservation, and the 256 KiB owned stack. The app was temporarily launched as the default `BOOTX64.EFI` test application rather than through the UEFI Shell path; it was restored afterward. This validates the tested firmware-call stack/ABI path, while the exact shell-launch procedure remains a launch-method deviation rather than a producer implementation.
+
+Next task, per §6 step 3: implement the alternate producer's owned transition-stack allocation and one-way stack-switch path, keeping it separate from the existing EFI producer. Integrated stack-usage/call-path analysis remains required before implementation review.
 
 No current EFI producer, kernel, v3 ABI, PMM policy, or v4 activation changes are part of this audit.
