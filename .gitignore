@@ -11,4 +11,5 @@ WinOS.zip
 *.user
 # Local QEMU firmware and debug output
 /Build/OVMF_X64.fd
+/Build/StackTrampolineTest/
 /Build/VirtualDrive/kernel-debug.log
