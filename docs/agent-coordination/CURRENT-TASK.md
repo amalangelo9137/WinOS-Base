@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. No alternate producer code exists yet. The next gate is the isolated UEFI Shell stack-trampoline test; do not integrate an alternate producer until that test and its ABI/disassembly evidence pass.
+**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. An isolated UEFI Shell stack-trampoline test harness is committed; owner build/runtime validation is pending. No `EFI-Alt/` producer implementation exists.
 
 ## Current authorization and immediate next step
 
@@ -13,7 +13,9 @@
 - Tracked repository kernel PE SHA-256: `af27d0065ea27d2c9c61d6e5e791eda180a9ade5750e6d0428c95e740862a5c1` (`Build/VirtualDrive/KERNEL`, 135,680 bytes).
 - These are GitHub-tracked baselines, not yet verified hashes of the owner's local working files.
 - The alternate project must not import `WinOS.props`, reuse the current EFI project's output/intermediate paths, or execute its post-build copy to the default boot path.
-- Immediate next task: isolated UEFI Shell trampoline test, including AllocatePages and GetMemoryMap on the switched stack, Microsoft x64 call-site alignment, 32-byte shadow space, nonvolatile-register sentinels, generated disassembly, and stack-usage analysis.
+- Isolated test harness: `Tests/UEFIStackTrampoline/StackTrampolineTest.c`, `StackTrampolineTest.asm`, and `UEFIStackTrampolineTest.vcxproj`; build with `Build-StackTrampoline-Test.cmd`. The harness switches to a 256 KiB owned stack, calls AllocatePages/GetMemoryMap through explicit ABI wrappers, records call-site RSP values, verifies shadow/stack-argument/local-frame bounds, and checks RBX/RBP/RDI/RSI/R12–R15 sentinels. The wrappers carry unwind metadata; the test-only stack-switch interval is explicitly non-unwindable and contains no exception path.
+- The build script captures the local default EFI SHA-256 before/after the isolated build and emits linked disassembly when `dumpbin` is available. After runtime testing, run `Verify-StackTrampoline-DefaultEFI.cmd` to compare against the pre-build baseline.
+- Immediate next action: owner runs `Build-StackTrampoline-Test.cmd`, reviews the generated C listing and linked disassembly, then launches `Build/StackTrampolineTest/EFI/StackTest/STACKTEST.EFI` from UEFI Shell on a separate FAT test disk with disposable OVMF variables. Send build output and the printed RSP/status/sentinel diagnostics for review.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
 ## Direction and scope
