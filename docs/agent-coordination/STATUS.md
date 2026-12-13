@@ -440,3 +440,12 @@ The focused review confirmed C-01…C-11 but returned **APPROVE WITH CONDITIONS*
 The revised specification now requires Microsoft x64 call-site alignment (`RSP % 16 == 0` before CALL; callee entry is `RSP % 16 == 8` after the return-address push), 32-byte shadow space, nonvolatile preservation, trampoline/unwind documentation, and an isolated UEFI Shell test of `AllocatePages`/`GetMemoryMap` from the owned stack. The usable transition-stack minimum is 256 KiB, with compiler/call-path analysis required to prove a maximum of 128 KiB and a 100% margin; increase capacity if needed. Page-table capacity is derived from distinct paging-structure pages in the mapping plan plus at least 25% reserve (minimum four pages), with overflow checks and fail-closed exhaustion. Recursive index 509 must agree in the PML4 entry, architecture-state field, and R9.
 
 These are design requirements, not completed implementation evidence. **Await Claude's focused re-review before implementation.** No alternate producer source/project exists yet. Keep the current EFI producer/default path unchanged, v3 active, v4 validation-only, and PMM reclamation disabled. Physical-machine validation remains outstanding for Phase 1.
+
+
+## Latest independent-producer milestone — CPU preparation source added
+
+The PE inspection/loading subsystem and its owner-run 40/40 validation remain approved/passing. The next §5.1 CPU preparation module is now present under `EFI-Alt/CpuState.h/.c`, with a separate synthetic validation harness under `Tests/CPUStateValidation/`.
+
+The CPU validator is read-only: it checks CPUID physical-address width and NX support, CR0.PG/WP, CR4.LA57/PCIDE/PKE/CET/PKS, and EFER.LMA/NXE. It does not attempt to repair unsupported firmware CPU state. Debug/Release owner build and test results are pending. This is source implementation only; it is not yet integrated into an alternate EFI application.
+
+The existing EFI producer, kernel source, v3 ABI, and v4 validation-only status remain unchanged.
