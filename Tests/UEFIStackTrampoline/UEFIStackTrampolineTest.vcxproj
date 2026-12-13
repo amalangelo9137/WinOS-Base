@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="StackTrampolineTest.c" /></ItemGroup>
+  <ItemGroup><MASM Include="StackTrampolineTest.asm" /></ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{4D4D4F1A-6A8A-4F3D-8A4D-7C5A3A2E9F10}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>WinOSStackTrampolineTest</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><PlatformToolset>v145</PlatformToolset><CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><PlatformToolset>v145</PlatformToolset><WholeProgramOptimization>false</WholeProgramOptimization><CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
+  <PropertyGroup>
+    <!-- Deliberately isolated: do not import WinOS.props or its shared output paths,
+         forced vshacks.h include, EFI libraries, or default-boot post-build behavior. -->
+    <EDK_PATH>$(SolutionDir)..\edk2</EDK_PATH>
+    <OutDir>$(SolutionDir)Build\StackTrampolineTest\Out\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)Build\StackTrampolineTest\Obj\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>StackTrampolineTest</TargetName><TargetExt>.efi</TargetExt><GenerateManifest>false</GenerateManifest>
+    <IncludePath>$(EDK_PATH)\MdePkg\Include;$(EDK_PATH)\MdePkg\Include\X64;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)..\EDK-II\$(Platform)\Release;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel><TreatWarningAsError>true</TreatWarningAsError><Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks><SDLCheck>false</SDLCheck><BufferSecurityCheck>false</BufferSecurityCheck>
+      <ControlFlowGuard>false</ControlFlowGuard><ExceptionHandling>false</ExceptionHandling><RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <ConformanceMode>true</ConformanceMode><LanguageStandard>stdc17</LanguageStandard>
+      <AssemblerOutput>AssemblyAndSourceCode</AssemblerOutput><AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <AdditionalIncludeDirectories>$(EDK_PATH)\MdePkg\Include;$(EDK_PATH)\MdePkg\Include\X64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><SubSystem>EFI Application</SubSystem><EntryPointSymbol>EfiMain</EntryPointSymbol>
+      <AdditionalDependencies>UefiApplicationEntryPoint.lib;BaseLib.lib;UefiBootServicesTableLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <GenerateDebugInformation>true</GenerateDebugInformation><GenerateMapFile>true</GenerateMapFile>
+      <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName><RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
+    </Link>
+    <PostBuildEvent>
+      <Command>if not exist "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest"
+copy /Y "$(TargetPath)" "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" /></ImportGroup>
+</Project>
