@@ -33,7 +33,8 @@ No `vshacks.h` forced include is used by this isolated test project.
 6. At each assembly call boundary, record caller RSP and verify:
    - caller RSP is 16-byte aligned;
    - the complete 32-byte shadow area is inside the owned stack;
-   - the additional 8-byte fifth argument for `GetMemoryMap` is also inside the owned stack.
+   - the additional 8-byte fifth argument for `GetMemoryMap` and each wrapper's local context/function-pointer slots are inside the owned stack;
+   - the worker trampoline's saved old-stack/context/results/worker slots are also inside the owned stack.
 7. Verify RBX, RBP, RDI, RSI, and R12–R15 sentinels across the worker call and each firmware service call.
 8. Return to the original firmware stack, report the result, and free the test allocations.
 
