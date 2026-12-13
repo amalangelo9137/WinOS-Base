@@ -1,0 +1,81 @@
+@echo off
+setlocal
+
+rem Build only the isolated UEFI Shell stack-trampoline test.
+rem This project does not import WinOS.props and never writes the default EFI path.
+set "ROOT=%~dp0"
+set "PROJECT=%ROOT%Tests\UEFIStackTrampoline\UEFIStackTrampolineTest.vcxproj"
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+set "EDK_HEADERS=%ROOT%..\edk2\MdePkg\Include\Uefi.h"
+set "EDK_LIBS=%ROOT%..\EDK-II\x64\Release"
+set "MSBUILD="
+
+if not exist "%PROJECT%" (
+    echo [ERROR] Trampoline test project was not found:
+    echo "%PROJECT%"
+    pause
+    exit /b 1
+)
+
+if not exist "%EDK_HEADERS%" (
+    echo [ERROR] EDK-II headers were not found:
+    echo "%EDK_HEADERS%"
+    echo.
+    echo The project expects the EDK-II source tree beside the WinOS-Base folder.
+    pause
+    exit /b 1
+)
+
+if not exist "%EDK_LIBS%\UefiApplicationEntryPoint.lib" (
+    echo [ERROR] EDK-II x64 Release libraries were not found:
+    echo "%EDK_LIBS%"
+    echo.
+    echo Build/restore the EDK-II libraries at the path expected by WinOS.default.props.
+    pause
+    exit /b 1
+)
+
+if exist "%VSWHERE%" (
+    for /f "usebackq tokens=*" %%I in (\`"%VSWHERE%" -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\Current\Bin\MSBuild.exe\`) do (
+        set "MSBUILD=%%I"
+    )
+)
+
+if not defined MSBUILD (
+    for /f "delims=" %%I in ('where msbuild 2^>nul') do (
+        set "MSBUILD=%%I"
+        goto :found_msbuild
+    )
+)
+
+:found_msbuild
+if not defined MSBUILD (
+    echo [ERROR] MSBuild was not found.
+    echo Install the Visual Studio C++ build tools or run from a VS Developer Command Prompt.
+    pause
+    exit /b 1
+)
+
+echo.
+echo Building isolated UEFI stack-trampoline test - Release x64
+echo Output: Build\StackTrampolineTest
+echo Default EFI boot artifact: NOT MODIFIED
+echo.
+call "%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=%ROOT%"
+set "BUILD_EXIT=%ERRORLEVEL%"
+
+echo.
+if not "%BUILD_EXIT%"=="0" (
+    echo [FAILED] Stack-trampoline test build failed.
+    pause
+    exit /b %BUILD_EXIT%
+)
+
+echo [BUILT] Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI
+echo.
+echo Copy this test tree to a separate FAT test disk and launch from UEFI Shell:
+echo   fs0:\EFI\StackTest\STACKTEST.EFI
+echo.
+echo Keep OVMF variable storage disposable. Do not change BootOrder.
+pause
+exit /b 0
