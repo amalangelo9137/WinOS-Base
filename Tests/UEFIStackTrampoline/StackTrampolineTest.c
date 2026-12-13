@@ -173,7 +173,7 @@ static EFI_STATUS EFIAPI StackWorker(
         map_size == 0 ||
         Results->MapSizingSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
-            sizing_call.CallSiteRsp, 0x28,
+            sizing_call.CallSiteRsp, 0x38,
             Context->StackBase, Context->StackTop))
     {
         return EFI_ABORTED;
@@ -223,7 +223,7 @@ static EFI_STATUS EFIAPI StackWorker(
         map_buffer == 0 ||
         Results->AllocateSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
-            allocate_call.CallSiteRsp, 0x20,
+            allocate_call.CallSiteRsp, 0x28,
             Context->StackBase, Context->StackTop))
     {
         return EFI_ABORTED;
@@ -251,7 +251,7 @@ static EFI_STATUS EFIAPI StackWorker(
         map_size > capacity ||
         Results->MapFinalSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
-            final_call.CallSiteRsp, 0x28,
+            final_call.CallSiteRsp, 0x38,
             Context->StackBase, Context->StackTop))
     {
         return EFI_ABORTED;
@@ -363,16 +363,16 @@ EFI_STATUS EFIAPI UefiMain(
         results.MapSizingSentinelMask == SENTINEL_MASK_ALL &&
         results.MapFinalSentinelMask == SENTINEL_MASK_ALL &&
         IsCallAreaInsideStack(
-            results.WorkerCallSiteRsp, 0x20,
+            results.WorkerCallSiteRsp, 0x40,
             context.StackBase, context.StackTop) &&
         IsCallAreaInsideStack(
-            results.AllocateCallSiteRsp, 0x20,
+            results.AllocateCallSiteRsp, 0x28,
             context.StackBase, context.StackTop) &&
         IsCallAreaInsideStack(
-            results.MapSizingCallSiteRsp, 0x28,
+            results.MapSizingCallSiteRsp, 0x38,
             context.StackBase, context.StackTop) &&
         IsCallAreaInsideStack(
-            results.MapFinalCallSiteRsp, 0x28,
+            results.MapFinalCallSiteRsp, 0x38,
             context.StackBase, context.StackTop) &&
         results.StackProbeAddress >= context.StackBase &&
         results.StackProbeAddress < context.StackTop;
