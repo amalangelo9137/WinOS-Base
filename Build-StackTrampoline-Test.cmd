@@ -83,6 +83,26 @@ if not "%BUILD_EXIT%"=="0" (
 
 echo [BUILT] Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI
 echo.
+
+set "DUMPBIN="
+for /f "delims=" %%I in ('where dumpbin 2^>nul') do (
+    set "DUMPBIN=%%I"
+    goto :found_dumpbin
+)
+:found_dumpbin
+if defined DUMPBIN (
+    "%DUMPBIN%" /DISASM "%ROOT%Build\StackTrampolineTest\Out\x64\Release\StackTrampolineTest.efi" > "%ROOT%Build\StackTrampolineTest\Out\x64\Release\StackTrampolineTest.disasm.txt"
+    if errorlevel 1 (
+        echo [WARN] DUMPBIN disassembly failed; inspect the MASM source and generated C listing manually.
+    ) else (
+        echo [DISASM] Build\StackTrampolineTest\Out\x64\Release\StackTrampolineTest.disasm.txt
+    )
+) else (
+    echo [WARN] dumpbin was not found on PATH.
+    echo Run from a VS Developer Command Prompt or disassemble the EFI image manually.
+)
+
+echo.
 echo Copy this test tree to a separate FAT test disk and launch from UEFI Shell:
 echo   fs0:\EFI\StackTest\STACKTEST.EFI
 echo.
