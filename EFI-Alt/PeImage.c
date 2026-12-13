@@ -419,6 +419,10 @@ WINOS_ALT_PE_RESULT WinOSAltPeApplyRelocations(
         ActualImageBase > UINT64_MAX - Plan->SizeOfImage)
         return WINOS_ALT_PE_INVALID_ARGUMENT;
 
+    /*
+     * A PE without a relocation directory is valid when it remains at its
+     * preferred base. A relocation directory is required only when rebasing.
+     */
     if (ActualImageBase == Plan->PreferredImageBase)
         return WINOS_ALT_PE_OK;
 
