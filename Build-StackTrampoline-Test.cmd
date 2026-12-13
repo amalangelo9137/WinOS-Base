@@ -46,7 +46,7 @@ if not exist "%EDK_LIBS%\UefiBootServicesTableLib.lib" (
 )
 
 if exist "%VSWHERE%" (
-    for /f "usebackq tokens=*" %%I in (\`"%VSWHERE%" -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\Current\Bin\MSBuild.exe\`) do (
+    for /f "usebackq tokens=*" %%I in (`"%VSWHERE%" -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\Current\Bin\MSBuild.exe`) do (
         set "MSBUILD=%%I"
     )
 )
