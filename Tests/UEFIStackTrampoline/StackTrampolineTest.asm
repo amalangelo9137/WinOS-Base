@@ -2,6 +2,10 @@ OPTION CASEMAP:NONE
 
 .code
 
+PUBLIC RunOnOwnedStack
+PUBLIC CallAllocatePagesChecked
+PUBLIC CallGetMemoryMapChecked
+
 ; Sentinel values are deliberately distinct so a single damaged nonvolatile
 ; register can be identified by the corresponding result bit.
 SENT_RBX EQU 1111222233334444h
