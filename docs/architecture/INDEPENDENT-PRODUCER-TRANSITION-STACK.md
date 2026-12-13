@@ -1,0 +1,66 @@
+# Independent Producer — Owned Transition Stack
+
+Status: initial source implementation committed; not yet integrated into an EFI application, built, or runtime-tested.
+
+## Source files
+
+- `EFI-Alt/TransitionStack.h`
+- `EFI-Alt/TransitionStack.c`
+- `EFI-Alt/TransitionStack.asm`
+
+These files are new alternate-producer code. They do not include, link, call, or modify the current producer's `EFI/main.c` or `EFI/X64Paging.h`.
+
+## Allocation layout
+
+The initial allocation is one contiguous `EfiLoaderData` extent of 66 pages:
+
+| Extent | Pages | Bytes | Policy |
+|---|---:|---:|---|
+| Lower guard reservation | 1 | 4 KiB | Allocated/reserved; not mapped in producer page tables |
+| Usable transition stack | 64 | 256 KiB | Identity-mapped RW/NX |
+| Upper guard reservation | 1 | 4 KiB | Allocated/reserved; not mapped in producer page tables |
+| **Total** | **66** | **264 KiB** | One tracked allocation |
+
+The two guard pages are physical allocation reservations, not UEFI page-protection operations. The producer must omit their virtual pages from its own page tables and include the complete 66-page backing extent in its live-allocation/final-memory-map ownership audit. The 256 KiB usable region is the design minimum only; the integrated compiler/call-path analysis may require a larger usable stack.
+
+`WinOSAltAllocateTransitionStack`:
+- requires `AllocatePages` and `FreePages`;
+- allocates `EfiLoaderData` pages with `AllocateAnyPages`;
+- checks page alignment and extent overflow;
+- records allocation, usable, and guard extents;
+- validates the descriptor's internal extent relationships;
+- frees the allocation if post-allocation validation fails.
+
+`WinOSAltValidateTransitionStack` performs scalar/extent checks only. It does not prove page-table mappings, physical-address-limit compliance, or final WinOS memory-map classification. Those remain producer-level checks.
+
+## One-way switch
+
+`WinOSAltEnterTransitionStack` is an assembly-only, non-returning transition:
+- stores the old firmware RSP through `OldFirmwareStackPointerOut`;
+- requires that output pointer to refer to persistent producer storage that remains mapped after the switch, never a local on the old firmware stack;
+- switches RSP to the usable stack top and aligns it to 16 bytes;
+- reserves 32 bytes of Microsoft x64 shadow space;
+- calls the continuation with its context in RCX;
+- halts if the continuation unexpectedly returns.
+
+The old firmware stack pointer is retained as diagnostic/recovery state, but the producer does not return to that stack. The assembly path is intentionally not an unwind boundary; no exception or unwind may cross it. The continuation is responsible for obeying the UEFI Microsoft x64 ABI at every subsequent firmware call.
+
+## Current limitations / required next checks
+
+- No alternate EFI application project or entry point consumes these primitives yet.
+- No build, linker-map, disassembly, stack-usage, or QEMU runtime result exists for these new files.
+- The assembly function's caller must validate the stack descriptor and ensure `StackTop`, `Entry`, and the persistent old-RSP output pointer are valid and mapped. The assembly also halts on null stack top, entry, or output pointer.
+- The producer must switch before final memory-map acquisition and the first `ExitBootServices` attempt, as required by the approved design.
+- The usable stack must remain identity-mapped RW/NX in the producer's active page tables; guard pages must remain unmapped.
+- The complete integrated preflight call path must be bounded to at most half the usable stack to preserve the required 100% margin. For 256 KiB, the maximum is 128 KiB; increase the allocation if the measured/derived maximum is larger.
+
+## Review boundary
+
+This is a first source milestone, not a completed transition-stack feature. Before it is integrated, review:
+1. C allocation and overflow handling;
+2. MASM argument/register contract and non-returning behavior;
+3. caller-side persistence/mapping of `OldFirmwareStackPointerOut`;
+4. compiler-generated stack frames and total call-path bound;
+5. project/link isolation from the current EFI producer.
+
+Do not mark the independent producer or Phase 1 complete from this milestone.
