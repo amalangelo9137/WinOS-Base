@@ -1,6 +1,6 @@
 # Independent x86-64 Boot Producer — Design Proposal
 
-Status: revised after two second-architect reviews. C-01…C-11 and the subsequent B-New-1/A-1/A-2 amendments are incorporated. **Awaiting focused re-review of the latest amendment; implementation remains unauthorized.**
+Status: design APPROVED by Claude after focused re-review of the final amendment. C-01…C-11 and B-New-1/A-1/A-2 are incorporated. Implementation is authorized within the staged sequence in §6. The isolated owned-stack trampoline has now passed its QEMU/OVMF runtime checks; see `docs/architecture/INDEPENDENT-PRODUCER-TRAMPOLINE-RUNTIME-VALIDATION.md`.
 
 ## 1. Objective
 
