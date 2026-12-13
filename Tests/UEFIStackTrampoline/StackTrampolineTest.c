@@ -170,7 +170,8 @@ static EFI_STATUS EFIAPI StackWorker(
     sizing_call.DescriptorSize = &descriptor_size;
     sizing_call.DescriptorVersion = &descriptor_version;
 
-    (void)CallGetMemoryMapChecked(&sizing_call);
+    const EFI_STATUS sizing_return_status =
+        CallGetMemoryMapChecked(&sizing_call);
     Results->MapSizingCallSiteRsp = sizing_call.CallSiteRsp;
     Results->MapSizingSentinelMask = sizing_call.SentinelMask;
     Results->MapSizingStatus = sizing_call.Status;
@@ -179,7 +180,8 @@ static EFI_STATUS EFIAPI StackWorker(
     Results->DescriptorVersion = descriptor_version;
     Results->MapKey = map_key;
 
-    if (sizing_call.Status != EFI_BUFFER_TOO_SMALL ||
+    if (sizing_return_status != sizing_call.Status ||
+        sizing_call.Status != EFI_BUFFER_TOO_SMALL ||
         descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
         descriptor_version != 1U ||
         map_size == 0 ||
@@ -191,6 +193,8 @@ static EFI_STATUS EFIAPI StackWorker(
         return EFI_ABORTED;
     }
 
+    const UINTN sizing_descriptor_size = descriptor_size;
+    const UINT32 sizing_descriptor_version = descriptor_version;
     const UINTN max_uintn = ~(UINTN)0;
     if (descriptor_size > (max_uintn - map_size) / MEMORY_MAP_DESCRIPTOR_SLACK)
     {
@@ -225,14 +229,16 @@ static EFI_STATUS EFIAPI StackWorker(
     allocate_call.Pages = map_pages;
     allocate_call.Memory = &map_buffer;
 
-    (void)CallAllocatePagesChecked(&allocate_call);
+    const EFI_STATUS allocate_return_status =
+        CallAllocatePagesChecked(&allocate_call);
     Results->AllocateCallSiteRsp = allocate_call.CallSiteRsp;
     Results->AllocateSentinelMask = allocate_call.SentinelMask;
     Results->AllocateStatus = allocate_call.Status;
     Results->MapBuffer = map_buffer;
     Results->MapBufferPages = map_pages;
 
-    if (allocate_call.Status != EFI_SUCCESS ||
+    if (allocate_return_status != allocate_call.Status ||
+        allocate_call.Status != EFI_SUCCESS ||
         map_buffer == 0 ||
         Results->AllocateSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
@@ -252,7 +258,8 @@ static EFI_STATUS EFIAPI StackWorker(
     final_call.DescriptorSize = &descriptor_size;
     final_call.DescriptorVersion = &descriptor_version;
 
-    (void)CallGetMemoryMapChecked(&final_call);
+    const EFI_STATUS final_return_status =
+        CallGetMemoryMapChecked(&final_call);
     Results->MapFinalCallSiteRsp = final_call.CallSiteRsp;
     Results->MapFinalSentinelMask = final_call.SentinelMask;
     Results->MapFinalStatus = final_call.Status;
@@ -261,7 +268,10 @@ static EFI_STATUS EFIAPI StackWorker(
     Results->DescriptorVersion = descriptor_version;
     Results->MapKey = map_key;
 
-    if (final_call.Status != EFI_SUCCESS ||
+    if (final_return_status != final_call.Status ||
+        final_call.Status != EFI_SUCCESS ||
+        descriptor_version != sizing_descriptor_version ||
+        descriptor_size != sizing_descriptor_size ||
         descriptor_version != 1U ||
         descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
         map_size > capacity ||
