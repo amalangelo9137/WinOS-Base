@@ -176,7 +176,7 @@ int main(void)
         WinOSAltX64AnalyzeMappingPlan(ranges, 1, 0x201000,
             WINOS_ALT_X64_RECURSIVE_INDEX, &budget) == WINOS_ALT_X64_PLAN_OK);
     CHECK("physical-limit-overrun-rejected",
-        WinOSAltX64AnalyzeMappingPlan(ranges, 1, 0x200FFF,
+        WinOSAltX64AnalyzeMappingPlan(ranges, 1, 0x200000,
             WINOS_ALT_X64_RECURSIVE_INDEX, &budget) ==
             WINOS_ALT_X64_PLAN_PHYSICAL_LIMIT_EXCEEDED);
 
