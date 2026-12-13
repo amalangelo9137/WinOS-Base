@@ -34,7 +34,7 @@ The analyzer rejects:
 - unknown PTE flags, user mappings, and writable-executable leaves;
 - conflicting virtual overlaps (different physical backing or leaf flags).
 
-Consistent duplicate/overlapping virtual descriptions are accepted and counted once.
+Consistent duplicate/overlapping virtual descriptions are accepted and counted once. Different virtual addresses may alias the same physical pages only when their exact leaf flags match; this deliberately conservative rule prevents a physical page from becoming writable through one alias and executable through another, and keeps cache attributes consistent.
 
 ## Distinct hierarchy-page derivation
 
@@ -68,7 +68,7 @@ The analyzer reports this as `BootstrapPoolMinimumPages`. This is a **minimum on
 
 ## Tests
 
-The isolated test harness contains 30 named assertions covering:
+The isolated test harness contains 33 named assertions covering:
 - one-page path counts and both capacity budgets;
 - 2 MiB, 1 GiB, and 512 GiB boundary crossings;
 - shared ancestor counting and distinct PML4 paths;
@@ -78,7 +78,8 @@ The isolated test harness contains 30 named assertions covering:
 - alignment and zero-length rejection;
 - executable read-only and writable NX policy;
 - W+X, user, and unknown-flag rejection;
-- conflicting physical/permission overlaps and consistent duplicate overlap.
+- conflicting virtual overlaps and consistent duplicate overlap;
+- different-virtual-address physical aliases with conflicting W^X/permission policy rejected, and identical-policy aliases accepted.
 
 The owner must run the test runner in Debug and Release and provide the output. No build or runtime result is claimed by this source commit.
 
