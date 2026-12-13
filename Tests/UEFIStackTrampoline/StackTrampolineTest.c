@@ -116,7 +116,8 @@ static BOOLEAN IsCallAreaInsideStack(
     UINT64 StackTop)
 {
     if ((CallSiteRsp & 0xFULL) != 0 ||
-        CallSiteRsp < StackBase ||
+        StackBase > (~(UINT64)0) - sizeof(UINT64) ||
+        CallSiteRsp < StackBase + sizeof(UINT64) ||
         CallSiteRsp > StackTop ||
         RequiredBytes > StackTop - CallSiteRsp)
     {
