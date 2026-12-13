@@ -75,12 +75,15 @@ static BOOLEAN WinOSAltValidateCopyPlan(
             Section->RawSize > Section->MappedSize)
             return FALSE;
 
-        if (Section->RawSize != 0 &&
-            (!WinOSAltRangeFits(
-                FileSize, (UINTN)Section->RawOffset, (UINTN)Section->RawSize) ||
-             Section->VirtualAddress > Plan->SizeOfImage ||
-             Section->RawSize > Plan->SizeOfImage - Section->VirtualAddress))
-            return FALSE;
+        if (Section->RawSize != 0) {
+            const UINT64 RawVirtualEnd =
+                (UINT64)Section->VirtualAddress + (UINT64)Section->RawSize;
+
+            if (!WinOSAltRangeFits(
+                    FileSize, (UINTN)Section->RawOffset, (UINTN)Section->RawSize) ||
+                RawVirtualEnd > Plan->SizeOfImage)
+                return FALSE;
+        }
     }
 
     return Plan->EntryPointRva < Plan->SizeOfImage;
@@ -152,6 +155,13 @@ static EFI_STATUS WinOSAltAllocateImage(
     if (physical_limit == 0 || rounded_size > physical_limit)
         return EFI_OUT_OF_RESOURCES;
 
+    /*
+     * UEFI AllocateMaxAddress bounds the uppermost byte of the complete
+     * allocated range, not its base. physical_limit is exclusive, so
+     * physical_limit - 1 is the exact inclusive ceiling. The firmware
+     * searches for a contiguous range satisfying that bound; AllocateAnyPages
+     * would discard the bound and could return an unusable high allocation.
+     */
     address = physical_limit - 1ULL;
     status = BootServices->AllocatePages(
         AllocateMaxAddress, EfiLoaderData, *AllocationPages, &address);
@@ -208,6 +218,13 @@ EFI_STATUS EFIAPI WinOSAltPeLoadImage(
     if (EFI_ERROR(status))
         return status;
 
+    /*
+     * This x64 UEFI loader relies on the firmware boot-services mapping
+     * exposing AllocatePages memory at its returned physical address. This
+     * access occurs before ExitBootServices; it does not establish the
+     * identity mapping required later in the producer-owned page tables.
+     * Verify this assumption on each supported firmware target.
+     */
     image = (UINT8*)(UINTN)allocation_base;
 
     /*
