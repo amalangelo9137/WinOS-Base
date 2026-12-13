@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. An isolated UEFI Shell stack-trampoline test harness is committed; owner build/runtime validation is pending. No `EFI-Alt/` producer implementation exists.
+**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. The isolated stack-trampoline harness has passed its QEMU/OVMF runtime checks (owner-supplied log); integrated alternate-producer stack sizing and implementation remain pending. No `EFI-Alt/` producer implementation exists.
 
 ## Current authorization and immediate next step
 
@@ -485,3 +485,10 @@ Amended `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` in commit `5f56a
 - Add an isolated UEFI Shell trampoline test and an explicit three-location audit for recursive index 509 (PML4 entry, architecture-state field, R9). The optional near-guard stress test is deferred and not a substitute for sizing evidence.
 
 **Current gate:** the revised document is awaiting Claude's focused re-review of B-New-1/A-1/A-2. No `EFI-Alt/` project or producer source has been created; implementation remains unauthorized until the second architect approves. Existing EFI producer, v3 ABI, v4 validation-only status, and PMM reclamation policy remain unchanged.
+
+
+## Isolated stack-trampoline runtime validation — 2026-12-13
+
+The owner supplied QEMU/OVMF runtime output from the isolated test application. The test reported successful `AllocatePages`, the expected `EFI_BUFFER_TOO_SMALL` sizing response from `GetMemoryMap`, successful final `GetMemoryMap`, and `0xFF` sentinel masks for the outer worker and all three firmware-call paths. It emitted PASS lines for switched-stack firmware calls, 16-byte call-site alignment and shadow space, preservation of RBX/RBP/RDI/RSI/R12–R15, and continued use of the 256 KiB owned stack. Because the owner temporarily copied/renamed the test executable as `BOOTX64.EFI`, this run was launched as the default UEFI boot application rather than from the UEFI Shell. The firmware-call ABI/stack behavior was exercised; the launch method is recorded accurately. The app returned to its caller and reported PASS, including its cleanup checks.
+
+**Next:** implement the independent producer's owned transition-stack allocation and one-way switch path under `EFI-Alt/`, with a separate build/package path. Keep the current `EFI/` producer and `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI` production artifact unchanged. Integrated compiler stack-usage and full reachable preflight call-path analysis remain required; the isolated test's small measured frames do not substitute for that analysis.
