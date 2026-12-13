@@ -112,7 +112,7 @@ static EFI_STATUS WinOSAltAllocateImage(
     rounded_size = ((UINT64)Plan->SizeOfImage + WINOS_ALT_PE_PAGE_MASK) &
         ~((UINT64)WINOS_ALT_PE_PAGE_MASK);
     pages64 = rounded_size / WINOS_ALT_PE_PAGE_SIZE;
-    if (pages64 == 0 || pages64 > (UINT64)(UINTN)-1 ||
+    if (pages64 == 0 || pages64 > (UINT64)(~(UINTN)0) ||
         rounded_size > physical_limit)
         return EFI_OUT_OF_RESOURCES;
 
@@ -191,7 +191,8 @@ EFI_STATUS EFIAPI WinOSAltPeLoadImage(
         return EFI_INVALID_PARAMETER;
     WinOSAltClearLoadedImage(LoadedImage);
 
-    if (BootServices == NULL || FileBytes == NULL || FileSize == 0)
+    if (BootServices == NULL || BootServices->AllocatePages == NULL ||
+        BootServices->FreePages == NULL || FileBytes == NULL || FileSize == 0)
         return EFI_INVALID_PARAMETER;
 
     pe_result = WinOSAltPeInspectFile(FileBytes, FileSize, &plan);
@@ -257,8 +258,7 @@ EFI_STATUS EFIAPI WinOSAltPeReleaseImage(
     EFI_STATUS status;
 
     if (BootServices == NULL || BootServices->FreePages == NULL ||
-        LoadedImage == NULL || LoadedImage->AllocationPages == 0 ||
-        LoadedImage->AllocationBase == 0)
+        LoadedImage == NULL || LoadedImage->AllocationPages == 0)
         return EFI_INVALID_PARAMETER;
 
     status = BootServices->FreePages(
