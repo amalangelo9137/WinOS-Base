@@ -116,7 +116,7 @@ static bool RelocationTargetAppearsEarlier(
 }
 
 static WINOS_ALT_PE_RESULT ValidateRelocationStream(
-    const uint8_t* Image,
+    uint8_t* Image,
     uint32_t ImageSize,
     uint32_t RelocationRva,
     uint32_t RelocationSize,
