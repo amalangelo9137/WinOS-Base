@@ -5,7 +5,7 @@
     <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
   </ItemGroup>
   <ItemGroup><ClCompile Include="StackTrampolineTest.c" /></ItemGroup>
-  <ItemGroup><MASM Include="StackTrampolineTest.asm" /></ItemGroup>
+  <ItemGroup><MASM Include="StackTrampolineRoutines.asm" /></ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{4D4D4F1A-6A8A-4F3D-8A4D-7C5A3A2E9F10}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
@@ -40,17 +40,18 @@
       <ConformanceMode>true</ConformanceMode><LanguageStandard_C>stdc17</LanguageStandard_C>
       <AssemblerOutput>AssemblyAndSourceCode</AssemblerOutput><AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <AdditionalIncludeDirectories>$(EDK_PATH)\MdePkg\Include;$(EDK_PATH)\MdePkg\Include\X64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>$(REPO_ROOT)..\EDK-II\BaseLib\vshacks.h</ForcedIncludeFiles>
     </ClCompile>
     <Link>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><SubSystem>EFI Application</SubSystem><EntryPointSymbol>EfiMain</EntryPointSymbol>
-      <AdditionalDependencies>UefiApplicationEntryPoint.lib;BaseLib.lib;UefiBootServicesTableLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>UefiApplicationEntryPoint.lib;UefiLib.lib;BaseLib.lib;BaseDebugPrintErrorLevelLib.lib;BasePrintLib.lib;UefiBootServicesTableLib.lib;UefiDebugLibConOut.lib;UefiMemoryLib.lib;UefiMemoryAllocationLib.lib;BaseSynchronizationLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation><GenerateMapFile>true</GenerateMapFile>
       <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName><RandomizedBaseAddress>false</RandomizedBaseAddress>
       <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
     </Link>
     <PostBuildEvent>
-      <Command>if not exist "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest"
-copy /Y "$(TargetPath)" "$(SolutionDir)Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI"</Command>
+      <Command>if not exist "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest"
+copy /Y "$(TargetPath)" "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
