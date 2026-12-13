@@ -449,3 +449,10 @@ The PE inspection/loading subsystem and its owner-run 40/40 validation remain ap
 The CPU validator is read-only: it checks CPUID physical-address width and NX support, CR0.PG/WP, CR4.LA57/PCIDE/PKE/CET/PKS, and EFER.LMA/NXE. It does not attempt to repair unsupported firmware CPU state. Debug/Release owner build and test results are pending. This is source implementation only; it is not yet integrated into an alternate EFI application.
 
 The existing EFI producer, kernel source, v3 ABI, and v4 validation-only status remain unchanged.
+
+
+## CPU-state validator review status
+
+Claude second-architect review: **APPROVE**, no blockers. §5.1 implementation meets the specified CPUID, NX, CR0/CR4/EFER, read-only, and isolation requirements.
+
+Owner-run Debug/Release test harness execution remains pending; source review approval is not equivalent to build/runtime validation. Next: define the §5.2 independent page-table builder contract and derived table-capacity interfaces before implementation.
