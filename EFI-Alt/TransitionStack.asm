@@ -22,6 +22,13 @@ PUBLIC WinOSAltEnterTransitionStack
 ; throw, unwind, or return. A return is treated as a fatal producer error.
 
 WinOSAltEnterTransitionStack PROC
+    test    rcx, rcx
+    jz      WinOSAltTransitionFatal
+    test    rdx, rdx
+    jz      WinOSAltTransitionFatal
+    test    r9, r9
+    jz      WinOSAltTransitionFatal
+
     mov     qword ptr [r9], rsp
 
     mov     r10, rcx
@@ -36,9 +43,10 @@ WinOSAltEnterTransitionStack PROC
     call    r11
 
 WinOSAltTransitionReturned:
+WinOSAltTransitionFatal:
     cli
     hlt
-    jmp     short WinOSAltTransitionReturned
+    jmp     short WinOSAltTransitionFatal
 WinOSAltEnterTransitionStack ENDP
 
 END
