@@ -22,9 +22,8 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
   <PropertyGroup>
-    <!-- Deliberately isolated: do not import WinOS.props or its shared output paths,
-         EFI target settings, or default-boot post-build behavior. The EDK compatibility
-         include and only the required support libraries are listed explicitly below. -->
+    <!-- Deliberately isolated: no WinOS.props, EDK2 module libraries, generated
+         AutoGen module glue, PCD libraries, or shared/default-boot output behavior. -->
     <EDK_PATH>$(MSBuildThisFileDirectory)..\..\..\edk2</EDK_PATH>
     <REPO_ROOT>$(MSBuildThisFileDirectory)..\..\</REPO_ROOT>
     <OutDir>$(REPO_ROOT)Build\StackTrampolineTest\Out\$(Platform)\$(Configuration)\</OutDir>
@@ -45,7 +44,7 @@
     </ClCompile>
     <Link>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries><SubSystem>EFI Application</SubSystem><EntryPointSymbol>EfiMain</EntryPointSymbol>
-      <AdditionalDependencies>UefiApplicationEntryPoint.lib;UefiLib.lib;BaseLib.lib;BaseDebugPrintErrorLevelLib.lib;BasePrintLib.lib;UefiBootServicesTableLib.lib;UefiDebugLibConOut.lib;UefiMemoryLib.lib;UefiMemoryAllocationLib.lib;BaseSynchronizationLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies></AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation><GenerateMapFile>true</GenerateMapFile>
       <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName><RandomizedBaseAddress>false</RandomizedBaseAddress>
       <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
