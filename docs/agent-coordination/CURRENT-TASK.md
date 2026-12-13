@@ -501,3 +501,20 @@ Added `EFI-Alt/TransitionStack.h`, `TransitionStack.c`, and `TransitionStack.asm
 This is **source-only and not yet built or runtime-tested**. No alternate EFI project/entry point exists yet. The two guard pages must remain unmapped in the alternate producer's page tables while the entire allocation remains reserved/non-USABLE in the final map. The 256 KiB stack is only the initial minimum; integrated compiler/call-path analysis must demonstrate a maximum at or below 128 KiB or increase the allocation. The old-RSP output must be persistent and mapped after the switch. Details: `docs/architecture/INDEPENDENT-PRODUCER-TRANSITION-STACK.md`.
 
 Next: source-review these primitives, then create the isolated `EFI-Alt` application project and wire the transition stack into its staged startup path. Do not modify the current `EFI/` producer or its default output.
+
+
+## Current checkpoint — trampoline closed; PE core started — 2026-12-13
+
+The isolated stack-trampoline test is **CLOSED** based on the owner-supplied QEMU/OVMF PASS output. Do not repeat the standalone test or spend time polishing its harness. Its result validates the tested firmware-call stack/ABI path only; integrated alternate-producer stack sizing and call-path analysis remain implementation-review requirements.
+
+The preliminary owned transition-stack primitives remain in `EFI-Alt/TransitionStack.h`, `TransitionStack.c`, and `TransitionStack.asm`. They are source-only and have not yet been built or reviewed. They are separate from the closed isolated trampoline test.
+
+Started the independent PE subsystem:
+- `EFI-Alt/PeImage.h`
+- `EFI-Alt/PeImage.c`
+
+The current source provides a bounded PE32+ AMD64 inspection plan and a two-pass DIR64 relocation routine. It checks DOS/NT signatures and bounds, machine/optional-header format, section-table and raw-data bounds, virtual extents, page-level section permission sharing, W^X, executable entry-point containment, relocation-directory bounds, duplicate relocation targets, and lower-canonical preferred-image extent. Relocation validation completes before any target is modified.
+
+**Status: source checkpoint only.** No alternate EFI project exists; these files have not been built, tested against the repository kernel PE, or reviewed by Claude. The implementation does not yet allocate the kernel image, copy headers/sections, zero BSS, or exercise preferred-base collision/fallback allocation. Those remain part of the PE-loading subsystem.
+
+Next: focused static review of the PE inspection/relocation core, then implement the allocation/copy/BSS path and malformed-image negative cases. CPU-state validation follows PE loading. Keep the existing EFI producer, kernel ABI, protocol v3, v4 validation-only status, and PMM policy unchanged.
