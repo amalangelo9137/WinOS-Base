@@ -10,6 +10,19 @@ Last updated: 2026-12-13
 - Kernel v4 consumer, v4 handoff emission, and resource reclamation are not implemented.
 - Human owner has no Git CLI; GitHub `main` is the shared source of truth.
 
+## Independent producer design approval and source audit — 2026-12-13
+
+- Claude's focused second-architect re-review returned **APPROVE** for design commit `fea0ac39d21810f9bb41e9d6d9ddf4a2f09c88ae`. Gemini's four blockers (page-granular handoff isolation, separate page-table budgets, ExitBootServices latch/retry rules, and CPU-state fail-closed checks) are closed.
+- The source/build audit is recorded in `docs/architecture/INDEPENDENT-PRODUCER-SOURCE-AUDIT.md` (commit `f645e29eb212e750383b316db45da58af0af13bd`).
+- Tracked GitHub artifact baselines:
+  - EFI `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`: 74,720 bytes; SHA-256 `33dd7104b1d2da32f76c5e45eb169cb283eb24121eebebf4f3ee09564f15dc0a`.
+  - Kernel `Build/VirtualDrive/KERNEL`: 135,680 bytes; SHA-256 `af27d0065ea27d2c9c61d6e5e791eda180a9ade5750e6d0428c95e740862a5c1`.
+  - These are tracked-repository baselines; local file hashes still need owner verification before the first local alternate build.
+- Build-isolation finding: the current EFI project imports `WinOS.props`, which sets shared output/intermediate paths, adds the `vshacks.h` forced include and inherited EFI libraries, and the project post-build copies over `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`. The alternate test/project must not import `WinOS.props` or reuse that post-build flow.
+- Kernel source audit reconfirmed the PE entry `KernelMain`, the four-register private envelope, 4 KiB page size, CPUID physical-address policy, CR0/CR4/EFER checks, page-rounded seven-range disjointness, and framebuffer cache-disable requirement.
+- No `EFI-Alt/` implementation has begun. Existing EFI producer, kernel source, v3 ABI, PMM policy, and v4 validation-only gate remain unchanged.
+- Next approved task: build and run the isolated UEFI Shell stack-trampoline test before integrating an alternate producer. It must exercise AllocatePages and GetMemoryMap from the owned stack, verify Microsoft x64 call-site alignment and shadow space, preserve nonvolatile-register sentinels, and provide generated-disassembly and stack-usage evidence.
+
 ## Latest implementation/review checkpoint — APPROVED
 
 Three logical tasks completed and tested by the project owner:
