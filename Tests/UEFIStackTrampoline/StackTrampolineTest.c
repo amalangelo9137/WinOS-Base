@@ -342,7 +342,9 @@ static VOID OutputDiagnostics(
     OutputHex(SystemTable, L"GetMemoryMap final sentinel mask: ", Results->MapFinalSentinelMask);
 }
 
-EFI_STATUS EFIAPI UefiMain(
+/* This isolated test has no EDK2 library constructors or module glue. The PE loader
+ * enters this function directly; all firmware services come from SystemTable. */
+EFI_STATUS EFIAPI EfiMain(
     EFI_HANDLE ImageHandle,
     EFI_SYSTEM_TABLE* SystemTable)
 {
