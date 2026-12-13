@@ -109,6 +109,16 @@ extern EFI_STATUS EFIAPI RunOnOwnedStack(
     ALT_STACK_TEST_RESULTS* Results,
     ALT_STACK_WORKER Worker);
 
+static VOID ZeroBytes(VOID* Buffer, UINTN Size)
+{
+    volatile UINT8* bytes = (volatile UINT8*)Buffer;
+    while (Size != 0)
+    {
+        *bytes++ = 0;
+        --Size;
+    }
+}
+
 static BOOLEAN IsCallAreaInsideStack(
     UINT64 CallSiteRsp,
     UINT64 RequiredBytes,
@@ -151,7 +161,8 @@ static EFI_STATUS EFIAPI StackWorker(
     UINTN descriptor_size = 0;
     UINT32 descriptor_version = 0;
 
-    GET_MEMORY_MAP_CALL sizing_call = { 0 };
+    GET_MEMORY_MAP_CALL sizing_call;
+    ZeroBytes(&sizing_call, sizeof(sizing_call));
     sizing_call.Function = Context->BootServices->GetMemoryMap;
     sizing_call.MemoryMapSize = &map_size;
     sizing_call.MemoryMap = NULL;
@@ -205,7 +216,8 @@ static EFI_STATUS EFIAPI StackWorker(
     }
 
     EFI_PHYSICAL_ADDRESS map_buffer = 0;
-    ALLOCATE_PAGES_CALL allocate_call = { 0 };
+    ALLOCATE_PAGES_CALL allocate_call;
+    ZeroBytes(&allocate_call, sizeof(allocate_call));
     allocate_call.Function = Context->BootServices->AllocatePages;
     allocate_call.Type = AllocateAnyPages;
     allocate_call.MemoryType = EfiLoaderData;
@@ -230,7 +242,8 @@ static EFI_STATUS EFIAPI StackWorker(
     }
 
     map_size = capacity;
-    GET_MEMORY_MAP_CALL final_call = { 0 };
+    GET_MEMORY_MAP_CALL final_call;
+    ZeroBytes(&final_call, sizeof(final_call));
     final_call.Function = Context->BootServices->GetMemoryMap;
     final_call.MemoryMapSize = &map_size;
     final_call.MemoryMap = (EFI_MEMORY_DESCRIPTOR*)(UINTN)map_buffer;
@@ -341,12 +354,14 @@ EFI_STATUS EFIAPI UefiMain(
         return EFI_OUT_OF_RESOURCES;
     }
 
-    ALT_STACK_TEST_CONTEXT context = { 0 };
+    ALT_STACK_TEST_CONTEXT context;
+    ZeroBytes(&context, sizeof(context));
     context.BootServices = boot_services;
     context.StackBase = stack_base;
     context.StackTop = stack_base + TEST_STACK_BYTES;
 
-    ALT_STACK_TEST_RESULTS results = { 0 };
+    ALT_STACK_TEST_RESULTS results;
+    ZeroBytes(&results, sizeof(results));
     results.StackBase = context.StackBase;
     results.StackTop = context.StackTop;
 
