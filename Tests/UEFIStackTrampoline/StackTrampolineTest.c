@@ -1,8 +1,7 @@
 #include <Uefi.h>
 #include <stddef.h>
 
-#define STATIC_ASSERT(Name, Expression) \\
-    typedef char StaticAssert_##Name[(Expression) ? 1 : -1]
+#define STATIC_ASSERT(Name, Expression) typedef char StaticAssert_##Name[(Expression) ? 1 : -1]
 
 #define TEST_STACK_PAGES 64U
 #define TEST_STACK_BYTES ((UINT64)TEST_STACK_PAGES * EFI_PAGE_SIZE)
