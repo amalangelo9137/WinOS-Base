@@ -262,6 +262,50 @@ static VOID Output(EFI_SYSTEM_TABLE* SystemTable, CONST CHAR16* Message)
     }
 }
 
+static VOID OutputHex(
+    EFI_SYSTEM_TABLE* SystemTable,
+    CONST CHAR16* Label,
+    UINT64 Value)
+{
+    static CONST CHAR16 digits[] = L"0123456789ABCDEF";
+    CHAR16 text[21];
+
+    Output(SystemTable, Label);
+    text[0] = L'0';
+    text[1] = L'x';
+    for (UINTN i = 0; i < 16; ++i)
+    {
+        const UINTN shift = (15U - i) * 4U;
+        text[2 + i] = digits[(Value >> shift) & 0xFULL];
+    }
+    text[18] = L'\r';
+    text[19] = L'\n';
+    text[20] = L'\0';
+    Output(SystemTable, text);
+}
+
+static VOID OutputDiagnostics(
+    EFI_SYSTEM_TABLE* SystemTable,
+    const ALT_STACK_TEST_RESULTS* Results)
+{
+    OutputHex(SystemTable, L"Stack base: ", Results->StackBase);
+    OutputHex(SystemTable, L"Stack top: ", Results->StackTop);
+    OutputHex(SystemTable, L"Worker call-site RSP: ", Results->WorkerCallSiteRsp);
+    OutputHex(SystemTable, L"AllocatePages call-site RSP: ", Results->AllocateCallSiteRsp);
+    OutputHex(SystemTable, L"GetMemoryMap sizing call-site RSP: ", Results->MapSizingCallSiteRsp);
+    OutputHex(SystemTable, L"GetMemoryMap final call-site RSP: ", Results->MapFinalCallSiteRsp);
+    OutputHex(SystemTable, L"Worker stack probe: ", Results->StackProbeAddress);
+    OutputHex(SystemTable, L"Map size: ", Results->MapSize);
+    OutputHex(SystemTable, L"Descriptor size: ", Results->DescriptorSize);
+    OutputHex(SystemTable, L"AllocatePages status: ", Results->AllocateStatus);
+    OutputHex(SystemTable, L"GetMemoryMap sizing status: ", Results->MapSizingStatus);
+    OutputHex(SystemTable, L"GetMemoryMap final status: ", Results->MapFinalStatus);
+    OutputHex(SystemTable, L"Outer sentinel mask: ", Results->OuterSentinelMask);
+    OutputHex(SystemTable, L"AllocatePages sentinel mask: ", Results->AllocateSentinelMask);
+    OutputHex(SystemTable, L"GetMemoryMap sizing sentinel mask: ", Results->MapSizingSentinelMask);
+    OutputHex(SystemTable, L"GetMemoryMap final sentinel mask: ", Results->MapFinalSentinelMask);
+}
+
 EFI_STATUS EFIAPI UefiMain(
     EFI_HANDLE ImageHandle,
     EFI_SYSTEM_TABLE* SystemTable)
@@ -342,6 +386,8 @@ EFI_STATUS EFIAPI UefiMain(
     {
         passed = FALSE;
     }
+
+    OutputDiagnostics(SystemTable, &results);
 
     if (!passed)
     {
