@@ -8,6 +8,8 @@ set "PROJECT=%ROOT%Tests\UEFIStackTrampoline\UEFIStackTrampolineTest.vcxproj"
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 set "EDK_HEADERS=%ROOT%..\edk2\MdePkg\Include\Uefi.h"
 set "EDK_LIBS=%ROOT%..\EDK-II\x64\Release"
+set "DEFAULT_EFI=%ROOT%Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI"
+set "EFI_HASH_BEFORE="
 set "MSBUILD="
 
 if not exist "%PROJECT%" (
@@ -16,6 +18,23 @@ if not exist "%PROJECT%" (
     pause
     exit /b 1
 )
+
+if not exist "%DEFAULT_EFI%" (
+    echo [ERROR] Existing default EFI artifact was not found:
+    echo "%DEFAULT_EFI%"
+    pause
+    exit /b 1
+)
+
+for /f "usebackq delims=" %%H in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 -LiteralPath '%DEFAULT_EFI%').Hash"`) do (
+    set "EFI_HASH_BEFORE=%%H"
+)
+if not defined EFI_HASH_BEFORE (
+    echo [ERROR] Could not calculate the default EFI artifact SHA-256.
+    pause
+    exit /b 1
+)
+echo Default EFI SHA-256 before build: %EFI_HASH_BEFORE%
 
 if not exist "%EDK_HEADERS%" (
     echo [ERROR] EDK-II headers were not found:
@@ -80,6 +99,31 @@ if not "%BUILD_EXIT%"=="0" (
     pause
     exit /b %BUILD_EXIT%
 )
+
+set "EFI_HASH_AFTER="
+for /f "usebackq delims=" %%H in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 -LiteralPath '%DEFAULT_EFI%').Hash"`) do (
+    set "EFI_HASH_AFTER=%%H"
+)
+if not defined EFI_HASH_AFTER (
+    echo [ERROR] Could not calculate the default EFI artifact SHA-256 after build.
+    pause
+    exit /b 1
+)
+
+if /I not "%EFI_HASH_BEFORE%"=="%EFI_HASH_AFTER%" (
+    echo [FAILED] Default EFI artifact hash changed during the isolated build.
+    echo Before: %EFI_HASH_BEFORE%
+    echo After:  %EFI_HASH_AFTER%
+    pause
+    exit /b 1
+)
+
+if not exist "%ROOT%Build\StackTrampolineTest" mkdir "%ROOT%Build\StackTrampolineTest"
+(
+    echo Default EFI SHA-256 before build: %EFI_HASH_BEFORE%
+    echo Default EFI SHA-256 after build:  %EFI_HASH_AFTER%
+) > "%ROOT%Build\StackTrampolineTest\default-efi-hash.txt"
+echo [PASS] Default EFI artifact hash unchanged.
 
 echo [BUILT] Build\StackTrampolineTest\EFI\StackTest\STACKTEST.EFI
 echo.
