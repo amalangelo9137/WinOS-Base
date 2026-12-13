@@ -158,7 +158,7 @@ int main(void)
 
     state = ValidState();
     state.Cr4 |= (1ULL << 5); /* PAE is expected in long mode. */
-    Check("allow-required-or-unrestricted-cr4-bits",
+    Check("accept-pae-set-with-supported-state",
         WINOS_ALT_CPU_OK, WinOSAltCpuValidateState(&state));
 
     printf("Assertions: %u, Failures: %u\n", gAssertions, gFailures);
