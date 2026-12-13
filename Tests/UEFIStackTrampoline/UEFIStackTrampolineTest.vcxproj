@@ -48,6 +48,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation><GenerateMapFile>true</GenerateMapFile>
       <MapFileName>$(OutDir)StackTrampolineTest.map</MapFileName><RandomizedBaseAddress>false</RandomizedBaseAddress>
       <FixedBaseAddress>true</FixedBaseAddress><BaseAddress>0</BaseAddress>
+      <DataExecutionPrevention>false</DataExecutionPrevention>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest" mkdir "$(REPO_ROOT)Build\StackTrampolineTest\EFI\StackTest"
