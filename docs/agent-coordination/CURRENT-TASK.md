@@ -588,3 +588,31 @@ Next sequence after successful PE validation:
 3. Continue with allocation tracking/memory-map translation, GOP/v3 handoff, then the ExitBootServices retry state machine.
 
 Claude review cadence: a major implementation change just completed (PE validation harness); request Claude review of this harness before treating its source as closed. The standalone trampoline test remains closed and must not be repeated. Keep the current EFI producer, v3 ABI, v4 validation-only status, and PMM reclamation policy unchanged.
+
+
+## Independent producer CPU-state validator — source implementation added
+
+Added a read-only CPU-state validation module:
+- `EFI-Alt/CpuState.h`
+- `EFI-Alt/CpuState.c`
+
+The module captures the maximum extended CPUID leaf, NX feature bit, physical-address width/limit, CR0, CR4, and EFER. Its pure `WinOSAltCpuValidateState` function checks the §5.1 contract and returns a specific failure status. `WinOSAltCpuReadAndValidate` gathers the live processor state and applies the same validator.
+
+The validator:
+- accepts physical-address widths 36–52 and verifies the exclusive limit equals `1ULL << width`;
+- requires CPUID NX support;
+- requires CR0.PG and CR0.WP;
+- rejects CR4.LA57, PCIDE, PKE, CET, and PKS;
+- requires EFER.LMA and EFER.NXE;
+- does not write CR0, CR4, EFER, CR3, or interrupt flags.
+
+Added a synthetic snapshot test harness:
+- `Tests/CPUStateValidation/CPUStateValidation.c`
+- `Tests/CPUStateValidation/CPUStateValidation.vcxproj`
+- `Tests/CPUStateValidation/Run-CPUStateValidation.cmd`
+
+The harness covers valid 36/48/52-bit states, missing CPUID leaves, unsupported widths, inconsistent limits, missing NX, each required/forbidden control-register condition, and allowed unrelated CR4 bits.
+
+**Validation status:** source committed; owner Debug/Release build and test output pending. The harness exercises the pure validator and does not execute privileged CPU-read intrinsics. This module is not yet wired into a complete alternate EFI application. The caller must still enforce IF=0 before the final handoff/CR3 transition; this module deliberately does not change interrupt state.
+
+No changes were made to the existing EFI producer, kernel, v3 ABI, or v4 validation-only path.
