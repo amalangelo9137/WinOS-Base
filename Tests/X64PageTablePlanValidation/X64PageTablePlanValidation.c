@@ -171,6 +171,23 @@ int main(void)
         Analyze(ranges, 2, &budget) == WINOS_ALT_X64_PLAN_OK &&
         budget.ExternalPagesRequired == 3);
 
+    ranges[0] = Range(0x100000, 0x200000, 0x1000, ro_x);
+    ranges[1] = Range(0x300000, 0x200000, 0x1000, rw_nx);
+    CHECK("different-virtual-alias-wx-conflict-rejected",
+        Analyze(ranges, 2, &budget) ==
+            WINOS_ALT_X64_PLAN_CONFLICTING_PHYSICAL_ALIAS);
+
+    ranges[0] = Range(0x100000, 0x200000, 0x2000, rw_nx);
+    ranges[1] = Range(0x300000, 0x201000, 0x1000, ro_nx);
+    CHECK("different-virtual-alias-permission-conflict-rejected",
+        Analyze(ranges, 2, &budget) ==
+            WINOS_ALT_X64_PLAN_CONFLICTING_PHYSICAL_ALIAS);
+
+    ranges[0] = Range(0x100000, 0x200000, 0x2000, rw_nx);
+    ranges[1] = Range(0x300000, 0x201000, 0x1000, rw_nx);
+    CHECK("different-virtual-alias-identical-policy-accepted",
+        Analyze(ranges, 2, &budget) == WINOS_ALT_X64_PLAN_OK);
+
     ranges[0] = Range(0x100000, 0x200000, 0x1000, rw_nx);
     CHECK("physical-limit-exclusive-enforced",
         WinOSAltX64AnalyzeMappingPlan(ranges, 1, 0x201000,
