@@ -125,16 +125,26 @@ RunOnOwnedStack ENDP
 ; ALLOCATE_PAGES_CALL offsets:
 ; Function 0, Type 8, MemoryType 12, Pages 16, Memory 24,
 ; CallSiteRsp 32, Status 40, SentinelMask 48.
-CallAllocatePagesChecked PROC
+CallAllocatePagesChecked PROC FRAME
     push    rbp
+    .pushreg rbp
     push    rbx
+    .pushreg rbx
     push    rdi
+    .pushreg rdi
     push    rsi
+    .pushreg rsi
     push    r12
+    .pushreg r12
     push    r13
+    .pushreg r13
     push    r14
+    .pushreg r14
     push    r15
+    .pushreg r15
     sub     rsp, 28h
+    .allocstack 28h
+    .endprolog
 
     mov     qword ptr [rsp+20h], rcx
     mov     r10, qword ptr [rsp+20h]
@@ -224,16 +234,26 @@ CallAllocatePagesChecked ENDP
 ; Status 56, SentinelMask 64.
 ;
 ; The fifth EFI argument (DescriptorVersion) is placed at caller RSP+20h.
-CallGetMemoryMapChecked PROC
+CallGetMemoryMapChecked PROC FRAME
     push    rbp
+    .pushreg rbp
     push    rbx
+    .pushreg rbx
     push    rdi
+    .pushreg rdi
     push    rsi
+    .pushreg rsi
     push    r12
+    .pushreg r12
     push    r13
+    .pushreg r13
     push    r14
+    .pushreg r14
     push    r15
+    .pushreg r15
     sub     rsp, 38h
+    .allocstack 38h
+    .endprolog
 
     mov     qword ptr [rsp+28h], rcx
     mov     r10, qword ptr [rsp+28h]
