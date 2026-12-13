@@ -36,7 +36,7 @@
       <WarningLevel>Level4</WarningLevel><TreatWarningAsError>true</TreatWarningAsError><Optimization>MaxSpeed</Optimization>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks><SDLCheck>false</SDLCheck><BufferSecurityCheck>false</BufferSecurityCheck>
       <ControlFlowGuard>false</ControlFlowGuard><ExceptionHandling>false</ExceptionHandling><RuntimeTypeInfo>false</RuntimeTypeInfo>
-      <ConformanceMode>true</ConformanceMode><LanguageStandard>stdc17</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode><LanguageStandard_C>stdc17</LanguageStandard_C>
       <AssemblerOutput>AssemblyAndSourceCode</AssemblerOutput><AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <AdditionalIncludeDirectories>$(EDK_PATH)\MdePkg\Include;$(EDK_PATH)\MdePkg\Include\X64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
