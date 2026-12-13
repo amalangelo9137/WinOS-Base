@@ -18,10 +18,9 @@ It does not write to `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`.
 
 The project expects:
 - EDK-II headers at the sibling path `../edk2/MdePkg/Include`;
-- prebuilt x64 Release EDK-II libraries at `../EDK-II/x64/Release`;
 - Visual Studio 2026 C++/MASM build tools and MSBuild.
 
-The project explicitly includes `../EDK-II/BaseLib/vshacks.h` and the required EDK support libraries, without importing the broad `WinOS.props` property sheet or its default EFI build behavior.
+The project deliberately links no EDK2 libraries. It defines `EfiMain` as its direct PE entry point and uses only the firmware service pointers supplied through `EFI_SYSTEM_TABLE`. This avoids EDK2-generated `AutoGen.c` module-constructor/destructor lists and PCD library dependencies, which are normally produced by the EDK2 INF/DSC build flow. It still uses the EDK2 headers and the repository's compatibility forced include.
 
 ## Test behavior
 
