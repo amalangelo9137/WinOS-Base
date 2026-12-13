@@ -23,7 +23,8 @@
   <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
   <PropertyGroup>
     <!-- Deliberately isolated: do not import WinOS.props or its shared output paths,
-         forced vshacks.h include, EFI libraries, or default-boot post-build behavior. -->
+         EFI target settings, or default-boot post-build behavior. The EDK compatibility
+         include and only the required support libraries are listed explicitly below. -->
     <EDK_PATH>$(MSBuildThisFileDirectory)..\..\..\edk2</EDK_PATH>
     <REPO_ROOT>$(MSBuildThisFileDirectory)..\..\</REPO_ROOT>
     <OutDir>$(REPO_ROOT)Build\StackTrampolineTest\Out\$(Platform)\$(Configuration)\</OutDir>
