@@ -365,14 +365,14 @@ EFI_STATUS EFIAPI UefiMain(
 
     if (EFI_ERROR(status) || stack_base == 0)
     {
-        Output(SystemTable, L"FAIL: could not allocate owned test stack\\r\\n");
+        Output(SystemTable, L"FAIL: could not allocate owned test stack\r\n");
         return EFI_OUT_OF_RESOURCES;
     }
 
     if (stack_base > (~(UINT64)0) - TEST_STACK_BYTES)
     {
         (void)boot_services->FreePages(stack_base, TEST_STACK_PAGES);
-        Output(SystemTable, L"FAIL: owned test stack range overflow\\r\\n");
+        Output(SystemTable, L"FAIL: owned test stack range overflow\r\n");
         return EFI_INVALID_PARAMETER;
     }
 
