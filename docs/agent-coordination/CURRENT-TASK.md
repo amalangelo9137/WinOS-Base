@@ -1,9 +1,20 @@
-# Current Task — Independent Producer Design Re-review
+# Current Task — Independent x86-64 UEFI Producer
 
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Revised design committed with C-01…C-11; awaiting focused second-architect re-review. No alternate producer implementation authorized.
+**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. Source/build audit is complete for the tracked repository snapshot. No alternate producer code exists yet. The next gate is the isolated UEFI Shell stack-trampoline test; do not integrate an alternate producer until that test and its ABI/disassembly evidence pass.
+
+## Current authorization and immediate next step
+
+- Approved design: `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md`, commit `fea0ac39d21810f9bb41e9d6d9ddf4a2f09c88ae`.
+- Source/build audit: `docs/architecture/INDEPENDENT-PRODUCER-SOURCE-AUDIT.md`, commit `f645e29eb212e750383b316db45da58af0af13bd`.
+- Tracked repository EFI baseline SHA-256: `33dd7104b1d2da32f76c5e45eb169cb283eb24121eebebf4f3ee09564f15dc0a` (`Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`, 74,720 bytes).
+- Tracked repository kernel PE SHA-256: `af27d0065ea27d2c9c61d6e5e791eda180a9ade5750e6d0428c95e740862a5c1` (`Build/VirtualDrive/KERNEL`, 135,680 bytes).
+- These are GitHub-tracked baselines, not yet verified hashes of the owner's local working files.
+- The alternate project must not import `WinOS.props`, reuse the current EFI project's output/intermediate paths, or execute its post-build copy to the default boot path.
+- Immediate next task: isolated UEFI Shell trampoline test, including AllocatePages and GetMemoryMap on the switched stack, Microsoft x64 call-site alignment, 32-byte shadow space, nonvolatile-register sentinels, generated disassembly, and stack-usage analysis.
+- Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
 ## Direction and scope
 
