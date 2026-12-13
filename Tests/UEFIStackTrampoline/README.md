@@ -59,4 +59,6 @@ Preserve:
 - the recorded call-site RSP values and stack bounds from the test run;
 - confirmation that the default EFI artifact hash did not change.
 
+After the UEFI Shell test returns, run `Verify-StackTrampoline-DefaultEFI.cmd` from the repository root. It compares the current default EFI artifact with the pre-build local hash captured by the build script.
+
 The MASM test trampoline temporarily switches stacks and restores the firmware stack so the test application can clean up. It is deliberately not an exception/unwind boundary: no exception or stack unwind may cross the switched-stack interval. This test-only return path is not the production producer's one-way post-`ExitBootServices` transition.
