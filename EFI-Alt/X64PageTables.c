@@ -39,6 +39,15 @@ static bool WinOSAltX64RangesOverlap(uint64_t ABase, uint64_t ALength,
     return ABase <= BLast && BBase <= ALast;
 }
 
+static bool WinOSAltX64PhysicalRangesOverlap(
+    const WINOS_ALT_X64_MAPPING_RANGE* A,
+    const WINOS_ALT_X64_MAPPING_RANGE* B)
+{
+    const uint64_t a_last = A->PhysicalBase + A->Length - 1ULL;
+    const uint64_t b_last = B->PhysicalBase + B->Length - 1ULL;
+    return A->PhysicalBase <= b_last && B->PhysicalBase <= a_last;
+}
+
 static bool WinOSAltX64OverlapsAgree(
     const WINOS_ALT_X64_MAPPING_RANGE* A,
     const WINOS_ALT_X64_MAPPING_RANGE* B)
@@ -225,6 +234,16 @@ WINOS_ALT_X64_PLAN_STATUS WinOSAltX64AnalyzeMappingPlan(
                     Ranges[j].VirtualBase, Ranges[j].Length) &&
                 !WinOSAltX64OverlapsAgree(range, &Ranges[j]))
                 return WINOS_ALT_X64_PLAN_CONFLICTING_VIRTUAL_MAPPING;
+
+            /*
+             * A physical page may have multiple virtual aliases only when
+             * every alias preserves the exact leaf policy. In particular,
+             * this prevents one alias being writable while another is
+             * executable, and prevents cache-attribute disagreement.
+             */
+            if (WinOSAltX64PhysicalRangesOverlap(range, &Ranges[j]) &&
+                range->LeafFlags != Ranges[j].LeafFlags)
+                return WINOS_ALT_X64_PLAN_CONFLICTING_PHYSICAL_ALIAS;
         }
     }
 
