@@ -115,7 +115,8 @@ int main(void)
     CHECK("canonical-hole-crossing-rejected",
         Analyze(ranges, 1, &budget) == WINOS_ALT_X64_PLAN_NONCANONICAL_RANGE);
 
-    ranges[0] = Range((uint64_t)WINOS_ALT_X64_RECURSIVE_INDEX << 39,
+    ranges[0] = Range(0xFFFF000000000000ULL |
+        ((uint64_t)WINOS_ALT_X64_RECURSIVE_INDEX << 39),
         0x2000000, 0x1000, rw_nx);
     CHECK("recursive-pml4-slot-rejected",
         Analyze(ranges, 1, &budget) == WINOS_ALT_X64_PLAN_RECURSIVE_SLOT_CONFLICT);
