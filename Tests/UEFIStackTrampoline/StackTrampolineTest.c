@@ -1,6 +1,9 @@
 #include <Uefi.h>
 #include <stddef.h>
 
+#define STATIC_ASSERT(Name, Expression) \\
+    typedef char StaticAssert_##Name[(Expression) ? 1 : -1]
+
 #define TEST_STACK_PAGES 64U
 #define TEST_STACK_BYTES ((UINT64)TEST_STACK_PAGES * EFI_PAGE_SIZE)
 #define MEMORY_MAP_DESCRIPTOR_SLACK 128U
@@ -122,11 +125,15 @@ static EFI_STATUS EFIAPI StackWorker(
     ALT_STACK_TEST_CONTEXT* Context,
     ALT_STACK_TEST_RESULTS* Results)
 {
+    if (Context == NULL || Results == NULL)
+    {
+        return EFI_INVALID_PARAMETER;
+    }
+
     volatile UINT8 stack_probe = 0;
     Results->StackProbeAddress = (UINT64)(UINTN)&stack_probe;
 
-    if (Context == NULL || Results == NULL ||
-        Context->BootServices == NULL ||
+    if (Context->BootServices == NULL ||
         Results->StackProbeAddress < Context->StackBase ||
         Results->StackProbeAddress >= Context->StackTop)
     {
@@ -349,3 +356,5 @@ EFI_STATUS EFIAPI UefiMain(
     Output(SystemTable, L"PASS: 256 KiB owned stack remained active for firmware calls\r\n");
     return EFI_SUCCESS;
 }
+
+#undef STATIC_ASSERT
