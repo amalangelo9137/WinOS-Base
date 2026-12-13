@@ -556,3 +556,35 @@ Applied the two clarity improvements:
 The bounded fallback comment now records why physical_limit - 1 is the correct UEFI inclusive ceiling and why an unbounded AllocateAnyPages retry is not a valid substitute.
 
 **Current status:** source changes only; no build, malformed-image tests, preferred-base collision test, or runtime validation has been performed. Send the updated four-file PE subsystem to Claude for a focused confirmation of the findings disposition and the amended source. Do not integrate it into an alternate EFI project until that review is complete. Keep the current EFI producer, protocol v3, v4 validation-only status, and PMM reclamation policy unchanged.
+
+
+## PE subsystem — final second-architect approval and validation harness — 2026-12-13
+
+Claude's focused follow-up review returned **APPROVE**. The reviewer confirmed:
+- `AllocateMaxAddress` with the exclusive physical limit minus one correctly bounds the complete allocation; no unbounded `AllocateAnyPages` retry is required or appropriate.
+- The explicit 64-bit raw destination-end check is overflow-safe.
+- The firmware boot-services mapping assumption is accurately scoped to pre-`ExitBootServices` accesses.
+- A PE with no relocation directory is valid at its preferred base and must reject rebasing.
+- No genuine PE subsystem blockers remain.
+
+The review-approved amendments are in:
+- `EFI-Alt/PeLoader.c` — commit `ae5d662937b2adb15339bbf3f01b14725838542c`.
+- `EFI-Alt/PeImage.c` — commit `9e0e8f70143b9da82dc1f38770335e41ab277718`.
+
+Added an isolated Windows x64 C17 test project:
+- `Tests/PEImageValidation/PEImageValidation.vcxproj`
+- `Tests/PEImageValidation/PEImageValidation.c`
+- `Tests/PEImageValidation/Run-PEImageValidation.cmd`
+
+The harness covers synthetic valid PE32+ inspection; truncated/bad DOS and NT headers; wrong machine and optional-header magic; invalid raw/virtual section extents; W+X section rejection; invalid entry point; inconsistent/out-of-image relocation directories; valid DIR64 relocation; unsupported type; out-of-image target; malformed block; duplicate target; overflow; two-pass no-partial-modification behavior; preferred-base-only images; and a mocked Boot Services path that deliberately rejects `AllocateAddress` and supplies a bounded `AllocateMaxAddress` allocation. It also inspects and loads the actual repository kernel PE through the forced fallback path.
+
+The test project is isolated under `Build/PEImageValidation`; it does not import `WinOS.props`, link the current EFI producer, or write to the default EFI boot path.
+
+**Status: harness source added, not yet built or run.** Do not claim the test assertions passed until the owner supplies the Release x64 build/test output. The actual kernel PE test requires `Build/VirtualDrive/KERNEL` at the repository-relative path. After the owner run, review any failures before proceeding.
+
+Next sequence after successful PE validation:
+1. Implement the §5.1 CPU preparation checks (CPUID physical-address width, NX support, CR0/CR4/EFER policy, fail-closed behavior).
+2. Implement the independent page-table builder and self-verification.
+3. Continue with allocation tracking/memory-map translation, GOP/v3 handoff, then the ExitBootServices retry state machine.
+
+Claude review cadence: a major implementation change just completed (PE validation harness); request Claude review of this harness before treating its source as closed. The standalone trampoline test remains closed and must not be repeated. Keep the current EFI producer, v3 ABI, v4 validation-only status, and PMM reclamation policy unchanged.
