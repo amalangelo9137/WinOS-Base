@@ -181,6 +181,7 @@ static EFI_STATUS EFIAPI StackWorker(
 
     if (sizing_call.Status != EFI_BUFFER_TOO_SMALL ||
         descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        descriptor_version != 1U ||
         map_size == 0 ||
         Results->MapSizingSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
@@ -261,6 +262,8 @@ static EFI_STATUS EFIAPI StackWorker(
     Results->MapKey = map_key;
 
     if (final_call.Status != EFI_SUCCESS ||
+        descriptor_version != 1U ||
+        descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
         map_size > capacity ||
         Results->MapFinalSentinelMask != SENTINEL_MASK_ALL ||
         !IsCallAreaInsideStack(
@@ -317,6 +320,9 @@ static VOID OutputDiagnostics(
     OutputHex(SystemTable, L"Worker stack probe: ", Results->StackProbeAddress);
     OutputHex(SystemTable, L"Map size: ", Results->MapSize);
     OutputHex(SystemTable, L"Descriptor size: ", Results->DescriptorSize);
+    OutputHex(SystemTable, L"Descriptor version: ", Results->DescriptorVersion);
+    OutputHex(SystemTable, L"Map buffer: ", Results->MapBuffer);
+    OutputHex(SystemTable, L"Map buffer pages: ", Results->MapBufferPages);
     OutputHex(SystemTable, L"AllocatePages status: ", Results->AllocateStatus);
     OutputHex(SystemTable, L"GetMemoryMap sizing status: ", Results->MapSizingStatus);
     OutputHex(SystemTable, L"GetMemoryMap final status: ", Results->MapFinalStatus);
