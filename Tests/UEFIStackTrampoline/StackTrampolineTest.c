@@ -1,7 +1,7 @@
 #include <Uefi.h>
 #include <stddef.h>
 
-#define STATIC_ASSERT(Name, Expression) typedef char StaticAssert_##Name[(Expression) ? 1 : -1]
+#define WINOS_TEST_STATIC_ASSERT(Name, Expression) typedef char WinOSTestStaticAssert_##Name[(Expression) ? 1 : -1]
 
 #define TEST_STACK_PAGES 64U
 #define TEST_STACK_BYTES ((UINT64)TEST_STACK_PAGES * EFI_PAGE_SIZE)
@@ -72,28 +72,28 @@ typedef EFI_STATUS (EFIAPI *ALT_STACK_WORKER)(
     ALT_STACK_TEST_CONTEXT* Context,
     ALT_STACK_TEST_RESULTS* Results);
 
-STATIC_ASSERT(AllocateFunctionOffset, offsetof(ALLOCATE_PAGES_CALL, Function) == 0);
-STATIC_ASSERT(AllocateTypeOffset, offsetof(ALLOCATE_PAGES_CALL, Type) == 8);
-STATIC_ASSERT(AllocateMemoryTypeOffset, offsetof(ALLOCATE_PAGES_CALL, MemoryType) == 12);
-STATIC_ASSERT(AllocatePagesOffset, offsetof(ALLOCATE_PAGES_CALL, Pages) == 16);
-STATIC_ASSERT(AllocateMemoryOffset, offsetof(ALLOCATE_PAGES_CALL, Memory) == 24);
-STATIC_ASSERT(AllocateCallSiteOffset, offsetof(ALLOCATE_PAGES_CALL, CallSiteRsp) == 32);
-STATIC_ASSERT(AllocateStatusOffset, offsetof(ALLOCATE_PAGES_CALL, Status) == 40);
-STATIC_ASSERT(AllocateMaskOffset, offsetof(ALLOCATE_PAGES_CALL, SentinelMask) == 48);
+WINOS_TEST_STATIC_ASSERT(AllocateFunctionOffset, offsetof(ALLOCATE_PAGES_CALL, Function) == 0);
+WINOS_TEST_STATIC_ASSERT(AllocateTypeOffset, offsetof(ALLOCATE_PAGES_CALL, Type) == 8);
+WINOS_TEST_STATIC_ASSERT(AllocateMemoryTypeOffset, offsetof(ALLOCATE_PAGES_CALL, MemoryType) == 12);
+WINOS_TEST_STATIC_ASSERT(AllocatePagesOffset, offsetof(ALLOCATE_PAGES_CALL, Pages) == 16);
+WINOS_TEST_STATIC_ASSERT(AllocateMemoryOffset, offsetof(ALLOCATE_PAGES_CALL, Memory) == 24);
+WINOS_TEST_STATIC_ASSERT(AllocateCallSiteOffset, offsetof(ALLOCATE_PAGES_CALL, CallSiteRsp) == 32);
+WINOS_TEST_STATIC_ASSERT(AllocateStatusOffset, offsetof(ALLOCATE_PAGES_CALL, Status) == 40);
+WINOS_TEST_STATIC_ASSERT(AllocateMaskOffset, offsetof(ALLOCATE_PAGES_CALL, SentinelMask) == 48);
 
-STATIC_ASSERT(MapFunctionOffset, offsetof(GET_MEMORY_MAP_CALL, Function) == 0);
-STATIC_ASSERT(MapSizePointerOffset, offsetof(GET_MEMORY_MAP_CALL, MemoryMapSize) == 8);
-STATIC_ASSERT(MapBufferPointerOffset, offsetof(GET_MEMORY_MAP_CALL, MemoryMap) == 16);
-STATIC_ASSERT(MapKeyPointerOffset, offsetof(GET_MEMORY_MAP_CALL, MapKey) == 24);
-STATIC_ASSERT(MapDescriptorSizePointerOffset, offsetof(GET_MEMORY_MAP_CALL, DescriptorSize) == 32);
-STATIC_ASSERT(MapVersionPointerOffset, offsetof(GET_MEMORY_MAP_CALL, DescriptorVersion) == 40);
-STATIC_ASSERT(MapCallSiteOffset, offsetof(GET_MEMORY_MAP_CALL, CallSiteRsp) == 48);
-STATIC_ASSERT(MapStatusOffset, offsetof(GET_MEMORY_MAP_CALL, Status) == 56);
-STATIC_ASSERT(MapMaskOffset, offsetof(GET_MEMORY_MAP_CALL, SentinelMask) == 64);
+WINOS_TEST_STATIC_ASSERT(MapFunctionOffset, offsetof(GET_MEMORY_MAP_CALL, Function) == 0);
+WINOS_TEST_STATIC_ASSERT(MapSizePointerOffset, offsetof(GET_MEMORY_MAP_CALL, MemoryMapSize) == 8);
+WINOS_TEST_STATIC_ASSERT(MapBufferPointerOffset, offsetof(GET_MEMORY_MAP_CALL, MemoryMap) == 16);
+WINOS_TEST_STATIC_ASSERT(MapKeyPointerOffset, offsetof(GET_MEMORY_MAP_CALL, MapKey) == 24);
+WINOS_TEST_STATIC_ASSERT(MapDescriptorSizePointerOffset, offsetof(GET_MEMORY_MAP_CALL, DescriptorSize) == 32);
+WINOS_TEST_STATIC_ASSERT(MapVersionPointerOffset, offsetof(GET_MEMORY_MAP_CALL, DescriptorVersion) == 40);
+WINOS_TEST_STATIC_ASSERT(MapCallSiteOffset, offsetof(GET_MEMORY_MAP_CALL, CallSiteRsp) == 48);
+WINOS_TEST_STATIC_ASSERT(MapStatusOffset, offsetof(GET_MEMORY_MAP_CALL, Status) == 56);
+WINOS_TEST_STATIC_ASSERT(MapMaskOffset, offsetof(GET_MEMORY_MAP_CALL, SentinelMask) == 64);
 
-STATIC_ASSERT(ResultsOuterMaskOffset, offsetof(ALT_STACK_TEST_RESULTS, OuterSentinelMask) == 0);
-STATIC_ASSERT(ResultsWorkerCallSiteOffset, offsetof(ALT_STACK_TEST_RESULTS, WorkerCallSiteRsp) == 24);
-STATIC_ASSERT(ResultsMapBufferOffset, offsetof(ALT_STACK_TEST_RESULTS, MapBuffer) == 72);
+WINOS_TEST_STATIC_ASSERT(ResultsOuterMaskOffset, offsetof(ALT_STACK_TEST_RESULTS, OuterSentinelMask) == 0);
+WINOS_TEST_STATIC_ASSERT(ResultsWorkerCallSiteOffset, offsetof(ALT_STACK_TEST_RESULTS, WorkerCallSiteRsp) == 24);
+WINOS_TEST_STATIC_ASSERT(ResultsMapBufferOffset, offsetof(ALT_STACK_TEST_RESULTS, MapBuffer) == 72);
 
 extern EFI_STATUS EFIAPI CallAllocatePagesChecked(ALLOCATE_PAGES_CALL* Call);
 extern EFI_STATUS EFIAPI CallGetMemoryMapChecked(GET_MEMORY_MAP_CALL* Call);
@@ -356,4 +356,4 @@ EFI_STATUS EFIAPI UefiMain(
     return EFI_SUCCESS;
 }
 
-#undef STATIC_ASSERT
+#undef WINOS_TEST_STATIC_ASSERT
