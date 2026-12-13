@@ -259,7 +259,9 @@ WINOS_ALT_PE_RESULT WinOSAltPeInspectFile(
         (SizeOfImage & (SectionAlignment - 1U)) != 0 ||
         (SizeOfHeaders & (FileAlignment - 1U)) != 0 ||
         EntryRva == 0 || EntryRva >= SizeOfImage ||
-        PreferredBase > UINT64_MAX - SizeOfImage)
+        (PreferredBase & 0xFFFFULL) != 0 ||
+        PreferredBase >= 0x0000800000000000ULL ||
+        SizeOfImage > 0x0000800000000000ULL - PreferredBase)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
 
     const uint32_t AvailableDirectories =
