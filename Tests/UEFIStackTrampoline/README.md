@@ -44,7 +44,7 @@ The test does not call `ExitBootServices`. It is expected to return to UEFI Shel
 Use a separate FAT test disk/image containing the packaged test app. Launch it explicitly from UEFI Shell:
 
 ```text
-fs0:\\EFI\\StackTest\\STACKTEST.EFI
+fs0:\EFI\StackTest\STACKTEST.EFI
 ```
 
 Use a disposable OVMF variable store. Do not create a persistent Boot Manager entry or change BootOrder. Do not warm-reboot a failed firmware session; terminate QEMU and start a fresh process with a fresh disposable variable store.
