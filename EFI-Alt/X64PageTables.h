@@ -58,6 +58,7 @@ typedef enum WINOS_ALT_X64_PLAN_STATUS {
     WINOS_ALT_X64_PLAN_WRITABLE_EXECUTABLE,
     WINOS_ALT_X64_PLAN_USER_MAPPING_UNSUPPORTED,
     WINOS_ALT_X64_PLAN_CONFLICTING_VIRTUAL_MAPPING,
+    WINOS_ALT_X64_PLAN_CONFLICTING_PHYSICAL_ALIAS,
     WINOS_ALT_X64_PLAN_CAPACITY_OVERFLOW
 } WINOS_ALT_X64_PLAN_STATUS;
 
@@ -66,6 +67,8 @@ typedef enum WINOS_ALT_X64_PLAN_STATUS {
  * leaves: the current kernel VMM rejects large-page entries while cloning
  * the producer hierarchy. It counts distinct ancestor paths after sharing.
  *
+ * Physical aliases are permitted only when their complete leaf flags match;
+ * this prevents differing aliases from weakening physical-page W^X/cache policy.
  * The external capacity includes a >=25% reserve (minimum four pages).
  * The bootstrap-pool minimum is the root plus the exact number of non-root
  * pages the kernel currently needs to clone. Any additional future-growth
