@@ -368,3 +368,20 @@ Before any page-table writer or dynamic memory modification code is implemented,
 4. **PE Section Merging Strategy:** Define standard merging rules for PE sections if section count approaches the 64-range analyzer limit.
 
 **End of Inventory.**
+
+
+## Part F — Bootstrap Arena Allocation Wrapper (11C-2 source checkpoint)
+
+`EFI-Alt/BootstrapArenaUefi.c` implements the UEFI allocation boundary for the pure arena plan:
+
+- Validates every layout field against checked page-rounding and extent arithmetic, including `BitmapBackingSize`, pool offset/size, total size, and page count.
+- Requests exactly `Plan.TotalPages` contiguous `EfiLoaderData` pages using `AllocateMaxAddress`.
+- Uses `min(PhysicalAddressLimitExclusive, 0x0000800000000000)` as the exclusive upper bound; passes the inclusive `effective_limit - 1` ceiling to UEFI and independently validates the returned complete extent.
+- Zeroes the complete arena before returning its physical base, allocation page count, and immutable layout copy.
+- Provides a release helper intended only before the first `ExitBootServices` attempt.
+
+The wrapper assumes the firmware exposes newly allocated pages at their returned physical address before `ExitBootServices`; the independent producer must later create the explicit identity mapping. The existing EFI producer is untouched.
+
+**Strictly not established by this wrapper:** final-map descriptor containment, one-region non-USABLE bitmap backing, root-page selection, page-table-pool consumption, v3 metadata publication, or any ExitBootServices state transition. The allocation remains an `EfiLoaderData` live allocation and must be reconciled against the exact successful final memory map.
+
+`Tests/BootstrapArenaUefiValidation/` contains a mocked `EFI_BOOT_SERVICES` harness for allocator contract checks. Owner Debug/Release build and execution are pending; source presence is not validation evidence.
