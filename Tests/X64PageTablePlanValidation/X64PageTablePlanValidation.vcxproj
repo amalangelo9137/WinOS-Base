@@ -7,6 +7,7 @@
   <ItemGroup>
     <ClCompile Include="X64PageTablePlanValidation.c" />
     <ClCompile Include="..\..\EFI-Alt\X64PageTables.c" />
+    <ClCompile Include="..\..\EFI-Alt\BootstrapArena.c" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{BC75F94B-EC35-4F16-8D0B-9E6D1D81E14C}</ProjectGuid>
