@@ -138,6 +138,22 @@ static bool WinOSAltX64CountDistinctIntervals(
     return true;
 }
 
+bool WinOSAltX64CalculateBootstrapPoolPages(
+    const WINOS_ALT_X64_TABLE_BUDGET* Budget,
+    uint64_t AdditionalReservePages,
+    uint64_t* TotalPages)
+{
+    if (Budget == NULL || TotalPages == NULL ||
+        Budget->BootstrapPoolMinimumPages == 0 ||
+        Budget->BootstrapPoolMinimumPages >
+            UINT64_MAX - AdditionalReservePages)
+        return false;
+
+    *TotalPages =
+        Budget->BootstrapPoolMinimumPages + AdditionalReservePages;
+    return true;
+}
+
 WINOS_ALT_X64_PLAN_STATUS WinOSAltX64AnalyzeMappingPlan(
     const WINOS_ALT_X64_MAPPING_RANGE* Ranges,
     size_t RangeCount,
