@@ -405,22 +405,27 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         const WINOS_ALT_PE_SECTION* sec =
             &Plan->Sections[sorted_indices[idx]];
 
-        /* Every inspected section must have a nonempty, in-image page extent. */
-        if (sec->MappedSize == 0 || sec->PageStart >= Plan->SizeOfImage)
+        /*
+         * Re-derive the section's logical and page extents rather than
+         * trusting mutable fields in a caller-supplied plan.
+         */
+        uint32_t section_virtual_end = 0;
+        uint32_t expected_page_end = 0;
+        const uint32_t expected_page_start =
+            sec->VirtualAddress & ~(WINOS_ALT_PE_PAGE_SIZE - 1U);
+
+        if (sec->MappedSize == 0 ||
+            !AddU32(sec->VirtualAddress, sec->MappedSize, &section_virtual_end) ||
+            section_virtual_end > Plan->SizeOfImage ||
+            !AlignUpU32(section_virtual_end, WINOS_ALT_PE_PAGE_SIZE, &expected_page_end) ||
+            sec->PageStart != expected_page_start ||
+            sec->PageEnd != expected_page_end ||
+            sec->PageStart < header_page_end ||
+            sec->PageEnd <= sec->PageStart ||
+            sec->PageEnd > Plan->SizeOfImage)
             return WINOS_ALT_PE_INVALID_SECTION;
 
         virtual_end = sec->PageEnd;
-        if (virtual_end <= sec->PageStart)
-            return WINOS_ALT_PE_INVALID_SECTION;
-        if (virtual_end > Plan->SizeOfImage)
-            return WINOS_ALT_PE_INVALID_SECTION;
-        if (sec->PageStart < header_page_end)
-            return WINOS_ALT_PE_INVALID_SECTION;
-
-        if (sec->PageStart & (WINOS_ALT_PE_PAGE_SIZE - 1U))
-            return WINOS_ALT_PE_INVALID_SECTION;
-        if (virtual_end & (WINOS_ALT_PE_PAGE_SIZE - 1U))
-            return WINOS_ALT_PE_INVALID_SECTION;
 
         uint64_t virtual_base = LoadedImageVirtualBase + sec->PageStart;
         uint64_t physical_base = LoadedImagePhysicalBase + sec->PageStart;
