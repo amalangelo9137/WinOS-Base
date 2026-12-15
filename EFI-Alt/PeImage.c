@@ -278,19 +278,7 @@ static uint64_t WinOSAltPeSectionLeafFlags(uint32_t Characteristics)
 }
 
 /*
- * Comparison function for qsort to sort sections by PageStart.
- */
-static int WinOSAltPeCompareSections(const void* a, const void* b)
-{
-    const WINOS_ALT_PE_SECTION* sa = (const WINOS_ALT_PE_SECTION*)a;
-    const WINOS_ALT_PE_SECTION* sb = (const WINOS_ALT_PE_SECTION*)b;
-
-    if (sa->PageStart < sb->PageStart) return -1;
-    if (sa->PageStart > sb->PageStart) return 1;
-    return 0;
-/*
  * Attempts to merge a new range into the previous output range.
- */
  * Returns true if merged (and prev is updated), false otherwise.
  * Merge conditions:
  *   - prev virtual end == new virtual base
@@ -355,7 +343,9 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
 
     /* SectionAlignment and FileAlignment bounds already validated in
      * InspectFile, but re-verify SizeOfImage/SizedOfHeaders consistency. */
-    if (Plan->SizeOfImage == 0 || Plan->SizeOfHeaders == 0)
+    if (Plan->SizeOfImage == 0 || Plan->SizeOfHeaders == 0 ||
+        Plan->SectionAlignment == 0 ||
+        (Plan->SectionAlignment & (Plan->SectionAlignment - 1U)) != 0)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
     if (Plan->SizeOfHeaders > Plan->SizeOfImage)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
@@ -379,7 +369,7 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
 
     if (header_page_end != 0) {
         /* Verify headers range fits within loaded image. */
-        if (header_page_end > Plan->SizeOfHeaders)
+        if (header_page_end > Plan->SizeOfImage)
             return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
         local_ranges[output_index].VirtualBase =
             LoadedImageVirtualBase + 0;
@@ -415,17 +405,16 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         const WINOS_ALT_PE_SECTION* sec =
             &Plan->Sections[sorted_indices[idx]];
 
-        if (sec->MappedSize == 0)
-            continue;
-
-        /* Validate section PageStart/PageEnd are within SizeOfImage and page-aligned. */
-        if (sec->PageStart >= Plan->SizeOfImage)
+        /* Every inspected section must have a nonempty, in-image page extent. */
+        if (sec->MappedSize == 0 || sec->PageStart >= Plan->SizeOfImage)
             return WINOS_ALT_PE_INVALID_SECTION;
 
         virtual_end = sec->PageEnd;
-        if (virtual_end < sec->PageStart)
-            return WINOS_ALT_PE_INVALID_SECTION; /* overflow in PageEnd calc */
+        if (virtual_end <= sec->PageStart)
+            return WINOS_ALT_PE_INVALID_SECTION;
         if (virtual_end > Plan->SizeOfImage)
+            return WINOS_ALT_PE_INVALID_SECTION;
+        if (sec->PageStart < header_page_end)
             return WINOS_ALT_PE_INVALID_SECTION;
 
         if (sec->PageStart & (WINOS_ALT_PE_PAGE_SIZE - 1U))
