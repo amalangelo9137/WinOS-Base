@@ -49,8 +49,8 @@ static EFI_STATUS EFIAPI MockFreePages(
 static int gFailures;
 
 #define CHECK(Name, Expression) do { \
-    if (Expression) printf("PASS: %s\\n", Name); \
-    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+    if (Expression) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
 } while (0)
 
 static void ResetMocks(void)
@@ -127,6 +127,14 @@ int main(void)
     CHECK("invalid allocation is rolled back", gFreeCalls == 1);
 
     ResetMocks();
+    gReturnedAddress = 0x00007FFFFFFFF000ULL;
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("allocation extending beyond canonical limit rejected",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("out-of-range allocation is rolled back", gFreeCalls == 1);
+
+    ResetMocks();
     status = WinOSAltAllocateBootstrapArena(
         &services, 0x1000ULL, &plan, &arena);
     CHECK("insufficient physical limit rejected",
@@ -141,7 +149,7 @@ int main(void)
     CHECK("inconsistent plan rejected", status == EFI_INVALID_PARAMETER);
     CHECK("inconsistent plan makes no allocation", gObservedPages == 0);
 
-    printf("BootstrapArenaUefiValidation: %s (%d failures)\\n",
+    printf("BootstrapArenaUefiValidation: %s (%d failures)\n",
         gFailures == 0 ? "PASS" : "FAIL", gFailures);
     return gFailures == 0 ? 0 : 1;
 }
