@@ -111,7 +111,18 @@ EFI_STATUS EFIAPI WinOSAltAllocateBootstrapArena(
     if ((address & WINOS_ALT_ARENA_PAGE_MASK) != 0 ||
         address >= effective_limit ||
         allocation_size > effective_limit - address) {
-        (void)BootServices->FreePages(address, pages);
+        status = BootServices->FreePages(address, pages);
+        if (EFI_ERROR(status)) {
+            /*
+             * Firmware returned an invalid allocation and rollback failed.
+             * Preserve ownership metadata so the caller cannot mistake the
+             * pages for released memory and may attempt explicit cleanup.
+             */
+            Arena->PhysicalBase = address;
+            Arena->AllocationPages = pages;
+            Arena->Plan = *Plan;
+            return status;
+        }
         return EFI_COMPROMISED_DATA;
     }
 
