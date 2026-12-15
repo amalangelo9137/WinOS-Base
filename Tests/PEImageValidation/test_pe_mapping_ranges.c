@@ -82,7 +82,7 @@ int main(void)
         CHECK("headers-first-length", ranges[0].Length == 0x1000);
         CHECK("headers-first-flags", ranges[0].LeafFlags == (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX));
         CHECK("headers-second-flags-rx",
-              ranges[1].LeafFlags == (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX));
+              ranges[1].LeafFlags == WINOS_ALT_X64_PTE_PRESENT);
     }
 
     printf("\n=== Test 2: RX section (.text) ===\n");
@@ -165,9 +165,9 @@ int main(void)
                                                ranges, 97, &count);
         CHECK("diff-perm-test-ok", result == WINOS_ALT_PE_OK);
         CHECK("diff-perm-count", count == 3); /* headers + 2 separate section ranges */
-        CHECK("diff-perm-first-flags",
-              ranges[1].LeafFlags == (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX));
-        CHECK("diff-perm-second-flags",
+        CHECK("diff-perm-first-rx-executable",
+              ranges[1].LeafFlags == WINOS_ALT_X64_PTE_PRESENT);
+        CHECK("diff-perm-second-ro-nx",
               ranges[2].LeafFlags == (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX));
     }
 
@@ -314,37 +314,33 @@ int main(void)
         uint32_t ch[] = { 0x60000020 };
         MakeTestPlan(&plan, 1, vas, vs, ch);
 
-        /* Section with PageEnd < PageStart (malformed) - test plan has
-           PageEnd = (0x1000 + 0x1000 + 0xFFF) & ~0xFFF = 0x2000, PageStart = 0x1000,
-           which is valid. To test malformed, we need a plan where PageEnd < PageStart.
-           This test verifies the validation catches invalid page extents. */
-        /* Use a plan where VirtualSize > virtual_addresses + VirtualSize wraps around,
-           creating an invalid PageEnd. We'll test via the function's internal validation. */
+        plan.Sections[0].PageEnd = plan.Sections[0].PageStart;
+        count = 99;
         result = WinOSAltPeBuildMappingRanges(&plan, virtual_base, physical_base,
                                                ranges, 97, &count);
-        /* The function should either reject or produce valid output; OutputCount must be 0 on failure. */
-        CHECK("malformed-extent-handled", result != WINOS_ALT_PE_OK || count == 0);
+        CHECK("malformed-extent-rejected", result == WINOS_ALT_PE_INVALID_SECTION);
+        CHECK("malformed-extent-count-zero", count == 0);
     }
 
     printf("\n=== Test 16: Output buffer unchanged after late validation failure ===\n");
     {
-        /* Test that OutputCount stays 0 and output isn't partially written on failure.
-         * We'll use a malformed plan that causes the function to fail after writing
-         * some ranges. Since our implementation writes to a local array first and only
-         * copies on success, OutputCount should stay 0. */
         uint32_t vas[] = { 0x1000, 0x3000 };
         uint32_t vs[] = { 0x2000, 0x1000 };
         uint32_t ch[] = { 0x60000020, 0x60000020 };
+        WINOS_ALT_X64_MAPPING_RANGE before[WINOS_ALT_PE_MAX_SECTIONS + 1];
         MakeTestPlan(&plan, 2, vas, vs, ch);
 
-        /* This plan should succeed, but let's verify the invariant: OutputCount starts at 0,
-           and if the function fails mid-way, OutputCount stays 0 and OutputRanges is untouched. */
-        uint64_t saved_count = 0;
-        size_t test_count = 0;
+        /* First section is valid; the later section is malformed. */
+        plan.Sections[1].PageEnd = plan.Sections[1].PageStart;
+        memset(ranges, 0xA5, sizeof(ranges));
+        memcpy(before, ranges, sizeof(ranges));
+        size_t test_count = 77;
         result = WinOSAltPeBuildMappingRanges(&plan, virtual_base, physical_base,
                                                ranges, 97, &test_count);
-        /* On success, test_count should equal the number of ranges; on failure it should be 0. */
-        CHECK("output-count-valid", test_count == count || test_count == 0);
+        CHECK("late-malformed-section-rejected", result == WINOS_ALT_PE_INVALID_SECTION);
+        CHECK("late-failure-count-zero", test_count == 0);
+        CHECK("late-failure-output-unchanged",
+              memcmp(ranges, before, sizeof(ranges)) == 0);
     }
 
     printf("\n=== Test 17: OutputCount remains zero on every failure ===\n");
