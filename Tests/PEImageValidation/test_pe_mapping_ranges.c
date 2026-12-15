@@ -196,11 +196,9 @@ int main(void)
         result = WinOSAltPeBuildMappingRanges(&plan, virtual_base, physical_base,
                                                ranges, 97, &count);
         CHECK("unsorted-test-ok", result == WINOS_ALT_PE_OK);
-        CHECK("unsorted-count", count == 2); /* headers + merged (they're adjacent after sort) */
+        CHECK("unsorted-count", count == 3); /* headers + two ranges separated by a gap */
         CHECK("unsorted-first-section", ranges[1].VirtualBase == virtual_base + 0x1000);
-        CHECK("unsorted-length", ranges[1].Length == 0x5000); /* 0x2000 + 0x1000 + 0x2000 gap? No, not adjacent in VA... wait, they're not adjacent */
-        /* Actually 0x1000+0x2000=0x3000, next is 0x5000 -> gap of 0x2000, so should be 2 separate */
-        CHECK("unsorted-count-corrected", count == 3);
+        CHECK("unsorted-second-section", ranges[2].VirtualBase == virtual_base + 0x5000);
     }
 
     printf("\n=== Test 9: 96 sections with alternating permissions fit 97-range capacity ===\n");
