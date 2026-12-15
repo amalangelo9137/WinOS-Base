@@ -47,6 +47,12 @@ Each required mapping is identified by its logical role, the structure that desc
 
 ---
 
+**Arena layout planning primitive (EFI-Alt):**
+- `WinOSAltPlanBootstrapArena` (`EFI-Alt/BootstrapArena.c`) accepts the logical bitmap byte count and the already-derived page-table-pool page count.
+- It rounds bitmap backing upward to 4 KiB, places the pool immediately after the bitmap backing, and returns the total contiguous allocation size/page count.
+- The resulting `BitmapOffset` and `PageTablePoolOffset` are page-aligned; bitmap backing and pool are adjacent and non-overlapping.
+- This is a pure checked layout calculation only. It does **not** allocate EFI pages, select the root page, derive bitmap size from the final EFI map, track allocation lifetime, or emit a v3 memory-map reservation. Those remain required integration steps.
+
 ### A.3  Boot Info Structure (`WINOS_BOOT_INFO`)
 
 | Field | Value |
