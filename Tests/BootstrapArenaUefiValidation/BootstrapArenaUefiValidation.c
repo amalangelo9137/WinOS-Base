@@ -17,6 +17,7 @@ static EFI_MEMORY_TYPE gObservedMemoryType;
 static UINTN gObservedPages;
 static UINTN gFreeCalls;
 static EFI_STATUS gAllocateStatus;
+static EFI_STATUS gFreeStatus;
 static BOOLEAN gReturnMisaligned;
 
 static EFI_STATUS EFIAPI MockAllocatePages(
@@ -43,7 +44,7 @@ static EFI_STATUS EFIAPI MockFreePages(
     (void)Memory;
     (void)Pages;
     ++gFreeCalls;
-    return EFI_SUCCESS;
+    return gFreeStatus;
 }
 
 static int gFailures;
@@ -63,6 +64,7 @@ static void ResetMocks(void)
     gObservedPages = 0;
     gFreeCalls = 0;
     gAllocateStatus = EFI_SUCCESS;
+    gFreeStatus = EFI_SUCCESS;
     gReturnMisaligned = FALSE;
 }
 
@@ -133,6 +135,16 @@ int main(void)
     CHECK("allocation extending beyond canonical limit rejected",
         status == EFI_COMPROMISED_DATA);
     CHECK("out-of-range allocation is rolled back", gFreeCalls == 1);
+
+    ResetMocks();
+    gReturnedAddress = 0x00007FFFFFFFF000ULL;
+    gFreeStatus = EFI_DEVICE_ERROR;
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("rollback failure propagates", status == EFI_DEVICE_ERROR);
+    CHECK("rollback failure preserves allocation ownership",
+        arena.AllocationPages == (UINTN)plan.TotalPages &&
+        arena.PhysicalBase == gReturnedAddress);
 
     ResetMocks();
     status = WinOSAltAllocateBootstrapArena(
