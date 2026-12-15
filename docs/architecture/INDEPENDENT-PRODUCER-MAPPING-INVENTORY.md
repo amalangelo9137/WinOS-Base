@@ -214,8 +214,8 @@ Each required mapping is identified by its logical role, the structure that desc
 | Metric | Source / Formula |
 |--------|------------------|
 | **External Producer Tables** | `PdptPagesRequired + PdPagesRequired + PtPagesRequired` (X64PageTables.c:266–269). Distinct ancestor paths after interval union. **These are producer-allocated pages outside the pool.** |
-| **Reserve** | `ceil(external / 4)`, minimum 4 pages (X64PageTables.c:272–276). **Pool reserve for kernel's clone allocation fragmentation.** |
-| **External Capacity** | `external + reserve`. **Total pool capacity needed for kernel's clone of producer tables (not including producer consumption).** |
+| **External Table-Store Reserve** | `ceil(external / 4)`, minimum 4 pages (X64PageTables.c:272–276). **Reserve for the producer's external non-root page-table store; it is not part of the bootstrap pool.** |
+| **External Table-Store Capacity** | `external + reserve`. **Total capacity the producer must provide outside the bootstrap pool for its non-root page-table pages, including reserve.** |
 | **Kernel Clone Targets** | `KernelClonePagesRequired = external` (one destination pool page per producer non-root table). |
 | **Bootstrap Pool Minimum** | `2 + external` (X64PageTables.c:292–294). **Absolute minimum pool size: 2 for producer root + candidate kernel root + clone targets.** The producer root is donated to the pool; the candidate kernel root is allocated separately by `AllocateTable` which skips the producer root physical page. |
 | **Future-Growth Reserve** | **Not included** in analyzer budget. Separate policy decision required at pool creation time. |
@@ -237,7 +237,7 @@ Each required mapping is identified by its logical role, the structure that desc
 | `EnsureTable` line 649 | Create missing intermediate table for new mapping | During `MapPage` (post-activation, on-demand) |
 
 **Pool Consumption Timeline**:
-- **Pre-activation**: `1 (kernel root) + ExternalPagesRequired` pages consumed deterministically by clone.
+- **Pre-activation**: `2 (producer root donated to pool + candidate kernel root allocated separately) + ExternalPagesRequired` pages consumed deterministically by clone. The producer root occupies a pool page but is not a clone destination; `AllocateTable` skips it.
 - **Post-activation**: Each *new* virtual mapping that crosses an unmapped page-table boundary consumes 1 pool page per missing level (max 3: PDPT→PD→PT). First mapping in a new 512 GiB region (PML4 index) consumes 3 pages; subsequent in same PDPT consume ≤2, etc.
 
 **Bounded Reserve Analysis**:
@@ -269,15 +269,15 @@ The analyzer (`WinOSAltX64AnalyzeMappingPlan`) emits a `WINOS_ALT_X64_TABLE_BUDG
 | `PtPagesRequired` | Distinct `(PML4, PDPT, PD, PT)` index intervals | Count of PT pages needed. |
 | `RootPagesRequired` | 1 | Producer PML4 (root) — **this page is donated to the pool**. |
 | `ExternalPagesRequired` | `Pdpt + Pd + Pt` | **Total non-root producer table pages (allocated outside the pool by the producer)**. |
-| `ExternalReservePages` | `ceil(ExternalPagesRequired / 4)`, min 4 | **≥25% reserve** for allocator fragmentation / growth **within the pool**. |
-| `ExternalCapacityPages` | `ExternalPagesRequired + ExternalReservePages` | **Total pool capacity needed for kernel's clone of producer tables** (not producer consumption). |
+| `ExternalReservePages` | `ceil(ExternalPagesRequired / 4)`, min 4 | **≥25% reserve** for the producer's external non-root table store. This reserve is outside the bootstrap pool. |
+| `ExternalCapacityPages` | `ExternalPagesRequired + ExternalReservePages` | **Total external producer table-store capacity**: required non-root producer tables plus the producer-side reserve, all outside the bootstrap pool. |
 | `KernelClonePagesRequired` | `ExternalPagesRequired` | One kernel pool page per producer non-root table (clone target). |
 | `BootstrapPoolMinimumPages` | `2 + KernelClonePagesRequired` | **Absolute minimum** pool size: 2 for producer root + candidate kernel root + clone targets for all producer non-root tables. |
 
 **Three Separate Quantities (Strict Separation):**
-1. **External Producer Capacity (`ExternalCapacityPages`):** Total capacity for producer tables + its 25% / min-4 reserve.
-2. **Bootstrap Clone Minimum (`BootstrapPoolMinimumPages`):** Minimum pool pages required for kernel root + clone targets.
-3. **Kernel Future VMM Growth Reserve:** Separate policy reserve added at pool creation time (not computed by analyzer).
+1. **External Producer Table-Store Capacity (`ExternalCapacityPages`):** Capacity outside the bootstrap pool for all required non-root producer table pages plus the producer-side 25% / min-4 reserve.
+2. **Bootstrap Pool Minimum (`BootstrapPoolMinimumPages`):** Minimum pool pages for the donated producer root + separately allocated candidate kernel root + all non-root clone targets.
+3. **Kernel Future VMM Growth Reserve:** Separate policy reserve added to the bootstrap pool at pool creation time (not computed by analyzer); it is distinct from the external producer table-store reserve.
 
 **Key Invariants:**
 - All counts use **flattened index intervals** with union-of-overlapping-ranges semantics (X64PageTables.c:93–139). Shared ancestors counted once.
