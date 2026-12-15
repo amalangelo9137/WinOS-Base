@@ -94,7 +94,7 @@ static bool SectionPermissionsEqual(
  * rejection (within-block and cross-block) and two-pass validation-before-
  * -mutation semantics.
  */
-static bool WinOSAltPeSeenTargets[WINOS_ALT_PE_MAX_RELOC_TARGETS];
+static uint32_t WinOSAltPeSeenTargets[WINOS_ALT_PE_MAX_RELOC_TARGETS];
 static uint32_t WinOSAltPeSeenCount;
 
 static bool WinOSAltPeTargetInSet(uint32_t TargetRva)
@@ -106,18 +106,19 @@ static bool WinOSAltPeTargetInSet(uint32_t TargetRva)
     return false;
 }
 
-static void WinOSAltPeAddTarget(uint32_t TargetRva)
+static bool WinOSAltPeAddTarget(uint32_t TargetRva)
 {
-    if (WinOSAltPeSeenCount < WINOS_ALT_PE_MAX_RELOC_TARGETS) {
-        WinOSAltPeSeenTargets[WinOSAltPeSeenCount++] = TargetRva;
-    }
+    if (WinOSAltPeSeenCount >= WINOS_ALT_PE_MAX_RELOC_TARGETS)
+        return false;
+
+    WinOSAltPeSeenTargets[WinOSAltPeSeenCount++] = TargetRva;
+    return true;
 }
 
 static void WinOSAltPeClearSeenSet(void)
 {
+    /* Entries beyond SeenCount are stale and are never consulted. */
     WinOSAltPeSeenCount = 0;
-    memset(WinOSAltPeSeenTargets, 0,
-           sizeof(WinOSAltPeSeenTargets));
 }
 
 static WINOS_ALT_PE_RESULT ValidateRelocationStream(
@@ -140,8 +141,13 @@ static WINOS_ALT_PE_RESULT ValidateRelocationStream(
      * This ensures malformed input cannot leave a partially relocated image.
      */
 
-    /* Pass 1: validate and collect all DIR64 targets */
+    /* Pass 1: validate and collect all DIR64 targets without mutation. */
     WinOSAltPeClearSeenSet();
+
+    const bool MovingUp = ActualImageBase >= PreferredImageBase;
+    const uint64_t Delta = MovingUp
+        ? ActualImageBase - PreferredImageBase
+        : PreferredImageBase - ActualImageBase;
 
     uint32_t Cursor = 0;
     while (Cursor < RelocationSize) {
@@ -177,10 +183,15 @@ static WINOS_ALT_PE_RESULT ValidateRelocationStream(
             if (!AddU32(PageRva, Offset, &TargetRva) ||
                 TargetRva > ImageSize ||
                 sizeof(uint64_t) > ImageSize - TargetRva ||
-                WinOSAltPeTargetInSet(TargetRva))
+                WinOSAltPeTargetInSet(TargetRva) ||
+                !WinOSAltPeAddTarget(TargetRva))
                 return WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
 
-            WinOSAltPeAddTarget(TargetRva);
+            /* Validate arithmetic now, before any target can be modified. */
+            const uint64_t Original = ReadU64(Image + TargetRva);
+            if ((MovingUp && Original > UINT64_MAX - Delta) ||
+                (!MovingUp && Original < Delta))
+                return WINOS_ALT_PE_RELOCATION_OVERFLOW;
         }
 
         Cursor += BlockSize;
@@ -194,11 +205,6 @@ static WINOS_ALT_PE_RESULT ValidateRelocationStream(
 
     /* Apply relocations on the real image */
     Cursor = 0;
-    const bool MovingUp = ActualImageBase >= PreferredImageBase;
-    const uint64_t Delta = MovingUp
-        ? ActualImageBase - PreferredImageBase
-        : PreferredImageBase - ActualImageBase;
-
     while (Cursor < RelocationSize) {
         const uint32_t Remaining = RelocationSize - Cursor;
         if (Remaining < WINOS_PE_RELOCATION_BLOCK_HEADER_SIZE)
