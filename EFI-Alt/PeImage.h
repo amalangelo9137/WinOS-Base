@@ -73,4 +73,36 @@ WINOS_ALT_PE_RESULT WinOSAltPeApplyRelocations(
     const WINOS_ALT_PE_IMAGE_PLAN* Plan,
     uint64_t ActualImageBase);
 
+/*
+ * Builds an array of mapping ranges suitable for WinOSAltX64AnalyzeMappingPlan
+ * from a validated PE image plan.
+ *
+ * The caller provides a validated WINOS_ALT_PE_IMAGE_PLAN (from
+ * WinOSAltPeInspectFile), the virtual base where the image is loaded, and
+ * the physical base where the image is loaded. The function produces
+ * WINOS_ALT_X64_MAPPING_RANGE entries for:
+ *   1. Headers range: [0, AlignUp(SizeOfHeaders, PAGE_SIZE)) — PRESENT | NX
+ *   2. Each section: [PageStart, PageEnd) with flags derived from
+ *      section Characteristics — PRESENT, WRITABLE if section writable,
+ *      NX if not executable.
+ *
+ * Sections are sorted by PageStart before processing (input plan is not
+ * modified). Adjacent ranges with identical VirtualBase/PhysicalBase
+ * continuity and exact LeafFlags match are merged. Gaps are not bridged.
+ *
+ * Returns WINOS_ALT_PE_OK on success, or an error code. On error, OutputCount
+ * is set to 0 and no output is written.
+ *
+ * OutputCapacity must be at least the number of ranges produced. The maximum
+ * possible is SectionCount + 1 (headers). The caller should provide
+ * WINOS_ALT_PE_MAX_SECTIONS + 1 entries.
+ */
+WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
+    const WINOS_ALT_PE_IMAGE_PLAN* Plan,
+    uint64_t LoadedImageVirtualBase,
+    uint64_t LoadedImagePhysicalBase,
+    WINOS_ALT_X64_MAPPING_RANGE* OutputRanges,
+    size_t OutputCapacity,
+    size_t* OutputCount);
+
 #endif

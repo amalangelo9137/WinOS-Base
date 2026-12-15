@@ -258,6 +258,177 @@ static WINOS_ALT_PE_RESULT ValidateRelocationStream(
     return Cursor == RelocationSize ? WINOS_ALT_PE_OK : WINOS_ALT_PE_INVALID_RELOCATION_BLOCK;
 }
 
+/*
+ * Derives leaf flags from PE section characteristics.
+ * Always includes PRESENT. Adds WRITABLE if section is writable.
+ * Adds NX if section is not executable. Never adds USER.
+ * W+X combination is rejected by the PE validation phase.
+ */
+static uint64_t WinOSAltPeSectionLeafFlags(uint32_t Characteristics)
+{
+    uint64_t flags = WINOS_ALT_X64_PTE_PRESENT;
+
+    if ((Characteristics & WINOS_PE_SECTION_WRITE) != 0)
+        flags |= WINOS_ALT_X64_PTE_WRITABLE;
+
+    if ((Characteristics & WINOS_PE_SECTION_EXECUTE) == 0)
+        flags |= WINOS_ALT_X64_PTE_NX;
+
+    return flags;
+}
+
+/*
+ * Comparison function for qsort to sort sections by PageStart.
+ */
+static int WinOSAltPeCompareSections(const void* a, const void* b)
+{
+    const WINOS_ALT_PE_SECTION* sa = (const WINOS_ALT_PE_SECTION*)a;
+    const WINOS_ALT_PE_SECTION* sb = (const WINOS_ALT_PE_SECTION*)b;
+
+    if (sa->PageStart < sb->PageStart) return -1;
+    if (sa->PageStart > sb->PageStart) return 1;
+    return 0;
+}
+
+/*
+ * Attempts to merge a new range into the previous output range.
+ * Returns true if merged (and prev is updated), false otherwise.
+ * Merge conditions:
+ *   - prev virtual end == new virtual base
+ *   - prev physical end == new physical base
+ *   - exact leaf flags match
+ */
+static bool WinOSAltPeTryMergeRange(
+    WINOS_ALT_X64_MAPPING_RANGE* prev,
+    uint64_t virtual_base,
+    uint64_t physical_base,
+    uint64_t length,
+    uint64_t leaf_flags)
+{
+    if (prev->Length == 0)
+        return false;
+
+    if (prev->VirtualBase + prev->Length != virtual_base)
+        return false;
+
+    if (prev->PhysicalBase + prev->Length != physical_base)
+        return false;
+
+    if (prev->LeafFlags != leaf_flags)
+        return false;
+
+    prev->Length += length;
+    return true;
+}
+
+WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
+    const WINOS_ALT_PE_IMAGE_PLAN* Plan,
+    uint64_t LoadedImageVirtualBase,
+    uint64_t LoadedImagePhysicalBase,
+    WINOS_ALT_X64_MAPPING_RANGE* OutputRanges,
+    size_t OutputCapacity,
+    size_t* OutputCount)
+{
+    size_t max_ranges;
+    size_t output_index = 0;
+    uint32_t header_page_end;
+    uint64_t leaf_flags;
+
+    if (OutputCount != NULL)
+        *OutputCount = 0;
+
+    if (Plan == NULL || OutputRanges == NULL || OutputCount == NULL)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    if (Plan->SectionCount == 0 || Plan->SectionCount > WINOS_ALT_PE_MAX_SECTIONS)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    if ((LoadedImageVirtualBase & (WINOS_ALT_PE_PAGE_SIZE - 1ULL)) != 0 ||
+        (LoadedImagePhysicalBase & (WINOS_ALT_PE_PAGE_SIZE - 1ULL)) != 0)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    /* Maximum possible ranges: 1 for headers + 1 per section. */
+    max_ranges = (size_t)Plan->SectionCount + 1;
+    if (OutputCapacity < max_ranges)
+        return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    /* --- Headers range ---
+     * Range: [0, AlignUp(SizeOfHeaders, PAGE_SIZE))
+     * Flags: PRESENT | NX (not writable, not executable) */
+    if (!AlignUpU32(Plan->SizeOfHeaders, WINOS_ALT_PE_PAGE_SIZE, &header_page_end))
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+
+    if (header_page_end != 0) {
+        OutputRanges[output_index].VirtualBase =
+            LoadedImageVirtualBase + 0;
+        OutputRanges[output_index].PhysicalBase =
+            LoadedImagePhysicalBase + 0;
+        OutputRanges[output_index].Length = (uint64_t)header_page_end;
+        OutputRanges[output_index].LeafFlags =
+            WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX;
+        ++output_index;
+    }
+
+    /* --- Section ranges ---
+     * Sort a local copy of section indices by PageStart to produce
+     * ordered output without modifying the input plan. */
+    uint16_t sorted_indices[WINOS_ALT_PE_MAX_SECTIONS];
+    for (uint16_t i = 0; i < Plan->SectionCount; ++i)
+        sorted_indices[i] = i;
+
+    /* Bubble sort is fine for max 96 elements. */
+    for (uint16_t i = 1; i < Plan->SectionCount; ++i) {
+        uint16_t j = i;
+        while (j > 0 &&
+               Plan->Sections[sorted_indices[j - 1]].PageStart >
+               Plan->Sections[sorted_indices[j]].PageStart) {
+            uint16_t tmp = sorted_indices[j];
+            sorted_indices[j] = sorted_indices[j - 1];
+            sorted_indices[j - 1] = tmp;
+            --j;
+        }
+    }
+
+    for (uint16_t idx = 0; idx < Plan->SectionCount; ++idx) {
+        const WINOS_ALT_PE_SECTION* sec =
+            &Plan->Sections[sorted_indices[idx]];
+
+        if (sec->MappedSize == 0)
+            continue;
+
+        uint64_t virtual_base = LoadedImageVirtualBase + sec->PageStart;
+        uint64_t physical_base = LoadedImagePhysicalBase + sec->PageStart;
+        uint64_t length = sec->PageEnd - sec->PageStart;
+        leaf_flags = WinOSAltPeSectionLeafFlags(sec->Characteristics);
+
+        /* W+X already rejected during PE validation, but double-check. */
+        if ((leaf_flags & WINOS_ALT_X64_PTE_WRITABLE) != 0 &&
+            (leaf_flags & WINOS_ALT_X64_PTE_NX) == 0)
+            return WINOS_ALT_PE_INVALID_SECTION;
+
+        /* Try to merge with previous output range. */
+        if (output_index > 0 &&
+            WinOSAltPeTryMergeRange(
+                &OutputRanges[output_index - 1],
+                virtual_base, physical_base, length, leaf_flags)) {
+            continue;
+        }
+
+        /* New range. */
+        if (output_index >= OutputCapacity)
+            return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+        OutputRanges[output_index].VirtualBase = virtual_base;
+        OutputRanges[output_index].PhysicalBase = physical_base;
+        OutputRanges[output_index].Length = length;
+        OutputRanges[output_index].LeafFlags = leaf_flags;
+        ++output_index;
+    }
+
+    *OutputCount = output_index;
+    return WINOS_ALT_PE_OK;
+}
+
 WINOS_ALT_PE_RESULT WinOSAltPeInspectFile(
     const uint8_t* FileBytes,
     size_t FileSize,

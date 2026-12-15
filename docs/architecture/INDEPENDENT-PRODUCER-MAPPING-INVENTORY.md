@@ -292,19 +292,19 @@ The analyzer (`WinOSAltX64AnalyzeMappingPlan`) emits a `WINOS_ALT_X64_TABLE_BUDG
 **Test Harness Verification:**
 The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c`) validates distinct ancestor counting across boundary crossings (2 MiB, 1 GiB, 512 GiB) and shared ancestor merging.
 
-**Descriptor Count Derivation (64-Range Limit Sufficiency):**
-- `WINOS_ALT_X64_MAX_MAPPING_RANGES = 64` (X64PageTables.h:9)
+**Descriptor Count Derivation (97-Range Limit Sufficiency):**
+- `WINOS_ALT_X64_MAX_MAPPING_RANGES = 97` (X64PageTables.h:9) — supports 96 PE sections + 1 headers range.
 - **Derived Descriptor Count for WinOS Handoff:**
-  1. Kernel PE Image (1 range, can span multiple contiguous sections if permissions match or split per section).
+  1. Kernel PE Image (up to 97 ranges: 1 headers + up to 96 sections, merged when contiguous with identical permissions).
   2. Bootstrap Arena (bitmap + pool) (1 range).
   3. Framebuffer (1 range).
   4. Transition Stack usable range (1 range).
   5. Kernel Stack (1 range).
   6. Boot Info + Architecture State + Memory Map (can be merged into 1–3 ranges if contiguous/disjoint, or up to 3 separate ranges).
   7. Resource Map v4 (1 range, optional).
-  - **Total required ranges ≈ 7 to 9 ranges**, which is well below the 64 limit.
-- **PE Parser vs Analyzer Limits:** The PE parser (`PeImage.h:8`) supports up to `WINOS_ALT_PE_MAX_SECTIONS = 96` sections. However, the mapping analyzer (`X64PageTables.h:9`) enforces a 64-range limit.
-- **Safe Merging Rules:** Contiguous virtual ranges with identical `LeafFlags` and contiguous physical backing can be safely merged into a single `WINOS_ALT_X64_MAPPING_RANGE` descriptor to conserve analyzer range slots. If a PE has many sections (e.g., >64), sections with identical permissions (e.g., multiple `.rdata` or `.data` sections) *must* be merged or the analyzer limit would be exceeded. For current WinOS artifacts (few sections), 64 is fully sufficient. However, if an image reaches 96 sections with disparate permissions, the 64-range limit would truncate/reject unless sections are merged.
+  - **Total required ranges ≈ 9 to 11 ranges** for metadata + up to 97 for kernel image, well within 97 limit.
+- **PE Parser vs Analyzer Limits:** The PE parser (`PeImage.h:8`) supports up to `WINOS_ALT_PE_MAX_SECTIONS = 96` sections. The mapping analyzer (`X64PageTables.h:9`) enforces a 97-range limit (96 sections + headers).
+- **Safe Merging Rules:** `WinOSAltPeBuildMappingRanges` (PeImage.c) sorts sections by PageStart and merges adjacent ranges only when: (1) previous virtual end equals next virtual base, (2) previous physical end equals next physical base, (3) exact leaf flags match. Gaps and permission boundaries are never bridged. This guarantees output count ≤ SectionCount + 1 ≤ 97.
 
 ---
 
