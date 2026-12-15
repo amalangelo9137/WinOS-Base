@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. The isolated stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` contains transition-stack, PE inspection/relocation, PE image-loader, mapping-plan, and bootstrap-arena layout primitives. These remain source-only: no alternate EFI application project, UEFI page allocator, integrated producer, build, or runtime validation exists yet.
+**Status:** Design APPROVED. The isolated stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` contains transition-stack, PE inspection/relocation, PE image-loader, mapping-plan, bootstrap-arena layout, and a new UEFI bootstrap-arena allocation wrapper. The allocation wrapper and its mocked host validation harness are source-only; owner Debug/Release build and execution are pending. There is still no alternate EFI application project or integrated producer.
 
 ## Current authorization and immediate next step
 
@@ -16,8 +16,9 @@
 - Isolated test harness: `Tests/UEFIStackTrampoline/StackTrampolineTest.c`, `StackTrampolineTest.asm`, and `UEFIStackTrampolineTest.vcxproj`; build with `Build-StackTrampoline-Test.cmd`. The harness switches to a 256 KiB owned stack, calls AllocatePages/GetMemoryMap through explicit ABI wrappers, records call-site RSP values, verifies shadow/stack-argument/local-frame bounds, and checks RBX/RBP/RDI/RSI/R12–R15 sentinels. The wrappers carry unwind metadata; the test-only stack-switch interval is explicitly non-unwindable and contains no exception path.
 - The build script captures the local default EFI SHA-256 before/after the isolated build and emits linked disassembly when `dumpbin` is available. After runtime testing, run `Verify-StackTrampoline-DefaultEFI.cmd` to compare against the pre-build baseline.
 - The PE loader and mapping-plan work are closed at their current source/test gates. Do not repeat the standalone stack-trampoline test.
-- **Current task: Bootstrap Arena Integration (11C-1).** Added a pure `WinOSAltPlanBootstrapArena` layout planner and extended `Tests/X64PageTablePlanValidation` with arithmetic, alignment, disjointness, overflow, and failure-atomicity checks. The validation project now compiles `EFI-Alt/BootstrapArena.c`.
-- Owner action: run `Tests\\X64PageTablePlanValidation` in Debug and Release. The arena planner is not yet an EFI allocator. After tests pass, the next step is a separately reviewed UEFI allocation wrapper that allocates exactly `TotalPages` contiguous pages, reserves the whole arena as non-USABLE, selects the producer root page inside the pool, and publishes the v3 offsets without touching the existing producer.
+- **Closed: Bootstrap Arena Integration 11C-1.** The pure `WinOSAltPlanBootstrapArena` planner and `Tests/X64PageTablePlanValidation` passed owner-reported Debug and Release validation. The planner performs no UEFI allocation.
+- **Current task: 11C-2 — UEFI arena allocation wrapper.** Added `EFI-Alt/BootstrapArenaUefi.h/.c` and `Tests/BootstrapArenaUefiValidation/`. The wrapper validates the supplied plan, allocates exactly `TotalPages` contiguous `EfiLoaderData` pages with `AllocateMaxAddress`, bounds the complete extent by the validated physical-address limit and lower-canonical boundary, zeroes the complete allocation, and tracks its base/pages/layout. It has a pre-ExitBootServices release helper. The mocked host harness covers allocation mode/type, exact page count, ceiling, initialization, rollback, range rejection, release, and malformed plan rejection.
+- **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. This wrapper does not yet prove the arena remains one non-USABLE region in the final EFI memory map, select the producer root, or publish v3 metadata. Those are subsequent 11C tasks.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
 ## Direction and scope
