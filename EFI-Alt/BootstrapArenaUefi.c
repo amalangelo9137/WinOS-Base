@@ -28,7 +28,6 @@ static BOOLEAN WinOSAltValidateArenaPlan(
     UINTN* AllocationPages)
 {
     UINT64 expected_bitmap_backing;
-    UINT64 expected_pool_size;
     UINT64 expected_total;
     UINT64 pages;
 
@@ -47,13 +46,13 @@ static BOOLEAN WinOSAltValidateArenaPlan(
         (Plan->BitmapSize + WINOS_ALT_ARENA_PAGE_MASK) &
         ~WINOS_ALT_ARENA_PAGE_MASK;
 
-    if (Plan->PageTablePoolOffset != expected_bitmap_backing ||
-        Plan->BitmapSize > Plan->PageTablePoolOffset ||
+    if (Plan->BitmapBackingSize != expected_bitmap_backing ||
+        Plan->PageTablePoolOffset != expected_bitmap_backing ||
+        Plan->BitmapSize > Plan->BitmapBackingSize ||
         Plan->PageTablePoolOffset > (~0ULL - Plan->PageTablePoolSize))
         return FALSE;
 
-    expected_pool_size = Plan->PageTablePoolSize;
-    expected_total = Plan->PageTablePoolOffset + expected_pool_size;
+    expected_total = Plan->PageTablePoolOffset + Plan->PageTablePoolSize;
     if (Plan->TotalSize != expected_total ||
         Plan->TotalPages != expected_total / WINOS_ALT_ARENA_PAGE_SIZE)
         return FALSE;
