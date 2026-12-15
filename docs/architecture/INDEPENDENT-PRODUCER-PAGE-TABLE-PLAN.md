@@ -60,11 +60,11 @@ This applies the required 25% reserve, rounded up, with a minimum of four pages.
 
 ## Bootstrap pool budget — deliberately not finalized
 
-The current kernel's `CloneTable` allocates one destination root page and one destination page for every non-root table in the incoming hierarchy. Therefore the minimum pool needed just to clone the incoming producer hierarchy is:
+The current kernel's `BuildKernelOwnedAddressSpace` allocates a candidate kernel root, then clones every non-root producer table into the bootstrap pool. The producer root itself is also resident in that pool and is skipped by the allocator. Therefore the minimum pool needed for the handoff/clone path is:
 
-`CloneMinimum = 1 root page + ExternalRequired`
+`BootstrapPoolMinimum = 2 pages + ExternalRequired`
 
-The analyzer reports this as `BootstrapPoolMinimumPages`. This is a **minimum only**, not the final pool capacity. The approved design additionally requires a separately justified kernel VMM growth reserve. That reserve must be derived from the kernel-facing early VMM capacity requirement and added explicitly; it must not be guessed, merged into the external producer-table budget, or copied from the current producer's fixed 128-page allocation. Final pool sizing and its worksheet remain open.
+The two fixed pages are the live producer root and the candidate kernel root; `ExternalRequired` is one destination page for each non-root producer table. The analyzer reports this minimum as `BootstrapPoolMinimumPages`. This is **not** the final pool capacity: a separately justified kernel VMM growth reserve must still be derived from the kernel-facing early VMM capacity requirement and added explicitly. Do not merge that reserve into the external producer-table budget or copy the current producer's fixed 128-page allocation. Final pool sizing and its worksheet remain open.
 
 ## Tests
 
