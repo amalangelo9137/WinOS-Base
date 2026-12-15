@@ -288,10 +288,9 @@ static int WinOSAltPeCompareSections(const void* a, const void* b)
     if (sa->PageStart < sb->PageStart) return -1;
     if (sa->PageStart > sb->PageStart) return 1;
     return 0;
-}
-
 /*
  * Attempts to merge a new range into the previous output range.
+ */
  * Returns true if merged (and prev is updated), false otherwise.
  * Merge conditions:
  *   - prev virtual end == new virtual base
@@ -329,10 +328,13 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
     size_t OutputCapacity,
     size_t* OutputCount)
 {
+    WINOS_ALT_X64_MAPPING_RANGE local_ranges[WINOS_ALT_PE_MAX_SECTIONS + 1];
     size_t max_ranges;
     size_t output_index = 0;
     uint32_t header_page_end;
     uint64_t leaf_flags;
+    uint64_t virtual_end;
+    bool overflow;
 
     if (OutputCount != NULL)
         *OutputCount = 0;
@@ -342,6 +344,23 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
 
     if (Plan->SectionCount == 0 || Plan->SectionCount > WINOS_ALT_PE_MAX_SECTIONS)
         return WINOS_ALT_PE_INVALID_ARGUMENT;
+
+    /* Validate uint64 overflow: loaded bases + SizeOfImage must not wrap. */
+    overflow = (LoadedImageVirtualBase > UINT64_MAX - Plan->SizeOfImage);
+    if (overflow)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+    overflow = (LoadedImagePhysicalBase > UINT64_MAX - Plan->SizeOfImage);
+    if (overflow)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+
+    /* SectionAlignment and FileAlignment bounds already validated in
+     * InspectFile, but re-verify SizeOfImage/SizedOfHeaders consistency. */
+    if (Plan->SizeOfImage == 0 || Plan->SizeOfHeaders == 0)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+    if (Plan->SizeOfHeaders > Plan->SizeOfImage)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+    if ((Plan->SizeOfImage & (Plan->SectionAlignment - 1U)) != 0)
+        return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
 
     if ((LoadedImageVirtualBase & (WINOS_ALT_PE_PAGE_SIZE - 1ULL)) != 0 ||
         (LoadedImagePhysicalBase & (WINOS_ALT_PE_PAGE_SIZE - 1ULL)) != 0)
@@ -359,12 +378,15 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
 
     if (header_page_end != 0) {
-        OutputRanges[output_index].VirtualBase =
+        /* Verify headers range fits within loaded image. */
+        if (header_page_end > Plan->SizeOfHeaders)
+            return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
+        local_ranges[output_index].VirtualBase =
             LoadedImageVirtualBase + 0;
-        OutputRanges[output_index].PhysicalBase =
+        local_ranges[output_index].PhysicalBase =
             LoadedImagePhysicalBase + 0;
-        OutputRanges[output_index].Length = (uint64_t)header_page_end;
-        OutputRanges[output_index].LeafFlags =
+        local_ranges[output_index].Length = (uint64_t)header_page_end;
+        local_ranges[output_index].LeafFlags =
             WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_NX;
         ++output_index;
     }
@@ -396,6 +418,21 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         if (sec->MappedSize == 0)
             continue;
 
+        /* Validate section PageStart/PageEnd are within SizeOfImage and page-aligned. */
+        if (sec->PageStart >= Plan->SizeOfImage)
+            return WINOS_ALT_PE_INVALID_SECTION;
+
+        virtual_end = sec->PageEnd;
+        if (virtual_end < sec->PageStart)
+            return WINOS_ALT_PE_INVALID_SECTION; /* overflow in PageEnd calc */
+        if (virtual_end > Plan->SizeOfImage)
+            return WINOS_ALT_PE_INVALID_SECTION;
+
+        if (sec->PageStart & (WINOS_ALT_PE_PAGE_SIZE - 1U))
+            return WINOS_ALT_PE_INVALID_SECTION;
+        if (virtual_end & (WINOS_ALT_PE_PAGE_SIZE - 1U))
+            return WINOS_ALT_PE_INVALID_SECTION;
+
         uint64_t virtual_base = LoadedImageVirtualBase + sec->PageStart;
         uint64_t physical_base = LoadedImagePhysicalBase + sec->PageStart;
         uint64_t length = sec->PageEnd - sec->PageStart;
@@ -409,7 +446,7 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         /* Try to merge with previous output range. */
         if (output_index > 0 &&
             WinOSAltPeTryMergeRange(
-                &OutputRanges[output_index - 1],
+                &local_ranges[output_index - 1],
                 virtual_base, physical_base, length, leaf_flags)) {
             continue;
         }
@@ -418,13 +455,17 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
         if (output_index >= OutputCapacity)
             return WINOS_ALT_PE_INVALID_ARGUMENT;
 
-        OutputRanges[output_index].VirtualBase = virtual_base;
-        OutputRanges[output_index].PhysicalBase = physical_base;
-        OutputRanges[output_index].Length = length;
-        OutputRanges[output_index].LeafFlags = leaf_flags;
+        local_ranges[output_index].VirtualBase = virtual_base;
+        local_ranges[output_index].PhysicalBase = physical_base;
+        local_ranges[output_index].Length = length;
+        local_ranges[output_index].LeafFlags = leaf_flags;
         ++output_index;
     }
 
+    /* Copy successful build to caller output — only after complete success. */
+    for (size_t i = 0; i < output_index; ++i) {
+        OutputRanges[i] = local_ranges[i];
+    }
     *OutputCount = output_index;
     return WINOS_ALT_PE_OK;
 }

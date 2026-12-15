@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Explicit dependency: X64 PTE constants and MAPPING_RANGE struct. */
+#include "X64PageTables.h"
+
 #define WINOS_ALT_PE_MAX_SECTIONS 96U
 #define WINOS_ALT_PE_PAGE_SIZE 4096U
 
