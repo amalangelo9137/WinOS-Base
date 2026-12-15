@@ -9,6 +9,10 @@
 #define WINOS_ALT_X64_MAX_MAPPING_RANGES 97U
 #define WINOS_ALT_X64_RECURSIVE_INDEX 509U
 
+/* Additional bootstrap-pool pages consumed only by Debug startup VMM tests. */
+#define WINOS_ALT_X64_BOOTSTRAP_DEBUG_STARTUP_TEST_RESERVE_PAGES 30ULL
+#define WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES 0ULL
+
 #define WINOS_ALT_X64_PTE_PRESENT   (1ULL << 0)
 #define WINOS_ALT_X64_PTE_WRITABLE  (1ULL << 1)
 #define WINOS_ALT_X64_PTE_USER      (1ULL << 2)
@@ -74,6 +78,12 @@ typedef enum WINOS_ALT_X64_PLAN_STATUS {
  * pages the kernel currently needs to clone. Any additional future-growth
  * reserve is a separate policy input and is not silently guessed here.
  */
+/* Adds an explicit kernel-side reserve to the clone-only pool minimum. */
+bool WinOSAltX64CalculateBootstrapPoolPages(
+    const WINOS_ALT_X64_TABLE_BUDGET* Budget,
+    uint64_t AdditionalReservePages,
+    uint64_t* TotalPages);
+
 WINOS_ALT_X64_PLAN_STATUS WinOSAltX64AnalyzeMappingPlan(
     const WINOS_ALT_X64_MAPPING_RANGE* Ranges,
     size_t RangeCount,
