@@ -290,8 +290,14 @@ WINOS_ALT_X64_PLAN_STATUS WinOSAltX64AnalyzeMappingPlan(
      * separate future-growth reserve must be added by the final pool policy.
      */
     result.KernelClonePagesRequired = external_required;
-    result.BootstrapPoolMinimumPages =
-        result.RootPagesRequired + result.KernelClonePagesRequired;
+    /*
+     * Bootstrap pool minimum = 2 pages (producer root + candidate kernel root)
+     * + external_required pages (one clone destination per non-root producer table).
+     * The producer root is donated to the pool by the boot protocol; the
+     * candidate kernel root is allocated separately by AllocateTable which
+     * skips the producer root physical page.
+     */
+    result.BootstrapPoolMinimumPages = 2 + external_required;
 
     *Budget = result;
     return WINOS_ALT_X64_PLAN_OK;

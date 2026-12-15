@@ -215,11 +215,11 @@ Each required mapping is identified by its logical role, the structure that desc
 |--------|------------------|
 | **External Producer Tables** | `PdptPagesRequired + PdPagesRequired + PtPagesRequired` (X64PageTables.c:266–269). Distinct ancestor paths after interval union. **These are producer-allocated pages outside the pool.** |
 | **Reserve** | `ceil(external / 4)`, minimum 4 pages (X64PageTables.c:272–276). **Pool reserve for kernel's clone allocation fragmentation.** |
-| **External Capacity** | `external + reserve`. **Total pool capacity needed for kernel's clone of producer tables.** |
+| **External Capacity** | `external + reserve`. **Total pool capacity needed for kernel's clone of producer tables (not including producer consumption).** |
 | **Kernel Clone Targets** | `KernelClonePagesRequired = external` (one destination pool page per producer non-root table). |
-| **Bootstrap Pool Minimum** | `1 (kernel root) + external` (X64PageTables.c:292–294). **Absolute minimum pool size: 1 for kernel root + clone targets.** |
+| **Bootstrap Pool Minimum** | `2 + external` (X64PageTables.c:292–294). **Absolute minimum pool size: 2 for producer root + candidate kernel root + clone targets.** The producer root is donated to the pool; the candidate kernel root is allocated separately by `AllocateTable` which skips the producer root physical page. |
 | **Future-Growth Reserve** | **Not included** in analyzer budget. Separate policy decision required at pool creation time. |
-| **Pool Allocator Skip** | `AllocateTable` skips `m_root_physical` (VirtualMemoryManager.cpp:593) — **kernel's** root page is never reallocated as child table. The **producer's** root page is in the pool but becomes inert after CR3 switch; the kernel's new root is allocated from pool via `AllocateTable`. |
+| **Pool Allocator Skip** | `AllocateTable` skips `m_root_physical` (VirtualMemoryManager.cpp:593) — **the producer's** root page physical address. The **candidate kernel root** is allocated from the pool via `AllocateTable`, which skips the producer root and lands on a fresh pool page. |
 
 ---
 
@@ -272,7 +272,7 @@ The analyzer (`WinOSAltX64AnalyzeMappingPlan`) emits a `WINOS_ALT_X64_TABLE_BUDG
 | `ExternalReservePages` | `ceil(ExternalPagesRequired / 4)`, min 4 | **≥25% reserve** for allocator fragmentation / growth **within the pool**. |
 | `ExternalCapacityPages` | `ExternalPagesRequired + ExternalReservePages` | **Total pool capacity needed for kernel's clone of producer tables** (not producer consumption). |
 | `KernelClonePagesRequired` | `ExternalPagesRequired` | One kernel pool page per producer non-root table (clone target). |
-| `BootstrapPoolMinimumPages` | `1 + KernelClonePagesRequired` | **Absolute minimum** pool size: 1 for kernel root + clone targets for all producer non-root tables. |
+| `BootstrapPoolMinimumPages` | `2 + KernelClonePagesRequired` | **Absolute minimum** pool size: 2 for producer root + candidate kernel root + clone targets for all producer non-root tables. |
 
 **Three Separate Quantities (Strict Separation):**
 1. **External Producer Capacity (`ExternalCapacityPages`):** Total capacity for producer tables + its 25% / min-4 reserve.

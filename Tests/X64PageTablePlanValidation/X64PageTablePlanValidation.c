@@ -55,7 +55,7 @@ int main(void)
         budget.ExternalCapacityPages == 7);
     CHECK("single-page-bootstrap-clone-minimum",
         budget.KernelClonePagesRequired == 3 &&
-        budget.BootstrapPoolMinimumPages == 4);
+        budget.BootstrapPoolMinimumPages == 5);
 
     ranges[0] = Range(0x1FF000, 0x300000, 0x2000, rw_nx);
     status = Analyze(ranges, 1, &budget);
