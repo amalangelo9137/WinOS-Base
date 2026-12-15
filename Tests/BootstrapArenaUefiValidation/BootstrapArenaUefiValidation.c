@@ -9,7 +9,7 @@
 
 #define TEST_PAGE_SIZE 4096ULL
 
-static UINT8 gArenaMemory[8 * TEST_PAGE_SIZE];
+__declspec(align(4096)) static UINT8 gArenaMemory[8 * TEST_PAGE_SIZE];
 static EFI_PHYSICAL_ADDRESS gReturnedAddress;
 static EFI_PHYSICAL_ADDRESS gExpectedCeiling;
 static EFI_ALLOCATE_TYPE gObservedType;
@@ -49,8 +49,8 @@ static EFI_STATUS EFIAPI MockFreePages(
 static int gFailures;
 
 #define CHECK(Name, Expression) do { \
-    if (Expression) printf("PASS: %s\n", Name); \
-    else { printf("FAIL: %s\n", Name); ++gFailures; } \
+    if (Expression) printf("PASS: %s\\n", Name); \
+    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
 } while (0)
 
 static void ResetMocks(void)
@@ -104,6 +104,11 @@ int main(void)
     }
     CHECK("zeroes complete allocated arena", i == (UINTN)plan.TotalSize);
 
+    status = WinOSAltReleaseBootstrapArena(&services, &arena);
+    CHECK("release succeeds", status == EFI_SUCCESS);
+    CHECK("successful release clears ownership",
+        arena.AllocationPages == 0 && arena.PhysicalBase == 0);
+
     ResetMocks();
     gAllocateStatus = EFI_OUT_OF_RESOURCES;
     status = WinOSAltAllocateBootstrapArena(
@@ -136,7 +141,7 @@ int main(void)
     CHECK("inconsistent plan rejected", status == EFI_INVALID_PARAMETER);
     CHECK("inconsistent plan makes no allocation", gObservedPages == 0);
 
-    printf("BootstrapArenaUefiValidation: %s (%d failures)\n",
+    printf("BootstrapArenaUefiValidation: %s (%d failures)\\n",
         gFailures == 0 ? "PASS" : "FAIL", gFailures);
     return gFailures == 0 ? 0 : 1;
 }
