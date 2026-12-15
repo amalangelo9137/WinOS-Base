@@ -42,7 +42,7 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Boot-Time Proof** | `PreVmmValidateIdentityRangeWithReader(arena.VirtualAddress, arena.Size, 4096, ..., true, true)` (KernelEntryV2.cpp:1342–1346). Proves every arena page is present, writable, NX, identity-mapped. |
 | **Permissions (Effective)** | `Present | Writable | NoExecute` (kernel metadata policy). No `User`, no `CacheDisable`. |
 | **Backing** | Producer-reserved physical pages (type ≠ `WINOS_MEMORY_USABLE`). Bitmap backing pages explicitly validated as non-USABLE (PhysicalMemoryManager.cpp:228–258). **Pool pages** are the sole source for kernel page-table allocations (root + all clone targets). |
-| **Lifetime** | Persists for kernel lifetime. Bitmap backing never freed (marked allocated in PMM). Pool pages allocated by kernel VMM `AllocateTable` (skips root page initially, then allocates all clone pages including new root). |
+| **Lifetime** | Persists for kernel lifetime. Bitmap backing never freed (marked allocated in PMM). Pool pages allocated by kernel VMM `AllocateTable` (skips producer root page initially, then allocates all clone pages including new kernel root). |
 | **Ownership** | Producer donates the physical range and **places the producer's root PML4 page inside the pool**. Kernel owns allocation decisions within the pool (bitmap, all page-table pages for clone hierarchy). Non-root producer table pages and leaf frames are **not** in the pool — they are separate producer allocations. |
 
 ---
@@ -114,26 +114,11 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Logical Role** | Stack used by producer during `ExitBootServices` and early kernel entry (before kernel stack switch). |
 | **Describing Structure** | `WINOS_ALT_TRANSITION_STACK` (EFI-Alt/TransitionStack.h:13). Fields: `AllocationBase`, `AllocationPages` (66), `UsablePhysicalBase`, `UsableSize` (256 KiB), `UsableTop`, `LowerGuardPhysicalBase`, `UpperGuardPhysicalBase`. `ArchitectureState.StackBase`/`StackSize` in boot protocol refers to the **usable** range. |
 | **Validation Gate** | Producer: `WinOSAltValidateTransitionStack` (TransitionStack.c:81–113) validates structure integrity. Kernel: `PreVmmValidateIdentityRangeWithReader(StackBase, StackSize, 4096, ..., true, true)` (KernelEntryV2.cpp:1321–1329) validates usable range only. |
-| **Boot-Time Proof** | Kernel validates usable range identity-mapping. Producer allocation ensures guard pages exist but **are not mapped** in producer page tables. |
-| **Permissions (Effective)** | Usable range: `Present | Writable | NoExecute`. **Guard pages: unmapped (not present in producer page tables)**. |
+| **Boot-Time Proof** | Kernel validates usable range identity-mapping. Producer allocation ensures guard pages exist. **Mapping omission of guard pages is a design requirement; verification of producer page-table construction is pending.** |
+| **Permissions (Effective)** | Usable range: `Present | Writable | NoExecute`. **Guard pages: intended unmapped (not present in producer page tables); verification pending.** |
 | **Backing** | Producer allocates 66 contiguous pages via `AllocateAnyPages` (EfiLoaderData): 1 lower guard, 64 usable (256 KiB), 1 upper guard. All pages reserved in memory map (non-USABLE). Only usable 64 pages are identity-mapped in producer page tables. |
-| **Lifetime** | Used until kernel switches to `KernelStackBase` (immediately after CR3 transition). Guard pages remain allocated but unmapped throughout. |
-| **Ownership** | Producer allocates full 66-page range; kernel uses only usable range briefly. Guard pages never mapped by producer. |
-
----
-### A.8  Kernel Stack
-
-| Field | Value |
-|-------|-------|
-| **Logical Role** | Permanent kernel stack for the bootstrap processor. Top (`KernelStackBase + KernelStackSize`) passed in R8 at entry. |
-| **Describing Structure** | `ArchitectureState.KernelStackBase` + `KernelStackSize`. |
-| **Validation Gate** | `PreVmmValidateIdentityRangeWithReader(KernelStackBase, KernelStackSize, 4096, ..., true, true)` (KernelEntryV2.cpp:1325–1329). Entry scalar validation also checks 16-byte alignment of stack top (KernelEntryV2.cpp:1056–1058). |
-| **Boot-Time Proof** | Same as validation gate. |
-| **Permissions (Effective)** | `Present | Writable | NoExecute`. **No guard page implemented**. |
-| **Backing** | Producer-reserved pages, non-USABLE. |
-| **Lifetime** | Kernel lifetime (bootstrap processor). |
-| **Ownership** | Producer allocates; kernel owns exclusively after entry. |
-| **Guard Page Status** | **Unimplemented**. No guard page at `KernelStackBase - 4096` (bottom of stack growing down). Could be added post-activation via `UnmapPage(KernelStackBase - 4096)` once kernel VMM is active. Current validation does not reserve or check for guard page. |
+| **Lifetime** | Used until kernel switches to `KernelStackBase` (immediately after CR3 transition). Guard pages remain allocated throughout. |
+| **Ownership** | Producer allocates full 66-page range; kernel uses only usable range briefly. Guard pages allocation is implemented; mapping omission enforcement is pending. |
 
 ---
 
@@ -149,6 +134,7 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Backing** | Producer-reserved pages, non-USABLE. |
 | **Lifetime** | Kernel lifetime (bootstrap processor). |
 | **Ownership** | Producer allocates; kernel owns exclusively after entry. |
+| **Guard Page Status** | **Unimplemented**. No guard page at `KernelStackBase - 4096` (bottom of stack growing down). Could be added post-activation via `UnmapPage(KernelStackBase - 4096)` once kernel VMM is active. |
 
 ---
 
@@ -174,14 +160,16 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Logical Role** | The kernel executable loaded by the producer (PE32+ AMD64). Must be identity-mapped at the allocation base returned by `WinOSAltPeLoadImage`. Producer maps it before `ExitBootServices`; kernel uses it immediately after CR3 transition. |
 | **Describing Structure** | `WINOS_ALT_PE_IMAGE_PLAN` (EFI-Alt/PeImage.h:22) returned by `WinOSAltPeInspectFile`. `WINOS_ALT_PE_LOADED_IMAGE` (EFI-Alt/PeLoader.h) returned by `WinOSAltPeLoadImage` with `AllocationBase`, `AllocationPages`, `AllocationSize`, `EntryPoint`. |
 | **Validation Gate** | Producer: `WinOSAltPeInspectFile` validates PE structure (PeImage.c:198–408). Loader: `WinOSAltAllocateImage` bounds allocation to canonical lower half (PeLoader.c:92–183). `WinOSAltPeApplyRelocations` validates entire relocation stream before any write (PeImage.c:118–196). Kernel: identity-mapping validated by mapping plan analyzer when kernel image range is included in `WINOS_ALT_X64_MAPPING_RANGE[]`. |
+| **Role Distinction** | **`PeImage` inspection (`PeImage.c`) produces static section metadata and validates PE structure.** **Mapping-plan analyzer (`X64PageTables.c`) only validates and counts supplied mapping ranges.** **Neither currently installs page tables.** |
 | **Boot-Time Proof** | `WinOSAltPeLoadImage` succeeds; kernel entry finds `EntryPoint` at `AllocationBase + EntryPointRva` (PeLoader.c:266). |
 | **Permissions (Effective)** | Per-section, enforced by mapping plan: `.text` → `Present | NoExecute` (RX). `.rdata`/`.data` → `Present | Writable | NoExecute` (RW, NX). `.reloc` → `Present | NoExecute` (R, NX) if read-only. **W^X enforced**: no section may have both Write and Execute. Analyzer rejects `Writable` without `NX`. |
 | **Backing** | Producer-allocated via `AllocateAddress` (preferred base) or `AllocateMaxAddress` (bounded fallback below physical limit). Identity-mapped at allocation base. Non-USABLE in memory map. |
 | **Lifetime** | Kernel lifetime. Relocations applied once at load. Entry point called after CR3 transition. |
 | **Ownership** | Producer allocates and maps; kernel executes. |
-| **Mapping Topology** | Contiguous virtual range `[AllocationBase, AllocationBase + SizeOfImage)` identity-mapped to physical pages. Section alignment = `SectionAlignment` (power of two, ≥ 4 KiB, multiple of 4 KiB). Each section occupies page-aligned spans: `PageStart = VirtualAddress & ~0xFFF`, `PageEnd = AlignUp(VirtualAddress + MappedSize, 4096)`. Gaps between sections and section tails (VirtualSize > RawSize) are zero-filled by loader (PeLoader.c:234). |
+| **Mapping Topology** | Contiguous virtual range `[AllocationBase, AllocationBase + SizeOfImage)` identity-mapped to physical pages. Section alignment = `SectionAlignment` (power of two, ≥ 4 KiB, multiple of 4 KiB). Each section occupies page-aligned spans: `PageStart = VirtualAddress & ~0xFFF`, `PageEnd = AlignUp(VirtualAddress + MappedSize, 4096)`. Gaps between sections and section tails (VirtualSize > RawSize) are zero-filled by loader (PeLoader.c:234). **Note:** Exact built-kernel PE artifact section inventory is **pending** until built and linked against final target; inspection validates plan structure only. |
 
 ---
+
 ### A.11  Kernel VMM Clone Hierarchy (Post-Activation)
 
 | Field | Value |
@@ -208,7 +196,7 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Large Pages** | Rejected at all non-leaf levels (`EntryLargePage` bit → failure). Kernel VMM is 4 KiB-only. |
 | **Leaf Entries (PT level)** | Copied verbatim (all bits including PAT, Accessed, Dirty, NX, cache policy). |
 | **Non-Leaf Entries** | Physical address replaced with newly allocated pool page; all non-address bits preserved (Present, RW, US, NX, PWT, PCD, PAT, Global, Accessed). |
-| **Allocation** | One `AllocateTable` call per non-leaf producer table page. Pool allocator skips root physical page. |
+| **Allocation** | One `AllocateTable` call per non-leaf producer table page. Pool allocator skips producer root physical page. |
 | **Failure Mode** | Any allocation failure or large-page encounter → full abort, no partial clone committed. |
 
 ### B.2  Clone Fidelity Verification (`CompareTables`, VirtualMemoryManager.cpp:265–374)
@@ -234,6 +222,7 @@ Each required mapping is identified by its logical role, the structure that desc
 | **Pool Allocator Skip** | `AllocateTable` skips `m_root_physical` (VirtualMemoryManager.cpp:593) — **kernel's** root page is never reallocated as child table. The **producer's** root page is in the pool but becomes inert after CR3 switch; the kernel's new root is allocated from pool via `AllocateTable`. |
 
 ---
+
 ### B.4  Early VMM Growth Audit (Post-Activation)
 
 **Startup Call Sites After CR3 Switch** (`KernelEntryV2.cpp:5324`):
@@ -252,16 +241,13 @@ Each required mapping is identified by its logical role, the structure that desc
 - **Post-activation**: Each *new* virtual mapping that crosses an unmapped page-table boundary consumes 1 pool page per missing level (max 3: PDPT→PD→PT). First mapping in a new 512 GiB region (PML4 index) consumes 3 pages; subsequent in same PDPT consume ≤2, etc.
 
 **Bounded Reserve Analysis**:
-- **No finite upper bound exists** in current implementation. `MapPage` can be called arbitrarily many times with distinct virtual addresses, each potentially allocating new table pages until pool exhaustion.
-- The analyzer's `ExternalReservePages` (25%/min 4) is a *heuristic* for kernel's post-activation growth, not a proven bound.
-- **Why no finite bound**: Kernel VMM exposes general-purpose `MapPage`/`UnmapPage` API with no quota. Any kernel component could create mappings in unused canonical regions. The 512 PML4 entries × 512 PDPT × 512 PD × 512 PT theoretical maximum is astronomically larger than any practical pool.
-- **Practical limit**: Pool size is fixed at producer donation time (`arena.PageTablePoolSize`). Growth stops at pool exhaustion (`AllocateTable` returns false). The reserve is a policy choice at pool creation, not a derived bound.
+- **No useful workload-derived reserve can be proven** while `MapPage` has no quota.
+- **Hard Limit**: The pool and address space are finite; pool exhaustion (`AllocateTable` returning false) is the current hard limit.
+- **Separation**: This is strictly separated from the producer's external table-store reserve.
 
-**Recommendation**: If a strict bound is required, either:
-1. Cap `MapPage` calls via explicit quota per subsystem, or
-2. Pre-allocate all anticipated page-table pages during `BuildKernelOwnedAddressSpace` and disable `EnsureTable` allocation thereafter.
+---
 
-### B.4  Activation & Post-Activation Validation
+### B.5  Activation & Post-Activation Validation
 
 | Step | Check |
 |------|-------|
@@ -288,34 +274,37 @@ The analyzer (`WinOSAltX64AnalyzeMappingPlan`) emits a `WINOS_ALT_X64_TABLE_BUDG
 | `KernelClonePagesRequired` | `ExternalPagesRequired` | One kernel pool page per producer non-root table (clone target). |
 | `BootstrapPoolMinimumPages` | `1 + KernelClonePagesRequired` | **Absolute minimum** pool size: 1 for kernel root + clone targets for all producer non-root tables. |
 
+**Three Separate Quantities (Strict Separation):**
+1. **External Producer Capacity (`ExternalCapacityPages`):** Total capacity for producer tables + its 25% / min-4 reserve.
+2. **Bootstrap Clone Minimum (`BootstrapPoolMinimumPages`):** Minimum pool pages required for kernel root + clone targets.
+3. **Kernel Future VMM Growth Reserve:** Separate policy reserve added at pool creation time (not computed by analyzer).
+
 **Key Invariants:**
 - All counts use **flattened index intervals** with union-of-overlapping-ranges semantics (X64PageTables.c:93–139). Shared ancestors counted once.
 - Physical alias rule: overlapping physical ranges allowed **only when `LeafFlags` match exactly** (X64PageTables.c:244–246). Prevents W^X or cache-policy weakening via aliasing.
 - Recursive slot (509) excluded from mapping ranges (X64PageTables.c:214–215).
-- Pool allocator in VMM skips `m_root_physical` (VirtualMemoryManager.cpp:593) — the **kernel's** root page is never reallocated as a child table. The **producer's** root page is in the pool but becomes inert after CR3 switch; the kernel's new root is allocated from pool via `AllocateTable`.
-- **Critical distinction:** `ExternalPagesRequired` counts producer table pages *outside* the pool. `BootstrapPoolMinimumPages` is the *kernel's* pool requirement (root + clone targets), which must be ≤ the pool size donated by producer.
+- Pool allocator in VMM skips `m_root_physical` (VirtualMemoryManager.cpp:593) — the **kernel's** root page is never reallocated as child table. The **producer's** root page is in the pool but becomes inert after CR3 switch; the kernel's new root is allocated from pool via `AllocateTable`.
 
 ---
-### C.1  Analyzer Count Verification (Test Harness)
 
-The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c`) validates distinct ancestor counting:
+### C.1  Analyzer Count Verification & 64-Range Limit Derivation
 
-| Test Case | Ranges | Expected Distinct Counts | Assertion |
-|-----------|--------|-------------------------|-----------|
-| Single page | 1 page at 0x100000 | PML4=1, PDPT=1, PD=1, PT=1, External=3 | Lines 46–58 |
-| Cross 2 MiB boundary | 2 pages spanning 2 MiB | PDPT=1, PD=1, PT=2 | Lines 60–65 |
-| Cross 1 GiB boundary | 2 pages spanning 1 GiB | PDPT=1, PD=2, PT=2 | Lines 67–72 |
-| Cross 512 GiB boundary | 2 pages spanning 512 GiB | PDPT=2, PD=2, PT=2 | Lines 74–79 |
-| Adjacent ranges (same PT) | 2 pages at 0x400000, 0x401000 | External=3 (shared all ancestors) | Lines 81–86 |
-| Separate PT regions | 2 pages at 0x400000, 0x600000 | PDPT=1, PD=1, PT=2 | Lines 88–95 |
-| Different PML4 slots | 2 pages at 0x4000000000, 0x10000000000 | PDPT=2, PD=2, PT=2 | Lines 97–104 |
+**Test Harness Verification:**
+The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c`) validates distinct ancestor counting across boundary crossings (2 MiB, 1 GiB, 512 GiB) and shared ancestor merging.
 
-**64-Range Limit Sufficiency:**
+**Descriptor Count Derivation (64-Range Limit Sufficiency):**
 - `WINOS_ALT_X64_MAX_MAPPING_RANGES = 64` (X64PageTables.h:9)
-- Typical producer mappings: kernel PE (1), bootstrap arena (1), framebuffer (1), transition stack (1), kernel stack (1), boot info + arch state + memory map (3), resource map v4 (1) = **~9 ranges maximum**.
-- The 64-range limit provides >7× headroom for additional metadata ranges.
-- Each range can span arbitrary length (entire framebuffer, multi-MiB stack), so limit is on *distinct mapping descriptors*, not coverage.
-- Test harness uses array of 3 ranges for boundary-crossing tests; real producer uses ≤10 distinct ranges.
+- **Derived Descriptor Count for WinOS Handoff:**
+  1. Kernel PE Image (1 range, can span multiple contiguous sections if permissions match or split per section).
+  2. Bootstrap Arena (bitmap + pool) (1 range).
+  3. Framebuffer (1 range).
+  4. Transition Stack usable range (1 range).
+  5. Kernel Stack (1 range).
+  6. Boot Info + Architecture State + Memory Map (can be merged into 1–3 ranges if contiguous/disjoint, or up to 3 separate ranges).
+  7. Resource Map v4 (1 range, optional).
+  - **Total required ranges ≈ 7 to 9 ranges**, which is well below the 64 limit.
+- **PE Parser vs Analyzer Limits:** The PE parser (`PeImage.h:8`) supports up to `WINOS_ALT_PE_MAX_SECTIONS = 96` sections. However, the mapping analyzer (`X64PageTables.h:9`) enforces a 64-range limit.
+- **Safe Merging Rules:** Contiguous virtual ranges with identical `LeafFlags` and contiguous physical backing can be safely merged into a single `WINOS_ALT_X64_MAPPING_RANGE` descriptor to conserve analyzer range slots. If a PE has many sections (e.g., >64), sections with identical permissions (e.g., multiple `.rdata` or `.data` sections) *must* be merged or the analyzer limit would be exceeded. For current WinOS artifacts (few sections), 64 is fully sufficient. However, if an image reaches 96 sections with disparate permissions, the 64-range limit would truncate/reject unless sections are merged.
 
 ---
 
@@ -329,7 +318,7 @@ The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c
 | **Recursive Slot Uniqueness** | Producer fixed at 509 (X64PageTables.h:10). Kernel selects different unused PML4 index (VirtualMemoryManager.cpp:393–400). Both validated present+writable+NX. |
 | **W^X Enforcement** | Analyzer rejects `Writable` without `NX` (X64PageTables.c:202–204). Kernel `MapPage` rejects `Writable` without `NX` (VirtualMemoryManager.cpp:679–681). Clone preserves NX. |
 | **Physical Alias Policy** | Analyzer requires exact `LeafFlags` match (X64PageTables.c:244–246). Kernel `CompareTables` enforces identical leaf policy bits. |
-| **Pool Backing** | Bootstrap arena layout validates bitmap + pool disjoint, **producer's root in pool** (BootstrapMemoryLayout.h:76–81). PMM validates bitmap backing non-USABLE (PhysicalMemoryManager.cpp:228–258). VMM pool allocator skips **kernel's** root (m_root_physical), allocates all clone pages (including new kernel root) from pool. Post-activation validator re-proves every intermediate table in pool. **Non-root producer tables and leaf frames are separate producer allocations outside the pool.** |
+| **Pool Backing** | Bootstrap arena layout validates bitmap + pool disjoint, **producer's root in pool** (BootstrapMemoryLayout.h:76–81). PMM validates bitmap backing non-USABLE (PhysicalMemoryManager.cpp:228–258). VMM pool allocator skips **kernel's** root (m_root_physical), allocates all clone pages (including new kernel root) from pool. Post-activation validator re-proves every intermediate table in pool. |
 | **Large-Page Rejection** | Analyzer doesn't emit large pages. Kernel `CloneTable`/`EnsureTable`/`MapPage` all reject `EntryLargePage`. |
 | **Canonical Address Enforcement** | All validation gates use `IsCanonical` / `IsCanonicalRange` (sign-bit check, no cross-hole ranges). |
 | **Single-Core Atomicity** | `UnmapRange` disables local interrupts, validates full range before any PTE write, protects stack/caller/method continuation addresses. |
@@ -338,16 +327,16 @@ The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c
 
 | Decision | Current State | Notes |
 |----------|---------------|-------|
-| **Large Page Support** | Explicitly rejected everywhere. | Kernel VMM is 4 KiB-only. Adding 2 MiB/1 GiB support would require changes to `CloneTable`, `CompareTables`, `EnsureTable`, `MapPage`, analyzer. |
-| **PCID / LA57 / 5-Level Paging** | Refused at activation (`ValidateActiveKernelOwnedAddressSpace` checks CR4.LA57=0, CR4.PCIDE=0). | No path to enable without redesign of recursive mapping and pool tracking. |
-| **Future-Growth Pool Reserve** | Not included in analyzer budget (`BootstrapPoolMinimumPages` is clone-only minimum). | Pool creation policy (in `Initialize`) must add reserve explicitly. Current `Initialize` passes `arena.PageTablePoolSize` as-is from producer. **No finite bound on post-activation growth** — `MapPage` allocates on-demand via `EnsureTable`/`AllocateTable` until pool exhaustion. Reserve is a heuristic, not a derived limit. |
-| **SMP / Multi-CPU Page-Table Sync** | Not addressed. `UnmapRange` assumes single-core with interrupts disabled. | `InvalidatePage` uses `__invlpg` (local only). No IPI shootdown, no shared PTE locking. |
-| **v4 Protocol Resource Reclamation** | v4 resource map validated for backing only; `WINOS_BOOT_RELEASE_*` conditions not acted upon. | Kernel treats v4 as diagnostic metadata. No reclamation of producer-owned pages implemented. |
+| **Large Page Support** | Explicitly rejected everywhere. | Kernel VMM is 4 KiB-only. |
+| **PCID / LA57 / 5-Level Paging** | Refused at activation (`ValidateActiveKernelOwnedAddressSpace` checks CR4.LA57=0, CR4.PCIDE=0). | No path to enable without redesign. |
+| **Future-Growth Pool Reserve** | Not included in analyzer budget (`BootstrapPoolMinimumPages` is clone-only minimum). | Pool creation policy must add reserve explicitly. |
+| **SMP / Multi-CPU Page-Table Sync** | Not addressed. `UnmapRange` assumes single-core with interrupts disabled. | No IPI shootdown implemented. |
+| **v4 Protocol Resource Reclamation** | v4 resource map validated for backing only; release conditions not acted upon. | Kernel treats v4 as diagnostic metadata. |
 | **Framebuffer Transition to Driver** | Framebuffer pages remain in kernel page tables with `CacheDisable`. | Graphics driver takeover protocol not specified. |
-| **Page-Table Page Reclamation** | `UnmapRange` explicitly does **not** reclaim intermediate table pages (VirtualMemoryManager.h:60–62). | Pool fragmentation over time; no compaction or free-list for table pages. |
-| **Transition Stack Guard Pages** | **Implemented by producer, not mapped.** `WinOSAltAllocateTransitionStack` allocates 1 lower + 1 upper guard page; only 64 usable pages identity-mapped. Kernel validation covers usable range only. | Guard pages remain allocated (reserved in memory map) but never mapped. |
-| **Kernel Stack Guard Pages** | Not implemented. Kernel stack validated as present+writable+NX but no guard page at bottom. | Could add via `UnmapPage` at `KernelStackBase - 4096` after activation. Current producer allocation does not reserve guard page. |
-| **Memory Map Growth Handling** | Producer memory map is static snapshot at `ExitBootServices`. | No hot-plug or runtime memory map update path. |
+| **Page-Table Page Reclamation** | `UnmapRange` explicitly does **not** reclaim intermediate table pages (VirtualMemoryManager.h:60–62). | Pool fragmentation over time; no compaction. |
+| **Transition Stack Guard Pages** | Allocated by producer (66 pages: 1 lower, 64 usable, 1 upper), but **mapping omission verification** is pending. | Guard pages remain reserved in memory map. |
+| **Kernel Stack Guard Pages** | Not implemented. Kernel stack validated as present+writable+NX but no guard page at bottom. | Could add via `UnmapPage` at `KernelStackBase - 4096`. |
+| **Memory Map Growth Handling** | Producer memory map is static snapshot at `ExitBootServices`. | No hot-plug path. |
 
 ### D.3  Cross-Cutting Invariants to Audit on Any Change
 
@@ -360,4 +349,12 @@ The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c
 
 ---
 
-**End of Inventory.** This document reflects the codebase state as of the second-architect review baseline. Any change to mapping topology, validation gates, or pool policy must update the corresponding section above.
+## Part E — Unresolved Implementation Prerequisites
+
+Before any page-table writer or dynamic memory modification code is implemented, the following prerequisites remain:
+1. **Producer Guard-Page Mapping Verification:** Verify that the EFI producer actually omits the transition-stack guard pages from its page tables.
+2. **Kernel Stack Guard Page Allocation:** Implement post-activation guard page unmapping (`UnmapPage`) for the kernel stack bottom.
+3. **VMM MapPage Quota / Growth Policy:** Establish a finite quota or pre-allocation policy for post-activation page-table pool consumption to prevent uncontrolled pool exhaustion.
+4. **PE Section Merging Strategy:** Define standard merging rules for PE sections if section count approaches the 64-range analyzer limit.
+
+**End of Inventory.**
