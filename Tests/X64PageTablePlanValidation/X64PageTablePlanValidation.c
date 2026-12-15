@@ -57,6 +57,31 @@ int main(void)
         budget.KernelClonePagesRequired == 3 &&
         budget.BootstrapPoolMinimumPages == 5);
 
+    {
+        uint64_t pool_pages = 0;
+        WINOS_ALT_X64_TABLE_BUDGET overflow_budget = budget;
+
+        CHECK("release-bootstrap-pool-has-no-extra-reserve",
+            WinOSAltX64CalculateBootstrapPoolPages(
+                &budget,
+                WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES,
+                &pool_pages) && pool_pages == 5);
+        CHECK("debug-bootstrap-pool-includes-derived-test-reserve",
+            WinOSAltX64CalculateBootstrapPoolPages(
+                &budget,
+                WINOS_ALT_X64_BOOTSTRAP_DEBUG_STARTUP_TEST_RESERVE_PAGES,
+                &pool_pages) && pool_pages == 35);
+        CHECK("bootstrap-pool-capacity-rejects-overflow",
+            (overflow_budget.BootstrapPoolMinimumPages = UINT64_MAX,
+             !WinOSAltX64CalculateBootstrapPoolPages(
+                 &overflow_budget, 1, &pool_pages)));
+        CHECK("bootstrap-pool-capacity-rejects-null-arguments",
+            !WinOSAltX64CalculateBootstrapPoolPages(
+                NULL, 0, &pool_pages) &&
+            !WinOSAltX64CalculateBootstrapPoolPages(
+                &budget, 0, NULL));
+    }
+
     ranges[0] = Range(0x1FF000, 0x300000, 0x2000, rw_nx);
     status = Analyze(ranges, 1, &budget);
     CHECK("cross-2m-boundary-plan-accepted", status == WINOS_ALT_X64_PLAN_OK);
