@@ -240,10 +240,14 @@ Each required mapping is identified by its logical role, the structure that desc
 - **Pre-activation**: `2 (producer root donated to pool + candidate kernel root allocated separately) + ExternalPagesRequired` pages consumed deterministically by clone. The producer root occupies a pool page but is not a clone destination; `AllocateTable` skips it.
 - **Post-activation**: Each *new* virtual mapping that crosses an unmapped page-table boundary consumes 1 pool page per missing level (max 3: PDPT→PD→PT). First mapping in a new 512 GiB region (PML4 index) consumes 3 pages; subsequent in same PDPT consume ≤2, etc.
 
-**Bounded Reserve Analysis**:
-- **No useful workload-derived reserve can be proven** while `MapPage` has no quota.
-- **Hard Limit**: The pool and address space are finite; pool exhaustion (`AllocateTable` returning false) is the current hard limit.
-- **Separation**: This is strictly separated from the producer's external table-store reserve.
+**Debug Startup-Test Reserve (source-derived)**:
+- Before `BuildKernelOwnedAddressSpace`, Debug tests create 15 distinct intermediate producer tables: 9 under `0x0000600000000000` (including 2 MiB, 1 GiB and 512 GiB boundary paths), 3 under `0xFFFF800000000000`, and 3 under `0x0000500000000000`.
+- These 15 source tables are allocated from the bootstrap pool by `EnsureTable`; the subsequent clone allocates 15 destination tables from the same pool.
+- The Debug tests after CR3 activation repeat those same virtual-address hierarchies. They therefore consume **zero additional intermediate tables**; the earlier source tables are already present in the cloned hierarchy.
+- Debug-only additional reserve = **15 + 15 = 30 pages**. Debug total = `BootstrapPoolMinimumPages + 30` = `32 + ExternalPagesRequired`.
+- Release excludes `WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS`, so the additional startup-test reserve is **0**; Release total remains `2 + ExternalPagesRequired`.
+- This does not create a general runtime-growth reserve. `MapPage` remains bounded only by pool exhaustion until a separate quota/policy is designed.
+- **Separation**: the 30-page Debug reserve is inside the bootstrap pool and is unrelated to the external producer table-store reserve.
 
 ---
 
@@ -329,7 +333,7 @@ The test harness (`Tests/X64PageTablePlanValidation/X64PageTablePlanValidation.c
 |----------|---------------|-------|
 | **Large Page Support** | Explicitly rejected everywhere. | Kernel VMM is 4 KiB-only. |
 | **PCID / LA57 / 5-Level Paging** | Refused at activation (`ValidateActiveKernelOwnedAddressSpace` checks CR4.LA57=0, CR4.PCIDE=0). | No path to enable without redesign. |
-| **Future-Growth Pool Reserve** | Not included in analyzer budget (`BootstrapPoolMinimumPages` is clone-only minimum). | Pool creation policy must add reserve explicitly. |
+| **Bootstrap Pool Reserve** | Clone-only minimum plus explicit configuration reserve. | Debug startup tests require +30 pages; Release requires +0. General runtime growth remains deferred. |
 | **SMP / Multi-CPU Page-Table Sync** | Not addressed. `UnmapRange` assumes single-core with interrupts disabled. | No IPI shootdown implemented. |
 | **v4 Protocol Resource Reclamation** | v4 resource map validated for backing only; release conditions not acted upon. | Kernel treats v4 as diagnostic metadata. |
 | **Framebuffer Transition to Driver** | Framebuffer pages remain in kernel page tables with `CacheDisable`. | Graphics driver takeover protocol not specified. |
