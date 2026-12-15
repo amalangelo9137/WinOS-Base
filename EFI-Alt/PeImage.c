@@ -321,7 +321,6 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
     size_t output_index = 0;
     uint32_t header_page_end;
     uint64_t leaf_flags;
-    uint64_t virtual_end;
     bool overflow;
 
     if (OutputCount != NULL)
@@ -341,11 +340,11 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
     if (overflow)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
 
-    /* SectionAlignment and FileAlignment bounds already validated in
-     * InspectFile, but re-verify SizeOfImage/SizedOfHeaders consistency. */
+    /* Re-verify the image and section-alignment invariants from the plan. */
     if (Plan->SizeOfImage == 0 || Plan->SizeOfHeaders == 0 ||
-        Plan->SectionAlignment == 0 ||
-        (Plan->SectionAlignment & (Plan->SectionAlignment - 1U)) != 0)
+        Plan->SectionAlignment < WINOS_ALT_PE_PAGE_SIZE ||
+        (Plan->SectionAlignment & (Plan->SectionAlignment - 1U)) != 0 ||
+        (Plan->SectionAlignment & (WINOS_ALT_PE_PAGE_SIZE - 1U)) != 0)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
     if (Plan->SizeOfHeaders > Plan->SizeOfImage)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
@@ -424,8 +423,6 @@ WINOS_ALT_PE_RESULT WinOSAltPeBuildMappingRanges(
             sec->PageEnd <= sec->PageStart ||
             sec->PageEnd > Plan->SizeOfImage)
             return WINOS_ALT_PE_INVALID_SECTION;
-
-        virtual_end = sec->PageEnd;
 
         uint64_t virtual_base = LoadedImageVirtualBase + sec->PageStart;
         uint64_t physical_base = LoadedImagePhysicalBase + sec->PageStart;
