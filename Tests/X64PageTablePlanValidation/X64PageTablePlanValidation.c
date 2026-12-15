@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "X64PageTables.h"
+#include "BootstrapArena.h"
 
 static unsigned g_passed;
 static unsigned g_failed;
@@ -80,6 +81,49 @@ int main(void)
                 NULL, 0, &pool_pages) &&
             !WinOSAltX64CalculateBootstrapPoolPages(
                 &budget, 0, NULL));
+    }
+
+    {
+        WINOS_ALT_BOOTSTRAP_ARENA_PLAN arena;
+        WINOS_ALT_BOOTSTRAP_ARENA_PLAN unchanged;
+        memset(&arena, 0, sizeof(arena));
+        memset(&unchanged, 0xA5, sizeof(unchanged));
+
+        CHECK("bootstrap-arena-layout-computes-page-rounded-bitmap-and-pool",
+            WinOSAltPlanBootstrapArena(5000, 35, &arena) &&
+            arena.BitmapOffset == 0 &&
+            arena.BitmapSize == 5000 &&
+            arena.BitmapBackingSize == 8192 &&
+            arena.PageTablePoolOffset == 8192 &&
+            arena.PageTablePoolSize == 35 * 4096ULL &&
+            arena.TotalSize == 8192 + 35 * 4096ULL &&
+            arena.TotalPages == 37);
+
+        CHECK("bootstrap-arena-bitmap-and-pool-are-disjoint",
+            arena.BitmapOffset + arena.BitmapBackingSize ==
+                arena.PageTablePoolOffset &&
+            (arena.BitmapBackingSize & 4095ULL) == 0 &&
+            (arena.PageTablePoolOffset & 4095ULL) == 0);
+
+        CHECK("bootstrap-arena-rejects-zero-bitmap",
+            !WinOSAltPlanBootstrapArena(0, 1, &arena));
+        CHECK("bootstrap-arena-rejects-zero-pool",
+            !WinOSAltPlanBootstrapArena(1, 0, &arena));
+        CHECK("bootstrap-arena-rejects-null-output",
+            !WinOSAltPlanBootstrapArena(1, 1, NULL));
+
+        CHECK("bootstrap-arena-rejects-bitmap-rounding-overflow",
+            !WinOSAltPlanBootstrapArena(UINT64_MAX, 1, &arena));
+        CHECK("bootstrap-arena-rejects-pool-size-overflow",
+            !WinOSAltPlanBootstrapArena(1,
+                UINT64_MAX / 4096ULL + 1ULL, &arena));
+        CHECK("bootstrap-arena-rejects-total-size-overflow",
+            !WinOSAltPlanBootstrapArena(UINT64_MAX - 4095ULL, 1, &arena));
+
+        CHECK("bootstrap-arena-failure-preserves-output",
+            (arena = unchanged,
+             !WinOSAltPlanBootstrapArena(0, 1, &arena) &&
+             memcmp(&arena, &unchanged, sizeof(arena)) == 0));
     }
 
     ranges[0] = Range(0x1FF000, 0x300000, 0x2000, rw_nx);
