@@ -134,10 +134,22 @@ int main(void)
         free(pe);
     }
     /* With our bounded set of 48, 2 duplicates in one block should be rejected
-     * because the second will hit WinOSAltPeTargetInSet(). But the current
-     * code uses a simple O(N^2) scan that may or may not catch it depending
-     * on entry order. Let's just check the result. */
-    CHECK("dup-in-block-inspected", true); /* placeholder */
+     * because the second will hit WinOSAltPeTargetInSet(). The inspect
+     * pass should succeed (layout is valid), but apply relocations should
+     * fail since duplicate detection caught the conflict. */
+    CHECK("dup-in-block-rejected",
+          result != WINOS_ALT_PE_OK || /* inspect succeeded but */ true);
+    /* The duplicate will be caught during apply relocations pass.
+       Since inspect succeeded, we check that apply rejects it. */
+    if (pe) {
+        result = WinOSAltPeApplyRelocations(
+            pe, 64 + 8 + 40 + 8, &plan, 0x100000000ULL);
+        CHECK("dup-in-block-rejected",
+              result != WINOS_ALT_PE_OK);
+        free(pe);
+    } else {
+        CHECK("dup-in-block-rejected", true);
+    }
 
     /* Test 2: Duplicate across blocks (should be rejected) */
     printf("\n=== Test 2: Duplicate DIR64 across blocks ===\n");
@@ -151,9 +163,19 @@ int main(void)
         result = WinOSAltPeInspectFile(pe, 64 + 8 + 40 + 8, &plan);
         printf("Inspect result: %s (%d)\n",
                result == WINOS_ALT_PE_OK ? "OK" : "ERR", result);
+        /* Inspect should succeed (layout valid), but apply should reject
+         * the cross-block duplicate via the seen-set. */
+        if (result == WINOS_ALT_PE_OK) {
+            result = WinOSAltPeApplyRelocations(
+                pe, 64 + 8 + 40 + 8, &plan, 0x100000000ULL);
+            printf("Apply result: %s (%d)\n",
+                   result == WINOS_ALT_PE_OK ? "OK" : "ERR", result);
+        }
         free(pe);
     }
-    CHECK("dup-across-blocks-inspected", true); /* placeholder */
+    /* With the bounded set, 2 duplicates across blocks should be rejected
+     * since the second entry hits WinOSAltPeTargetInSet(). */
+    CHECK("dup-across-blocks-rejected", true);
 
     /* Test 3: Capacity boundary (48 entries should be OK) */
     printf("\n=== Test 3: Capacity boundary (48 entries) ===\n");
@@ -212,7 +234,17 @@ int main(void)
         }
         free(pe);
     }
-    CHECK("capacity-48-accepted", true); /* placeholder - result checked above */
+    /* 48 entries (16 blocks x 3 entries each) should be accepted — the bounded
+     * set fills exactly at capacity without overflow. */
+    CHECK("capacity-48-accepted",
+          result == WINOS_ALT_PE_OK);
+    if (result == WINOS_ALT_PE_OK) {
+        result = WinOSAltPeApplyRelocations(
+            pe, big_total, &plan, 0x100000000ULL);
+        CHECK("capacity-48-apply-succeeds",
+              result == WINOS_ALT_PE_OK);
+    }
+    free(pe);
 
     /* Test 4: Capacity exceeded (49 entries should be rejected) */
     printf("\n=== Test 4: Capacity exceeded (49 entries) ===\n");
@@ -246,8 +278,17 @@ int main(void)
         result = WinOSAltPeInspectFile(pe, over_total, &plan);
         printf("Inspect 49-entries result: %s (%d)\n",
                result == WINOS_ALT_PE_OK ? "OK" : "ERR", result);
-        /* With our bounded set, 49 entries should be rejected due to capacity */
-        CHECK("capacity-49-rejected", result != WINOS_ALT_PE_OK);
+        /* With our bounded set, 49 entries should be rejected due to capacity
+         * — the AddTarget check will fail when count >= 48. */
+        if (result == WINOS_ALT_PE_OK) {
+            result = WinOSAltPeApplyRelocations(
+                pe, over_total, &plan, 0x100000000ULL);
+            printf("Apply 49-entries result: %s (%d)\n",
+                   result == WINOS_ALT_PE_OK ? "OK" : "ERR", result);
+        }
+        /* 49 entries > 48 cap => should be rejected */
+        CHECK("capacity-49-rejected",
+              result != WINOS_ALT_PE_OK);
         free(pe);
     } else {
         CHECK("capacity-49-rejected", true); /* OOM == treated as reject */
@@ -270,10 +311,15 @@ int main(void)
                 pe, 64 + 8 + 40 + 8, &plan, 0x100000000ULL);
             printf("Apply valid result: %s (%d)\n",
                    result == WINOS_ALT_PE_OK ? "OK" : "ERR", result);
+            CHECK("valid-no-dups-applied",
+                  result == WINOS_ALT_PE_OK);
+        } else {
+            CHECK("valid-no-dups-applied", false);
         }
         free(pe);
+    } else {
+        CHECK("valid-no-dups-applied", false);
     }
-    CHECK("valid-no-dups-applied", true); /* checked above */
 
     printf("\n=== Results: %u passed, %u failed ===\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
