@@ -1,0 +1,142 @@
+#include <Uefi.h>
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "BootstrapArena.h"
+#include "BootstrapArenaUefi.h"
+
+#define TEST_PAGE_SIZE 4096ULL
+
+static UINT8 gArenaMemory[8 * TEST_PAGE_SIZE];
+static EFI_PHYSICAL_ADDRESS gReturnedAddress;
+static EFI_PHYSICAL_ADDRESS gExpectedCeiling;
+static EFI_ALLOCATE_TYPE gObservedType;
+static EFI_MEMORY_TYPE gObservedMemoryType;
+static UINTN gObservedPages;
+static UINTN gFreeCalls;
+static EFI_STATUS gAllocateStatus;
+static BOOLEAN gReturnMisaligned;
+
+static EFI_STATUS EFIAPI MockAllocatePages(
+    EFI_ALLOCATE_TYPE Type,
+    EFI_MEMORY_TYPE MemoryType,
+    UINTN Pages,
+    EFI_PHYSICAL_ADDRESS* Memory)
+{
+    gObservedType = Type;
+    gObservedMemoryType = MemoryType;
+    gObservedPages = Pages;
+    gExpectedCeiling = *Memory;
+    if (EFI_ERROR(gAllocateStatus))
+        return gAllocateStatus;
+
+    *Memory = gReturnedAddress + (gReturnMisaligned ? 1ULL : 0ULL);
+    return EFI_SUCCESS;
+}
+
+static EFI_STATUS EFIAPI MockFreePages(
+    EFI_PHYSICAL_ADDRESS Memory,
+    UINTN Pages)
+{
+    (void)Memory;
+    (void)Pages;
+    ++gFreeCalls;
+    return EFI_SUCCESS;
+}
+
+static int gFailures;
+
+#define CHECK(Name, Expression) do { \
+    if (Expression) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
+} while (0)
+
+static void ResetMocks(void)
+{
+    memset(gArenaMemory, 0xA5, sizeof(gArenaMemory));
+    gReturnedAddress = (EFI_PHYSICAL_ADDRESS)(UINTN)gArenaMemory;
+    gExpectedCeiling = 0;
+    gObservedType = AllocateAnyPages;
+    gObservedMemoryType = EfiReservedMemoryType;
+    gObservedPages = 0;
+    gFreeCalls = 0;
+    gAllocateStatus = EFI_SUCCESS;
+    gReturnMisaligned = FALSE;
+}
+
+int main(void)
+{
+    EFI_BOOT_SERVICES services;
+    WINOS_ALT_BOOTSTRAP_ARENA_PLAN plan;
+    WINOS_ALT_BOOTSTRAP_ARENA arena;
+    EFI_STATUS status;
+    UINTN i;
+
+    memset(&services, 0, sizeof(services));
+    services.AllocatePages = MockAllocatePages;
+    services.FreePages = MockFreePages;
+
+    CHECK("planner produces valid layout",
+        WinOSAltPlanBootstrapArena(5000, 2, &plan));
+
+    ResetMocks();
+    memset(&arena, 0xCC, sizeof(arena));
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("allocation succeeds", status == EFI_SUCCESS);
+    CHECK("uses AllocateMaxAddress", gObservedType == AllocateMaxAddress);
+    CHECK("uses EfiLoaderData", gObservedMemoryType == EfiLoaderData);
+    CHECK("requests exact planned page count",
+        gObservedPages == (UINTN)plan.TotalPages);
+    CHECK("uses exclusive-limit-minus-one ceiling",
+        gExpectedCeiling == 0x00007FFFFFFFFFFFULL);
+    CHECK("records returned physical base",
+        arena.PhysicalBase == gReturnedAddress);
+    CHECK("records allocation page count",
+        arena.AllocationPages == (UINTN)plan.TotalPages);
+    CHECK("copies exact layout plan",
+        memcmp(&arena.Plan, &plan, sizeof(plan)) == 0);
+    for (i = 0; i < (UINTN)plan.TotalSize; ++i) {
+        if (gArenaMemory[i] != 0)
+            break;
+    }
+    CHECK("zeroes complete allocated arena", i == (UINTN)plan.TotalSize);
+
+    ResetMocks();
+    gAllocateStatus = EFI_OUT_OF_RESOURCES;
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("allocation failure propagates",
+        status == EFI_OUT_OF_RESOURCES);
+    CHECK("allocation failure leaves cleared descriptor",
+        arena.AllocationPages == 0 && arena.PhysicalBase == 0);
+
+    ResetMocks();
+    gReturnMisaligned = TRUE;
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("misaligned firmware result rejected",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("invalid allocation is rolled back", gFreeCalls == 1);
+
+    ResetMocks();
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x1000ULL, &plan, &arena);
+    CHECK("insufficient physical limit rejected",
+        status == EFI_OUT_OF_RESOURCES);
+    CHECK("no allocation attempted for insufficient limit",
+        gObservedPages == 0);
+
+    ResetMocks();
+    plan.TotalSize += TEST_PAGE_SIZE;
+    status = WinOSAltAllocateBootstrapArena(
+        &services, 0x0000800000000000ULL, &plan, &arena);
+    CHECK("inconsistent plan rejected", status == EFI_INVALID_PARAMETER);
+    CHECK("inconsistent plan makes no allocation", gObservedPages == 0);
+
+    printf("BootstrapArenaUefiValidation: %s (%d failures)\n",
+        gFailures == 0 ? "PASS" : "FAIL", gFailures);
+    return gFailures == 0 ? 0 : 1;
+}
