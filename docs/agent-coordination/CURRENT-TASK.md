@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED by Claude; Gemini's four blockers resolved. The isolated stack-trampoline harness passed its owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` now contains transition-stack, PE inspection/relocation, and PE image-loader source primitives. These remain source-only: no alternate EFI application project, integrated producer, build, or runtime validation exists yet.
+**Status:** Design APPROVED. The isolated stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` contains transition-stack, PE inspection/relocation, PE image-loader, mapping-plan, and bootstrap-arena layout primitives. These remain source-only: no alternate EFI application project, UEFI page allocator, integrated producer, build, or runtime validation exists yet.
 
 ## Current authorization and immediate next step
 
@@ -15,7 +15,9 @@
 - The alternate project must not import `WinOS.props`, reuse the current EFI project's output/intermediate paths, or execute its post-build copy to the default boot path.
 - Isolated test harness: `Tests/UEFIStackTrampoline/StackTrampolineTest.c`, `StackTrampolineTest.asm`, and `UEFIStackTrampolineTest.vcxproj`; build with `Build-StackTrampoline-Test.cmd`. The harness switches to a 256 KiB owned stack, calls AllocatePages/GetMemoryMap through explicit ABI wrappers, records call-site RSP values, verifies shadow/stack-argument/local-frame bounds, and checks RBX/RBP/RDI/RSI/R12–R15 sentinels. The wrappers carry unwind metadata; the test-only stack-switch interval is explicitly non-unwindable and contains no exception path.
 - The build script captures the local default EFI SHA-256 before/after the isolated build and emits linked disassembly when `dumpbin` is available. After runtime testing, run `Verify-StackTrampoline-DefaultEFI.cmd` to compare against the pre-build baseline.
-- Immediate next action: obtain Claude's focused follow-up review of `EFI-Alt/PeImage.h`, `PeImage.c`, `PeLoader.h`, and `PeLoader.c` after the PE-loader review amendments. The standalone stack-trampoline test is closed; do not repeat it.
+- The PE loader and mapping-plan work are closed at their current source/test gates. Do not repeat the standalone stack-trampoline test.
+- **Current task: Bootstrap Arena Integration (11C-1).** Added a pure `WinOSAltPlanBootstrapArena` layout planner and extended `Tests/X64PageTablePlanValidation` with arithmetic, alignment, disjointness, overflow, and failure-atomicity checks. The validation project now compiles `EFI-Alt/BootstrapArena.c`.
+- Owner action: run `Tests\\X64PageTablePlanValidation` in Debug and Release. The arena planner is not yet an EFI allocator. After tests pass, the next step is a separately reviewed UEFI allocation wrapper that allocates exactly `TotalPages` contiguous pages, reserves the whole arena as non-USABLE, selects the producer root page inside the pool, and publishes the v3 offsets without touching the existing producer.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
 ## Direction and scope
