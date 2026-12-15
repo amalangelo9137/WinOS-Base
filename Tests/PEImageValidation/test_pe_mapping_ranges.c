@@ -85,6 +85,21 @@ int main(void)
               ranges[1].LeafFlags == WINOS_ALT_X64_PTE_PRESENT);
     }
 
+    printf("\n=== Test 1b: Non-page-aligned headers round up within image ===\n");
+    {
+        uint32_t vas[] = { 0x1000 };
+        uint32_t vs[] = { 0x1000 };
+        uint32_t ch[] = { 0x60000020 };
+        MakeTestPlan(&plan, 1, vas, vs, ch);
+        plan.SizeOfHeaders = 0x600;
+
+        result = WinOSAltPeBuildMappingRanges(&plan, virtual_base, physical_base,
+                                               ranges, 97, &count);
+        CHECK("unaligned-header-size-success", result == WINOS_ALT_PE_OK);
+        CHECK("unaligned-header-rounded-length",
+              result == WINOS_ALT_PE_OK && ranges[0].Length == 0x1000);
+    }
+
     printf("\n=== Test 2: RX section (.text) ===\n");
     {
         uint32_t vas[] = { 0x1000 };
