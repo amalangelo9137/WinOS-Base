@@ -12,6 +12,21 @@ static BOOLEAN VerifyAddNoOverflow(UINT64 A, UINT64 B, UINT64* End)
     return TRUE;
 }
 
+static BOOLEAN VerifyRangesOverlap(
+    UINT64 ABase,
+    UINT64 ALength,
+    UINT64 BBase,
+    UINT64 BLength)
+{
+    UINT64 a_end;
+    UINT64 b_end;
+    if (ALength == 0 || BLength == 0 ||
+        !VerifyAddNoOverflow(ABase, ALength, &a_end) ||
+        !VerifyAddNoOverflow(BBase, BLength, &b_end))
+        return TRUE;
+    return ABase < b_end && BBase < a_end;
+}
+
 static BOOLEAN VerifyExpectedPage(
     const WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST* Build,
     UINT64 VirtualAddress,
@@ -116,6 +131,8 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
     UINT64 actual_leaves = 0;
     UINT64 i, j, k, m;
     UINT64 arena_end;
+    UINT64 bitmap_base;
+    UINT64 bitmap_end;
     UINT64 previous = 0;
 
     if (Request == NULL || Request->BuildRequest == NULL ||
@@ -162,8 +179,6 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
         Request->OwnershipBitmapSize < required_bitmap_size)
         return WINOS_ALT_X64_VERIFY_INVALID_ARGUMENT;
     used_bitmap = Request->OwnershipBitmap;
-    for (i = 0; i < required_bitmap_size; ++i)
-        used_bitmap[i] = 0;
 
     if (build->Arena->AllocationPages == 0 ||
         (UINT64)build->Arena->AllocationPages >
@@ -189,6 +204,21 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
             return WINOS_ALT_X64_VERIFY_INVALID_STORE;
         previous = physical;
     }
+
+    bitmap_base = (UINT64)(UINTN)used_bitmap;
+    if (!VerifyAddNoOverflow(bitmap_base, required_bitmap_size, &bitmap_end) ||
+        VerifyRangesOverlap(bitmap_base, required_bitmap_size,
+            (UINT64)build->Arena->PhysicalBase,
+            arena_end - (UINT64)build->Arena->PhysicalBase))
+        return WINOS_ALT_X64_VERIFY_INVALID_ARGUMENT;
+    for (i = 0; i < store->PageCount; ++i) {
+        if (VerifyRangesOverlap(bitmap_base, required_bitmap_size,
+                (UINT64)store->Pages[i].VirtualAddress,
+                WINOS_ALT_X64_PAGE_SIZE))
+            return WINOS_ALT_X64_VERIFY_INVALID_ARGUMENT;
+    }
+    for (i = 0; i < required_bitmap_size; ++i)
+        used_bitmap[i] = 0;
 
     for (i = 0; i < Request->ForbiddenRangeCount; ++i) {
         UINT64 end;
