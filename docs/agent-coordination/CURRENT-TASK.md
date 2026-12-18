@@ -635,3 +635,22 @@ Optional suggestions N1–N4 are not required for §5.1 closure:
 **Validation distinction:** Claude's source review approves the code and test coverage. Owner-run Debug/Release build and execution output for the new host harness has not yet been recorded; do not mark the harness build/runtime validated until that output is supplied.
 
 Next subsystem: design and implement the independent four-level page-table builder under §5.2. First inspect the full approved §5.2 contract and define its mapping-plan/table-budget interfaces before writing builder code. Keep CPU-state module unchanged unless a real defect is found.
+
+
+## Current task — 11C-4: Producer Root Page Selection and Ownership
+
+**Source implementation added; owner Debug/Release validation pending.**
+
+Added:
+- `EFI-Alt/BootstrapRoot.h`
+- `EFI-Alt/BootstrapRoot.c`
+
+The selector deterministically reserves page index zero of the bootstrap arena's page-table pool as the producer PML4 root. It records the root physical and virtual addresses, pool base/extent/page count, page index, and selected state. The root is identity-addressed and the selected page is already zeroed by the arena allocator; this task does not write page-table entries.
+
+The validator re-derives the arena/pool bounds and checks that the record still identifies exactly pool page zero, that the root remains within the pool, and that physical and virtual root addresses are identical. Malformed arena layout or tampered ownership metadata fails closed.
+
+The existing `BootstrapArenaUefiValidation` host harness now includes root-selection tests and compiles `BootstrapRoot.c`. Coverage includes successful deterministic selection, identity mapping, pool ownership metadata, altered root address/index/pool metadata, unselected records, malformed arena layouts, lower-canonical-boundary rejection, and null arguments.
+
+**Strict separation:** only the selected root page is a live producer page-table page inside the bootstrap pool. Every non-root live hierarchy page remains assigned to the external producer table store in the later 11D builder. The remaining pool pages are reserved for kernel VMM use. No page-table writer, external allocation, recursive entry, or v3 publication is implemented here.
+
+Next: owner Debug and Release build/run of `BootstrapArenaUefiValidation`. Do not close 11C-4 or begin 11C-5 until both configurations pass.
