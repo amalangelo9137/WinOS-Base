@@ -666,3 +666,20 @@ The caller owns actual UEFI page allocation. `WinOSAltAdoptMapBuffer` records a 
 The dedicated `Tests/MapBufferPreparationValidation` harness covers required-size ceiling division, explicit headroom, page rounding, arithmetic overflow, larger growth planning, descriptor-stride changes, capacity exhaustion, retry against the same buffer, post-latch immutability, and ownership preservation/release policy.
 
 **Validation status:** implementation and host harness committed; owner Debug/Release execution pending. This helper performs no UEFI allocation/free and does not exercise live firmware ordering. The future producer must allocate the planned pages before the latch and coordinate the buffer freeze with the 11E-4 attempt-state transition.
+
+
+## Part Q — Pre-EBS Memory-Map Buffer Preparation (11E-5)
+
+`EFI-Alt/MapBufferPreparation.h/.c` implements the pure sizing and ownership-policy layer for the eventual map buffer.
+
+- The planner uses descriptor-count ceiling division, explicit nonzero growth headroom, checked arithmetic, and 4 KiB page rounding.
+- The caller allocates pages and adopts the resulting page range into an initialized ownership record.
+- The policy validates returned map byte count and descriptor stride, rejects insufficient capacity, and freezes buffer identity/capacity after the monotonic EBS-attempt latch.
+- Pre-latch replacement/release is permitted by policy; post-latch replacement and release are denied. Ownership is cleared only after the caller confirms successful release.
+- The helper makes no UEFI calls and performs no allocation/free.
+
+The dedicated `Tests/MapBufferPreparationValidation` host harness covers sizing, headroom, rounding, overflow, growth planning, malformed stride, capacity exhaustion, stable retry use, latch immutability, and ownership behavior.
+
+**Validation status: CLOSED.** Owner reported both Debug and Release test runs passed.
+
+**Boundary:** this is a validated planner and ownership policy, not an allocator. The next layer must implement real UEFI page allocation, transactional pre-latch growth, rollback ownership, and release. It must not replace or release the buffer after the EBS-attempt latch.
