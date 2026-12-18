@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. An isolated EFI-Alt application scaffold and build/package script are committed; its first Debug/Release build and default-EFI hash-preservation checks are pending. The scaffold deliberately returns EFI_UNSUPPORTED and is not a functioning producer.
 
 ## Current authorization and immediate next step
 
@@ -1028,3 +1028,31 @@ The host harness covers repeated stale-key retries, exact map-key pairing, stabl
 **Validation status: CLOSED.** Owner reported that both Debug and Release runs passed for `Tests/EbsOrchestrationValidation/Run-EbsOrchestrationValidation.cmd`. The mocked orchestration harness validates bounded stale-key retries, exact map-key/snapshot pairing, fixed buffer identity/capacity, strict GetMemoryMap/ExitBootServices operation ordering, all three required reservations, malformed map rejection, retry exhaustion, and terminal error paths.
 
 **Boundary:** this is a mocked host-side orchestration proof, not a live firmware test. It does not add an EFI application, invoke the real firmware service table, change protocol v3, activate v4, or alter PMM reclamation. The original EFI producer remains untouched.
+
+
+## 11F-1 — Isolated EFI-Alt application and build boundary
+
+Added:
+- `EFI-Alt/WinOS-AltEFI.vcxproj`
+- `EFI-Alt/main.c`
+- `Build-AltEFI.cmd`
+
+The project is standalone and does not import `WinOS.default.props`, `WinOS.props`, or `WinOS.DebugFlags.props`. It explicitly configures the EDK-II include/library roots, uses separate `Build/AltEFI/Out/` and `Build/AltEFI/Obj/` directories, targets an EFI Application with the EDK-II `EfiMain` entry shim, and has no post-build action that writes to the existing default EFI path.
+
+The build script:
+- Requires the existing default `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI` artifact to exist.
+- Locates the installed Visual Studio MSBuild through `vswhere`.
+- Builds only the isolated EFI-Alt project for the requested Debug or Release x64 configuration.
+- Packages the output only at `Build/AltEFI/Package/EFI/WinOSAlt/BOOTX64.EFI`.
+- Computes the default EFI SHA-256 before and after the build and fails if it changes.
+
+The initial `UefiMain` is intentionally a fail-closed scaffold returning `EFI_UNSUPPORTED`. No producer components are wired into the entry point yet. The project is not added to `WinOS.sln`, and no default boot path, current EFI source, kernel source, protocol v3 layout, v4 activation, or PMM reclamation policy is changed.
+
+**Owner validation pending.** Run:
+```bat
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+```
+Both must build successfully and report an unchanged default EFI SHA-256. Also retain the alternate artifact hashes/output paths. This validates only the isolated application build boundary, not boot behavior.
+
+**Next after validation:** 11F-2 will connect the independently implemented owned transition-stack allocation and tested one-way stack trampoline to this application, with stack-usage analysis still required before producer review.
