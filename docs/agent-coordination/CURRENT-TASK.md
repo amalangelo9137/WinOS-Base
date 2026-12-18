@@ -1102,7 +1102,7 @@ Acceptance: isolated Debug and Release builds pass; the existing default EFI SHA
 **Explicit blocker carried forward:** record compiler stack-usage/call-graph analysis for the complete eventual pre-EBS path before producer integration review. The design requires measured/derived reachable stack use no greater than 128 KiB within the 256 KiB usable stack (or a larger stack at least twice the measured maximum, page-rounded). 11F-2's placeholder-only path does not close that later measurement gate.
 
 
-## 11F-2 — Owned transition-stack integration (owner build/runtime pending)
+## 11F-2 — Owned transition-stack integration (builds passed; runtime pending)
 
 Implemented in the isolated EFI-Alt application:
 - The project now compiles `TransitionStack.c` and includes `TransitionStack.asm` through the Visual Studio MASM build customizations.
@@ -1114,3 +1114,18 @@ Implemented in the isolated EFI-Alt application:
 **Owner action:** build Debug and Release with `Build-AltEFI.cmd`; preserve and report the default EFI SHA-256. If both build, launch the alternate image only in the disposable QEMU/OVMF test setup and report the exact continuation marker. Do not launch on physical hardware. The terminal continuation intentionally leaves the allocated stack reserved until the VM is discarded.
 
 **Review boundary:** the standalone trampoline harness remains a separate prior test; this integration still requires inspection of the linked disassembly and owner runtime evidence. The full pre-EBS compiler stack-usage/call-graph budget remains an outstanding later acceptance gate.
+
+
+**Owner build result:** Debug and Release builds both succeeded. The owner reports the default EFI SHA-256 remained identical before/after each build:
+
+```text
+8B3F6CD38099EB1B224947091EFCE8D3CE00AA938882947D0C659232D380C83C
+```
+
+Both builds produced alternate EFI SHA-256:
+
+```text
+115A9ADA33CD6A22537209066DA91DB9FA81907517CD0A9452861122B494B0A5
+```
+
+Debug emitted the existing LNK4281 zero-image-base warning; Release emitted no warnings. This is build validation only. The build script's old scaffold note was stale and has been updated. Runtime validation on disposable QEMU/OVMF and linked-disassembly inspection remain open.
