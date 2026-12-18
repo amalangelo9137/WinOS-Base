@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-6 are owner-validated in Debug and Release. The 11E-7 producer-side memory-map/EBS orchestration seam and mocked harness are implemented; owner Debug/Release validation is pending. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -1025,11 +1025,6 @@ Immediately before the first EBS call, the orchestration sets the map-buffer's m
 
 The host harness covers repeated stale-key retries, exact map-key pairing, stable buffer identity/capacity, post-latch operation trace restriction, retry exhaustion, insufficient capacity, descriptor version/stride errors, missing/wrong-type arena/store/map-buffer reservations, non-retryable EBS errors, and pending-cleanup precondition rejection.
 
-**Owner action:** run:
-```bat
-Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug
-Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release
-```
-11E-7 remains open until both configurations pass.
+**Validation status: CLOSED.** Owner reported that both Debug and Release runs passed for `Tests/EbsOrchestrationValidation/Run-EbsOrchestrationValidation.cmd`. The mocked orchestration harness validates bounded stale-key retries, exact map-key/snapshot pairing, fixed buffer identity/capacity, strict GetMemoryMap/ExitBootServices operation ordering, all three required reservations, malformed map rejection, retry exhaustion, and terminal error paths.
 
 **Boundary:** this is a mocked host-side orchestration proof, not a live firmware test. It does not add an EFI application, invoke the real firmware service table, change protocol v3, activate v4, or alter PMM reclamation. The original EFI producer remains untouched.
