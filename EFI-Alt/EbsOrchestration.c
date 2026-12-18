@@ -115,6 +115,8 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
 {
     EFI_STATUS status;
     UINTN attempt;
+    UINT64 map_allocation_bytes;
+    UINT64 map_buffer_end;
 
     if (Result == NULL)
         return EFI_INVALID_PARAMETER;
@@ -130,8 +132,26 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
         MapBuffer->Active.ExitBootServicesAttempted ||
         MapBuffer->PendingCleanupOwned ||
         MapBuffer->Active.CapacityBytes == 0 ||
-        MapBuffer->Active.DescriptorSize == 0 ||
-        MapBuffer->Active.PhysicalBase > (EFI_PHYSICAL_ADDRESS)(~(UINTN)0))
+        MapBuffer->Active.DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        (MapBuffer->Active.DescriptorSize % sizeof(UINT64)) != 0 ||
+        MapBuffer->Active.AllocationPages == 0 ||
+        MapBuffer->Active.AllocationPages >
+            (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
+        (MapBuffer->Active.PhysicalBase & WINOS_ALT_EBS_PAGE_MASK) != 0 ||
+        MapBuffer->Active.PhysicalBase >
+            (EFI_PHYSICAL_ADDRESS)(~(UINTN)0))
+        return EFI_INVALID_PARAMETER;
+
+    map_allocation_bytes = (UINT64)MapBuffer->Active.AllocationPages *
+        WINOS_ALT_EBS_PAGE_SIZE;
+    if (MapBuffer->Active.CapacityBytes > map_allocation_bytes ||
+        map_allocation_bytes > WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT -
+            MapBuffer->Active.PhysicalBase ||
+        map_allocation_bytes > (UINT64)(~(UINTN)0) -
+            (UINTN)MapBuffer->Active.PhysicalBase)
+        return EFI_INVALID_PARAMETER;
+    map_buffer_end = MapBuffer->Active.PhysicalBase + map_allocation_bytes;
+    if (map_buffer_end <= MapBuffer->Active.PhysicalBase)
         return EFI_INVALID_PARAMETER;
 
     for (attempt = 0; attempt < MaxExitAttempts; ++attempt) {
