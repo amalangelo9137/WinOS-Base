@@ -274,13 +274,13 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
                         return WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY;
                     physical = leaf & VERIFY_ADDRESS_MASK;
                     flags = leaf & ~VERIFY_ADDRESS_MASK;
+                    if (VerifyForbidden(Request->ForbiddenRanges,
+                            Request->ForbiddenRangeCount, virtual_address))
+                        return WINOS_ALT_X64_VERIFY_GUARD_MAPPED;
                     if (!VerifyRangeContains(build->MappingRanges,
                             build->MappingRangeCount, virtual_address,
                             physical, flags))
                         return WINOS_ALT_X64_VERIFY_UNEXPECTED_MAPPING;
-                    if (VerifyForbidden(Request->ForbiddenRanges,
-                            Request->ForbiddenRangeCount, virtual_address))
-                        return WINOS_ALT_X64_VERIFY_GUARD_MAPPED;
                     ++actual_leaves;
                 }
             }
