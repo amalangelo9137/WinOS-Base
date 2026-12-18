@@ -19,39 +19,28 @@ EFI_STATUS EFIAPI UefiUnload(VOID)
     return EFI_SUCCESS;
 }
 
-static VOID EFIAPI WinOSAltStackContinuation(VOID* Context)
+static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 {
-    EFI_SYSTEM_TABLE* system_table = (EFI_SYSTEM_TABLE*)Context;
+    const WINOS_ALT_TRANSITION_STACK* stack =
+        (const WINOS_ALT_TRANSITION_STACK*)Context;
     volatile UINT8 stack_probe = 0;
     const UINT64 probe_address = (UINT64)(UINTN)&stack_probe;
-    const UINT64 stack_base = gTransitionStack.UsablePhysicalBase;
-    const UINT64 stack_top = gTransitionStack.UsableTop;
-
-    if (system_table != NULL && system_table->ConOut != NULL &&
-        system_table->ConOut->OutputString != NULL) {
-        if (probe_address >= stack_base && probe_address < stack_top) {
-            system_table->ConOut->OutputString(
-                system_table->ConOut,
-                L"WinOS-AltEFI: OWNED TRANSITION STACK REACHED\r\n");
-        } else {
-            system_table->ConOut->OutputString(
-                system_table->ConOut,
-                L"WinOS-AltEFI: TRANSITION STACK VALIDATION FAILED\r\n");
-        }
+    if (stack == NULL || !stack->AllocationOwned ||
+        probe_address < stack->UsablePhysicalBase ||
+        probe_address >= stack->UsableTop) {
+        return EFI_COMPROMISED_DATA;
     }
 
-    /* The continuation is intentionally terminal in this integration step. */
-    CpuDeadLoop();
-    for (;;) {
-        /* Defensive fallback if the platform's CpuDeadLoop ever returns. */
-    }
+    /* No firmware protocol calls are permitted on the transition stack. */
+    return EFI_SUCCESS;
 }
 
 /*
  * 11F-2 address-safety checkpoint:
  * validate the current CPU paging/address policy, allocate the complete
  * transition-stack extent below both the physical and lower-canonical limits,
- * then enter the terminal placeholder continuation.
+ * then enter a bounded continuation that returns to the original firmware
+ * stack before any firmware protocol is called.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
@@ -96,9 +85,25 @@ EFI_STATUS EFIAPI UefiMain(
         return EFI_COMPROMISED_DATA;
     }
 
-    WinOSAltEnterTransitionStack(
+    status = WinOSAltEnterTransitionStack(
         gTransitionStack.UsableTop,
         WinOSAltStackContinuation,
-        SystemTable,
+        &gTransitionStack,
         &gTransitionStack.OldFirmwareStackPointer);
+
+    /* Firmware console I/O stays on the original firmware stack. */
+    if (SystemTable->ConOut != NULL &&
+        SystemTable->ConOut->OutputString != NULL) {
+        if (EFI_ERROR(status)) {
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                L"WinOS-AltEFI: TRANSITION STACK VALIDATION FAILED\r\n");
+        } else {
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                L"WinOS-AltEFI: OWNED TRANSITION STACK REACHED\r\n");
+        }
+    }
+
+    return status;
 }
