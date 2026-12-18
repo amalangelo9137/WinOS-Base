@@ -781,7 +781,7 @@ Part M of `docs/architecture/INDEPENDENT-PRODUCER-MAPPING-INVENTORY.md` now defi
 - One contiguous `EfiLoaderData` allocation of exactly `Budget.ExternalCapacityPages`, including reserve.
 - `AllocateMaxAddress` bounded by the lesser of the exclusive CPU physical limit and lower-canonical boundary, with checked post-allocation extent validation.
 - A caller-supplied, capacity-checked inventory workspace populated in ascending order with identity-addressed page descriptors.
-- The full allocation is mapped identity `PRESENT | WRITABLE | NX`, retained through handoff, and kept separate from the bootstrap arena.
+- The full allocation is retained through handoff and kept separate from the bootstrap arena. Its pages are not ordinary leaf mappings; kernel traversal uses recursive aliases.
 - A final-map validator requires exactly one containing `EfiLoaderData` descriptor in the exact snapshot used for the EBS attempt.
 - Pre-EBS cleanup rules preserve ownership metadata if `FreePages` rollback fails; after the first EBS attempt, no freeing or other Boot Services calls are allowed.
 
@@ -792,3 +792,21 @@ No source code or tests were changed for 11E-1.
 Implement the Part M contract as an isolated `EFI-Alt` allocation module and focused host harness. Reuse the established bootstrap-arena wrapper patterns where appropriate, but do not merge the external store into the arena or change the existing builder contract. Include allocation, inventory generation, final memory-map reservation validation, and pre-EBS release behavior. Preserve ownership metadata on failed rollback. Add the listed negative and boundary tests, then request owner Debug and Release validation.
 
 Do not create an alternate EFI application or begin full producer orchestration in 11E-2. Keep the existing EFI producer, kernel, v3 ABI, v4 validation-only status, and PMM reclamation policy unchanged.
+## Current task — 11E-2: External Page-Table Store UEFI Allocation Wrapper
+
+**Source and host harness committed; owner Debug/Release validation pending.**
+
+Added:
+- `EFI-Alt/ExternalTableStoreUefi.h`
+- `EFI-Alt/ExternalTableStoreUefi.c`
+- `Tests/ExternalTableStoreUefiValidation/ExternalTableStoreUefiValidation.c`
+- `Tests/ExternalTableStoreUefiValidation/ExternalTableStoreUefiValidation.vcxproj`
+- `Tests/ExternalTableStoreUefiValidation/Run-ExternalTableStoreUefiValidation.cmd`
+
+The wrapper allocates exactly `Budget.ExternalCapacityPages` contiguous `EfiLoaderData` pages, validates the analyzer budget shape and caller inventory capacity, checks the complete range against the CPU/lower-canonical limits and bootstrap arena, zeroes the allocation, and populates a sorted identity-addressed inventory. The final-map validator requires exactly one containing `EfiLoaderData` descriptor and rejects malformed or overlapping coverage. Release is blocked when `ExitBootServicesAttempted` is true; failed `FreePages` calls retain the allocation record.
+
+The inventory workspace remains caller-owned temporary metadata and must be disjoint from the arena and external allocation. The external table pages are **not** added as ordinary leaf mappings: the producer accesses them under the firmware mapping before CR3 activation, and the kernel traverses them through recursive aliases afterward. This keeps the analyzer-derived store capacity non-circular.
+
+**Owner action:** run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Debug` and then `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Release`. Report the result or first failing assertion. Do not begin full producer orchestration until both configurations pass.
+
+**Scope:** no alternate EFI application, existing EFI producer changes, kernel changes, v3 ABI changes, v4 activation, or PMM reclamation.
