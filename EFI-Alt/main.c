@@ -3,6 +3,14 @@
 /* EDK-II application-entry glue metadata. */
 extern CONST UINT32 _gUefiDriverRevision = 0;
 
+/* EDK-II glue symbols referenced by the application entry/library set. */
+CHAR8* gEfiCallerBaseName = "WinOS-AltEFI";
+
+EFI_STATUS EFIAPI UefiUnload(void)
+{
+    return EFI_SUCCESS;
+}
+
 /*
  * EFI-Alt application scaffold.
  *
