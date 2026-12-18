@@ -357,7 +357,7 @@ int main(void)
         &gArena, &gStore, 3, &result);
     CHECK("map buffer must itself be reserved as EfiLoaderData",
         status == EFI_COMPROMISED_DATA);
-    CHECK("missing map-buffer reservation blocks EBS", gExitCalls == 0);
+    CHECK("wrong-type map-buffer reservation blocks EBS", gExitCalls == 0);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
