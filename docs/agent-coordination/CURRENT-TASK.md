@@ -1129,3 +1129,32 @@ Both builds produced alternate EFI SHA-256:
 ```
 
 Debug emitted the existing LNK4281 zero-image-base warning; Release emitted no warnings. This is build validation only. The build script's old scaffold note was stale and has been updated. Runtime validation on disposable QEMU/OVMF and linked-disassembly inspection remain open.
+
+## 11F-2 address-safety follow-up — owner validation pending
+
+The integrated transition-stack allocator now requires the exclusive physical-address limit from a validated WINOS_ALT_CPU_STATE snapshot. UefiMain calls WinOSAltCpuReadAndValidate before allocation and fails closed if the CPU/paging policy is unsupported.
+
+The allocator now:
+- Uses AllocateMaxAddress with EfiLoaderData and exactly 66 contiguous pages.
+- Caps the effective exclusive limit at the lower-canonical boundary 0x0000800000000000, then passes effective_limit - 1 as UEFI's inclusive maximum address.
+- Checks the complete allocation extent, not only its base, against both the CPU physical-address limit and lower-canonical boundary.
+- Records the validated CPU physical-address limit and requires the allocation-ownership flag during normal descriptor validation.
+- Preserves the exact returned base/page count if rollback after a malformed firmware result fails; WinOSAltReleaseTransitionStack can retry that cleanup without losing ownership metadata.
+- Leaves the original EFI producer, kernel, v3 ABI, v4 validation-only policy, and default boot path unchanged.
+
+Added mocked host validation:
+- Tests/TransitionStackValidation/TransitionStackValidation.c
+- Tests/TransitionStackValidation/TransitionStackValidation.vcxproj
+- Tests/TransitionStackValidation/Run-TransitionStackValidation.cmd
+
+Coverage includes allocation mode/type/count/ceiling, the minimum supported physical limit, the lower-canonical boundary, misaligned and out-of-range firmware results, rollback success/failure, retained ownership and explicit cleanup, invalid physical limits, and null inputs.
+
+**Owner action:** run:
+```bat
+Tests\TransitionStackValidation\Run-TransitionStackValidation.cmd
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+```
+Both test configurations and both isolated EFI builds must pass. Confirm the default EFI SHA-256 remains unchanged. Then run the alternate image only in the disposable QEMU/OVMF setup and confirm the exact marker WinOS-AltEFI: OWNED TRANSITION STACK REACHED. Do not launch on physical hardware.
+
+**Still open after this checkpoint:** the complete pre-EBS compiler stack-usage/call-graph budget (maximum 128 KiB for the current 256 KiB usable stack, or increase the allocation to at least twice the measured maximum), final-map ownership proof for all 66 pages, and later page-table verification that only the 64 usable pages are mapped RW/NX while both guard pages remain unmapped. No EBS call, CR3 write, page-table publication, or kernel entry is authorized by this task.
