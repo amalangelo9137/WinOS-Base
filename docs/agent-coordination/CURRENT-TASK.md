@@ -654,3 +654,25 @@ The existing `BootstrapArenaUefiValidation` host harness now includes root-selec
 **Strict separation:** only the selected root page is a live producer page-table page inside the bootstrap pool. Every non-root live hierarchy page remains assigned to the external producer table store in the later 11D builder. The remaining pool pages are reserved for kernel VMM use. No page-table writer, external allocation, recursive entry, or v3 publication is implemented here.
 
 Next: owner Debug and Release build/run of `BootstrapArenaUefiValidation`. Do not close 11C-4 or begin 11C-5 until both configurations pass.
+
+
+## Current task — 11C-5: Protocol v3 Metadata Layout Proof
+
+**Source implementation and host-test integration committed; owner Debug/Release validation pending.**
+
+Added:
+- `EFI-Alt/BootMetadata.h`
+- `EFI-Alt/BootMetadata.c`
+
+The read-only `WinOSAltValidateV3MetadataLayout` helper validates three independently allocated metadata ranges:
+- exact v3 boot-info logical size (`sizeof(WINOS_BOOT_INFO)));
+- exact memory-map logical extent (`MemoryMapCount * sizeof(WINOS_MEMORY_REGION)));
+- exact x86-64 architecture-state logical size (`sizeof(WINOS_BOOT_X86_64_STATE))).
+
+It requires nonzero inputs, exact page-rounded allocation counts, page-aligned physical bases, identity virtual addresses, physical-limit and lower-canonical-boundary compliance, and pairwise disjoint backing extents. All multiplication and end calculations are checked. It does not allocate, map, populate, translate, or publish metadata. The shared protocol header and all v3/v4 ABI definitions remain unchanged.
+
+The existing `Tests/BootstrapArenaUefiValidation/` project now compiles `BootMetadata.c` and includes the shared `Boot` header directory. Added positive and negative tests for identity, page overlap, alignment, allocation sizing, physical limit, multiplication overflow, zero count, and null arguments.
+
+**Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug x64 and Release x64. Report the test totals or failures. Do not close 11C-5 or begin 11D until both configurations pass.
+
+**Scope boundary:** 11C-5 proves only v3 metadata logical sizes and dedicated backing extents. It does not publish v3 metadata or begin page-table writing. Keep v3 active, v4 validation-only, and the existing EFI producer untouched.
