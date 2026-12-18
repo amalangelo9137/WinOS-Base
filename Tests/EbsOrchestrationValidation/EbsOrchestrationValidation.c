@@ -29,6 +29,9 @@ static BOOLEAN gForceBadVersion;
 static BOOLEAN gForceBadReservation;
 static BOOLEAN gForceBadMapBufferReservation;
 static BOOLEAN gOmitMapBufferReservation;
+static BOOLEAN gOmitArenaReservation;
+static BOOLEAN gOmitStoreReservation;
+static BOOLEAN gForceMalformedMapSize;
 static VOID* gObservedMapPointers[8];
 static UINTN gObservedMapCapacities[8];
 static EFI_STATUS gOtherExitStatus;
@@ -80,13 +83,24 @@ static EFI_STATUS EFIAPI MockGetMemoryMap(
     if (gForceBadReservation)
         gDescriptors[1].Type = EfiConventionalMemory;
 
-    if (gOmitMapBufferReservation) {
+    if (gOmitArenaReservation) {
+        gDescriptors[0] = gDescriptors[1];
+        gDescriptors[1] = gDescriptors[2];
+        memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
+        *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    } else if (gOmitStoreReservation) {
+        gDescriptors[1] = gDescriptors[2];
+        memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
+        *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    } else if (gOmitMapBufferReservation) {
         memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
         *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
     } else {
         memcpy(MemoryMap, gDescriptors, 3 * sizeof(EFI_MEMORY_DESCRIPTOR));
         *MemoryMapSize = 3 * sizeof(EFI_MEMORY_DESCRIPTOR);
     }
+    if (gForceMalformedMapSize)
+        --(*MemoryMapSize);
     *MapKey = TEST_MAP_KEY_BASE + gMapCalls;
     *DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
     *DescriptorVersion = gForceBadVersion
@@ -179,6 +193,9 @@ static void ResetMocks(void)
     gForceBadReservation = FALSE;
     gForceBadMapBufferReservation = FALSE;
     gOmitMapBufferReservation = FALSE;
+    gOmitArenaReservation = FALSE;
+    gOmitStoreReservation = FALSE;
+    gForceMalformedMapSize = FALSE;
     memset(gObservedMapPointers, 0, sizeof(gObservedMapPointers));
     memset(gObservedMapCapacities, 0, sizeof(gObservedMapCapacities));
     gOtherExitStatus = EFI_SUCCESS;
@@ -295,6 +312,33 @@ int main(void)
     CHECK("wrong-type map-buffer reservation fails closed",
         status == EFI_COMPROMISED_DATA);
     CHECK("reservation failure never calls ExitBootServices", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gOmitArenaReservation = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("missing arena reservation fails closed", status == EFI_NOT_FOUND);
+    CHECK("missing arena reservation never calls EBS", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gOmitStoreReservation = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("missing external-store reservation fails closed", status == EFI_NOT_FOUND);
+    CHECK("missing external-store reservation never calls EBS", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceMalformedMapSize = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("malformed map byte count fails closed", status == EFI_COMPROMISED_DATA);
+    CHECK("malformed map byte count never calls EBS", gExitCalls == 0);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
