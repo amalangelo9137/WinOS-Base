@@ -554,4 +554,22 @@ The wrapper validates the analyzer budget shape and caller inventory capacity, a
 
 Host coverage includes allocation mode/type/count/ceiling, zeroing, inventory order and identity, workspace capacity and overlap, malformed returned extents, allocation and rollback failures, release latch behavior, final-map exact/larger/partial/split/missing/duplicate/wrong-type/malformed cases, and tampered inventory/budget metadata.
 
-**Validation status:** source and harness committed; owner Debug/Release build and execution pending. Run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd` once with `Debug` and once with `Release`. Do not claim the tests pass until the owner reports results.
+**Validation status: CLOSED.** Owner reported that both Debug and Release runs passed. 11E-2 is owner-validated. The external allocation, inventory, memory-map validator, rollback ownership, and post-EBS release gate are covered by the passing host harness.
+
+## Part N — Combined Final Memory-Map Reservation Gate (11E-3)
+
+The producer must validate the bootstrap arena and external page-table store against the **same exact successful GetMemoryMap snapshot** immediately before the first ExitBootServices attempt.
+
+The integration gate must:
+- Accept one memory-map pointer, byte size, and descriptor stride, plus the validated bootstrap-arena and external-table-store allocation records.
+- Invoke both existing reservation validators against that same snapshot; do not duplicate or weaken their descriptor parsing rules.
+- Reject null/malformed records and propagate the first precise validation failure.
+- Explicitly prove the two allocation extents are mutually disjoint, even though the allocation wrappers already check this during allocation. The final gate is a fresh proof over the records that will be handed off.
+- Perform no allocation, freeing, memory-map mutation, UEFI service call, or metadata write. It is a read-only validation operation.
+- Be called after all producer allocations and metadata preparation are complete. If any subsequent operation changes the memory map, the producer must obtain a fresh map and rerun the gate before ExitBootServices.
+- Remain separate from the monotonic ExitBootServices-attempt latch and EBS retry loop. The caller sets the latch before the first attempt and may use only the permitted GetMemoryMap/ExitBootServices retry path afterward.
+- Keep protocol v3 active, v4 validation-only, the existing EFI producer untouched, and PMM reclamation unchanged.
+
+Host tests must cover a valid shared snapshot, either reservation missing, wrong descriptor type, partial/split/duplicate coverage, malformed descriptor sizing, overlapping allocation records, and invalid allocation metadata. Both Debug and Release must pass before closure.
+
+**11E-3 is an integration proof only.** It does not create the alternate EFI application, acquire the final map itself, call ExitBootServices, publish v3 metadata, or activate the independent producer.
