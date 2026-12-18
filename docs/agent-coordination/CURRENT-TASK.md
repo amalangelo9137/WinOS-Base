@@ -744,3 +744,16 @@ The host harness verifies a clean unmapped guard page, deliberately inserts a ma
 Before connecting the builder to a producer, expand the verifier harness with focused corruption tests. Cover missing mappings, wrong leaf physical addresses/flags, invalid parent permissions, large-page encodings, duplicate or unowned table references, incorrect recursive entry, and corrupted build-result accounting. Each test must restore the fixture before the next case and assert the specific verifier status. Keep this as a host-only validation task; do not begin UEFI producer orchestration yet.
 
 The existing 11D-3 Debug and Release owner runs passed. 11D-4 is not implemented or validated yet.
+
+
+## Current task — 11D-4: Independent Verifier Adversarial Coverage
+
+**Implementation and host-harness updates committed; owner Debug/Release validation pending.**
+
+Expanded the verifier to use a caller-provided ownership bitmap sized from the analyzer's external-page requirement instead of imposing a fixed 512-page ceiling. The verifier checks the scratch region is disjoint from the bootstrap arena and every external table page before clearing it. The hierarchy itself remains read-only.
+
+The verifier now reports unexpected physical translations separately from leaf permission mismatches. Added focused corruption tests for missing leaves, wrong physical translations, wrong leaf flags, user parent permissions, large-page parent entries, duplicate and unowned table references, bad recursive entry, corrupted build accounting, and undersized scratch workspace. The existing guard-page injection test remains.
+
+**Owner action:** run `Tests\\PageTableBuilderValidation\\Run-PageTableBuilderValidation.cmd` in Debug x64 and Release x64. Report results. Do not close 11D-4 until both pass.
+
+**Boundary:** this remains host-side verification. Do not integrate the EFI producer yet. The original producer, kernel, v3 ABI, and v4 validation-only behavior remain untouched.
