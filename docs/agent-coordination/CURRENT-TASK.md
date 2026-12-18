@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-5 are owner-validated in Debug and Release. 11E-6 UEFI map-buffer allocation/growth wrapper and mocked harness are implemented; owner Debug/Release validation is pending. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-6 are owner-validated in Debug and Release. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -972,7 +972,8 @@ Required behavior:
 **Owner action after implementation:** run the dedicated wrapper harness in Debug and Release. Do not begin live `GetMemoryMap`/`ExitBootServices` orchestration until this wrapper is validated.
 
 
-## 11E-6 implementation checkpoint — owner validation pending
+## 11E-6 implementation checkpoint — owner validated
+
 
 Added:
 - `EFI-Alt/MapBufferUefi.h/.c`
@@ -986,11 +987,23 @@ Pre-latch growth is transactional: it allocates and validates a replacement befo
 
 The mocked harness covers exact allocation mode/type/count/ceiling, zeroing, valid map-buffer use, malformed returned extent, successful/failed rollback, transactional growth, old-buffer release failure, retained pending ownership, cleanup, allocation failure, and post-latch growth/release denial.
 
-**Owner action:** run:
-```bat
-Tests\\MapBufferUefiValidation\\Run-MapBufferUefiValidation.cmd Debug
-Tests\\MapBufferUefiValidation\\Run-MapBufferUefiValidation.cmd Release
-```
-11E-6 remains open until both configurations pass. Do not begin live `GetMemoryMap`/`ExitBootServices` orchestration yet.
+**Validation status: CLOSED.** Owner reported both Debug and Release runs passed for `Tests/MapBufferUefiValidation/Run-MapBufferUefiValidation.cmd`.
 
 **Boundary:** this wrapper allocates and owns the buffer, but does not call `GetMemoryMap` or `ExitBootServices`. The original EFI producer remains untouched; v3 remains active, v4 remains validation-only, and PMM reclamation policy is unchanged.
+
+
+## Next task — 11E-7: Producer-side memory-map and EBS orchestration seam
+
+Build a narrow, host-testable orchestration layer that composes the now-validated 11E-3 final-reservation gate, 11E-4 EBS attempt-state machine, 11E-5 map-buffer policy, and 11E-6 UEFI allocation wrapper. The goal is to prove call ordering and failure behavior before connecting the sequence to a real EFI application.
+
+Required behavior:
+- Use an explicit firmware-operation interface for `GetMemoryMap` and `ExitBootServices`; keep the policy/orchestration core independently testable with mocks.
+- Before the first EBS attempt, require a prepared, owned map buffer and all other allocations/reservations to be complete. No allocation, logging, console output, or unrelated Boot Services calls may occur after the first-attempt latch.
+- For each successful map acquisition, validate the exact returned byte count/descriptor stride, run the combined final-reservation gate against that exact snapshot, record its map key, and only then authorize an EBS attempt.
+- Pass the immediately preceding successful map key to EBS. On `EFI_INVALID_PARAMETER`, invalidate the snapshot and allow only a fresh map/validation/retry cycle using the same fixed buffer. Never grow or replace the buffer after the latch.
+- Treat success as terminal Exited; treat all other EBS errors as terminal failure. If map capacity or reservation validation fails, fail closed without calling EBS.
+- Make firmware call ordering observable in tests. Assert that the post-latch call trace contains only `GetMemoryMap` and `ExitBootServices`, and that no allocation/free or other Boot Services operation occurs.
+- Test stale map keys, repeated stale-key retries, malformed map results, descriptor-stride changes, missing arena/store reservations, insufficient capacity, non-retryable EBS errors, success terminality, and ownership preservation.
+- Do not modify the original EFI producer, v3 ABI, v4 activation, or PMM reclamation policy. Do not yet add the full alternate EFI application or claim firmware/runtime validation.
+
+**Owner validation:** Debug and Release host harness runs are required before closing 11E-7. A later integration task will connect the validated seam to the isolated EFI-Alt application.
