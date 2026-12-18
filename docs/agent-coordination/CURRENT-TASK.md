@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. EFI-Alt source primitives through 11E-4 are implemented and owner-validated in Debug and Release. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-5 are implemented and owner-validated in Debug and Release. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -945,3 +945,28 @@ Tests\\MapBufferPreparationValidation\\Run-MapBufferPreparationValidation.cmd Re
 11E-5 remains open until both configurations pass.
 
 **Boundary:** this validates planning and ownership policy, not actual UEFI allocation or live firmware map/EBS ordering. The future producer must allocate the planned pages before the latch, preserve the exact buffer address/capacity through all retries, and coordinate this buffer freeze with the 11E-4 attempt-state transition.
+
+
+## Closed task — 11E-5: Pre-EBS Memory-Map Buffer Preparation
+
+Owner reported that both Debug and Release runs passed for `Tests/MapBufferPreparationValidation/Run-MapBufferPreparationValidation.cmd`.
+
+The `MapBufferPreparation` planner and ownership-policy helper are owner-validated. Coverage includes descriptor-count ceiling division, mandatory growth headroom, page rounding, checked-arithmetic failures, larger replacement planning, malformed/changed descriptor stride, insufficient capacity, stable-buffer retry behavior, post-latch replacement/release denial, and ownership preservation.
+
+**Boundary:** this helper does not call UEFI services and does not allocate or free pages. The eventual producer still needs a real UEFI allocation/ownership wrapper. The caller must initialize the ownership record before adoption, allocate the planned page count before the EBS latch, and keep the adopted buffer address/capacity unchanged through retries.
+
+## Current task — 11E-6: UEFI Map-Buffer Allocation and Growth Wrapper
+
+Implement the real UEFI page-allocation layer around the now-validated 11E-5 planner and ownership policy. Keep it isolated from the original EFI producer; do not create the full alternate EFI application or live EBS loop in this task.
+
+Required behavior:
+- Allocate the exact planned number of contiguous `EfiLoaderData` pages with a bounded `AllocateMaxAddress` request. Validate the complete returned extent with checked arithmetic and the applicable physical-address/lower-canonical limits.
+- Initialize the ownership record and adopt the allocation through the 11E-5 helper. Zero the complete allocation before publishing it to the caller.
+- On malformed returned extents or failed adoption, attempt pre-latch rollback with `FreePages`; preserve exact ownership metadata if rollback fails.
+- Support pre-latch growth transactionally: allocate and validate the replacement first, ensure it is usable, then transfer ownership and release the old allocation. Never discard the old valid buffer before replacement is secured. Define rollback behavior for every failure point.
+- Reject growth and release after the monotonic EBS-attempt latch. After the latch, only validate/use the same address and capacity; insufficient capacity must fail closed.
+- Keep the wrapper's firmware calls explicit and narrowly scoped. The 11E-5 policy helper remains firmware-independent.
+- Add mocked host coverage for allocation mode/type/count/ceiling, zeroing, malformed extents, adoption failure, successful and failed rollback, transactional growth, old-buffer ownership on failure, successful old-buffer release, and post-latch denial.
+- Preserve protocol v3, v4 validation-only, the original EFI producer, and current PMM reclamation policy.
+
+**Owner action after implementation:** run the dedicated wrapper harness in Debug and Release. Do not begin live `GetMemoryMap`/`ExitBootServices` orchestration until this wrapper is validated.
