@@ -7,6 +7,8 @@
   <ItemGroup>
     <ClCompile Include="ExternalTableStoreUefiValidation.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapArena.c" />
+    <ClCompile Include="..\..\EFI-Alt\BootstrapArenaUefi.c" />
+    <ClCompile Include="..\..\EFI-Alt\FinalMemoryMap.c" />
     <ClCompile Include="..\..\EFI-Alt\ExternalTableStoreUefi.c" />
     <ClCompile Include="..\..\EFI-Alt\X64PageTables.c" />
   </ItemGroup>
