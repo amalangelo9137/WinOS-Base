@@ -1067,3 +1067,36 @@ Both must build successfully and report an unchanged default EFI SHA-256. Also r
 
 
 **Fourth-link correction:** the next Debug link rejected `/NXCOMPAT` as incompatible with `/SUBSYSTEM:EFI_APPLICATION`. EFI-Alt now sets the Visual C++ linker `DataExecutionPrevention` property to `false`, requesting `/NXCOMPAT:NO` for this isolated EFI application. This is separate from CPU page-level NX enforcement configured by the boot producer and does not change kernel memory permissions. Debug and Release relinks remain owner-pending.
+
+
+## 11F-1 — Isolated EFI-Alt application and build boundary
+
+**Status: CLOSED — owner-validated.** The owner reports successful Debug and Release builds through `Build-AltEFI.cmd`. Both runs preserved the local default EFI artifact SHA-256 exactly:
+
+```text
+8B3FCD38099EB1B224947091EFCE8D3CE00AA938882947D0C659232D380C83C
+```
+
+Both runs produced the same alternate EFI SHA-256:
+
+```text
+49E38B32D4B04793A0D0265E89AE3DB5311B5BB68F33FC035275E0B87FAD7A56
+```
+
+The Debug link emitted LNK4281 for the explicit zero image base; this is a warning, not a failed build. Do not change the image base solely to silence it without checking the firmware image-loading and relocation assumptions. The application remains an entry-point scaffold returning `EFI_UNSUPPORTED`; no boot behavior is claimed.
+
+## 11F-2 — Owned transition stack integration (next bounded task)
+
+**Objective:** wire the already-tested transition-stack allocator and one-way assembly trampoline into the isolated EFI-Alt application, without beginning full producer orchestration.
+
+Scope:
+- Compile/link `TransitionStack.c` and `TransitionStack.asm` into the isolated project only.
+- In `UefiMain`, allocate and validate the 66-page transition-stack allocation before switching; keep the allocation descriptor in persistent producer storage that remains valid after the switch.
+- Enter a small non-returning continuation on the 256 KiB usable stack. The continuation must be a deliberate placeholder that reports/records a bounded integration result without attempting memory-map finalization or ExitBootServices yet; returning from it must remain impossible by contract.
+- Ensure the allocation remains live and do not free it after switching. The guard pages remain reserved but are not mapped by any producer page tables at this stage (none are installed yet).
+- Review the generated assembly/disassembly for the trampoline and the actual call path. Confirm the Microsoft x64 call-site alignment and shadow-space behavior, plus nonvolatile-register preservation requirements. Do not infer that the standalone trampoline harness alone proves the integrated compiler-generated call path.
+- Keep the original EFI project/artifact, kernel, v3 protocol, and default boot path untouched.
+
+Acceptance: isolated Debug and Release builds pass; the existing default EFI SHA-256 remains unchanged; the owner runs the alternate image in the disposable QEMU/OVMF test setup and reports that the continuation is reached on the owned stack. This task does not authorize ExitBootServices, CR3 installation, page-table publication, or kernel entry.
+
+**Explicit blocker carried forward:** record compiler stack-usage/call-graph analysis for the complete eventual pre-EBS path before producer integration review. The design requires measured/derived reachable stack use no greater than 128 KiB within the 256 KiB usable stack (or a larger stack at least twice the measured maximum, page-rounded). 11F-2's placeholder-only path does not close that later measurement gate.
