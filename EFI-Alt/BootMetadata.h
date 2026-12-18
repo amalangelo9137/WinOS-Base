@@ -3,7 +3,7 @@
 
 #include <Uefi.h>
 
-#include "Boot/WinOSBootProtocol.h"
+#include "../Boot/WinOSBootProtocol.h"
 
 typedef struct WINOS_ALT_V3_METADATA_ALLOCATION {
     EFI_PHYSICAL_ADDRESS PhysicalBase;
