@@ -187,6 +187,47 @@ int main(void)
         CHECK("final map accepts exact EfiLoaderData reservation",
             status == EFI_SUCCESS);
 
+        {
+            UINT64 saved_virtual = gInventory[0].VirtualAddress;
+            gInventory[0].VirtualAddress += TEST_PAGE_SIZE;
+            status = WinOSAltValidateExternalTableStoreMemoryMap(
+                map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+                &arena, &allocation);
+            CHECK("final map proof rejects tampered page inventory",
+                status == EFI_COMPROMISED_DATA);
+            gInventory[0].VirtualAddress = saved_virtual;
+        }
+
+        {
+            UINT64 saved_capacity = allocation.Budget.ExternalCapacityPages;
+            allocation.Budget.ExternalCapacityPages += 1;
+            status = WinOSAltValidateExternalTableStoreMemoryMap(
+                map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+                &arena, &allocation);
+            CHECK("final map proof rejects tampered capacity metadata",
+                status == EFI_COMPROMISED_DATA);
+            allocation.Budget.ExternalCapacityPages = saved_capacity;
+        }
+
+        {
+            WINOS_ALT_X64_EXTERNAL_TABLE_PAGE* saved_inventory =
+                allocation.Inventory;
+            allocation.Inventory =
+                (WINOS_ALT_X64_EXTERNAL_TABLE_PAGE*)(UINTN)gExternalMemory;
+            for (i = 0; i < allocation.AllocationPages; ++i) {
+                UINT64 expected = allocation.PhysicalBase +
+                    i * TEST_PAGE_SIZE;
+                allocation.Inventory[i].PhysicalAddress = expected;
+                allocation.Inventory[i].VirtualAddress = expected;
+            }
+            status = WinOSAltValidateExternalTableStoreMemoryMap(
+                map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+                &arena, &allocation);
+            CHECK("final map proof rejects inventory overlapping table pages",
+                status == EFI_COMPROMISED_DATA);
+            allocation.Inventory = saved_inventory;
+        }
+
         map[0].NumberOfPages += 2;
         map[0].PhysicalStart -= TEST_PAGE_SIZE;
         status = WinOSAltValidateExternalTableStoreMemoryMap(
