@@ -25,6 +25,18 @@ EFI_STATUS EFIAPI WinOSAltAllocateBootstrapArena(
     const WINOS_ALT_BOOTSTRAP_ARENA_PLAN* Plan,
     WINOS_ALT_BOOTSTRAP_ARENA* Arena);
 
+/*
+ * Validate the exact successful GetMemoryMap snapshot before the first
+ * ExitBootServices attempt. The complete arena must be contained by exactly
+ * one EfiLoaderData descriptor; partial, split, duplicate, or overlapping
+ * coverage is rejected. DescriptorSize may exceed the current UEFI struct.
+ */
+EFI_STATUS EFIAPI WinOSAltValidateBootstrapArenaMemoryMap(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_BOOTSTRAP_ARENA* Arena);
+
 /* Release only before the first ExitBootServices attempt. */
 EFI_STATUS EFIAPI WinOSAltReleaseBootstrapArena(
     EFI_BOOT_SERVICES* BootServices,
