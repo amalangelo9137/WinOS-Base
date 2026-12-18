@@ -385,3 +385,19 @@ The wrapper assumes the firmware exposes newly allocated pages at their returned
 **Strictly not established by this wrapper:** final-map descriptor containment, one-region non-USABLE bitmap backing, root-page selection, page-table-pool consumption, v3 metadata publication, or any ExitBootServices state transition. The allocation remains an `EfiLoaderData` live allocation and must be reconciled against the exact successful final memory map.
 
 `Tests/BootstrapArenaUefiValidation/` contains a mocked `EFI_BOOT_SERVICES` harness for allocator contract checks. Owner Debug/Release build and execution are pending; source presence is not validation evidence.
+
+
+## Part G — Final EFI Memory-Map Arena Reservation Proof (11C-3)
+
+`WinOSAltValidateBootstrapArenaMemoryMap` validates the exact successful `GetMemoryMap` snapshot supplied by the producer:
+
+- Requires a non-null map and arena, a nonzero arena allocation, a descriptor stride at least `sizeof(EFI_MEMORY_DESCRIPTOR)`, and a map byte count divisible by that stride.
+- Uses the supplied descriptor stride rather than assuming descriptors are tightly packed.
+- Checks every descriptor's page count, physical alignment, page-size multiplication, and end-address addition before evaluating overlap.
+- Requires the complete arena extent to be contained by exactly one `EfiLoaderData` descriptor.
+- Rejects missing coverage, partial coverage, split coverage across descriptors, duplicate/overlapping coverage, and any overlapping descriptor with a different memory type.
+- Returns `EFI_NOT_FOUND` when no descriptor covers the arena; malformed or contradictory coverage returns `EFI_COMPROMISED_DATA`.
+
+This is a pure read-only snapshot validator. It does not allocate, mutate the map, call firmware services, select the root page, or perform an `ExitBootServices` transition. It must be called against the exact final map snapshot that is subsequently passed to `ExitBootServices`; any map refresh invalidates the prior proof.
+
+The mocked host harness includes the positive single-descriptor case and negative wrong-type, partial, split, missing, duplicate-overlap, truncated-array, and undersized-stride cases. Owner Debug/Release validation is pending.
