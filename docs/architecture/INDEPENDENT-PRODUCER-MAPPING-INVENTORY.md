@@ -512,7 +512,7 @@ The external non-root page-table store is one contiguous UEFI page allocation. I
 - Run `WinOSAltX64AnalyzeMappingPlan` first and use its exact `Budget.ExternalCapacityPages` value, including the analyzer's reserve. Do not allocate only `ExternalPagesRequired`.
 - Allocate exactly that many contiguous pages with `AllocatePages(AllocateMaxAddress, EfiLoaderData, PageCount, &Address)`. The inclusive maximum is `min(PhysicalAddressLimitExclusive, 0x0000800000000000) - 1`; reject a zero effective limit and verify the returned base and complete extent with checked arithmetic.
 - Zero the complete allocation before it is handed to the builder. Retain all pages, including unused reserve, as EfiLoaderData through `ExitBootServices` and kernel handoff.
-- The allocation must be page-aligned, identity-addressed, below both the CPU physical limit and lower-canonical identity-map boundary, and disjoint from the complete bootstrap arena. Firmware allocation should already prevent overlap; the wrapper must still verify it.
+- The allocation must be page-aligned, below both the CPU physical limit and lower-canonical boundary, and disjoint from the complete bootstrap arena. Each inventory entry uses `VirtualAddress == PhysicalAddress` for producer access under the current firmware mapping; this does not require an ordinary identity leaf mapping in the final producer hierarchy. Firmware allocation should already prevent overlap; the wrapper must still verify it.
 - Populate the builder inventory in ascending page order: entry `i` is `{PhysicalAddress = Base + i * 4096, VirtualAddress = Base + i * 4096}`. This gives strict ordering and uniqueness without per-page allocations.
 
 ### Inventory workspace
