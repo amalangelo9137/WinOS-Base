@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\Users\\AJXS\\Documents\\VisualUefi\\WinOS-Base\\x64\\Release\\obj\\WinOS-EFI\\Debug.obj",
+            "outputs": [
+                "C:\\Users\\AJXS\\Documents\\VisualUefi\\WinOS-Base\\x64\\Release\\obj\\WinOS-EFI\\Debug.h.obj.dt.module.json",
+                "C:\\Users\\AJXS\\Documents\\VisualUefi\\WinOS-Base\\x64\\Release\\obj\\WinOS-EFI\\Debug.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

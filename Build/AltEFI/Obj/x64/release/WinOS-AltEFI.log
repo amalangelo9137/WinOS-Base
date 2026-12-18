@@ -1,0 +1,9 @@
+﻿  Assembling TransitionStackTrampoline.asm...
+  TransitionStack.c
+  main.c
+  Generating Code...
+  UefiApplicationEntryPoint.lib(ApplicationEntryPoint.obj) : MSIL .netmodule or module compiled with /GL found; restarting link with /LTCG; add /LTCG to the link command line to improve linker performance
+  Generating code
+  Finished generating code
+LINK : warning LNK4281: undesirable base address 0x0 for x64 image; set base address above 4GB for best ASLR optimization
+  WinOS-AltEFI.vcxproj -> C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Out\x64\Release\WinOS-AltEFI.efi

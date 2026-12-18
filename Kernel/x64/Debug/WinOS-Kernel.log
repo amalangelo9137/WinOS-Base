@@ -1,0 +1,7 @@
+﻿cl : command line  warning D9025: overriding '/sdl' with '/GS-'
+  KernelEntryV2.cpp
+Bits.obj : warning LNK4075: ignoring '/EDITANDCONTINUE' due to '/INCREMENTAL:NO' specification
+LINK : warning LNK4216: Exported entry point KernelMain
+     Creating library C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.lib and object C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.exp
+  WinOS-Kernel.vcxproj -> C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.bin
+          1 file(s) copied.

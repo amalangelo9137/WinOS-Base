@@ -1,0 +1,7 @@
+﻿  BootstrapArenaUefiValidation.c
+  BootMetadata.c
+  BootstrapArena.c
+  BootstrapArenaUefi.c
+  BootstrapRoot.c
+  Generating Code...
+  BootstrapArenaUefiValidation.vcxproj -> C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\BootstrapArenaUefiValidation\Out\x64\Debug\BootstrapArenaUefiValidation.exe

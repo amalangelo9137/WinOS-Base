@@ -1,0 +1,10 @@
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Tests\EbsOrchestrationValidation\EbsOrchestrationValidation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\EbsOrchestrationValidation.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\EbsOrchestration.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\EbsOrchestration.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\EbsAttemptState.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\EbsAttemptState.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\MapBufferPreparation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\MapBufferPreparation.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\MapBufferUefi.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\MapBufferUefi.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapArena.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\BootstrapArena.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapArenaUefi.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\BootstrapArenaUefi.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\ExternalTableStoreUefi.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\ExternalTableStoreUefi.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\FinalMemoryMap.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\FinalMemoryMap.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\X64PageTables.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\EbsOrchestrationValidation\Obj\x64\debug\X64PageTables.obj

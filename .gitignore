@@ -2,13 +2,14 @@
 WinOS.zip
 
 # Generated build outputs
-**/bin/
-**/obj/
-**/x64/
-**/Win32/
+#**/bin/
+#**/obj/
+#**/x64/
+#**/Win32/
 
 # User-specific Visual Studio settings
 *.user
+
 # Local QEMU firmware and debug output
 /Build/OVMF_X64.fd
 /Build/StackTrampolineTest/

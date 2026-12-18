@@ -1,0 +1,7 @@
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Tests\PageTableBuilderValidation\PageTableBuilderValidation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\PageTableBuilderValidation.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PageTableBuilder.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\PageTableBuilder.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PageTableVerifier.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\PageTableVerifier.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\X64PageTables.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\X64PageTables.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapArena.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\BootstrapArena.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapArenaUefi.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\BootstrapArenaUefi.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapRoot.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\PageTableBuilderValidation\Obj\x64\Debug\BootstrapRoot.obj

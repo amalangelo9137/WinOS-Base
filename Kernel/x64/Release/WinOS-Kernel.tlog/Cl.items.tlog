@@ -1,0 +1,12 @@
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\AJXS\Bits\Bits.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\Bits.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\AJXS\Math\Math.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\Math.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\AJXS\Math\Memory\Memory.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\Memory.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Architecture\x86_64\GDT.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\GDT.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Architecture\x86_64\IDT.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\IDT.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\CrucialInternals\MathFunctions.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\MathFunctions.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Graphics\Graphics.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\Graphics.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\HIDs\Drivers.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\Drivers.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Memory\PhysicalMemoryManager.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\PhysicalMemoryManager.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Architecture\x86_64\VirtualMemoryManager.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\VirtualMemoryManager.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Boot\KernelEntryV2.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\KernelEntryV2.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\main.cpp;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\x64\Release\main.obj
