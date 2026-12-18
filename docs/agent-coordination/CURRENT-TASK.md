@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-5 are implemented and owner-validated in Debug and Release. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-5 are owner-validated in Debug and Release. 11E-6 UEFI map-buffer allocation/growth wrapper and mocked harness are implemented; owner Debug/Release validation is pending. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -970,3 +970,27 @@ Required behavior:
 - Preserve protocol v3, v4 validation-only, the original EFI producer, and current PMM reclamation policy.
 
 **Owner action after implementation:** run the dedicated wrapper harness in Debug and Release. Do not begin live `GetMemoryMap`/`ExitBootServices` orchestration until this wrapper is validated.
+
+
+## 11E-6 implementation checkpoint — owner validation pending
+
+Added:
+- `EFI-Alt/MapBufferUefi.h/.c`
+- `Tests/MapBufferUefiValidation/MapBufferUefiValidation.c`
+- `Tests/MapBufferUefiValidation/MapBufferUefiValidation.vcxproj`
+- `Tests/MapBufferUefiValidation/Run-MapBufferUefiValidation.cmd`
+
+The UEFI wrapper uses the 11E-5 pure plan and ownership helper. It allocates the exact planned page count as bounded `EfiLoaderData` using `AllocateMaxAddress`, validates page alignment and the complete extent against the physical/lower-canonical limit and `UINTN` addressability, zeroes the allocation, and adopts it into the ownership record.
+
+Pre-latch growth is transactional: it allocates and validates a replacement before releasing the old allocation. If releasing the old allocation fails, it rolls back the replacement and leaves the old buffer active. If that rollback also fails, the replacement's exact base/page ownership is retained in a separate pending-cleanup record; further growth and EBS-latch entry are denied until cleanup succeeds. Release handles pending cleanup and active ownership without discarding metadata after a failed `FreePages`.
+
+The mocked harness covers exact allocation mode/type/count/ceiling, zeroing, valid map-buffer use, malformed returned extent, successful/failed rollback, transactional growth, old-buffer release failure, retained pending ownership, cleanup, allocation failure, and post-latch growth/release denial.
+
+**Owner action:** run:
+```bat
+Tests\\MapBufferUefiValidation\\Run-MapBufferUefiValidation.cmd Debug
+Tests\\MapBufferUefiValidation\\Run-MapBufferUefiValidation.cmd Release
+```
+11E-6 remains open until both configurations pass. Do not begin live `GetMemoryMap`/`ExitBootServices` orchestration yet.
+
+**Boundary:** this wrapper allocates and owns the buffer, but does not call `GetMemoryMap` or `ExitBootServices`. The original EFI producer remains untouched; v3 remains active, v4 remains validation-only, and PMM reclamation policy is unchanged.
