@@ -582,3 +582,30 @@ Added `EFI-Alt/FinalMemoryMap.h/.c` with `WinOSAltValidateFinalMemoryMapReservat
 The `ExternalTableStoreUefiValidation` host project now compiles the integration helper and bootstrap-arena validator. Added shared-snapshot success, missing-arena, missing-external-store, overlap, malformed allocation-record, malformed snapshot-size, and propagated wrong-type cases. Existing external-store descriptor adversarial cases remain in the same harness.
 
 **Validation status:** implementation and harness committed; owner Debug/Release build and execution pending. Run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Debug` and `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Release`. Do not close 11E-3 until both pass.
+
+
+## Closed task — 11E-3: Combined Final Memory-Map Reservation Gate
+
+Owner reported both Debug and Release validation passed for `Tests/ExternalTableStoreUefiValidation/Run-ExternalTableStoreUefiValidation.cmd`.
+
+The combined `WinOSAltValidateFinalMemoryMapReservations` helper and its host harness are owner-validated. The gate checks the bootstrap arena and external table store against one identical map pointer, size, and descriptor stride; validates checked allocation extents; rejects overlap between the two records; and delegates reservation coverage to the existing strict validators. It performs no firmware service calls, allocation, freeing, or writes.
+
+The passing harness includes shared-snapshot success, missing either reservation, overlapping allocation records, malformed allocation metadata, malformed snapshot sizing, wrong-type propagation, and the existing external-store partial/split/duplicate descriptor cases. 11E-3 is closed.
+
+## Next task — 11E-4: ExitBootServices Attempt-State and Retry Contract
+
+Define and implement a small, independently testable state helper for the irreversible ExitBootServices attempt boundary. Do not create the alternate EFI application or full producer orchestration yet.
+
+Required behavior:
+- The attempt latch starts clear and transitions to set immediately before the first `ExitBootServices` call. It is monotonic and can never be reset.
+- Before the latch is set, normal pre-EBS allocation/release operations may occur.
+- Once set, the only permitted firmware-service sequence is `GetMemoryMap` followed by `ExitBootServices` retries. No `AllocatePages`, `FreePages`, protocol lookup, console output, or other Boot Services calls are permitted.
+- Every attempt must use the exact map key returned by its immediately preceding successful `GetMemoryMap` call.
+- Run `WinOSAltValidateFinalMemoryMapReservations` against that same exact snapshot before each EBS attempt. Any new map snapshot invalidates the prior proof.
+- On `EFI_INVALID_PARAMETER` from `ExitBootServices`, refresh the map and repeat validation before retrying. Do not allocate a larger map buffer after the latch; pre-size it before entering the boundary. If the buffer is too small, or validation fails, fail closed without invoking other Boot Services services.
+- On success, transition to a terminal exited state. On any other EBS error, fail closed; do not silently clear the latch or resume normal Boot Services use.
+- Keep the state helper free of UEFI service calls. The eventual caller owns service ordering and passes explicit state transitions.
+- Add host tests for monotonic latch behavior, illegal reset attempts, call-order eligibility, stale-map invalidation, retry eligibility only after a fresh map and validation, terminal success, non-retryable failure, and fail-closed undersized-buffer/validation-failure paths.
+- Preserve protocol v3, v4 validation-only, the original EFI producer, and PMM reclamation policy.
+
+**11E-4 is a state-boundary proof, not a live firmware test.** The full producer-side GetMemoryMap/EBS loop and physical-machine validation remain later integration gates.
