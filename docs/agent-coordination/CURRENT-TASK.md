@@ -1136,7 +1136,7 @@ The integrated transition-stack allocator now requires the exclusive physical-ad
 
 The allocator now:
 - Uses AllocateMaxAddress with EfiLoaderData and exactly 66 contiguous pages.
-- Caps the effective exclusive limit at the lower-canonical boundary 0x0000800000000000, then passes effective_limit - 1 as UEFI's inclusive maximum address.
+- Caps the effective exclusive limit at the lower-canonical boundary 0x0000800000000000, then passes effective_limit - allocation_size as the maximum allocation base so the entire extent fits.
 - Checks the complete allocation extent, not only its base, against both the CPU physical-address limit and lower-canonical boundary.
 - Records the validated CPU physical-address limit and requires the allocation-ownership flag during normal descriptor validation.
 - Preserves the exact returned base/page count if rollback after a malformed firmware result fails; WinOSAltReleaseTransitionStack can retry that cleanup without losing ownership metadata.
