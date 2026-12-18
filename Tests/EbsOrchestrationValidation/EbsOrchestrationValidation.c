@@ -35,8 +35,8 @@ static int gFailures;
 #define TRACE_EXIT 2U
 
 #define CHECK(Name, Expression) do { \
-    if (Expression) printf("PASS: %s\\n", Name); \
-    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+    if (Expression) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
 } while (0)
 
 static EFI_STATUS EFIAPI MockGetMemoryMap(
@@ -53,8 +53,8 @@ static EFI_STATUS EFIAPI MockGetMemoryMap(
     if (gFirmwareLatchObserved && MemoryMap == NULL)
         return EFI_INVALID_PARAMETER;
 
-    if (gForceBufferTooSmall || *MemoryMapSize < 2 * sizeof(EFI_MEMORY_DESCRIPTOR)) {
-        *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    if (gForceBufferTooSmall || *MemoryMapSize < 3 * sizeof(EFI_MEMORY_DESCRIPTOR)) {
+        *MemoryMapSize = 3 * sizeof(EFI_MEMORY_DESCRIPTOR);
         return EFI_BUFFER_TOO_SMALL;
     }
 
@@ -65,10 +65,13 @@ static EFI_STATUS EFIAPI MockGetMemoryMap(
     gDescriptors[1].Type = EfiLoaderData;
     gDescriptors[1].PhysicalStart = gStore.PhysicalBase;
     gDescriptors[1].NumberOfPages = gStore.AllocationPages;
+    gDescriptors[2].Type = gForceBadReservation ? EfiConventionalMemory : EfiLoaderData;
+    gDescriptors[2].PhysicalStart = (EFI_PHYSICAL_ADDRESS)(UINTN)gMapBuffer;
+    gDescriptors[2].NumberOfPages = 1;
     if (gForceBadReservation)
         gDescriptors[1].Type = EfiConventionalMemory;
 
-    memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
+    memcpy(MemoryMap, gDescriptors, 3 * sizeof(EFI_MEMORY_DESCRIPTOR));
     *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
     *MapKey = TEST_MAP_KEY_BASE + gMapCalls;
     *DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
@@ -266,7 +269,7 @@ int main(void)
     status = WinOSAltRunEbsOrchestration(
         (EFI_HANDLE)(UINTN)1, &operations, &buffer,
         &gArena, &gStore, 3, &result);
-    CHECK("missing or wrong-type reservation fails closed",
+    CHECK("wrong-type map-buffer reservation fails closed",
         status == EFI_COMPROMISED_DATA);
     CHECK("reservation failure never calls ExitBootServices", gExitCalls == 0);
 
@@ -301,7 +304,7 @@ int main(void)
         status == EFI_COMPROMISED_DATA);
     CHECK("stride failure never calls ExitBootServices", gExitCalls == 0);
 
-    printf("EbsOrchestrationValidation: %s (%d failures)\\n",
+    printf("EbsOrchestrationValidation: %s (%d failures)\n",
         gFailures == 0 ? "PASS" : "FAIL", gFailures);
     return gFailures == 0 ? 0 : 1;
 }
