@@ -3,7 +3,6 @@
 #define VERIFY_ADDRESS_MASK 0x000FFFFFFFFFF000ULL
 #define VERIFY_LOWER_LIMIT  0x0000800000000000ULL
 #define VERIFY_PARENT_FLAGS (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE)
-#define VERIFY_MAX_EXTERNAL_PAGES 512U
 
 static BOOLEAN VerifyAddNoOverflow(UINT64 A, UINT64 B, UINT64* End)
 {
@@ -48,16 +47,22 @@ static INTN VerifyFindExternalPage(
 static BOOLEAN VerifyClaimTablePage(
     const WINOS_ALT_X64_EXTERNAL_TABLE_STORE* Store,
     UINT64 PhysicalAddress,
-    BOOLEAN Used[VERIFY_MAX_EXTERNAL_PAGES],
+    UINT8* UsedBitmap,
     UINT64 RequiredPages,
     UINT64** Table)
 {
     INTN index = VerifyFindExternalPage(Store, PhysicalAddress);
+    UINT64 page_index;
+    UINT8 mask;
     if (index < 0 || (UINT64)index >= RequiredPages ||
-        Used[index] || Store->Pages[index].VirtualAddress !=
+        Store->Pages[index].VirtualAddress !=
             (EFI_VIRTUAL_ADDRESS)PhysicalAddress)
         return FALSE;
-    Used[index] = TRUE;
+    page_index = (UINT64)index;
+    mask = (UINT8)(1U << (page_index & 7ULL));
+    if ((UsedBitmap[page_index >> 3] & mask) != 0)
+        return FALSE;
+    UsedBitmap[page_index >> 3] |= mask;
     *Table = (UINT64*)(UINTN)Store->Pages[index].VirtualAddress;
     return TRUE;
 }
@@ -104,7 +109,8 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
     const WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST* build;
     const WINOS_ALT_X64_EXTERNAL_TABLE_STORE* store;
     WINOS_ALT_X64_TABLE_BUDGET budget;
-    BOOLEAN used[VERIFY_MAX_EXTERNAL_PAGES] = { FALSE };
+    UINT8* used_bitmap;
+    UINTN required_bitmap_size;
     UINT64* root;
     UINT64 referenced = 0;
     UINT64 actual_leaves = 0;
@@ -147,8 +153,17 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
     store = build->ExternalStore;
     if (store->Pages == NULL ||
         store->PageCount != budget.ExternalCapacityPages ||
-        store->PageCount > VERIFY_MAX_EXTERNAL_PAGES)
+        budget.ExternalPagesRequired > (UINT64)(~(UINTN)0) - 7ULL)
         return WINOS_ALT_X64_VERIFY_INVALID_STORE;
+
+    required_bitmap_size =
+        (UINTN)((budget.ExternalPagesRequired + 7ULL) / 8ULL);
+    if (Request->OwnershipBitmap == NULL ||
+        Request->OwnershipBitmapSize < required_bitmap_size)
+        return WINOS_ALT_X64_VERIFY_INVALID_ARGUMENT;
+    used_bitmap = Request->OwnershipBitmap;
+    for (i = 0; i < required_bitmap_size; ++i)
+        used_bitmap[i] = 0;
 
     if (build->Arena->AllocationPages == 0 ||
         (UINT64)build->Arena->AllocationPages >
@@ -208,7 +223,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
         if (root[i] == 0)
             continue;
         if (!VerifyParentEntry(root[i], &pdpt_phys) ||
-            !VerifyClaimTablePage(store, pdpt_phys, used,
+            !VerifyClaimTablePage(store, pdpt_phys, used_bitmap,
                 budget.ExternalPagesRequired, &pdpt))
             return WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY;
         ++referenced;
@@ -220,7 +235,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
             if (pdpt_entry == 0)
                 continue;
             if (!VerifyParentEntry(pdpt_entry, &pd_phys) ||
-                !VerifyClaimTablePage(store, pd_phys, used,
+                !VerifyClaimTablePage(store, pd_phys, used_bitmap,
                     budget.ExternalPagesRequired, &pd))
                 return WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY;
             ++referenced;
@@ -232,7 +247,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
                 if (pd_entry == 0)
                     continue;
                 if (!VerifyParentEntry(pd_entry, &pt_phys) ||
-                    !VerifyClaimTablePage(store, pt_phys, used,
+                    !VerifyClaimTablePage(store, pt_phys, used_bitmap,
                         budget.ExternalPagesRequired, &pt))
                     return WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY;
                 ++referenced;
@@ -318,7 +333,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
         actual_leaves == 0)
         return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
     for (i = 0; i < budget.ExternalPagesRequired; ++i) {
-        if (!used[i])
+        if ((used_bitmap[i >> 3] & (UINT8)(1U << (i & 7ULL))) == 0)
             return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
     }
     /* The builder clears the complete capacity; unused reserve must stay empty. */
