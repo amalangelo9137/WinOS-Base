@@ -318,9 +318,9 @@ int main(void)
     status = WinOSAltRunEbsOrchestration(
         (EFI_HANDLE)(UINTN)1, &operations, &buffer,
         &gArena, &gStore, 3, &result);
-    CHECK("wrong-type map-buffer reservation fails closed",
+    CHECK("wrong-type external-store reservation fails closed",
         status == EFI_COMPROMISED_DATA);
-    CHECK("reservation failure never calls ExitBootServices", gExitCalls == 0);
+    CHECK("external-store reservation failure never calls EBS", gExitCalls == 0);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
