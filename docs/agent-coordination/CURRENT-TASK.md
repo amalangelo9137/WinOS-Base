@@ -1061,3 +1061,6 @@ Both must build successfully and report an unchanged default EFI SHA-256. Also r
 
 
 **Second-link correction:** the owner's next Debug link exposed the remaining standalone EDK-II glue dependencies. The working EFI project's explicit library set includes `UefiDevicePathLibDevicePathProtocol.lib` and `UefiHiiServicesLib.lib`; EFI-Alt now links those two instances without importing the shared property sheets. The existing EFI application also defines `gEfiCallerBaseName` and `UefiUnload`, which the selected `GlueLib`/debug library objects reference, so EFI-Alt now defines its own `gEfiCallerBaseName = "WinOS-AltEFI"` and a minimal successful `UefiUnload`. The original EFI source and project remain unchanged. These fixes are committed; Debug and Release relinks are still owner-pending.
+
+
+**Third-link correction:** after the unresolved EDK-II symbols were addressed, the Debug link reached the EFI subsystem checks and failed because MSVC enabled `/DYNAMICBASE`, which is incompatible with `/SUBSYSTEM:EFI_APPLICATION`. EFI-Alt now explicitly sets `RandomizedBaseAddress` to `false`, requesting `/DYNAMICBASE:NO` for the EFI application. This is scoped to the isolated EFI-Alt project; the original EFI project is unchanged. Debug and Release relinks remain owner-pending.
