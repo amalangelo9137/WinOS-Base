@@ -22,8 +22,8 @@ static BOOLEAN gReturnMisaligned;
 
 static UINTN gFailures;
 #define CHECK(Name, Expr) do { \
-    if (Expr) printf("PASS: %s\\n", Name); \
-    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+    if (Expr) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
 } while (0)
 
 static EFI_STATUS EFIAPI MockAllocatePages(
@@ -231,7 +231,7 @@ int main(void)
     CHECK("allocation failure publishes no ownership",
         !allocation.Active.Owned && allocation.Active.PhysicalBase == 0);
 
-    printf("MapBufferUefiValidation: %s (%llu failures)\\n",
+    printf("MapBufferUefiValidation: %s (%llu failures)\n",
         gFailures == 0 ? "PASS" : "FAIL",
         (unsigned long long)gFailures);
     return gFailures == 0 ? 0 : 1;
