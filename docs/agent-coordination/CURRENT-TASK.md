@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The isolated EFI-Alt application has a working owned-stack checkpoint, and the owner has reported successful Debug/Release builds plus disposable QEMU/OVMF runtime reachability. The continuation is now being changed to return to the firmware stack before console output; this revision requires fresh owner build and QEMU validation. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline has passed the owner's transition-stack validation, Debug/Release builds, default-EFI hash check, and disposable QEMU/OVMF test; its current disassembly was reviewed. 11F-3A now adds independent same-volume kernel-file discovery and bounded reading. This reader is source-integrated but awaits owner Debug/Release build validation. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -21,6 +21,19 @@
 - **Current task: 11C-3 — final EFI memory-map reservation proof.** Added `WinOSAltValidateBootstrapArenaMemoryMap` to the UEFI arena module. It validates descriptor-array sizing/stride and checked descriptor extents, then requires the complete arena to be contained by exactly one `EfiLoaderData` descriptor. Missing, partial, split, duplicate, overlapping, or wrong-type coverage is rejected. The expanded mocked harness now tests exact reservation, wrong type, partial/split/missing/duplicate coverage, and malformed descriptor-array sizing.
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
+
+## 11F-3A — independent kernel-file discovery and read
+
+Implemented on `main`; owner build validation pending.
+
+- Added `EFI-Alt/KernelFile.h/.c` and included them in the isolated EFI-Alt project.
+- The reader resolves the EFI application's `EFI_LOADED_IMAGE_PROTOCOL`, obtains its `DeviceHandle`, opens that device's `EFI_SIMPLE_FILE_SYSTEM_PROTOCOL` root, and opens the fixed root-level file `KERNEL`.
+- It obtains and validates `EFI_FILE_INFO`, caps metadata allocation at 64 KiB and kernel-file size at 64 MiB, rejects directories/empty files/oversized files, and reads until the exact advertised file size has been received. Zero-progress or over-reported reads fail.
+- The returned byte buffer is allocated as `EfiLoaderData`; the caller owns it and must release it with `WinOSAltReleaseKernelFile` before the first ExitBootServices attempt.
+- This is deliberately a discovery/read seam only. It does not yet call `WinOSAltPeLoadImage`, allocate the loaded PE, construct mappings, or enter the kernel.
+- Expected test-disk layout: place the exact kernel artifact at the root of the same FAT volume as the alternate EFI application. The current repository's test package contains the EFI app under `EFI/WinOSAlt/BOOTX64.EFI`; packaging the kernel at volume root is a later integration step.
+- Owner action: build `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`; confirm the default EFI SHA-256 remains unchanged. No QEMU kernel boot is expected yet because `UefiMain` has not been wired to the reader.
+- Next: 11F-3B — integrate discovery/read into the transition-stack continuation, pass the bytes to the independent PE loader, and retain/release ownership correctly before the ExitBootServices latch.
 
 ## Direction and scope
 
