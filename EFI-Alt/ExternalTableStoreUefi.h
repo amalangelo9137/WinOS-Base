@@ -19,7 +19,9 @@ typedef struct WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION {
  * Allocate exactly Budget.ExternalCapacityPages contiguous EfiLoaderData
  * pages. Inventory is caller-owned writable workspace and is populated in
  * ascending identity-addressed page order after all allocation checks pass.
- * The external allocation remains separate from Arena.
+ * The external allocation remains separate from Arena. Its pages are accessed
+ * through firmware mappings before CR3 activation and recursive aliases by
+ * the kernel afterward; they are not an ordinary leaf-mapped range.
  */
 EFI_STATUS EFIAPI WinOSAltAllocateExternalTableStore(
     EFI_BOOT_SERVICES* BootServices,
