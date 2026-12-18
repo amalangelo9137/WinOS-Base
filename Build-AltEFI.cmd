@@ -81,5 +81,5 @@ echo Alternate EFI build: PASS
 echo Default EFI SHA-256 unchanged: %EFI_HASH_AFTER%
 echo Alternate EFI SHA-256: %ALT_HASH%
 echo Package: %ALT_PACKAGE%
-echo NOTE: This is an entry-point scaffold only; it deliberately returns EFI_UNSUPPORTED.
+echo NOTE: This is the owned transition-stack integration checkpoint; runtime validation is still required.
 exit /b 0
