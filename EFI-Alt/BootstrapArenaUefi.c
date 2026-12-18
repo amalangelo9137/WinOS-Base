@@ -175,6 +175,8 @@ EFI_STATUS EFIAPI WinOSAltValidateBootstrapArenaMemoryMap(
     if (MemoryMap == NULL || Arena == NULL ||
         Arena->AllocationPages == 0 || Arena->Plan.TotalSize == 0 ||
         DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        (DescriptorSize % sizeof(UINT64)) != 0 ||
+        (((UINTN)MemoryMap) & (sizeof(UINT64) - 1)) != 0 ||
         MemoryMapSize == 0 || MemoryMapSize % DescriptorSize != 0)
         return EFI_INVALID_PARAMETER;
 
@@ -185,6 +187,7 @@ EFI_STATUS EFIAPI WinOSAltValidateBootstrapArenaMemoryMap(
     arena_size = (UINT64)Arena->AllocationPages *
         WINOS_ALT_ARENA_PAGE_SIZE;
     if (arena_size != Arena->Plan.TotalSize ||
+        Arena->AllocationPages != Arena->Plan.TotalPages ||
         arena_size > (~0ULL - Arena->PhysicalBase))
         return EFI_COMPROMISED_DATA;
 
