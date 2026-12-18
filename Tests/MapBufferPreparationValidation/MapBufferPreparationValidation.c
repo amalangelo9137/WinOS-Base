@@ -7,8 +7,8 @@
 static UINTN gFailures;
 
 #define CHECK(Name, Expr) do { \
-    if (Expr) printf("PASS: %s\\n", Name); \
-    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+    if (Expr) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
 } while (0)
 
 int main(void)
@@ -62,7 +62,7 @@ int main(void)
             (UINTN)~(UINTN)0, &changed_plan) ==
                 EFI_OUT_OF_RESOURCES);
 
-    memset(&buffer, 0xCC, sizeof(buffer));
+    WinOSAltMapBufferInitialize(&buffer);
     CHECK("adopts caller allocation before EBS",
         WinOSAltAdoptMapBuffer(
             0x200000, plan.AllocationPages, &plan, &buffer) ==
@@ -86,7 +86,7 @@ int main(void)
 
     CHECK("growth plan can be calculated before latch",
         WinOSAltCalculateMapBufferPlan(
-            plan.RequiredBytes + 4 * plan.DescriptorSize,
+            plan.RequiredBytes + 100 * plan.DescriptorSize,
             plan.DescriptorSize, plan.HeadroomDescriptors,
             &changed_plan) == EFI_SUCCESS &&
         changed_plan.CapacityBytes >= plan.CapacityBytes);
@@ -114,7 +114,7 @@ int main(void)
         buffer.Owned && buffer.PhysicalBase == 0x200000 &&
         buffer.AllocationPages == plan.AllocationPages);
 
-    memset(&buffer, 0, sizeof(buffer));
+    WinOSAltMapBufferInitialize(&buffer);
     CHECK("release is allowed before latch",
         WinOSAltAdoptMapBuffer(
             0x300000, plan.AllocationPages, &plan, &buffer) ==
@@ -128,7 +128,7 @@ int main(void)
         !WinOSAltMapBufferCanReplace(&buffer) &&
         !WinOSAltMapBufferRecordReleased(&buffer));
 
-    memset(&buffer, 0, sizeof(buffer));
+    WinOSAltMapBufferInitialize(&buffer);
     CHECK("rejects unaligned allocation base",
         WinOSAltAdoptMapBuffer(
             0x300001, plan.AllocationPages, &plan, &buffer) ==
@@ -138,7 +138,7 @@ int main(void)
             0x300000, plan.AllocationPages - 1, &plan, &buffer) ==
                 EFI_INVALID_PARAMETER);
 
-    printf("MapBufferPreparationValidation: %s (%llu failures)\\n",
+    printf("MapBufferPreparationValidation: %s (%llu failures)\n",
         gFailures == 0 ? "PASS" : "FAIL",
         (unsigned long long)gFailures);
     return gFailures == 0 ? 0 : 1;
