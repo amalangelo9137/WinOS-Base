@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. An isolated EFI-Alt application scaffold and build/package script are committed; its first Debug/Release build and default-EFI hash-preservation checks are pending. The scaffold deliberately returns EFI_UNSUPPORTED and is not a functioning producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated in Debug and Release host configurations. The isolated EFI-Alt application has a working owned-stack checkpoint, and the owner has reported successful Debug/Release builds plus disposable QEMU/OVMF runtime reachability. The continuation is now being changed to return to the firmware stack before console output; this revision requires fresh owner build and QEMU validation. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -1173,3 +1173,20 @@ Owner action:
 Review will identify each compiler-generated frame size, construct the reachable call graph for the transition-stack continuation, and distinguish code in the EFI image from opaque firmware protocol calls. The current continuation calls firmware `ConOut->OutputString`; its implementation is not linked into EFI-Alt, so compiler listings alone cannot establish its stack consumption. The audit must keep that external call explicitly unbounded unless separately measured on the relevant firmware or removed from the final pre-EBS path.
 
 Acceptance remains <=128 KiB measured/derived reachable stack use within the current 256 KiB usable stack, or an allocation at least twice the measured maximum (page-rounded). Debug and Release are reviewed separately. This inventory is provisional for the current placeholder path; the full budget must be repeated after the actual pre-EBS producer call path is integrated. No EBS call, CR3 write, page-table publication, or kernel entry is authorized by this gate.
+
+## 11F-2 stack-return refinement — implementation committed; owner validation pending
+
+The transition-stack continuation no longer calls UEFI ConOut. It performs only a bounded stack-local-address check against the persistent transition-stack descriptor and returns `EFI_SUCCESS` or `EFI_COMPROMISED_DATA`.
+
+The assembly trampoline now:
+- Saves the original firmware RSP in the persistent descriptor.
+- Switches to the aligned owned stack.
+- Reserves 64 bytes: 32 bytes of Microsoft x64 shadow space plus a private saved-RSP slot outside that shadow area.
+- Calls the continuation with the normal x64 ABI alignment.
+- Restores the exact original firmware RSP and returns the continuation's EFI_STATUS.
+
+`UefiMain` performs the success/failure ConOut call only after the trampoline has restored the firmware stack. The 66-page allocation remains owned and live; no EBS, CR3 write, page-table publication, or kernel entry is introduced.
+
+**Owner validation required:** build Debug and Release with `Build-AltEFI.cmd`, confirm the default EFI SHA-256 remains unchanged, then run the alternate EFI only in the disposable QEMU/OVMF setup. Confirm the exact marker `WinOS-AltEFI: OWNED TRANSITION STACK REACHED`. Upload the refreshed Debug/Release `.cod` listings and map files so the changed continuation/trampoline path can be re-audited. Do not use physical hardware.
+
+**Stack-budget boundary:** this removes the opaque firmware console call from the transition-stack call path. It does not close the eventual pre-EBS 128 KiB stack-budget gate; that full call graph must be measured again after real pre-EBS orchestration is integrated.
