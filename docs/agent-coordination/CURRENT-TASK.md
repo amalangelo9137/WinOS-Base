@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. EFI-Alt source primitives through 11E-2 are implemented; owner reported Debug and Release pass for the external table-store allocation wrapper. The combined final memory-map reservation gate (11E-3) is the current task. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. EFI-Alt source primitives through 11E-4 are implemented and owner-validated in Debug and Release. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -895,3 +895,29 @@ Tests\EbsAttemptStateValidation\Run-EbsAttemptStateValidation.cmd Release
 Report both results or the first failing assertion. 11E-4 remains open until both pass.
 
 **Important:** this is a host-side state-transition proof, not a live UEFI service-ordering guarantee. The future producer must pre-size the map buffer and enforce that after the latch only GetMemoryMap and ExitBootServices are called, with the combined final-map gate run against each fresh snapshot.
+
+
+## Closed task — 11E-4: ExitBootServices Attempt-State and Retry Contract
+
+Owner reported both Debug and Release runs passed for `Tests/EbsAttemptStateValidation/Run-EbsAttemptStateValidation.cmd`.
+
+The pure `EbsAttemptState` helper and host harness are owner-validated. The helper tracks the monotonic first-attempt latch, current map key and snapshot validation, in-flight attempt, retry eligibility after `EFI_INVALID_PARAMETER`, and terminal success/failure. The harness covers validation-before-attempt, exact map-key association, stale-snapshot invalidation, fresh-map retry, terminal outcomes, and fail-closed paths.
+
+**Boundary:** this proves state transitions only. It does not enforce real firmware service ordering or exercise a live `GetMemoryMap`/`ExitBootServices` loop. The future producer must pre-size the map buffer before setting the latch and permit only the prescribed map/EBS retry calls afterward.
+
+## Next task — 11E-5: Pre-EBS Memory-Map Buffer Preparation
+
+Implement a bounded, independently testable preparation path for the memory-map buffer that the eventual producer will use after setting the irreversible EBS-attempt latch.
+
+Requirements:
+- Determine the required buffer size from successful `GetMemoryMap` sizing information and descriptor stride using checked arithmetic.
+- Include explicit descriptor-growth headroom so ordinary pre-EBS allocations and the final arena/table-store reservations are completed before the final buffer is prepared.
+- Allocate or grow the buffer only before the EBS-attempt latch is set; after the latch, the buffer address and capacity are immutable.
+- Handle descriptor-stride changes, zero/invalid stride, arithmetic overflow, and insufficient capacity fail-closed.
+- Keep the map buffer itself stable and writable through repeated `GetMemoryMap`/`ExitBootServices` attempts. Do not allocate a replacement buffer after `EFI_INVALID_PARAMETER`.
+- Define clear ownership and cleanup behavior before the latch; once the latch is set, cleanup must be prohibited.
+- Add a host harness for sizing, headroom, overflow, growth, capacity, stride changes, latch gating, and ownership preservation.
+- Keep this helper isolated from the original EFI producer; do not create the full alternate EFI application or call `ExitBootServices` in this task.
+- Preserve protocol v3, v4 validation-only, and the current PMM reclamation policy.
+
+**Owner action after implementation:** run the dedicated test harness in Debug and Release. The following task will integrate the prepared buffer with the actual firmware map/EBS retry sequence.
