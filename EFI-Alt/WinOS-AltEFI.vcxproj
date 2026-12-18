@@ -14,6 +14,7 @@
     <ClCompile Include="main.c" />
     <ClCompile Include="CpuState.c" />
     <ClCompile Include="TransitionStack.c" />
+    <ClCompile Include="KernelFile.c" />
   </ItemGroup>
   <ItemGroup>
     <MASM Include="TransitionStackTrampoline.asm" />
@@ -26,6 +27,7 @@
     <ClInclude Include="PageTableVerifier.h" />
     <ClInclude Include="PeLoader.h" />
     <ClInclude Include="TransitionStack.h" />
+    <ClInclude Include="KernelFile.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{C1A75D3E-2A7B-4B71-9F6A-2E4D8B3C5107}</ProjectGuid>
