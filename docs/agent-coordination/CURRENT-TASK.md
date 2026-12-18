@@ -879,3 +879,19 @@ Required behavior:
 - Preserve protocol v3, v4 validation-only, the original EFI producer, and PMM reclamation policy.
 
 **11E-4 is a state-boundary proof, not a live firmware test.** The full producer-side GetMemoryMap/EBS loop and physical-machine validation remain later integration gates.
+
+
+## 11E-4 implementation checkpoint — owner validation pending
+
+Added the pure state helper `EFI-Alt/EbsAttemptState.h/.c` and dedicated host project `Tests/EbsAttemptStateValidation/`. The state tracks the monotonic attempt latch, current map key and validation state, in-flight EBS call, snapshot generation, and terminal outcome. It makes no firmware calls and exposes no reset transition.
+
+The caller records a successful GetMemoryMap key, validates the exact associated snapshot with `WinOSAltValidateFinalMemoryMapReservations`, marks that key validated, and then begins the EBS attempt. The first begin operation sets the latch. `EFI_INVALID_PARAMETER` invalidates the consumed snapshot and allows a fresh map/validation cycle; success and all other errors are terminal. Map-buffer exhaustion and validation failure can explicitly fail closed.
+
+Owner validation commands:
+```bat
+Tests\EbsAttemptStateValidation\Run-EbsAttemptStateValidation.cmd Debug
+Tests\EbsAttemptStateValidation\Run-EbsAttemptStateValidation.cmd Release
+```
+Report both results or the first failing assertion. 11E-4 remains open until both pass.
+
+**Important:** this is a host-side state-transition proof, not a live UEFI service-ordering guarantee. The future producer must pre-size the map buffer and enforce that after the latch only GetMemoryMap and ExitBootServices are called, with the combined final-map gate run against each fresh snapshot.
