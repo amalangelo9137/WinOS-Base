@@ -544,4 +544,14 @@ The validator proves reservation in that snapshot only. Any later allocation or 
 
 Test exact allocation count and type, bounded `AllocateMaxAddress` ceiling, zeroing, ascending identity inventory, insufficient/overflowing workspace, malformed returned base/extent, arena overlap, allocation failure, successful rollback, failed rollback with ownership retained, release-state clearing, and final-map exact/partial/split/missing/duplicate/wrong-type/malformed descriptor cases. Test both Debug and Release.
 
-**Status:** design contract complete. No allocation wrapper or tests are added by 11E-1. The next implementation task is 11E-2.
+### 11E-2 implementation status
+
+Added `EFI-Alt/ExternalTableStoreUefi.h/.c` and the isolated `Tests/ExternalTableStoreUefiValidation/` project.
+
+The wrapper validates the analyzer budget shape and caller inventory capacity, allocates exactly the complete external capacity as one bounded contiguous `EfiLoaderData` extent, zeroes it, and fills the caller inventory in ascending identity-addressed order. It verifies disjointness from the full bootstrap arena and inventory workspace. The final-map validator checks the allocation inventory and requires exactly one containing `EfiLoaderData` descriptor. The release helper refuses release after the caller's `ExitBootServicesAttempted` latch is set and preserves ownership on `FreePages` failure.
+
+**Important mapping rule:** external non-root table pages are not ordinary leaf mappings. The producer accesses them through the current firmware mapping before CR3 activation; the kernel accesses them through recursive aliases afterward. The root remains identity-mapped in the bootstrap arena.
+
+Host coverage includes allocation mode/type/count/ceiling, zeroing, inventory order and identity, workspace capacity and overlap, malformed returned extents, allocation and rollback failures, release latch behavior, final-map exact/larger/partial/split/missing/duplicate/wrong-type/malformed cases, and tampered inventory/budget metadata.
+
+**Validation status:** source and harness committed; owner Debug/Release build and execution pending. Run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd` once with `Debug` and once with `Release`. Do not claim the tests pass until the owner reports results.
