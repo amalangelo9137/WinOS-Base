@@ -219,6 +219,16 @@ int main(void)
                 status == EFI_COMPROMISED_DATA);
         }
 
+        {
+            WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION malformed = allocation;
+            malformed.AllocationPages = 0;
+            status = WinOSAltValidateFinalMemoryMapReservations(
+                map, two_descriptors_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+                &arena, &malformed);
+            CHECK("combined gate rejects malformed external allocation metadata",
+                status == EFI_COMPROMISED_DATA);
+        }
+
         status = WinOSAltValidateFinalMemoryMapReservations(
             map, two_descriptors_size - 1, sizeof(EFI_MEMORY_DESCRIPTOR),
             &arena, &allocation);
