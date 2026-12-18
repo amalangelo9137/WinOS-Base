@@ -25,9 +25,9 @@ The two guard pages are physical allocation reservations, not UEFI page-protecti
 
 `WinOSAltAllocateTransitionStack`:
 - requires `AllocatePages` and `FreePages`;
-- allocates `EfiLoaderData` pages with `AllocateAnyPages`;
-- checks page alignment and extent overflow;
-- records allocation, usable, and guard extents;
+- allocates exactly 66 `EfiLoaderData` pages with `AllocateMaxAddress`, using the minimum of the validated CPU physical limit and lower-canonical boundary;
+- validates page alignment and the complete allocation end against both exclusive address limits;
+- records ownership, the CPU physical-address limit, and allocation, usable, and guard extents;
 - validates the descriptor's internal extent relationships;
 - frees the allocation if post-allocation validation fails.
 
