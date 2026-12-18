@@ -683,3 +683,19 @@ The dedicated `Tests/MapBufferPreparationValidation` host harness covers sizing,
 **Validation status: CLOSED.** Owner reported both Debug and Release test runs passed.
 
 **Boundary:** this is a validated planner and ownership policy, not an allocator. The next layer must implement real UEFI page allocation, transactional pre-latch growth, rollback ownership, and release. It must not replace or release the buffer after the EBS-attempt latch.
+
+
+## Part R — UEFI Map-Buffer Allocation and Transactional Growth (11E-6)
+
+`EFI-Alt/MapBufferUefi.h/.c` wraps the pure 11E-5 planner and ownership policy with narrow UEFI page-allocation operations.
+
+- Initial allocation requests exactly the planned page count as `EfiLoaderData` with `AllocateMaxAddress`, capped by the validated physical limit and lower-canonical boundary.
+- The complete returned extent is checked for page alignment, physical/canonical bounds, and `UINTN` addressability. The allocation is zeroed before its ownership record is published.
+- Pre-latch growth allocates/adopts a replacement first. The old buffer remains active unless the replacement is secured and the old allocation is successfully released.
+- If old-buffer release fails, replacement rollback is attempted. If rollback also fails, the replacement is retained in a pending-cleanup ownership record and further growth/EBS-latch entry is blocked.
+- Release cleans pending ownership and then active ownership; each record is preserved when its corresponding `FreePages` call fails.
+- The wrapper denies growth and release after the 11E-5 monotonic EBS-attempt latch.
+
+The isolated `Tests/MapBufferUefiValidation` mocked harness covers allocation mode/type/count/ceiling, zeroing, malformed extents, rollback success/failure, transactional growth, ownership retention, cleanup, and post-latch denial.
+
+**Validation status:** implementation and harness committed; owner Debug/Release execution pending. This task does not call `GetMemoryMap` or `ExitBootServices` and does not create the alternate EFI application.
