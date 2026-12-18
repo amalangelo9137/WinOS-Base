@@ -921,3 +921,27 @@ Requirements:
 - Preserve protocol v3, v4 validation-only, and the current PMM reclamation policy.
 
 **Owner action after implementation:** run the dedicated test harness in Debug and Release. The following task will integrate the prepared buffer with the actual firmware map/EBS retry sequence.
+
+
+## 11E-5 implementation checkpoint — owner validation pending
+
+Added:
+- `EFI-Alt/MapBufferPreparation.h/.c`
+- `Tests/MapBufferPreparationValidation/MapBufferPreparationValidation.c`
+- `Tests/MapBufferPreparationValidation/MapBufferPreparationValidation.vcxproj`
+- `Tests/MapBufferPreparationValidation/Run-MapBufferPreparationValidation.cmd`
+
+The pure planner calculates descriptor count with ceiling division, adds mandatory nonzero descriptor headroom, checks all additions/multiplications, and rounds capacity to whole 4 KiB pages. The ownership record adopts a caller-allocated page range, validates its alignment/extent and plan capacity, and records the fixed capacity and descriptor stride.
+
+The caller performs actual UEFI allocation and release. The helper exposes pre-latch replacement/release eligibility, rejects changed descriptor stride and insufficient returned map capacity, freezes the owned buffer through a monotonic EBS-attempt latch, and clears ownership only after the caller confirms successful release. It makes no firmware calls and does not allocate or free memory.
+
+The host harness covers descriptor sizing/ceiling, mandatory headroom, page rounding, arithmetic overflow, growth planning, invalid stride, undersized capacity, stable retry use, post-latch replacement/release denial, and ownership preservation.
+
+**Owner action:** run:
+```bat
+Tests\\MapBufferPreparationValidation\\Run-MapBufferPreparationValidation.cmd Debug
+Tests\\MapBufferPreparationValidation\\Run-MapBufferPreparationValidation.cmd Release
+```
+11E-5 remains open until both configurations pass.
+
+**Boundary:** this validates planning and ownership policy, not actual UEFI allocation or live firmware map/EBS ordering. The future producer must allocate the planned pages before the latch, preserve the exact buffer address/capacity through all retries, and coordinate this buffer freeze with the 11E-4 attempt-state transition.
