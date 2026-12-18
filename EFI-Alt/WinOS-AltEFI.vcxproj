@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.c" />
+    <ClCompile Include="CpuState.c" />
     <ClCompile Include="TransitionStack.c" />
   </ItemGroup>
   <ItemGroup>
@@ -19,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
+    <ClInclude Include="CpuState.h" />
     <ClInclude Include="EbsOrchestration.h" />
     <ClInclude Include="PageTableBuilder.h" />
     <ClInclude Include="PageTableVerifier.h" />
