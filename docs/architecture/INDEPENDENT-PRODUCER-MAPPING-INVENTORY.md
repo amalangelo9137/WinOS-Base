@@ -629,3 +629,29 @@ The dedicated host harness covers initial state, map-key matching, validation-be
 **Validation status:** source and harness committed; owner Debug/Release build and execution pending. Run `Tests\\EbsAttemptStateValidation\\Run-EbsAttemptStateValidation.cmd Debug` and `Tests\\EbsAttemptStateValidation\\Run-EbsAttemptStateValidation.cmd Release`. Do not close 11E-4 until both pass.
 
 **Boundary:** this helper proves state transitions only. It cannot itself enforce firmware call ordering; the eventual producer caller must restrict post-latch Boot Services use to GetMemoryMap and ExitBootServices, pre-size the map buffer before the latch, and run the combined final-map gate for each snapshot.
+
+
+## Part O — ExitBootServices Attempt-State and Retry Contract (11E-4)
+
+`EFI-Alt/EbsAttemptState.h/.c` provides a pure state machine for the irreversible EBS boundary. It tracks the monotonic attempt latch, current map key, whether the associated snapshot has passed final reservation validation, an in-flight EBS call, snapshot generation, and terminal outcome.
+
+The caller must record each successful `GetMemoryMap` result, run `WinOSAltValidateFinalMemoryMapReservations` against that exact snapshot, and only then mark the snapshot validated and begin an EBS attempt. The first begin operation sets the latch. `EFI_INVALID_PARAMETER` invalidates the consumed snapshot and permits a fresh map/validation cycle; success and all other EBS errors are terminal. Explicit fail-closed transitions cover map-buffer exhaustion and validation failure. No firmware services are called by this helper, and no latch-reset transition exists.
+
+**Validation status: CLOSED.** Owner reported Debug and Release runs passed for `Tests/EbsAttemptStateValidation/Run-EbsAttemptStateValidation.cmd`.
+
+**Boundary:** this is a host-side state-transition proof, not a live firmware service-ordering guarantee. The eventual producer must pre-size and retain its map buffer before the latch, then enforce the restricted post-latch `GetMemoryMap`/`ExitBootServices` sequence.
+
+## Part P — Pre-EBS Memory-Map Buffer Preparation (11E-5)
+
+The eventual producer needs a memory-map buffer that remains at a fixed address and capacity after the first EBS attempt. A stale map key can require another `GetMemoryMap` call, but the producer must not allocate a larger buffer after the attempt latch is set.
+
+11E-5 will define and implement a bounded preparation helper that:
+- Uses successful map-sizing information and the firmware-reported descriptor stride, with checked arithmetic.
+- Reserves explicit descriptor-growth headroom before the EBS boundary.
+- Handles descriptor-stride changes and rejects zero, malformed, or overflowing sizes.
+- Establishes stable buffer address/capacity and explicit ownership.
+- Permits allocation, growth, and release only before the attempt latch; after latch, buffer identity and capacity are immutable and release is prohibited.
+- Fails closed if the prepared capacity is insufficient; it must never allocate a replacement buffer during a stale-key retry.
+- Includes Debug/Release host coverage for sizing, headroom, overflow, growth, capacity, stride changes, latch gating, and ownership preservation.
+
+**Scope:** no alternate EFI application, no live `GetMemoryMap`/`ExitBootServices` loop, no v3 ABI change, no v4 activation, and no PMM reclamation.
