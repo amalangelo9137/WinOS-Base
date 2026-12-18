@@ -286,6 +286,7 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
     UINT64 store_end;
     UINT64 inventory_base;
     UINTN descriptor_count;
+    UINTN checked_inventory_bytes;
     UINTN index;
     UINTN containing_count = 0;
 
@@ -309,7 +310,6 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
 
     {
         UINTN checked_pages;
-        UINTN checked_inventory_bytes;
         if (!WinOSAltStoreValidateBudget(
                 &Allocation->Budget,
                 Allocation->InventoryCapacity,
