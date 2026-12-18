@@ -59,7 +59,7 @@ EFI_STATUS EFIAPI WinOSAltCalculateMapBufferPlan(
     Plan->CapacityBytes = 0;
     Plan->AllocationPages = 0;
 
-    if (RequiredBytes == 0 ||
+    if (RequiredBytes == 0 || HeadroomDescriptors == 0 ||
         DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
         (DescriptorSize % sizeof(UINT64)) != 0)
         return EFI_INVALID_PARAMETER;
