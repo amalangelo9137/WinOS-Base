@@ -1048,6 +1048,8 @@ The build script:
 
 The initial `UefiMain` is intentionally a fail-closed scaffold returning `EFI_UNSUPPORTED`. No producer components are wired into the entry point yet. The project is not added to `WinOS.sln`, and no default boot path, current EFI source, kernel source, protocol v3 layout, v4 activation, or PMM reclamation policy is changed.
 
+**First-link correction:** the owner's initial Debug build compiled but failed at link time because the standalone project omitted EDK-II glue/debug library instances and the application revision symbol. The isolated project now explicitly links `GlueLib.lib`, `BaseDebugPrintErrorLevelLib.lib`, `BasePrintLib.lib`, and `UefiDebugLibConOut.lib` in addition to its original minimal dependencies; `EFI-Alt/main.c` defines `_gUefiDriverRevision = 0`, matching the existing EFI application's explicit metadata definition. These are explicit project/source dependencies, not an import of `WinOS.props`. The fix is committed, but Debug and Release relinks remain owner-pending.
+
 **Owner validation pending.** Run:
 ```bat
 Build-AltEFI.cmd Debug
