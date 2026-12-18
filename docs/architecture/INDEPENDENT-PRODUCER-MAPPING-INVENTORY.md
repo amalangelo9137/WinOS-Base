@@ -436,3 +436,30 @@ The helper does not populate fields, allocate pages, inspect the EFI memory map,
 The existing `Tests/BootstrapArenaUefiValidation/` host harness now compiles `BootMetadata.c` and covers valid dedicated allocations, non-identity addressing, shared backing, unaligned state storage, excess map allocation, physical-limit overrun, map-size multiplication overflow, zero count, and null inputs.
 
 **Validation status:** source and test integration committed; owner Debug/Release build and execution pending. This proof is a layout gate only; it does not complete final-map translation, allocation reservation, page-table mapping, or handoff publication.
+
+
+## Part J — Page-Table Builder Interface and Budget Contract (11D-1)
+
+`EFI-Alt/PageTableBuilder.h` defines the boundary for the later hierarchy writer. It is an interface declaration only; no page-table entries are written by this task.
+
+### Inputs and ownership
+
+- The root is supplied as a validated `WINOS_ALT_BOOTSTRAP_ROOT_PAGE`. It is exactly page zero of the bootstrap arena pool, identity-addressed, and the **only** live producer hierarchy page allowed inside that pool.
+- The external store is a caller-owned inventory of individual page descriptors (`PhysicalAddress`, `VirtualAddress`). Physical and virtual addresses must be identical. Every page in the full capacity, including reserve, must be aligned, unique, below the CPU physical limit, and disjoint from the entire bootstrap arena.
+- `PageCount` represents the complete allocated external capacity, not just pages consumed. It must equal `Budget.ExternalCapacityPages`. The builder consumes exactly `Budget.ExternalPagesRequired`; the remaining guard-reserve pages stay allocated and reserved but unused.
+- Mapping ranges, physical-address limit, and recursive index are passed explicitly. The builder re-runs the pure mapping-plan analyzer rather than trusting a caller-supplied budget.
+
+### Entry and construction rules
+
+- Four-level paging only; 4 KiB leaves only; recursive index exactly 509 for this producer.
+- The recursive PML4 entry points to the root page itself. The mapping analyzer must reject any ordinary mapping range that collides with the recursive slot.
+- Intermediate entries are PRESENT, WRITABLE, supervisor, non-large, and have NX clear. Leaf entries use the exact analyzed `LeafFlags`; no permission widening or merging is allowed.
+- The root is the only in-pool table page. Every non-root PDPT/PD/PT page comes from the external store. The builder never allocates from or consumes spare bootstrap-pool pages.
+- All request, root, plan, capacity, and complete external-page inventory checks must finish before the first page-table write. The writer performs no firmware calls or allocation.
+- Construction is deterministic and budget-bounded. Build child tables before publishing root entries; the root remains unpublished until all child structures are complete. On any detected pre-publication failure, no partially reachable hierarchy may remain. External pages remain owned/reserved by the caller even if unused.
+
+### Explicitly separate follow-on gates
+
+- 11D-2 implements the writer against this contract.
+- 11D-3 independently walks and verifies the resulting hierarchy, including recursive mapping, all requested translations, effective parent/leaf permissions, and the absence of mappings for guard pages.
+- Neither gate may collapse the external table-store capacity into the bootstrap-pool capacity.
