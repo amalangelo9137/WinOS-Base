@@ -95,6 +95,13 @@ EFI_STATUS EFIAPI WinOSAltCalculateMapBufferPlan(
     return EFI_SUCCESS;
 }
 
+VOID EFIAPI WinOSAltMapBufferInitialize(
+    WINOS_ALT_MAP_BUFFER* Buffer)
+{
+    if (Buffer != NULL)
+        WinOSAltMapClearBuffer(Buffer);
+}
+
 EFI_STATUS EFIAPI WinOSAltAdoptMapBuffer(
     EFI_PHYSICAL_ADDRESS PhysicalBase,
     UINTN AllocationPages,
@@ -106,16 +113,22 @@ EFI_STATUS EFIAPI WinOSAltAdoptMapBuffer(
     if (Buffer == NULL)
         return EFI_INVALID_PARAMETER;
 
-    WinOSAltMapClearBuffer(Buffer);
-
-    if (Plan == NULL || AllocationPages == 0 ||
-        Plan->CapacityBytes == 0 || Plan->DescriptorSize == 0 ||
+    if (Buffer->Owned || Plan == NULL || AllocationPages == 0 ||
+        Plan->CapacityBytes == 0 ||
+        (Plan->CapacityBytes & (UINTN)WINOS_ALT_MAP_PAGE_MASK) != 0 ||
+        Plan->DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        (Plan->DescriptorSize % sizeof(UINT64)) != 0 ||
+        Plan->RequiredBytes == 0 ||
+        Plan->RequiredBytes > Plan->CapacityBytes ||
         AllocationPages < Plan->AllocationPages ||
+        Plan->AllocationPages !=
+            Plan->CapacityBytes / (UINTN)WINOS_ALT_MAP_PAGE_SIZE ||
         (PhysicalBase & WINOS_ALT_MAP_PAGE_MASK) != 0 ||
         !WinOSAltMapMultiplyNoOverflow(
             AllocationPages, (UINTN)WINOS_ALT_MAP_PAGE_SIZE,
             &allocation_bytes) ||
-        Plan->CapacityBytes > allocation_bytes)
+        Plan->CapacityBytes > allocation_bytes ||
+        allocation_bytes > ((UINTN)~(UINTN)0) - (UINTN)PhysicalBase)
         return EFI_INVALID_PARAMETER;
 
     Buffer->PhysicalBase = PhysicalBase;
