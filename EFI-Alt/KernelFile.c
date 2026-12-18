@@ -4,6 +4,8 @@
 #include <Protocol/LoadedImage.h>
 #include <Protocol/SimpleFileSystem.h>
 
+#define WINOS_ALT_FILE_INFO_MAX_SIZE (64ULL * 1024ULL)
+
 /*
  * Local copies of standard UEFI protocol GUID values keep this isolated
  * application independent of GUID-library link composition.
@@ -111,6 +113,11 @@ EFI_STATUS EFIAPI WinOSAltReadKernelFile(
         file_info_size < OFFSET_OF(EFI_FILE_INFO, FileName) + sizeof(CHAR16)) {
         if (!EFI_ERROR(status))
             status = EFI_COMPROMISED_DATA;
+        goto Cleanup;
+    }
+
+    if (file_info_size > WINOS_ALT_FILE_INFO_MAX_SIZE) {
+        status = EFI_BAD_BUFFER_SIZE;
         goto Cleanup;
     }
 
