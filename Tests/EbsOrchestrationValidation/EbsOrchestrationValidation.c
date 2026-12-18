@@ -27,6 +27,10 @@ static BOOLEAN gFirmwareLatchObserved;
 static BOOLEAN gForceBufferTooSmall;
 static BOOLEAN gForceBadVersion;
 static BOOLEAN gForceBadReservation;
+static BOOLEAN gForceBadMapBufferReservation;
+static BOOLEAN gOmitMapBufferReservation;
+static VOID* gObservedMapPointers[8];
+static UINTN gObservedMapCapacities[8];
 static EFI_STATUS gOtherExitStatus;
 static UINTN gExpectedMapKey;
 static int gFailures;
@@ -53,6 +57,10 @@ static EFI_STATUS EFIAPI MockGetMemoryMap(
     if (gFirmwareLatchObserved && MemoryMap == NULL)
         return EFI_INVALID_PARAMETER;
 
+    if (gMapCalls <= 8) {
+        gObservedMapPointers[gMapCalls - 1] = MemoryMap;
+        gObservedMapCapacities[gMapCalls - 1] = *MemoryMapSize;
+    }
     if (gForceBufferTooSmall || *MemoryMapSize < 3 * sizeof(EFI_MEMORY_DESCRIPTOR)) {
         *MemoryMapSize = 3 * sizeof(EFI_MEMORY_DESCRIPTOR);
         return EFI_BUFFER_TOO_SMALL;
@@ -65,14 +73,20 @@ static EFI_STATUS EFIAPI MockGetMemoryMap(
     gDescriptors[1].Type = EfiLoaderData;
     gDescriptors[1].PhysicalStart = gStore.PhysicalBase;
     gDescriptors[1].NumberOfPages = gStore.AllocationPages;
-    gDescriptors[2].Type = gForceBadReservation ? EfiConventionalMemory : EfiLoaderData;
+    gDescriptors[2].Type = gForceBadMapBufferReservation
+        ? EfiConventionalMemory : EfiLoaderData;
     gDescriptors[2].PhysicalStart = (EFI_PHYSICAL_ADDRESS)(UINTN)gMapBuffer;
     gDescriptors[2].NumberOfPages = 1;
     if (gForceBadReservation)
         gDescriptors[1].Type = EfiConventionalMemory;
 
-    memcpy(MemoryMap, gDescriptors, 3 * sizeof(EFI_MEMORY_DESCRIPTOR));
-    *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    if (gOmitMapBufferReservation) {
+        memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
+        *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    } else {
+        memcpy(MemoryMap, gDescriptors, 3 * sizeof(EFI_MEMORY_DESCRIPTOR));
+        *MemoryMapSize = 3 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    }
     *MapKey = TEST_MAP_KEY_BASE + gMapCalls;
     *DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
     *DescriptorVersion = gForceBadVersion
@@ -163,6 +177,10 @@ static void ResetMocks(void)
     gForceBufferTooSmall = FALSE;
     gForceBadVersion = FALSE;
     gForceBadReservation = FALSE;
+    gForceBadMapBufferReservation = FALSE;
+    gOmitMapBufferReservation = FALSE;
+    memset(gObservedMapPointers, 0, sizeof(gObservedMapPointers));
+    memset(gObservedMapCapacities, 0, sizeof(gObservedMapCapacities));
     gOtherExitStatus = EFI_SUCCESS;
     gExpectedMapKey = 0;
 }
@@ -231,6 +249,11 @@ int main(void)
         TraceContainsOnlyMapAndExit());
     CHECK("retry trace strictly alternates map and exit",
         TraceHasMapExitAlternation());
+    CHECK("all retries reuse the exact same map-buffer address and capacity",
+        gObservedMapPointers[0] == gObservedMapPointers[1] &&
+        gObservedMapPointers[1] == gObservedMapPointers[2] &&
+        gObservedMapCapacities[0] == gObservedMapCapacities[1] &&
+        gObservedMapCapacities[1] == gObservedMapCapacities[2]);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
@@ -272,6 +295,25 @@ int main(void)
     CHECK("wrong-type map-buffer reservation fails closed",
         status == EFI_COMPROMISED_DATA);
     CHECK("reservation failure never calls ExitBootServices", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceBadMapBufferReservation = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("map buffer must itself be reserved as EfiLoaderData",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("missing map-buffer reservation blocks EBS", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gOmitMapBufferReservation = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("missing map-buffer descriptor fails closed", status == EFI_NOT_FOUND);
+    CHECK("missing map-buffer descriptor never calls EBS", gExitCalls == 0);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
