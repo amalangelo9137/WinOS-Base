@@ -13,6 +13,8 @@ typedef struct WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST {
     const WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT* BuildResult;
     const WINOS_ALT_X64_FORBIDDEN_RANGE* ForbiddenRanges;
     size_t ForbiddenRangeCount;
+    UINT8* OwnershipBitmap;
+    UINTN OwnershipBitmapSize;
 } WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST;
 
 typedef enum WINOS_ALT_X64_VERIFY_STATUS {
@@ -32,7 +34,8 @@ typedef enum WINOS_ALT_X64_VERIFY_STATUS {
 
 /*
  * Independent, read-only walk of a completed producer hierarchy.
- * The verifier does not call builder helpers and performs no writes.
+ * The verifier does not call builder helpers or modify page-table memory.
+ * Caller supplies a scratch bitmap for unique external-table ownership.
  * All table pages are accessed through their validated identity addresses.
  */
 WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
