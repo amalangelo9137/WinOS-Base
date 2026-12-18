@@ -58,19 +58,20 @@ typedef enum WINOS_ALT_X64_BUILD_STATUS {
 } WINOS_ALT_X64_BUILD_STATUS;
 
 /*
- * 11D-1 interface contract only. The implementation is introduced in 11D-2.
+ * 11D-2 implementation. The independent verifier is a separate 11D-3 gate.
  *
  * The builder performs no firmware allocation and never borrows pages from
  * the bootstrap pool. The active PML4 root is the single live hierarchy page
  * inside that pool; every non-root hierarchy page comes from ExternalStore.
  *
- * Before writing, the implementation must validate the root ownership record
- * against Request->Arena,
- * re-run WinOSAltX64AnalyzeMappingPlan, require ExternalStore.PageCount to
+ * Before writing, the implementation validates the root ownership record
+ * against Request->Arena, re-runs WinOSAltX64AnalyzeMappingPlan, require ExternalStore.PageCount to
  * equal Budget.ExternalCapacityPages, and validate every page in the complete
  * external capacity (including reserve) for alignment, identity addressing,
- * physical limit, strict ascending physical-address order (proving
- * uniqueness), and disjointness from the entire bootstrap arena. No page-table write is permitted until all preflight checks pass.
+ * physical limit, lower-canonical identity-map limit, strict ascending
+ * physical-address order (proving uniqueness), and disjointness from the
+ * entire bootstrap arena. No page-table write is permitted until all
+ * preflight checks pass.
  *
  * The recursive PML4 entry uses RecursiveIndex and points to the root itself.
  * Parent entries are PRESENT|WRITABLE, supervisor, non-large, and executable
