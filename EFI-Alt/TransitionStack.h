@@ -24,7 +24,7 @@ typedef struct WINOS_ALT_TRANSITION_STACK {
     BOOLEAN AllocationOwned;
 } WINOS_ALT_TRANSITION_STACK;
 
-typedef VOID (EFIAPI *WINOS_ALT_STACK_ENTRY)(VOID* Context);
+typedef EFI_STATUS (EFIAPI *WINOS_ALT_STACK_ENTRY)(VOID* Context);
 
 /*
  * Allocates one contiguous EfiLoaderData extent with AllocateMaxAddress.
@@ -47,11 +47,12 @@ EFI_STATUS EFIAPI WinOSAltReleaseTransitionStack(
     WINOS_ALT_TRANSITION_STACK* Stack);
 
 /*
- * One-way transition. Entry receives Context in RCX on the owned stack.
- * OldFirmwareStackPointerOut must point to persistent producer storage that
- * remains mapped after the switch. If Entry returns, the processor halts.
+ * Reversible stack transition. Entry receives Context in RCX on the owned
+ * stack and returns an EFI_STATUS. The trampoline restores the saved firmware
+ * RSP before returning that status to its caller. OldFirmwareStackPointerOut
+ * must point to persistent producer storage.
  */
-__declspec(noreturn) VOID EFIAPI WinOSAltEnterTransitionStack(
+EFI_STATUS EFIAPI WinOSAltEnterTransitionStack(
     UINT64 StackTop,
     WINOS_ALT_STACK_ENTRY Entry,
     VOID* Context,
