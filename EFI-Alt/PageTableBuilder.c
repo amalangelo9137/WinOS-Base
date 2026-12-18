@@ -53,6 +53,7 @@ static WINOS_ALT_X64_BUILD_STATUS WinOSAltValidateExternalStore(
 {
     const WINOS_ALT_X64_EXTERNAL_TABLE_STORE* store;
     UINT64 arena_end;
+    UINT64 arena_base;
     UINT64 previous = 0;
     UINT64 index;
 
@@ -61,12 +62,16 @@ static WINOS_ALT_X64_BUILD_STATUS WinOSAltValidateExternalStore(
         store->PageCount != Budget->ExternalCapacityPages)
         return WINOS_ALT_X64_BUILD_EXTERNAL_CAPACITY_MISMATCH;
 
-    if (Request->Root->PoolSize == 0 ||
-        Request->Root->PoolPhysicalBase >
-            (~0ULL - Request->Root->PoolSize))
+    if (Request->Arena->AllocationPages == 0 ||
+        (UINT64)Request->Arena->AllocationPages >
+            (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
         return WINOS_ALT_X64_BUILD_INVALID_ROOT;
 
-    arena_end = Request->Root->PoolPhysicalBase + Request->Root->PoolSize;
+    arena_base = (UINT64)Request->Arena->PhysicalBase;
+    arena_end = arena_base +
+        (UINT64)Request->Arena->AllocationPages * WINOS_ALT_X64_PAGE_SIZE;
+    if (arena_end < arena_base)
+        return WINOS_ALT_X64_BUILD_INVALID_ROOT;
 
     for (index = 0; index < store->PageCount; ++index) {
         const WINOS_ALT_X64_EXTERNAL_TABLE_PAGE* page =
@@ -86,8 +91,7 @@ static WINOS_ALT_X64_BUILD_STATUS WinOSAltValidateExternalStore(
         previous = physical;
 
         if (physical < arena_end &&
-            Request->Root->PoolPhysicalBase <
-                physical + WINOS_ALT_X64_PAGE_SIZE)
+            arena_base < physical + WINOS_ALT_X64_PAGE_SIZE)
             return WINOS_ALT_X64_BUILD_EXTERNAL_PAGE_OVERLAP;
     }
 
