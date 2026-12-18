@@ -7,6 +7,7 @@
   <ItemGroup>
     <ClCompile Include="PageTableBuilderValidation.c" />
     <ClCompile Include="..\\..\\EFI-Alt\\PageTableBuilder.c" />
+    <ClCompile Include="..\\..\\EFI-Alt\\PageTableVerifier.c" />
     <ClCompile Include="..\\..\\EFI-Alt\\X64PageTables.c" />
     <ClCompile Include="..\\..\\EFI-Alt\\BootstrapArena.c" />
     <ClCompile Include="..\\..\\EFI-Alt\\BootstrapArenaUefi.c" />
