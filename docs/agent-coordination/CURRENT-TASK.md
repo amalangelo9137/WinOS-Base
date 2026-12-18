@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. The isolated stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. `EFI-Alt/` contains transition-stack, PE inspection/relocation, PE image-loader, mapping-plan, bootstrap-arena layout, UEFI arena allocation, and final-map reservation validation primitives. Owner reported Debug and Release pass for the 11C-2 allocation wrapper. The 11C-3 validator and expanded mocked tests are source-only; owner Debug/Release validation is pending. There is still no alternate EFI application project or integrated producer.
+**Status:** Design APPROVED. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. EFI-Alt source primitives through 11E-2 are implemented; owner reported Debug and Release pass for the external table-store allocation wrapper. The combined final memory-map reservation gate (11E-3) is the current task. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -810,3 +810,26 @@ The inventory workspace remains caller-owned temporary metadata and must be disj
 **Owner action:** run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Debug` and then `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Release`. Report the result or first failing assertion. Do not begin full producer orchestration until both configurations pass.
 
 **Scope:** no alternate EFI application, existing EFI producer changes, kernel changes, v3 ABI changes, v4 activation, or PMM reclamation.
+
+## Closed task — 11E-2: External Page-Table Store UEFI Allocation Wrapper
+
+Owner reported both Debug and Release validation passed for `Tests/ExternalTableStoreUefiValidation/Run-ExternalTableStoreUefiValidation.cmd`.
+
+The passing harness covers exact bounded allocation, EfiLoaderData type, zeroing, sorted identity inventory, capacity/workspace checks, arena disjointness, malformed firmware results, allocation and rollback failures, ownership preservation, release denial after the EBS latch, and final-map reservation descriptor cases. 11E-2 is closed.
+
+## Current task — 11E-3: Combined Final Memory-Map Reservation Gate
+
+Implement a read-only integration helper that validates the bootstrap arena and external page-table store against one exact successful `GetMemoryMap` snapshot.
+
+Required behavior:
+- Accept the exact map pointer, byte size, descriptor stride, bootstrap-arena record, and external-store allocation record.
+- Call both existing reservation validators against the same snapshot; preserve their strict descriptor validation and status behavior.
+- Revalidate that the two full allocation extents are mutually disjoint.
+- Validate records before dereferencing their derived extents; use checked arithmetic and fail closed.
+- Perform no UEFI service calls, allocation, freeing, writes, or map mutation.
+- Add an isolated host harness covering shared-snapshot success, either reservation absent, wrong type, partial/split/duplicate coverage, malformed descriptor sizing, overlapping records, and malformed allocation metadata.
+- Keep v3 active, v4 validation-only, existing EFI producer untouched, and PMM reclamation unchanged.
+
+**Owner action after implementation:** run the new harness in Debug x64 and Release x64. Do not claim 11E-3 closed until both pass.
+
+**Explicit non-goals:** no alternate EFI application, no GetMemoryMap/EBS orchestration, no EBS retry loop, no v3 metadata publication, and no kernel changes. The final-map gate only proves both existing allocations are reserved in the same snapshot.
