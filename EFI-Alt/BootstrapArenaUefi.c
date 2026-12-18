@@ -157,3 +157,72 @@ EFI_STATUS EFIAPI WinOSAltReleaseBootstrapArena(
 
     return status;
 }
+
+
+EFI_STATUS EFIAPI WinOSAltValidateBootstrapArenaMemoryMap(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_BOOTSTRAP_ARENA* Arena)
+{
+    const UINT8* bytes = (const UINT8*)MemoryMap;
+    UINT64 arena_end;
+    UINT64 arena_size;
+    UINTN descriptor_count;
+    UINTN index;
+    UINTN containing_count = 0;
+
+    if (MemoryMap == NULL || Arena == NULL ||
+        Arena->AllocationPages == 0 || Arena->Plan.TotalSize == 0 ||
+        DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        MemoryMapSize == 0 || MemoryMapSize % DescriptorSize != 0)
+        return EFI_INVALID_PARAMETER;
+
+    if ((Arena->PhysicalBase & WINOS_ALT_ARENA_PAGE_MASK) != 0 ||
+        Arena->AllocationPages > (~0ULL / WINOS_ALT_ARENA_PAGE_SIZE))
+        return EFI_COMPROMISED_DATA;
+
+    arena_size = (UINT64)Arena->AllocationPages *
+        WINOS_ALT_ARENA_PAGE_SIZE;
+    if (arena_size != Arena->Plan.TotalSize ||
+        arena_size > (~0ULL - Arena->PhysicalBase))
+        return EFI_COMPROMISED_DATA;
+
+    arena_end = Arena->PhysicalBase + arena_size;
+    descriptor_count = MemoryMapSize / DescriptorSize;
+
+    for (index = 0; index < descriptor_count; ++index) {
+        const EFI_MEMORY_DESCRIPTOR* descriptor =
+            (const EFI_MEMORY_DESCRIPTOR*)(bytes + index * DescriptorSize);
+        UINT64 descriptor_size;
+        UINT64 descriptor_end;
+        UINT64 descriptor_start = descriptor->PhysicalStart;
+
+        if (descriptor->NumberOfPages == 0 ||
+            (descriptor_start & WINOS_ALT_ARENA_PAGE_MASK) != 0 ||
+            descriptor->NumberOfPages >
+                (~0ULL / WINOS_ALT_ARENA_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+
+        descriptor_size = descriptor->NumberOfPages *
+            WINOS_ALT_ARENA_PAGE_SIZE;
+        if (descriptor_size > (~0ULL - descriptor_start))
+            return EFI_COMPROMISED_DATA;
+
+        descriptor_end = descriptor_start + descriptor_size;
+
+        if (descriptor_start < arena_end &&
+            Arena->PhysicalBase < descriptor_end) {
+            if (descriptor_start > Arena->PhysicalBase ||
+                descriptor_end < arena_end ||
+                descriptor->Type != EfiLoaderData)
+                return EFI_COMPROMISED_DATA;
+
+            ++containing_count;
+            if (containing_count > 1)
+                return EFI_COMPROMISED_DATA;
+        }
+    }
+
+    return containing_count == 1 ? EFI_SUCCESS : EFI_NOT_FOUND;
+}
