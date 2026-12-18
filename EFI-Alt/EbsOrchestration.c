@@ -1,5 +1,107 @@
 #include "EbsOrchestration.h"
 
+#define WINOS_ALT_EBS_PAGE_SIZE 4096ULL
+#define WINOS_ALT_EBS_PAGE_MASK (WINOS_ALT_EBS_PAGE_SIZE - 1ULL)
+#define WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT 0x0000800000000000ULL
+
+static EFI_STATUS WinOSAltValidateMapBufferReservation(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_MAP_BUFFER* Buffer,
+    const WINOS_ALT_BOOTSTRAP_ARENA* Arena,
+    const WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION* ExternalStore)
+{
+    const UINT8* bytes = (const UINT8*)MemoryMap;
+    UINT64 buffer_size;
+    UINT64 buffer_end;
+    UINT64 arena_size;
+    UINT64 arena_end;
+    UINT64 store_size;
+    UINT64 store_end;
+    UINTN descriptor_count;
+    UINTN index;
+    UINTN containing_count = 0;
+
+    if (MemoryMap == NULL || Buffer == NULL || Arena == NULL ||
+        ExternalStore == NULL || !Buffer->Owned ||
+        Buffer->AllocationPages == 0 || Buffer->CapacityBytes == 0 ||
+        Buffer->CapacityBytes > (UINT64)Buffer->AllocationPages *
+            WINOS_ALT_EBS_PAGE_SIZE ||
+        (Buffer->PhysicalBase & WINOS_ALT_EBS_PAGE_MASK) != 0 ||
+        Buffer->PhysicalBase >= WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT ||
+        Buffer->AllocationPages >
+            (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
+        DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        (DescriptorSize % sizeof(UINT64)) != 0 ||
+        (((UINTN)MemoryMap) & (sizeof(UINT64) - 1)) != 0 ||
+        MemoryMapSize == 0 || MemoryMapSize % DescriptorSize != 0)
+        return EFI_INVALID_PARAMETER;
+
+    buffer_size = (UINT64)Buffer->AllocationPages *
+        WINOS_ALT_EBS_PAGE_SIZE;
+    if (buffer_size > (~0ULL - Buffer->PhysicalBase))
+        return EFI_COMPROMISED_DATA;
+    buffer_end = Buffer->PhysicalBase + buffer_size;
+
+    if (Arena->AllocationPages == 0 ||
+        Arena->AllocationPages > (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
+        ExternalStore->AllocationPages == 0 ||
+        ExternalStore->AllocationPages > (~0ULL / WINOS_ALT_EBS_PAGE_SIZE))
+        return EFI_COMPROMISED_DATA;
+
+    arena_size = (UINT64)Arena->AllocationPages * WINOS_ALT_EBS_PAGE_SIZE;
+    store_size = (UINT64)ExternalStore->AllocationPages *
+        WINOS_ALT_EBS_PAGE_SIZE;
+    if (arena_size != Arena->Plan.TotalSize ||
+        ExternalStore->PhysicalBase > (~0ULL - store_size) ||
+        Arena->PhysicalBase > (~0ULL - arena_size))
+        return EFI_COMPROMISED_DATA;
+    arena_end = Arena->PhysicalBase + arena_size;
+    store_end = ExternalStore->PhysicalBase + store_size;
+
+    if ((Buffer->PhysicalBase < arena_end &&
+            Arena->PhysicalBase < buffer_end) ||
+        (Buffer->PhysicalBase < store_end &&
+            ExternalStore->PhysicalBase < buffer_end))
+        return EFI_COMPROMISED_DATA;
+
+    descriptor_count = MemoryMapSize / DescriptorSize;
+    for (index = 0; index < descriptor_count; ++index) {
+        const EFI_MEMORY_DESCRIPTOR* descriptor =
+            (const EFI_MEMORY_DESCRIPTOR*)(bytes + index * DescriptorSize);
+        UINT64 descriptor_start = descriptor->PhysicalStart;
+        UINT64 descriptor_size;
+        UINT64 descriptor_end;
+
+        if (descriptor->NumberOfPages == 0 ||
+            (descriptor_start & WINOS_ALT_EBS_PAGE_MASK) != 0 ||
+            descriptor->NumberOfPages >
+                (~0ULL / WINOS_ALT_EBS_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+
+        descriptor_size = descriptor->NumberOfPages *
+            WINOS_ALT_EBS_PAGE_SIZE;
+        if (descriptor_size > (~0ULL - descriptor_start))
+            return EFI_COMPROMISED_DATA;
+        descriptor_end = descriptor_start + descriptor_size;
+
+        if (descriptor_start < buffer_end &&
+            Buffer->PhysicalBase < descriptor_end) {
+            if (descriptor_start > Buffer->PhysicalBase ||
+                descriptor_end < buffer_end ||
+                descriptor->Type != EfiLoaderData)
+                return EFI_COMPROMISED_DATA;
+            ++containing_count;
+            if (containing_count > 1)
+                return EFI_COMPROMISED_DATA;
+        }
+    }
+
+    return containing_count == 1 ? EFI_SUCCESS : EFI_NOT_FOUND;
+}
+
+
 EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
     EFI_HANDLE ImageHandle,
     const WINOS_ALT_EBS_FIRMWARE_OPERATIONS* Operations,
@@ -67,6 +169,14 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
 
         status = WinOSAltValidateFinalMemoryMapReservations(
             map, map_size, descriptor_size, Arena, ExternalStore);
+        if (EFI_ERROR(status)) {
+            (void)WinOSAltEbsFail(&Result->State);
+            return status;
+        }
+
+        status = WinOSAltValidateMapBufferReservation(
+            map, map_size, descriptor_size, &MapBuffer->Active,
+            Arena, ExternalStore);
         if (EFI_ERROR(status)) {
             (void)WinOSAltEbsFail(&Result->State);
             return status;
