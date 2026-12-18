@@ -992,7 +992,7 @@ The mocked harness covers exact allocation mode/type/count/ceiling, zeroing, val
 **Boundary:** this wrapper allocates and owns the buffer, but does not call `GetMemoryMap` or `ExitBootServices`. The original EFI producer remains untouched; v3 remains active, v4 remains validation-only, and PMM reclamation policy is unchanged.
 
 
-## Next task — 11E-7: Producer-side memory-map and EBS orchestration seam
+## Task 11E-7 — Producer-side memory-map and EBS orchestration seam
 
 Build a narrow, host-testable orchestration layer that composes the now-validated 11E-3 final-reservation gate, 11E-4 EBS attempt-state machine, 11E-5 map-buffer policy, and 11E-6 UEFI allocation wrapper. The goal is to prove call ordering and failure behavior before connecting the sequence to a real EFI application.
 
