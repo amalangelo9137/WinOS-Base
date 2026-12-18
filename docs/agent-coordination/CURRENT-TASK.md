@@ -1058,3 +1058,6 @@ Build-AltEFI.cmd Release
 Both must build successfully and report an unchanged default EFI SHA-256. Also retain the alternate artifact hashes/output paths. This validates only the isolated application build boundary, not boot behavior.
 
 **Next after validation:** 11F-2 will connect the independently implemented owned transition-stack allocation and tested one-way stack trampoline to this application, with stack-usage analysis still required before producer review.
+
+
+**Second-link correction:** the owner's next Debug link exposed the remaining standalone EDK-II glue dependencies. The working EFI project's explicit library set includes `UefiDevicePathLibDevicePathProtocol.lib` and `UefiHiiServicesLib.lib`; EFI-Alt now links those two instances without importing the shared property sheets. The existing EFI application also defines `gEfiCallerBaseName` and `UefiUnload`, which the selected `GlueLib`/debug library objects reference, so EFI-Alt now defines its own `gEfiCallerBaseName = "WinOS-AltEFI"` and a minimal successful `UefiUnload`. The original EFI source and project remain unchanged. These fixes are committed; Debug and Release relinks are still owner-pending.
