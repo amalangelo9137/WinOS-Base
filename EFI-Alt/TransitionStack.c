@@ -101,7 +101,7 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
     Stack->UsableTop = Stack->UsablePhysicalBase + Stack->UsableSize;
     Stack->UpperGuardPhysicalBase = Stack->UsableTop;
     Stack->OldFirmwareStackPointer = 0;
-    Stack->PhysicalAddressLimitExclusive = effective_limit;
+    Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
     Stack->AllocationOwned = TRUE;
 
     if (!WinOSAltValidateTransitionStack(Stack)) {
@@ -111,7 +111,7 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
             /* Preserve ownership even when post-allocation rollback fails. */
             Stack->AllocationBase = allocation_base;
             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
-            Stack->PhysicalAddressLimitExclusive = effective_limit;
+            Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
             Stack->AllocationOwned = TRUE;
             return status;
         }
