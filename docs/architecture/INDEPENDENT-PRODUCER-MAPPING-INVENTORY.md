@@ -609,3 +609,23 @@ Required behavior:
 - Preserve protocol v3, v4 validation-only, the original EFI producer, and PMM reclamation policy.
 
 **11E-4 is a state-boundary proof, not a live firmware test.** The full producer-side GetMemoryMap/EBS loop and physical-machine validation remain later integration gates.
+
+
+## 11E-4 implementation checkpoint — owner validation pending
+
+Added:
+- `EFI-Alt/EbsAttemptState.h`
+- `EFI-Alt/EbsAttemptState.c`
+- `Tests/EbsAttemptStateValidation/EbsAttemptStateValidation.c`
+- `Tests/EbsAttemptStateValidation/EbsAttemptStateValidation.vcxproj`
+- `Tests/EbsAttemptStateValidation/Run-EbsAttemptStateValidation.cmd`
+
+The pure state helper tracks the monotonic first-attempt latch, current map key, whether a snapshot is available and validated, whether an ExitBootServices call is in flight, snapshot generation, and terminal outcome. It performs no firmware calls. The caller must call `WinOSAltEbsMarkMapValidated` only after `WinOSAltValidateFinalMemoryMapReservations` succeeds on the exact snapshot associated with that map key.
+
+A successful first `WinOSAltEbsBeginExitAttempt` sets the latch and marks the call in flight. `EFI_INVALID_PARAMETER` invalidates the consumed snapshot and permits only a fresh map/validation cycle; success enters a terminal exited state; other errors enter a terminal failed state. Explicit fail-closed transition is available for map-buffer exhaustion or validation failure. There is no reset transition.
+
+The dedicated host harness covers initial state, map-key matching, validation-before-attempt, monotonic latch through stale-key retry, snapshot invalidation and refresh, success terminality, non-retryable error terminality, and fail-closed paths.
+
+**Validation status:** source and harness committed; owner Debug/Release build and execution pending. Run `Tests\\EbsAttemptStateValidation\\Run-EbsAttemptStateValidation.cmd Debug` and `Tests\\EbsAttemptStateValidation\\Run-EbsAttemptStateValidation.cmd Release`. Do not close 11E-4 until both pass.
+
+**Boundary:** this helper proves state transitions only. It cannot itself enforce firmware call ordering; the eventual producer caller must restrict post-latch Boot Services use to GetMemoryMap and ExitBootServices, pre-size the map buffer before the latch, and run the combined final-map gate for each snapshot.
