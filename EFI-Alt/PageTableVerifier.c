@@ -13,27 +13,6 @@ static BOOLEAN VerifyAddNoOverflow(UINT64 A, UINT64 B, UINT64* End)
     return TRUE;
 }
 
-static BOOLEAN VerifyRangeContains(
-    const WINOS_ALT_X64_MAPPING_RANGE* Ranges,
-    size_t Count,
-    UINT64 VirtualAddress,
-    UINT64 PhysicalAddress,
-    UINT64 LeafFlags)
-{
-    size_t i;
-    for (i = 0; i < Count; ++i) {
-        const WINOS_ALT_X64_MAPPING_RANGE* r = &Ranges[i];
-        if (VirtualAddress >= r->VirtualBase &&
-            VirtualAddress - r->VirtualBase < r->Length) {
-            const UINT64 offset = VirtualAddress - r->VirtualBase;
-            if (r->PhysicalBase + offset == PhysicalAddress &&
-                r->LeafFlags == LeafFlags)
-                return TRUE;
-        }
-    }
-    return FALSE;
-}
-
 static BOOLEAN VerifyExpectedPage(
     const WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST* Build,
     UINT64 VirtualAddress,
@@ -277,10 +256,16 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
                     if (VerifyForbidden(Request->ForbiddenRanges,
                             Request->ForbiddenRangeCount, virtual_address))
                         return WINOS_ALT_X64_VERIFY_GUARD_MAPPED;
-                    if (!VerifyRangeContains(build->MappingRanges,
-                            build->MappingRangeCount, virtual_address,
-                            physical, flags))
-                        return WINOS_ALT_X64_VERIFY_UNEXPECTED_MAPPING;
+                    {
+                        UINT64 expected_physical;
+                        UINT64 expected_leaf_flags;
+                        if (!VerifyExpectedPage(build, virtual_address,
+                                &expected_physical, &expected_leaf_flags) ||
+                            expected_physical != physical)
+                            return WINOS_ALT_X64_VERIFY_UNEXPECTED_MAPPING;
+                        if (expected_leaf_flags != flags)
+                            return WINOS_ALT_X64_VERIFY_PERMISSION_MISMATCH;
+                    }
                     ++actual_leaves;
                 }
             }
