@@ -4,7 +4,7 @@ OPTION CASEMAP:NONE
 
 PUBLIC WinOSAltEnterTransitionStack
 
-; VOID EFIAPI WinOSAltEnterTransitionStack(
+; EFI_STATUS EFIAPI WinOSAltEnterTransitionStack(
 ;   UINT64 StackTop, RCX
 ;   WINOS_ALT_STACK_ENTRY Entry, RDX
 ;   VOID* Context, R8
