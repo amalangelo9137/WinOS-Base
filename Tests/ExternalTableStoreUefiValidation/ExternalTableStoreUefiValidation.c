@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "ExternalTableStoreUefi.h"
+#include "FinalMemoryMap.h"
 #include "X64PageTables.h"
 
 #define TEST_PAGE_SIZE 4096ULL
@@ -170,6 +171,67 @@ int main(void)
         CHECK("builder view exposes complete external capacity",
             view.Pages == gInventory &&
             view.PageCount == budget.ExternalCapacityPages);
+    }
+
+    /* Both allocations must be reserved in one identical snapshot. */
+    {
+        EFI_MEMORY_DESCRIPTOR map[3];
+        UINTN two_descriptors_size = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+
+        memset(map, 0, sizeof(map));
+        map[0].Type = EfiLoaderData;
+        map[0].PhysicalStart = arena.PhysicalBase;
+        map[0].NumberOfPages = arena.AllocationPages;
+        map[1].Type = EfiLoaderData;
+        map[1].PhysicalStart = allocation.PhysicalBase;
+        map[1].NumberOfPages = allocation.AllocationPages;
+
+        status = WinOSAltValidateFinalMemoryMapReservations(
+            map, two_descriptors_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+            &arena, &allocation);
+        CHECK("combined final-map gate accepts both reservations in one snapshot",
+            status == EFI_SUCCESS);
+
+        status = WinOSAltValidateFinalMemoryMapReservations(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &arena, &allocation);
+        CHECK("combined gate rejects missing external-store reservation",
+            status == EFI_NOT_FOUND);
+
+        {
+            EFI_MEMORY_DESCRIPTOR saved = map[0];
+            map[0] = map[1];
+            status = WinOSAltValidateFinalMemoryMapReservations(
+                map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+                &arena, &allocation);
+            CHECK("combined gate rejects missing arena reservation",
+                status == EFI_NOT_FOUND);
+            map[0] = saved;
+        }
+
+        {
+            WINOS_ALT_BOOTSTRAP_ARENA overlapping_arena = arena;
+            overlapping_arena.PhysicalBase = allocation.PhysicalBase;
+            status = WinOSAltValidateFinalMemoryMapReservations(
+                map, two_descriptors_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+                &overlapping_arena, &allocation);
+            CHECK("combined gate rejects overlapping allocation records",
+                status == EFI_COMPROMISED_DATA);
+        }
+
+        status = WinOSAltValidateFinalMemoryMapReservations(
+            map, two_descriptors_size - 1, sizeof(EFI_MEMORY_DESCRIPTOR),
+            &arena, &allocation);
+        CHECK("combined gate rejects malformed snapshot sizing",
+            status == EFI_INVALID_PARAMETER);
+
+        map[1].Type = EfiConventionalMemory;
+        status = WinOSAltValidateFinalMemoryMapReservations(
+            map, two_descriptors_size, sizeof(EFI_MEMORY_DESCRIPTOR),
+            &arena, &allocation);
+        CHECK("combined gate propagates external reservation type failure",
+            status == EFI_COMPROMISED_DATA);
+        map[1].Type = EfiLoaderData;
     }
 
     /* Exact final-map reservation and malformed coverage cases. */
