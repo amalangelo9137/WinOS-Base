@@ -1158,3 +1158,18 @@ Build-AltEFI.cmd Release
 Both test configurations and both isolated EFI builds must pass. Confirm the default EFI SHA-256 remains unchanged. Then run the alternate image only in the disposable QEMU/OVMF setup and confirm the exact marker WinOS-AltEFI: OWNED TRANSITION STACK REACHED. Do not launch on physical hardware.
 
 **Still open after this checkpoint:** the complete pre-EBS compiler stack-usage/call-graph budget (maximum 128 KiB for the current 256 KiB usable stack, or increase the allocation to at least twice the measured maximum), final-map ownership proof for all 66 pages, and later page-table verification that only the 64 usable pages are mapped RW/NX while both guard pages remain unmapped. No EBS call, CR3 write, page-table publication, or kernel entry is authorized by this task.
+## 11F-2 next gate — compiler stack-frame inventory
+
+Owner reported the 11F-2 address-safety test/build/QEMU checkpoint succeeded. The next bounded review is to inventory compiler-generated stack frames for both Debug and Release before changing the transition-stack size or integrating EBS.
+
+EFI-Alt's isolated project now emits MSVC compiler listings (assembly + source) into each configuration's intermediate directory and a linker map into each configuration's output directory. This is evidence collection only; it does not change runtime behavior, the stack size, or the default EFI build.
+
+Owner action:
+1. Run `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release` again.
+2. Preserve `Build/AltEFI/Obj/x64/Debug/` and `Build/AltEFI/Obj/x64/Release/` compiler listing files (`*.cod`).
+3. Preserve `Build/AltEFI/Out/x64/Debug/WinOS-AltEFI.map` and `Build/AltEFI/Out/x64/Release/WinOS-AltEFI.map`.
+4. Upload the listings and maps (or a zip containing only those files) for review.
+
+Review will identify each compiler-generated frame size, construct the reachable call graph for the transition-stack continuation, and distinguish code in the EFI image from opaque firmware protocol calls. The current continuation calls firmware `ConOut->OutputString`; its implementation is not linked into EFI-Alt, so compiler listings alone cannot establish its stack consumption. The audit must keep that external call explicitly unbounded unless separately measured on the relevant firmware or removed from the final pre-EBS path.
+
+Acceptance remains <=128 KiB measured/derived reachable stack use within the current 256 KiB usable stack, or an allocation at least twice the measured maximum (page-rounded). Debug and Release are reviewed separately. This inventory is provisional for the current placeholder path; the full budget must be repeated after the actual pre-EBS producer call path is integrated. No EBS call, CR3 write, page-table publication, or kernel entry is authorized by this gate.
