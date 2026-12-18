@@ -573,3 +573,12 @@ The integration gate must:
 Host tests must cover a valid shared snapshot, either reservation missing, wrong descriptor type, partial/split/duplicate coverage, malformed descriptor sizing, overlapping allocation records, and invalid allocation metadata. Both Debug and Release must pass before closure.
 
 **11E-3 is an integration proof only.** It does not create the alternate EFI application, acquire the final map itself, call ExitBootServices, publish v3 metadata, or activate the independent producer.
+
+
+### 11E-3 implementation checkpoint
+
+Added `EFI-Alt/FinalMemoryMap.h/.c` with `WinOSAltValidateFinalMemoryMapReservations`. The helper accepts one map snapshot and both allocation records, checks descriptor-array shape, validates both allocation extents with checked arithmetic, rejects overlap between the arena and external store, then invokes the existing bootstrap-arena and external-store reservation validators against the same map pointer, size, and stride. It performs no allocation, UEFI service call, freeing, or memory-map mutation.
+
+The `ExternalTableStoreUefiValidation` host project now compiles the integration helper and bootstrap-arena validator. Added shared-snapshot success, missing-arena, missing-external-store, overlap, malformed allocation-record, malformed snapshot-size, and propagated wrong-type cases. Existing external-store descriptor adversarial cases remain in the same harness.
+
+**Validation status:** implementation and harness committed; owner Debug/Release build and execution pending. Run `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Debug` and `Tests\\ExternalTableStoreUefiValidation\\Run-ExternalTableStoreUefiValidation.cmd Release`. Do not close 11E-3 until both pass.
