@@ -158,6 +158,9 @@ int main(void)
             status == EFI_COMPROMISED_DATA);
 
         memset(map, 0, sizeof(map));
+        map[0].Type = EfiConventionalMemory;
+        map[0].PhysicalStart = 0x1000ULL;
+        map[0].NumberOfPages = 1;
         status = WinOSAltValidateBootstrapArenaMemoryMap(
             map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
         CHECK("final map rejects missing arena reservation",
