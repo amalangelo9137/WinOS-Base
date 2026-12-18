@@ -138,6 +138,8 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
         MapBuffer->Active.AllocationPages >
             (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
         (MapBuffer->Active.PhysicalBase & WINOS_ALT_EBS_PAGE_MASK) != 0 ||
+        MapBuffer->Active.PhysicalBase >=
+            WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT ||
         MapBuffer->Active.PhysicalBase >
             (EFI_PHYSICAL_ADDRESS)(~(UINTN)0))
         return EFI_INVALID_PARAMETER;
