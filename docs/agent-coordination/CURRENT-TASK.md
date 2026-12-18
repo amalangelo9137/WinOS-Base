@@ -676,3 +676,26 @@ The existing `Tests/BootstrapArenaUefiValidation/` project now compiles `BootMet
 **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug x64 and Release x64. Report the test totals or failures. Do not close 11C-5 or begin 11D until both configurations pass.
 
 **Scope boundary:** 11C-5 proves only v3 metadata logical sizes and dedicated backing extents. It does not publish v3 metadata or begin page-table writing. Keep v3 active, v4 validation-only, and the existing EFI producer untouched.
+
+
+## Current task — 11D-1: Page-Table Builder Interface and Budget Contract
+
+**Interface declaration and architecture documentation committed; no writer implementation or runtime validation in this task.**
+
+Added:
+- `EFI-Alt/PageTableBuilder.h`
+
+The request explicitly carries the validated producer root, mapping ranges, physical-address limit, recursive index, and a complete external table-store inventory. The result reports the analyzer-derived budget, consumed external pages, unused reserve pages, and recursive index.
+
+The interface contract requires:
+- Root = bootstrap pool page zero; it is the only live hierarchy page inside the pool.
+- Every non-root PDPT/PD/PT page comes from the external store.
+- External store capacity equals `Budget.ExternalCapacityPages`, including the minimum 25% / four-page reserve. Exactly `Budget.ExternalPagesRequired` pages are consumed; reserve pages remain allocated and reserved.
+- The builder re-runs `WinOSAltX64AnalyzeMappingPlan` and validates the complete external page inventory before any write.
+- All external pages are page-aligned, identity-addressed, unique, below the physical-address limit, and disjoint from the full bootstrap arena.
+- Four-level paging, 4 KiB leaves, recursive slot 509, exact leaf flags, supervisor writable non-large parent entries, no Boot Services calls, and deterministic bounded construction.
+- Child structures are completed before root entries are published. The independent 11D-3 verifier remains a separate gate.
+
+**Owner action:** review the interface contract for any architectural correction. No Debug/Release test is applicable yet because this task adds only a declaration and documentation. Do not start 11D-2 until the interface is accepted.
+
+The existing EFI producer, v3 ABI, and v4 validation-only boundary remain unchanged.
