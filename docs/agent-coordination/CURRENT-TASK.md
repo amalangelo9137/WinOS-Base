@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline has passed the owner's transition-stack validation, Debug/Release builds, default-EFI hash check, and disposable QEMU/OVMF test; its current disassembly was reviewed. 11F-3A now adds independent same-volume kernel-file discovery and bounded reading. This reader is source-integrated but awaits owner Debug/Release build validation. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B now wires discovery into the owned-stack continuation and invokes the independent PE loader; owner Debug/Release build and disposable QEMU file-load validation are pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -21,6 +21,21 @@
 - **Current task: 11C-3 — final EFI memory-map reservation proof.** Added `WinOSAltValidateBootstrapArenaMemoryMap` to the UEFI arena module. It validates descriptor-array sizing/stride and checked descriptor extents, then requires the complete arena to be contained by exactly one `EfiLoaderData` descriptor. Missing, partial, split, duplicate, overlapping, or wrong-type coverage is rejected. The expanded mocked harness now tests exact reservation, wrong type, partial/split/missing/duplicate coverage, and malformed descriptor-array sizing.
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
+
+## 11F-3B — owned-stack kernel discovery and PE load
+
+Implemented on `main`; owner validation pending.
+
+- `EFI-Alt/main.c` now supplies a persistent load context containing the EFI image handle, Boot Services pointer, validated physical-address width, temporary source-file buffer ownership, and loaded-image descriptor.
+- The owned-stack continuation calls `WinOSAltReadKernelFile`, then `WinOSAltPeLoadImage`, and releases the temporary file buffer before returning to the firmware stack.
+- The loaded PE allocation is retained in static producer state for subsequent mapping/handoff work. It is not executed or mapped by this checkpoint.
+- If temporary-buffer release fails inside the continuation, the exact pointer/size remain in persistent state and cleanup is retried after the trampoline restores the firmware stack.
+- The isolated project now compiles `PeImage.c` and `PeLoader.c`; no current-producer source is linked.
+- The fixed source file is `KERNEL` in the root of the same filesystem volume as the EFI application. For the disposable QEMU test volume, copy the exact intended kernel artifact to the root as `KERNEL`; the existing EFI application remains under its alternate EFI path.
+- Expected console marker on success: `WinOS-AltEFI: KERNEL PE LOADED; IMAGE RETAINED`. Failure marker: `WinOS-AltEFI: KERNEL DISCOVERY/PE LOAD FAILED`.
+- Owner action: build `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`; confirm the default EFI SHA-256 remains unchanged. Then launch only in the disposable QEMU/OVMF test environment with root-level `KERNEL` present and report the marker. Do not launch on physical hardware.
+- This checkpoint does not construct PE page mappings, build producer page tables, create the v3 handoff, call ExitBootServices, or enter the kernel.
+- Next: 11F-3C — verify the loaded PE descriptor against a fresh independent inspection plan, derive PE mapping ranges, and connect them to the producer mapping inventory.
 
 ## 11F-3A — independent kernel-file discovery and read
 
