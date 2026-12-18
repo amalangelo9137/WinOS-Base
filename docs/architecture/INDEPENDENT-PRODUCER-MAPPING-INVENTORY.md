@@ -501,3 +501,47 @@ The verifier now distinguishes an unexpected virtual-to-physical translation fro
 Each corruption is restored before the next case. The existing forbidden guard-page test remains.
 
 **Validation status:** owner reported both Debug and Release runs passed. The adversarial cases assert the specific verifier status and restore the fixture between corruptions. The caller must provide a writable scratch bitmap with the required capacity, disjoint from the arena and all table pages. The actual transition-stack guard ranges still need to be supplied by producer integration.
+
+
+## Part M — External Page-Table Store Allocation Contract (11E-1)
+
+### Allocation model
+
+The external non-root page-table store is one contiguous UEFI page allocation. It is deliberately separate from the bootstrap arena and its page-table pool.
+
+- Run `WinOSAltX64AnalyzeMappingPlan` first and use its exact `Budget.ExternalCapacityPages` value, including the analyzer's reserve. Do not allocate only `ExternalPagesRequired`.
+- Allocate exactly that many contiguous pages with `AllocatePages(AllocateMaxAddress, EfiLoaderData, PageCount, &Address)`. The inclusive maximum is `min(PhysicalAddressLimitExclusive, 0x0000800000000000) - 1`; reject a zero effective limit and verify the returned base and complete extent with checked arithmetic.
+- Zero the complete allocation before it is handed to the builder. Retain all pages, including unused reserve, as EfiLoaderData through `ExitBootServices` and kernel handoff.
+- The allocation must be page-aligned, identity-addressed, below both the CPU physical limit and lower-canonical identity-map boundary, and disjoint from the complete bootstrap arena. Firmware allocation should already prevent overlap; the wrapper must still verify it.
+- Populate the builder inventory in ascending page order: entry `i` is `{PhysicalAddress = Base + i * 4096, VirtualAddress = Base + i * 4096}`. This gives strict ordering and uniqueness without per-page allocations.
+
+### Inventory workspace
+
+`WINOS_ALT_X64_EXTERNAL_TABLE_PAGE[]` remains the builder-facing inventory format. The allocation wrapper does not allocate this array. Its caller supplies writable workspace with capacity for the complete external page count; the wrapper validates capacity and checked byte sizing before allocating pages, then fills the inventory only after the allocation has passed all range checks. The workspace must not overlap the arena or external allocation. It is temporary producer metadata: it must remain valid through builder and verifier calls, but it is not a kernel handoff object and need not be retained after those calls. The producer must ensure the workspace is accessible under the active firmware mapping while it is used.
+
+### Mapping and ownership
+
+- The complete external allocation, including unused reserve pages, is included as one identity-mapped `PRESENT | WRITABLE | NX` range in the producer mapping plan. This allows the builder to write the hierarchy and allows the kernel's pre-VMM clone path to read the producer table pages after CR3 activation.
+- The builder continues to consume exactly `ExternalPagesRequired`; the remainder stays allocated, reserved, mapped, and empty.
+- The external store never borrows pages from the bootstrap pool. The bootstrap root remains the only live producer hierarchy page inside that pool.
+- The allocation record owns the base, page count, and validated physical limit needed for later validation/release. The generated inventory is a view over that allocation, not an independent owner.
+
+### Final memory-map proof
+
+After all allocations and metadata preparation are complete, validate the exact successful `GetMemoryMap` snapshot used for the subsequent `ExitBootServices` attempt. The full external allocation must intersect exactly one descriptor, and that descriptor must be `EfiLoaderData` and fully contain the allocation. Reject missing, partial, split, duplicate, overlapping, or wrong-type coverage. A containing descriptor may be larger than the allocation. Descriptor stride, alignment, count, and extent arithmetic must be validated just as for the bootstrap-arena proof.
+
+The validator proves reservation in that snapshot only. Any later allocation or firmware operation that changes the map invalidates the snapshot and requires a fresh `GetMemoryMap` plus revalidation before `ExitBootServices`.
+
+### Failure and lifetime rules
+
+- Validate all caller arguments and workspace capacity before allocating.
+- If `AllocatePages` fails, publish no allocation record and leave the caller inventory untouched.
+- If firmware returns a malformed/out-of-policy extent, attempt `FreePages` immediately. If rollback succeeds, clear the record and return a compromised-data failure. If rollback fails, retain the exact base/page ownership record and return the firmware cleanup error; never report the pages as released.
+- A normal release helper is permitted only before the first `ExitBootServices` attempt. Once the producer sets its monotonic `ExitBootServicesAttempted` latch, it must not call `FreePages` or any other Boot Services service except the permitted memory-map/EBS retry path.
+- After a successful `ExitBootServices`, the external store remains reserved and owned by the handoff/kernel. It is not reclaimed by v4 metadata or PMM policy in this phase.
+
+### Required host-harness coverage
+
+Test exact allocation count and type, bounded `AllocateMaxAddress` ceiling, zeroing, ascending identity inventory, insufficient/overflowing workspace, malformed returned base/extent, arena overlap, allocation failure, successful rollback, failed rollback with ownership retained, release-state clearing, and final-map exact/partial/split/missing/duplicate/wrong-type/malformed descriptor cases. Test both Debug and Release.
+
+**Status:** design contract complete. No allocation wrapper or tests are added by 11E-1. The next implementation task is 11E-2.
