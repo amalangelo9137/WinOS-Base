@@ -8,6 +8,7 @@
     <ClCompile Include="BootstrapArenaUefiValidation.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapArena.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapArenaUefi.c" />
+    <ClCompile Include="..\..\EFI-Alt\BootstrapRoot.c" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{DAD7D8A2-CA90-4F5B-97A6-A7A8B6E8C8F1}</ProjectGuid>
