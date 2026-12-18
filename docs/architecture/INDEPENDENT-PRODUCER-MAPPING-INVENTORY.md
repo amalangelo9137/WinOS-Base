@@ -500,4 +500,4 @@ The verifier now distinguishes an unexpected virtual-to-physical translation fro
 
 Each corruption is restored before the next case. The existing forbidden guard-page test remains.
 
-**Validation status:** implementation and host harness updated; owner Debug/Release validation pending. The caller must provide a writable scratch bitmap with the required capacity, disjoint from the arena and all table pages. The actual transition-stack guard ranges still need to be supplied by producer integration.
+**Validation status:** owner reported both Debug and Release runs passed. The adversarial cases assert the specific verifier status and restore the fixture between corruptions. The caller must provide a writable scratch bitmap with the required capacity, disjoint from the arena and all table pages. The actual transition-stack guard ranges still need to be supplied by producer integration.
