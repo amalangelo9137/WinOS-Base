@@ -480,3 +480,24 @@ The verifier:
 The host harness now calls the verifier against the builder's output, checks a clean unmapped guard page, deliberately inserts a leaf into that guard page, and requires rejection before restoring the hierarchy.
 
 **Validation status:** implementation and harness integration committed. Owner reported both Debug and Release runs passed. This verifier is not yet connected to an EFI application or live firmware page tables. The actual 66-page transition-stack guard ranges must be supplied by the eventual producer integration; the current host fixture proves the verifier's guard-range mechanism only.
+
+
+## Part L — Verifier Adversarial Coverage and Workspace Contract (11D-4)
+
+The verifier's external-table ownership tracking uses a caller-provided bitmap sized to `ceil(ExternalPagesRequired / 8)`, rather than a fixed internal page-count ceiling. The verifier clears only the required bitmap bytes and validates that the scratch region does not overlap the bootstrap arena or any external table page before writing to it. The page-table hierarchy itself remains read-only.
+
+The verifier now distinguishes an unexpected virtual-to-physical translation from a leaf permission mismatch. The host harness adds corruption cases for:
+- insufficient ownership bitmap capacity;
+- missing leaf;
+- wrong physical translation;
+- wrong leaf permissions;
+- user permission on an intermediate entry;
+- large-page encoding at an intermediate level;
+- duplicate table-page ownership;
+- an unowned table-page reference;
+- incorrect recursive entry;
+- corrupted builder accounting.
+
+Each corruption is restored before the next case. The existing forbidden guard-page test remains.
+
+**Validation status:** implementation and host harness updated; owner Debug/Release validation pending. The caller must provide a writable scratch bitmap with the required capacity, disjoint from the arena and all table pages. The actual transition-stack guard ranges still need to be supplied by producer integration.
