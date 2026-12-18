@@ -336,6 +336,9 @@ int main(void)
     status = WinOSAltReleaseExternalTableStore(
         &services, FALSE, &allocation);
     CHECK("release succeeds before EBS attempt", status == EFI_SUCCESS);
+    CHECK("release frees exact allocation extent",
+        gFreedAddress == gReturnedAddress &&
+        gFreedPages == (UINTN)budget.ExternalCapacityPages);
     CHECK("successful release clears ownership",
         allocation.AllocationPages == 0 && allocation.PhysicalBase == 0);
 
@@ -356,6 +359,15 @@ int main(void)
     CHECK("inventory workspace overlapping arena rejected",
         status == EFI_INVALID_PARAMETER);
     CHECK("overlapping workspace makes no allocation", gObservedPages == 0);
+
+    ResetMocks();
+    status = WinOSAltAllocateExternalTableStore(
+        &services, TEST_PHYSICAL_LIMIT, &arena, &budget,
+        (WINOS_ALT_X64_EXTERNAL_TABLE_PAGE*)((UINTN)gInventory + 1),
+        32, &allocation);
+    CHECK("unaligned inventory workspace rejected",
+        status == EFI_INVALID_PARAMETER);
+    CHECK("unaligned workspace makes no allocation", gObservedPages == 0);
 
     ResetMocks();
     gAllocateStatus = EFI_OUT_OF_RESOURCES;
