@@ -773,3 +773,22 @@ The verifier now uses a caller-sized ownership bitmap and distinguishes translat
 Define the UEFI allocation and ownership contract for the external non-root page-table store before implementing it. The design must preserve the separation between the bootstrap pool and external table store, produce the exact analyzer-derived capacity, provide a sorted unique identity-addressed page inventory to WinOSAltBuildPageTableHierarchy, and retain the complete allocation backing through ExitBootServices and kernel handoff. Include memory-map reservation proof and failure cleanup rules. Do not begin full producer orchestration in this task.
 
 The existing EFI producer, kernel, protocol v3 ABI, and v4 validation-only behavior remain unchanged.
+## Completed task — 11E-1: External Page-Table Store Allocation Design
+
+**Design contract complete; no implementation or test claims in this task.**
+
+Part M of `docs/architecture/INDEPENDENT-PRODUCER-MAPPING-INVENTORY.md` now defines the allocation model:
+- One contiguous `EfiLoaderData` allocation of exactly `Budget.ExternalCapacityPages`, including reserve.
+- `AllocateMaxAddress` bounded by the lesser of the exclusive CPU physical limit and lower-canonical boundary, with checked post-allocation extent validation.
+- A caller-supplied, capacity-checked inventory workspace populated in ascending order with identity-addressed page descriptors.
+- The full allocation is mapped identity `PRESENT | WRITABLE | NX`, retained through handoff, and kept separate from the bootstrap arena.
+- A final-map validator requires exactly one containing `EfiLoaderData` descriptor in the exact snapshot used for the EBS attempt.
+- Pre-EBS cleanup rules preserve ownership metadata if `FreePages` rollback fails; after the first EBS attempt, no freeing or other Boot Services calls are allowed.
+
+No source code or tests were changed for 11E-1.
+
+## Current task — 11E-2: External Page-Table Store UEFI Allocation Wrapper
+
+Implement the Part M contract as an isolated `EFI-Alt` allocation module and focused host harness. Reuse the established bootstrap-arena wrapper patterns where appropriate, but do not merge the external store into the arena or change the existing builder contract. Include allocation, inventory generation, final memory-map reservation validation, and pre-EBS release behavior. Preserve ownership metadata on failed rollback. Add the listed negative and boundary tests, then request owner Debug and Release validation.
+
+Do not create an alternate EFI application or begin full producer orchestration in 11E-2. Keep the existing EFI producer, kernel, v3 ABI, v4 validation-only status, and PMM reclamation policy unchanged.
