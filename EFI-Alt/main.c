@@ -75,10 +75,24 @@ EFI_STATUS EFIAPI UefiMain(
         gCpuState.PhysicalAddressLimitExclusive,
         &gTransitionStack);
     if (EFI_ERROR(status)) {
+        if (gTransitionStack.AllocationOwned) {
+            EFI_STATUS cleanup_status = WinOSAltReleaseTransitionStack(
+                SystemTable->BootServices, &gTransitionStack);
+            if (EFI_ERROR(cleanup_status)) {
+                /* Do not unload the only ownership record after failed cleanup. */
+                CpuDeadLoop();
+            }
+        }
         return status;
     }
 
     if (!WinOSAltValidateTransitionStack(&gTransitionStack)) {
+        status = WinOSAltReleaseTransitionStack(
+            SystemTable->BootServices, &gTransitionStack);
+        if (EFI_ERROR(status)) {
+            /* Retain the static ownership record by failing closed in place. */
+            CpuDeadLoop();
+        }
         return EFI_COMPROMISED_DATA;
     }
 
