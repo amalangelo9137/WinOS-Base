@@ -833,3 +833,22 @@ Required behavior:
 **Owner action after implementation:** run the new harness in Debug x64 and Release x64. Do not claim 11E-3 closed until both pass.
 
 **Explicit non-goals:** no alternate EFI application, no GetMemoryMap/EBS orchestration, no EBS retry loop, no v3 metadata publication, and no kernel changes. The final-map gate only proves both existing allocations are reserved in the same snapshot.
+
+
+## 11E-3 implementation checkpoint — owner validation pending
+
+Added:
+- `EFI-Alt/FinalMemoryMap.h`
+- `EFI-Alt/FinalMemoryMap.c`
+- Updated `Tests/ExternalTableStoreUefiValidation/` to compile the combined gate and bootstrap-arena validator.
+
+`WinOSAltValidateFinalMemoryMapReservations` validates one exact memory-map snapshot against both the bootstrap arena and external table store. It performs checked extent calculations, rejects overlap between the two allocation records, and invokes the existing reservation validators with the same map pointer, byte size, and descriptor stride. It performs no UEFI service calls, allocations, frees, or writes.
+
+The harness covers shared-snapshot success, missing either reservation, overlapping allocation records, malformed allocation metadata, malformed snapshot sizing, and propagation of wrong-type coverage. Existing external-store partial/split/duplicate/malformed descriptor tests remain included.
+
+**Owner action:** run:
+```bat
+Tests\ExternalTableStoreUefiValidation\Run-ExternalTableStoreUefiValidation.cmd Debug
+Tests\ExternalTableStoreUefiValidation\Run-ExternalTableStoreUefiValidation.cmd Release
+```
+Report the result or first failing assertion. 11E-3 remains open until both configurations pass.
