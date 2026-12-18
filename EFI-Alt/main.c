@@ -1,5 +1,8 @@
 #include <Uefi.h>
 
+/* EDK-II application-entry glue metadata. */
+extern CONST UINT32 _gUefiDriverRevision = 0;
+
 /*
  * EFI-Alt application scaffold.
  *
