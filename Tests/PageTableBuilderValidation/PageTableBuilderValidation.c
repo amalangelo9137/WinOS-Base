@@ -117,6 +117,62 @@ int main(void)
         WinOSAltVerifyPageTableHierarchy(&verify_request) ==
             WINOS_ALT_X64_VERIFY_OK);
 
+    pt[0] = 0;
+    CHECK("verifier-rejects-missing-leaf",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_MISSING_MAPPING);
+    pt[0] = 0x200000ULL | range.LeafFlags;
+
+    pt[0] = 0x201000ULL | range.LeafFlags;
+    CHECK("verifier-rejects-wrong-physical-translation",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_UNEXPECTED_MAPPING);
+    pt[0] = 0x200000ULL | range.LeafFlags;
+
+    pt[0] = 0x200000ULL |
+        (range.LeafFlags & ~WINOS_ALT_X64_PTE_NX);
+    CHECK("verifier-rejects-leaf-permission-mismatch",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_PERMISSION_MISMATCH);
+    pt[0] = 0x200000ULL | range.LeafFlags;
+
+    root_table[0] |= WINOS_ALT_X64_PTE_USER;
+    CHECK("verifier-rejects-user-parent-permission",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    root_table[0] &= ~WINOS_ALT_X64_PTE_USER;
+
+    pdpt[0] |= WINOS_ALT_X64_PTE_PAT;
+    CHECK("verifier-rejects-large-page-parent-entry",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    pdpt[0] &= ~WINOS_ALT_X64_PTE_PAT;
+
+    pdpt[1] = (UINT64)pages[1].PhysicalAddress | 3ULL;
+    CHECK("verifier-rejects-duplicate-table-ownership",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    pdpt[1] = 0;
+
+    root_table[1] = 0x300000ULL | 3ULL;
+    CHECK("verifier-rejects-unowned-table-reference",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    root_table[1] = 0;
+
+    root_table[WINOS_ALT_X64_RECURSIVE_INDEX] = 0;
+    CHECK("verifier-rejects-invalid-recursive-entry",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    root_table[WINOS_ALT_X64_RECURSIVE_INDEX] =
+        (UINT64)root.RootPhysicalAddress | 3ULL;
+
+    result.ExternalPagesConsumed++;
+    CHECK("verifier-rejects-corrupt-build-accounting",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP);
+    result.ExternalPagesConsumed--;
+
     pt[1] = 0x201000ULL | range.LeafFlags;
     CHECK("independent-verifier-rejects-guard-mapping",
         WinOSAltVerifyPageTableHierarchy(&verify_request) ==
