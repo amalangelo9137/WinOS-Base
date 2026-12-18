@@ -1,4 +1,5 @@
 #include "EbsOrchestration.h"
+#include "FinalMemoryMap.h"
 
 #define WINOS_ALT_EBS_PAGE_SIZE 4096ULL
 #define WINOS_ALT_EBS_PAGE_MASK (WINOS_ALT_EBS_PAGE_SIZE - 1ULL)
