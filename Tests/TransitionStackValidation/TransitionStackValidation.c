@@ -104,7 +104,7 @@ int main(void)
     Check("uses-effective-exclusive-limit-minus-one",
         gObservedCeiling == TEST_CANONICAL_LIMIT - 1ULL);
     Check("records-complete-owned-allocation",
-        stack.AllocationOwned &&
+        stack.AllocationOwned && stack.PhysicalAddressLimitExclusive == TEST_PHYSICAL_LIMIT &&
         stack.AllocationBase == gReturnedAddress &&
         stack.AllocationPages == (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
     Check("records-usable-stack-and-guard-layout",
