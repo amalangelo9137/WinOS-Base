@@ -703,7 +703,7 @@ The existing EFI producer, v3 ABI, and v4 validation-only boundary remain unchan
 
 ## Current task — 11D-2: Page-Table Builder Implementation
 
-**Implementation and focused host harness committed; owner Debug/Release validation pending.**
+**Implementation and focused host harness committed; owner reported Debug and Release tests passed.**
 
 Added:
 - `EFI-Alt/PageTableBuilder.c` — bounded four-level page-table hierarchy writer.
@@ -716,6 +716,24 @@ The builder re-runs the mapping-plan analyzer, validates the root against the su
 
 The result reports the analyzer budget, exact external pages consumed, unused reserve count, and recursive index. The bootstrap pool and external table store remain separate. No existing EFI producer, kernel, v3 ABI, or v4 validation-only behavior was changed.
 
-**Validation status:** source and host harness committed; no build or test has been run by the owner yet. Do not claim Debug/Release success until the owner reports both runs. The current harness covers a single-page hierarchy, parent links, exact leaf flags, recursive entry, reserve accounting, and capacity-mismatch failure atomicity. Additional negative inventory and multi-range cases may be added during focused review.
+**Validation status:** owner reported both Debug and Release runs passed. Coverage is the single-page hierarchy, parent links, exact leaf flags, recursive entry, reserve accounting, and capacity-mismatch failure atomicity. The current harness covers a single-page hierarchy, parent links, exact leaf flags, recursive entry, reserve accounting, and capacity-mismatch failure atomicity. Additional negative inventory and multi-range cases may be added during focused review.
 
 **Next:** owner runs `Tests\\PageTableBuilderValidation\\PageTableBuilderValidation.vcxproj` in Debug x64 and Release x64 (or executes the included .cmd). Review any failures before starting 11D-3. Keep the original EFI producer untouched.
+
+
+## Current task — 11D-3: Independent Page-Table Verification
+
+**Verifier implementation and focused host-harness integration committed; owner Debug/Release validation pending.**
+
+Added:
+- `EFI-Alt/PageTableVerifier.h`
+- `EFI-Alt/PageTableVerifier.c`
+- Updated `Tests/PageTableBuilderValidation/` to compile and exercise the independent verifier.
+
+The verifier independently walks the completed four-level hierarchy, validates recursive slot 509, checks exact requested virtual-to-physical translations and leaf flags, rejects unexpected leaves and malformed/large-page parent entries, verifies supervisor/writable/NX-clear parent policy, checks external table-page ownership and exact consumption, and confirms unused reserve pages remain empty. It accepts explicit forbidden virtual ranges for guard-page omission checks.
+
+The host harness verifies a clean unmapped guard page, deliberately inserts a mapping into that guard page, expects rejection, then restores the hierarchy and verifies it again.
+
+**Owner action:** run `Tests\\PageTableBuilderValidation\\Run-PageTableBuilderValidation.cmd` in Debug x64 and Release x64 (or build/run the project directly). Report the totals or any failures. Do not close 11D-3 until both configurations pass.
+
+**Important boundary:** this is a host-side verifier test, not live EFI producer integration. The eventual producer must pass the actual transition-stack lower and upper guard ranges. Existing EFI producer, kernel, v3 ABI, and v4 validation-only behavior remain unchanged.
