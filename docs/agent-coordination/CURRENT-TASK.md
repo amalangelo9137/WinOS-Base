@@ -1136,7 +1136,7 @@ The integrated transition-stack allocator now requires the exclusive physical-ad
 
 The allocator now:
 - Uses AllocateMaxAddress with EfiLoaderData and exactly 66 contiguous pages.
-- Caps the effective exclusive limit at the lower-canonical boundary 0x0000800000000000, then passes effective_limit - allocation_size as the maximum allocation base so the entire extent fits.
+- Caps the effective exclusive limit at the lower-canonical boundary 0x0000800000000000, then passes the UEFI-inclusive upper bound effective_limit - 1. The returned base and complete 66-page extent are independently validated.
 - Checks the complete allocation extent, not only its base, against both the CPU physical-address limit and lower-canonical boundary.
 - Records the validated CPU physical-address limit and requires the allocation-ownership flag during normal descriptor validation.
 - Preserves the exact returned base/page count if rollback after a malformed firmware result fails; WinOSAltReleaseTransitionStack can retry that cleanup without losing ownership metadata.
@@ -1190,3 +1190,12 @@ The assembly trampoline now:
 **Owner validation required:** build Debug and Release with `Build-AltEFI.cmd`, confirm the default EFI SHA-256 remains unchanged, then run the alternate EFI only in the disposable QEMU/OVMF setup. Confirm the exact marker `WinOS-AltEFI: OWNED TRANSITION STACK REACHED`. Upload the refreshed Debug/Release `.cod` listings and map files so the changed continuation/trampoline path can be re-audited. Do not use physical hardware.
 
 **Stack-budget boundary:** this removes the opaque firmware console call from the transition-stack call path. It does not close the eventual pre-EBS 128 KiB stack-budget gate; that full call graph must be measured again after real pre-EBS orchestration is integrated.
+
+
+## AllocateMaxAddress ceiling correction — owner validation required
+
+Repository review found that the transition-stack allocator had been passing `effective_limit - allocation_size` as its `AllocateMaxAddress` input. That is unnecessarily restrictive and misstates the UEFI contract: the input is the inclusive upper bound for the complete allocated range, not the maximum allocation base. The bootstrap arena, external table store, map buffer, and PE loader already use the correct `effective_limit - 1` convention.
+
+Corrected `EFI-Alt/TransitionStack.c` to pass `effective_limit - 1`, while retaining independent checks that the returned base is aligned and the entire allocation ends at or below the exclusive limit. Updated `Tests/TransitionStackValidation` to assert the exact inclusive ceiling.
+
+**Owner validation required:** rerun `Tests\\TransitionStackValidation\\Run-TransitionStackValidation.cmd`, then `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`, verify the default EFI hash is unchanged, and rerun the disposable QEMU/OVMF transition-stack test. This correction changes only the requested maximum ceiling; it does not change the 66-page layout or stack-switch ABI.
