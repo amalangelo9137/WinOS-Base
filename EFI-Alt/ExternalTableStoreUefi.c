@@ -196,6 +196,9 @@ EFI_STATUS EFIAPI WinOSAltAllocateExternalTableStore(
             Arena, effective_limit, &arena_size))
         return EFI_OUT_OF_RESOURCES;
 
+    if (((UINTN)Inventory & (sizeof(UINT64) - 1)) != 0)
+        return EFI_INVALID_PARAMETER;
+
     inventory_base = (UINT64)(UINTN)Inventory;
     if (!WinOSAltStoreAddNoOverflow(
             inventory_base, (UINT64)inventory_bytes, &inventory_end))
@@ -269,7 +272,6 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
     UINT64 arena_size;
     UINT64 store_size;
     UINT64 store_end;
-    UINT64 arena_end;
     UINTN descriptor_count;
     UINTN index;
     UINTN containing_count = 0;
@@ -308,6 +310,10 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
             return EFI_COMPROMISED_DATA;
     }
 
+    if ((UINT64)Allocation->AllocationPages >
+        effective_limit / WINOS_ALT_STORE_PAGE_SIZE)
+        return EFI_COMPROMISED_DATA;
+
     store_size = (UINT64)Allocation->AllocationPages *
         WINOS_ALT_STORE_PAGE_SIZE;
     if ((Allocation->PhysicalBase & WINOS_ALT_STORE_PAGE_MASK) != 0 ||
@@ -315,8 +321,6 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
         store_size > effective_limit - Allocation->PhysicalBase ||
         !WinOSAltStoreAddNoOverflow(
             Allocation->PhysicalBase, store_size, &store_end) ||
-        !WinOSAltStoreAddNoOverflow(
-            Arena->PhysicalBase, arena_size, &arena_end) ||
         WinOSAltStoreRangesOverlap(
             Allocation->PhysicalBase, store_size,
             Arena->PhysicalBase, arena_size))
