@@ -7,6 +7,7 @@
 #include "BootstrapArena.h"
 #include "BootstrapArenaUefi.h"
 #include "BootstrapRoot.h"
+#include "BootMetadata.h"
 
 #define TEST_PAGE_SIZE 4096ULL
 
@@ -294,6 +295,79 @@ int main(void)
         CHECK("root validation rejects null record",
             WinOSAltValidateProducerRootPage(&arena, NULL) ==
                 EFI_INVALID_PARAMETER);
+    }
+
+
+    /*
+     * Protocol-v3 metadata is backed by three dedicated, identity-addressed
+     * page allocations. The map allocation is sized from its exact v3 stride.
+     */
+    {
+        WINOS_ALT_V3_METADATA_ALLOCATION boot_info = {
+            0x01000000ULL, 0x01000000ULL, 1
+        };
+        WINOS_ALT_V3_METADATA_ALLOCATION memory_map = {
+            0x01001000ULL, 0x01001000ULL, 1
+        };
+        WINOS_ALT_V3_METADATA_ALLOCATION architecture = {
+            0x01002000ULL, 0x01002000ULL, 1
+        };
+
+        status = WinOSAltValidateV3MetadataLayout(
+            &boot_info, &memory_map, &architecture, 8,
+            0x0000800000000000ULL);
+        CHECK("v3 metadata accepts exact isolated allocations",
+            status == EFI_SUCCESS);
+
+        boot_info.VirtualBase += TEST_PAGE_SIZE;
+        CHECK("v3 metadata rejects non-identity boot-info",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 8,
+                0x0000800000000000ULL) == EFI_COMPROMISED_DATA);
+        boot_info.VirtualBase = boot_info.PhysicalBase;
+
+        memory_map.PhysicalBase = boot_info.PhysicalBase;
+        memory_map.VirtualBase = memory_map.PhysicalBase;
+        CHECK("v3 metadata rejects shared backing page",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 8,
+                0x0000800000000000ULL) == EFI_COMPROMISED_DATA);
+        memory_map.PhysicalBase = 0x01001000ULL;
+        memory_map.VirtualBase = memory_map.PhysicalBase;
+
+        architecture.PhysicalBase += 1;
+        architecture.VirtualBase += 1;
+        CHECK("v3 metadata rejects unaligned architecture state",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 8,
+                0x0000800000000000ULL) == EFI_COMPROMISED_DATA);
+        architecture.PhysicalBase = 0x01002000ULL;
+        architecture.VirtualBase = architecture.PhysicalBase;
+
+        memory_map.AllocationPages = 2;
+        CHECK("v3 metadata rejects excess map allocation pages",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 8,
+                0x0000800000000000ULL) == EFI_COMPROMISED_DATA);
+        memory_map.AllocationPages = 1;
+
+        CHECK("v3 metadata rejects physical-limit overrun",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 8,
+                0x01002000ULL) == EFI_COMPROMISED_DATA);
+        CHECK("v3 metadata rejects map-size multiplication overflow",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture,
+                (~0ULL / sizeof(WINOS_MEMORY_REGION)) + 1ULL,
+                0x0000800000000000ULL) == EFI_COMPROMISED_DATA);
+        CHECK("v3 metadata rejects zero map count",
+            WinOSAltValidateV3MetadataLayout(
+                &boot_info, &memory_map, &architecture, 0,
+                0x0000800000000000ULL) == EFI_INVALID_PARAMETER);
+        CHECK("v3 metadata rejects null allocations",
+            WinOSAltValidateV3MetadataLayout(
+                NULL, &memory_map, &architecture, 8,
+                0x0000800000000000ULL) == EFI_INVALID_PARAMETER);
     }
 
     ResetMocks();
