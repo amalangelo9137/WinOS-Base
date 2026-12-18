@@ -222,6 +222,16 @@ int main(void)
     }
 
     ResetMocks();
+    {
+        WINOS_ALT_MAP_BUFFER_PLAN malformedPlan = smallPlan;
+        malformedPlan.CapacityBytes += 1;
+        status = WinOSAltAllocateMapBuffer(
+            &services, TEST_LIMIT, &malformedPlan, &allocation);
+        CHECK("malformed plan rejected before allocation/adoption",
+            status == EFI_INVALID_PARAMETER && gAllocateCalls == 0);
+    }
+
+    ResetMocks();
     gAllocateStatus = EFI_OUT_OF_RESOURCES;
     WinOSAltMapBufferAllocationInitialize(&allocation);
     status = WinOSAltAllocateMapBuffer(
