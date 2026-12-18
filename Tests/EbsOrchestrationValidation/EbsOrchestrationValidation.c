@@ -381,6 +381,17 @@ int main(void)
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
+    buffer.Active.PhysicalBase += 1;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("malformed map-buffer ownership fails preflight",
+        status == EFI_INVALID_PARAMETER);
+    CHECK("malformed map-buffer preflight makes no firmware calls",
+        gMapCalls == 0 && gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
     buffer.PendingCleanupOwned = TRUE;
     status = WinOSAltRunEbsOrchestration(
         (EFI_HANDLE)(UINTN)1, &operations, &buffer,
