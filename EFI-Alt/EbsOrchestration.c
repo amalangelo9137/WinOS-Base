@@ -25,13 +25,13 @@ static EFI_STATUS WinOSAltValidateMapBufferReservation(
 
     if (MemoryMap == NULL || Buffer == NULL || Arena == NULL ||
         ExternalStore == NULL || !Buffer->Owned ||
-        Buffer->AllocationPages == 0 || Buffer->CapacityBytes == 0 ||
+        Buffer->AllocationPages == 0 ||
+        Buffer->AllocationPages > (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
+        Buffer->CapacityBytes == 0 ||
         Buffer->CapacityBytes > (UINT64)Buffer->AllocationPages *
             WINOS_ALT_EBS_PAGE_SIZE ||
         (Buffer->PhysicalBase & WINOS_ALT_EBS_PAGE_MASK) != 0 ||
         Buffer->PhysicalBase >= WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT ||
-        Buffer->AllocationPages >
-            (~0ULL / WINOS_ALT_EBS_PAGE_SIZE) ||
         DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
         (DescriptorSize % sizeof(UINT64)) != 0 ||
         (((UINTN)MemoryMap) & (sizeof(UINT64) - 1)) != 0 ||
@@ -40,7 +40,9 @@ static EFI_STATUS WinOSAltValidateMapBufferReservation(
 
     buffer_size = (UINT64)Buffer->AllocationPages *
         WINOS_ALT_EBS_PAGE_SIZE;
-    if (buffer_size > (~0ULL - Buffer->PhysicalBase))
+    if (buffer_size > (~0ULL - Buffer->PhysicalBase) ||
+        buffer_size > WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT -
+            Buffer->PhysicalBase)
         return EFI_COMPROMISED_DATA;
     buffer_end = Buffer->PhysicalBase + buffer_size;
 
