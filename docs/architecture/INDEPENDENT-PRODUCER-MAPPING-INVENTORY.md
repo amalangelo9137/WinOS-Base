@@ -698,4 +698,6 @@ The dedicated `Tests/MapBufferPreparationValidation` host harness covers sizing,
 
 The isolated `Tests/MapBufferUefiValidation` mocked harness covers allocation mode/type/count/ceiling, zeroing, malformed extents, rollback success/failure, transactional growth, ownership retention, cleanup, and post-latch denial.
 
-**Validation status:** implementation and harness committed; owner Debug/Release execution pending. This task does not call `GetMemoryMap` or `ExitBootServices` and does not create the alternate EFI application.
+**Validation status: CLOSED.** Owner reported both Debug and Release runs passed for `Tests/MapBufferUefiValidation/Run-MapBufferUefiValidation.cmd`.
+
+**Boundary:** this task validates UEFI page allocation, ownership, rollback, and pre-latch growth through a mocked host harness. It does not call `GetMemoryMap` or `ExitBootServices` and does not create the alternate EFI application.
