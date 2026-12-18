@@ -757,3 +757,19 @@ The verifier now reports unexpected physical translations separately from leaf p
 **Owner action:** run `Tests\\PageTableBuilderValidation\\Run-PageTableBuilderValidation.cmd` in Debug x64 and Release x64. Report results. Do not close 11D-4 until both pass.
 
 **Boundary:** this remains host-side verification. Do not integrate the EFI producer yet. The original producer, kernel, v3 ABI, and v4 validation-only behavior remain untouched.
+
+## Completed task — 11D-4: Independent Verifier Adversarial Coverage
+
+**Closed — owner reported Debug and Release tests passed.**
+
+The updated PageTableBuilderValidation harness passed in both configurations. It exercises undersized ownership workspace, missing mappings, incorrect physical translations, incorrect leaf permissions, user parent permissions, large-page encodings, duplicate and unowned table references, incorrect recursive mapping, corrupted build accounting, and forbidden guard-page mapping. Each corruption is restored before the next case.
+
+The verifier now uses a caller-sized ownership bitmap and distinguishes translation failures from permission mismatches. Its scratch bitmap is checked against the bootstrap arena and external page-table pages before it is cleared. The page-table hierarchy remains read-only.
+
+**Boundary:** 11D-4 closes host-side builder/verifier validation only. It does not prove the UEFI producer can allocate the external store, assemble the complete handoff, or boot the kernel. The actual transition-stack guard ranges must be passed by the eventual producer.
+
+## Next task — 11E-1: External Page-Table Store Allocation Design
+
+Define the UEFI allocation and ownership contract for the external non-root page-table store before implementing it. The design must preserve the separation between the bootstrap pool and external table store, produce the exact analyzer-derived capacity, provide a sorted unique identity-addressed page inventory to WinOSAltBuildPageTableHierarchy, and retain the complete allocation backing through ExitBootServices and kernel handoff. Include memory-map reservation proof and failure cleanup rules. Do not begin full producer orchestration in this task.
+
+The existing EFI producer, kernel, protocol v3 ABI, and v4 validation-only behavior remain unchanged.
