@@ -1,0 +1,307 @@
+#include <Uefi.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "EbsOrchestration.h"
+#include "X64PageTables.h"
+
+#define TEST_PAGE_SIZE 4096ULL
+#define TEST_PHYSICAL_LIMIT 0x0000800000000000ULL
+#define TEST_ARENA_BASE 0x0000000010000000ULL
+#define TEST_STORE_BASE 0x0000000020000000ULL
+#define TEST_MAP_KEY_BASE 0x1000U
+#define TEST_MAX_DESCRIPTORS 4
+
+__declspec(align(4096)) static UINT8 gMapBuffer[TEST_PAGE_SIZE];
+__declspec(align(16)) static WINOS_ALT_X64_EXTERNAL_TABLE_PAGE gInventory[32];
+static EFI_MEMORY_DESCRIPTOR gDescriptors[TEST_MAX_DESCRIPTORS];
+
+static WINOS_ALT_BOOTSTRAP_ARENA gArena;
+static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gStore;
+static UINTN gMapCalls;
+static UINTN gExitCalls;
+static UINTN gStaleResponses;
+static UINTN gCallTrace[16];
+static UINTN gTraceCount;
+static BOOLEAN gFirmwareLatchObserved;
+static BOOLEAN gForceBufferTooSmall;
+static BOOLEAN gForceBadVersion;
+static BOOLEAN gForceBadReservation;
+static EFI_STATUS gOtherExitStatus;
+static UINTN gExpectedMapKey;
+static int gFailures;
+
+#define TRACE_GET_MAP 1U
+#define TRACE_EXIT 2U
+
+#define CHECK(Name, Expression) do { \
+    if (Expression) printf("PASS: %s\\n", Name); \
+    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+} while (0)
+
+static EFI_STATUS EFIAPI MockGetMemoryMap(
+    UINTN* MemoryMapSize,
+    VOID* MemoryMap,
+    UINTN* MapKey,
+    UINTN* DescriptorSize,
+    UINT32* DescriptorVersion)
+{
+    ++gMapCalls;
+    if (gTraceCount < sizeof(gCallTrace) / sizeof(gCallTrace[0]))
+        gCallTrace[gTraceCount++] = TRACE_GET_MAP;
+
+    if (gFirmwareLatchObserved && MemoryMap == NULL)
+        return EFI_INVALID_PARAMETER;
+
+    if (gForceBufferTooSmall || *MemoryMapSize < 2 * sizeof(EFI_MEMORY_DESCRIPTOR)) {
+        *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+        return EFI_BUFFER_TOO_SMALL;
+    }
+
+    memset(gDescriptors, 0, sizeof(gDescriptors));
+    gDescriptors[0].Type = EfiLoaderData;
+    gDescriptors[0].PhysicalStart = gArena.PhysicalBase;
+    gDescriptors[0].NumberOfPages = gArena.AllocationPages;
+    gDescriptors[1].Type = EfiLoaderData;
+    gDescriptors[1].PhysicalStart = gStore.PhysicalBase;
+    gDescriptors[1].NumberOfPages = gStore.AllocationPages;
+    if (gForceBadReservation)
+        gDescriptors[1].Type = EfiConventionalMemory;
+
+    memcpy(MemoryMap, gDescriptors, 2 * sizeof(EFI_MEMORY_DESCRIPTOR));
+    *MemoryMapSize = 2 * sizeof(EFI_MEMORY_DESCRIPTOR);
+    *MapKey = TEST_MAP_KEY_BASE + gMapCalls;
+    *DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
+    *DescriptorVersion = gForceBadVersion
+        ? EFI_MEMORY_DESCRIPTOR_VERSION + 1
+        : EFI_MEMORY_DESCRIPTOR_VERSION;
+    gExpectedMapKey = *MapKey;
+    return EFI_SUCCESS;
+}
+
+static EFI_STATUS EFIAPI MockExitBootServices(
+    EFI_HANDLE ImageHandle,
+    UINTN MapKey)
+{
+    (void)ImageHandle;
+    ++gExitCalls;
+    gFirmwareLatchObserved = TRUE;
+    if (gTraceCount < sizeof(gCallTrace) / sizeof(gCallTrace[0]))
+        gCallTrace[gTraceCount++] = TRACE_EXIT;
+
+    if (MapKey != gExpectedMapKey)
+        return EFI_INVALID_PARAMETER;
+
+    if (gStaleResponses != 0) {
+        --gStaleResponses;
+        return EFI_INVALID_PARAMETER;
+    }
+
+    return gOtherExitStatus;
+}
+
+static BOOLEAN PrepareFixtures(void)
+{
+    WINOS_ALT_BOOTSTRAP_ARENA_PLAN arena_plan;
+    WINOS_ALT_X64_MAPPING_RANGE range;
+    WINOS_ALT_X64_TABLE_BUDGET budget;
+    UINTN index;
+
+    if (!WinOSAltPlanBootstrapArena(5000, 8, &arena_plan))
+        return FALSE;
+
+    memset(&gArena, 0, sizeof(gArena));
+    gArena.PhysicalBase = TEST_ARENA_BASE;
+    gArena.AllocationPages = (UINTN)arena_plan.TotalPages;
+    gArena.Plan = arena_plan;
+
+    memset(&range, 0, sizeof(range));
+    range.VirtualBase = 0x00400000ULL;
+    range.PhysicalBase = 0x00400000ULL;
+    range.Length = TEST_PAGE_SIZE;
+    range.LeafFlags = WINOS_ALT_X64_PTE_PRESENT |
+        WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX;
+
+    if (WinOSAltX64AnalyzeMappingPlan(
+            &range, 1, TEST_PHYSICAL_LIMIT,
+            WINOS_ALT_X64_RECURSIVE_INDEX, &budget) !=
+        WINOS_ALT_X64_PLAN_OK)
+        return FALSE;
+
+    memset(&gStore, 0, sizeof(gStore));
+    gStore.PhysicalBase = TEST_STORE_BASE;
+    gStore.AllocationPages = (UINTN)budget.ExternalCapacityPages;
+    gStore.PhysicalAddressLimitExclusive = TEST_PHYSICAL_LIMIT;
+    gStore.Budget = budget;
+    gStore.Inventory = gInventory;
+    gStore.InventoryCapacity = sizeof(gInventory) / sizeof(gInventory[0]);
+
+    if (gStore.AllocationPages > gStore.InventoryCapacity)
+        return FALSE;
+
+    for (index = 0; index < gStore.AllocationPages; ++index) {
+        UINT64 address = TEST_STORE_BASE + index * TEST_PAGE_SIZE;
+        gInventory[index].PhysicalAddress = address;
+        gInventory[index].VirtualAddress = address;
+    }
+
+    return TRUE;
+}
+
+static void ResetMocks(void)
+{
+    memset(gMapBuffer, 0, sizeof(gMapBuffer));
+    memset(gCallTrace, 0, sizeof(gCallTrace));
+    gMapCalls = 0;
+    gExitCalls = 0;
+    gStaleResponses = 0;
+    gTraceCount = 0;
+    gFirmwareLatchObserved = FALSE;
+    gForceBufferTooSmall = FALSE;
+    gForceBadVersion = FALSE;
+    gForceBadReservation = FALSE;
+    gOtherExitStatus = EFI_SUCCESS;
+    gExpectedMapKey = 0;
+}
+
+static void PrepareMapBuffer(WINOS_ALT_MAP_BUFFER_ALLOCATION* Buffer)
+{
+    WinOSAltMapBufferAllocationInitialize(Buffer);
+    Buffer->Active.PhysicalBase = (EFI_PHYSICAL_ADDRESS)(UINTN)gMapBuffer;
+    Buffer->Active.AllocationPages = 1;
+    Buffer->Active.CapacityBytes = sizeof(gMapBuffer);
+    Buffer->Active.DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
+    Buffer->Active.Owned = TRUE;
+    Buffer->PhysicalAddressLimitExclusive = TEST_PHYSICAL_LIMIT;
+}
+
+static BOOLEAN TraceContainsOnlyMapAndExit(void)
+{
+    UINTN index;
+    for (index = 0; index < gTraceCount; ++index) {
+        if (gCallTrace[index] != TRACE_GET_MAP &&
+            gCallTrace[index] != TRACE_EXIT)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+static BOOLEAN TraceHasMapExitAlternation(void)
+{
+    UINTN index;
+    for (index = 0; index < gTraceCount; ++index) {
+        if ((index & 1U) == 0 && gCallTrace[index] != TRACE_GET_MAP)
+            return FALSE;
+        if ((index & 1U) != 0 && gCallTrace[index] != TRACE_EXIT)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+int main(void)
+{
+    WINOS_ALT_EBS_FIRMWARE_OPERATIONS operations;
+    WINOS_ALT_MAP_BUFFER_ALLOCATION buffer;
+    WINOS_ALT_EBS_ORCHESTRATION_RESULT result;
+    EFI_STATUS status;
+
+    CHECK("arena and external-store fixtures are valid", PrepareFixtures());
+    operations.GetMemoryMap = MockGetMemoryMap;
+    operations.ExitBootServices = MockExitBootServices;
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gStaleResponses = 2;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 4, &result);
+    CHECK("two stale keys followed by success completes", status == EFI_SUCCESS);
+    CHECK("each stale response triggers a fresh map snapshot",
+        gMapCalls == 3 && gExitCalls == 3 &&
+        result.MapSnapshots == 3 && result.ExitAttempts == 3);
+    CHECK("buffer remains frozen across stale-key retries",
+        buffer.Active.ExitBootServicesAttempted);
+    CHECK("terminal state is exited",
+        result.State.Outcome == WinOSAltEbsOutcomeExited &&
+        result.State.Attempted);
+    CHECK("post-latch trace contains only map and exit operations",
+        TraceContainsOnlyMapAndExit());
+    CHECK("retry trace strictly alternates map and exit",
+        TraceHasMapExitAlternation());
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gStaleResponses = 5;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 2, &result);
+    CHECK("retry budget is bounded", status == EFI_INVALID_PARAMETER);
+    CHECK("bounded retry stops after configured attempts",
+        gMapCalls == 2 && gExitCalls == 2 &&
+        result.ExitAttempts == 2 &&
+        result.State.Outcome == WinOSAltEbsOutcomeFailed);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceBufferTooSmall = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("insufficient map capacity fails closed", status == EFI_BUFFER_TOO_SMALL);
+    CHECK("capacity failure never calls ExitBootServices",
+        gMapCalls == 1 && gExitCalls == 0 && !buffer.Active.ExitBootServicesAttempted);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceBadVersion = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("unknown descriptor version fails closed", status == EFI_COMPROMISED_DATA);
+    CHECK("bad version never calls ExitBootServices", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceBadReservation = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("missing or wrong-type reservation fails closed",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("reservation failure never calls ExitBootServices", gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gOtherExitStatus = EFI_DEVICE_ERROR;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("non-retryable EBS error is terminal", status == EFI_DEVICE_ERROR);
+    CHECK("non-retryable error does not request another map",
+        gMapCalls == 1 && gExitCalls == 1 &&
+        result.State.Outcome == WinOSAltEbsOutcomeFailed);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    buffer.PendingCleanupOwned = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("pending allocation cleanup blocks entry", status == EFI_INVALID_PARAMETER);
+    CHECK("invalid precondition makes no firmware calls",
+        gMapCalls == 0 && gExitCalls == 0);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    buffer.Active.DescriptorSize += sizeof(UINT64);
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("descriptor stride change fails closed",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("stride failure never calls ExitBootServices", gExitCalls == 0);
+
+    printf("EbsOrchestrationValidation: %s (%d failures)\\n",
+        gFailures == 0 ? "PASS" : "FAIL", gFailures);
+    return gFailures == 0 ? 0 : 1;
+}
