@@ -64,10 +64,10 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
 
     /*
      * AllocateMaxAddress constrains the complete contiguous extent.
-     * UEFI's maximum address is inclusive; the CPU/canonical limit is
-     * exclusive, so request effective_limit - 1.
+     * UEFI's AllocateMaxAddress input bounds the allocation base. Subtract
+     * the full extent so every page remains below the exclusive limit.
      */
-    allocation_base = effective_limit - 1ULL;
+    allocation_base = effective_limit - WINOS_ALT_STACK_ALLOCATION_SIZE;
     status = BootServices->AllocatePages(
         AllocateMaxAddress,
         EfiLoaderData,
