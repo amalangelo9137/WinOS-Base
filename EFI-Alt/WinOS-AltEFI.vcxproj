@@ -73,7 +73,7 @@
     <Link>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <AdditionalLibraryDirectories>$(EDK_LIBRARY_PATH);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>UefiApplicationEntryPoint.lib;UefiLib.lib;BaseLib.lib;UefiBootServicesTableLib.lib;UefiRuntimeServicesTableLib.lib;UefiMemoryLib.lib;UefiMemoryAllocationLib.lib;BaseSynchronizationLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>UefiApplicationEntryPoint.lib;GlueLib.lib;UefiLib.lib;BaseLib.lib;BaseDebugPrintErrorLevelLib.lib;BasePrintLib.lib;UefiDebugLibConOut.lib;UefiBootServicesTableLib.lib;UefiRuntimeServicesTableLib.lib;UefiMemoryLib.lib;UefiMemoryAllocationLib.lib;BaseSynchronizationLib.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SubSystem>EFI Application</SubSystem>
       <EntryPointSymbol>EfiMain</EntryPointSymbol>
       <TargetMachine>MachineX64</TargetMachine>
