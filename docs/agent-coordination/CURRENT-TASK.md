@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-6 are owner-validated in Debug and Release. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-6 are owner-validated in Debug and Release. The 11E-7 producer-side memory-map/EBS orchestration seam and mocked harness are implemented; owner Debug/Release validation is pending. The standalone stack-trampoline harness passed owner-supplied QEMU/OVMF runtime checks. No alternate EFI application or integrated producer exists yet.
 
 ## Current authorization and immediate next step
 
@@ -1007,3 +1007,29 @@ Required behavior:
 - Do not modify the original EFI producer, v3 ABI, v4 activation, or PMM reclamation policy. Do not yet add the full alternate EFI application or claim firmware/runtime validation.
 
 **Owner validation:** Debug and Release host harness runs are required before closing 11E-7. A later integration task will connect the validated seam to the isolated EFI-Alt application.
+
+
+## 11E-7 implementation checkpoint — owner validation pending
+
+Added:
+- `EFI-Alt/EbsOrchestration.h/.c`
+- `Tests/EbsOrchestrationValidation/EbsOrchestrationValidation.c`
+- `Tests/EbsOrchestrationValidation/EbsOrchestrationValidation.vcxproj`
+- `Tests/EbsOrchestrationValidation/Run-EbsOrchestrationValidation.cmd`
+
+The orchestration core accepts only two firmware callbacks: `GetMemoryMap` and `ExitBootServices`. It has no Boot Services table, allocator, logger, console, or generic firmware-call escape hatch. It composes the 11E-3 combined reservation proof, the 11E-4 attempt-state machine, and the 11E-5/11E-6 map-buffer validation/freeze helpers.
+
+For every snapshot it validates the returned byte count and exact prepared descriptor stride, requires the known EFI memory-descriptor version, verifies the arena and external table-store reservations against the same snapshot, and independently verifies that the map buffer itself is fully covered by exactly one `EfiLoaderData` descriptor. The map buffer must also be disjoint from the other two allocations.
+
+Immediately before the first EBS call, the orchestration sets the map-buffer's monotonic freeze and begins the EBS state-machine attempt with that snapshot's exact map key. If EBS returns `EFI_INVALID_PARAMETER`, the state machine invalidates the old snapshot and the next iteration obtains and validates a fresh map using the same buffer address and capacity. All other EBS errors are terminal. Retry count is explicitly bounded; capacity, version, stride, or reservation failures fail closed without calling EBS.
+
+The host harness covers repeated stale-key retries, exact map-key pairing, stable buffer identity/capacity, post-latch operation trace restriction, retry exhaustion, insufficient capacity, descriptor version/stride errors, missing/wrong-type arena/store/map-buffer reservations, non-retryable EBS errors, and pending-cleanup precondition rejection.
+
+**Owner action:** run:
+```bat
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release
+```
+11E-7 remains open until both configurations pass.
+
+**Boundary:** this is a mocked host-side orchestration proof, not a live firmware test. It does not add an EFI application, invoke the real firmware service table, change protocol v3, activate v4, or alter PMM reclamation. The original EFI producer remains untouched.
