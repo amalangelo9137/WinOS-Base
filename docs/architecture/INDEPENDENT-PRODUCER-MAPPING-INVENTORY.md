@@ -479,4 +479,4 @@ The verifier:
 
 The host harness now calls the verifier against the builder's output, checks a clean unmapped guard page, deliberately inserts a leaf into that guard page, and requires rejection before restoring the hierarchy.
 
-**Validation status:** implementation and harness integration committed. Owner Debug/Release build and execution are pending. This verifier is not yet connected to an EFI application or live firmware page tables. The actual 66-page transition-stack guard ranges must be supplied by the eventual producer integration; the current host fixture proves the verifier's guard-range mechanism only.
+**Validation status:** implementation and harness integration committed. Owner reported both Debug and Release runs passed. This verifier is not yet connected to an EFI application or live firmware page tables. The actual 66-page transition-stack guard ranges must be supplied by the eventual producer integration; the current host fixture proves the verifier's guard-range mechanism only.
