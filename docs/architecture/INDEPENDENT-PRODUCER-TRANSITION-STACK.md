@@ -1,12 +1,12 @@
 # Independent Producer — Owned Transition Stack
 
-Status: initial source implementation committed; not yet integrated into an EFI application, built, or runtime-tested.
+Status: integrated into the isolated EFI-Alt application. The owner previously validated the owned-stack continuation in disposable QEMU/OVMF and the linked trampoline disassembly. The address-safety follow-up is implemented; its focused Debug/Release host tests, rebuilt EFI artifacts, and repeat runtime check are pending.
 
 ## Source files
 
 - `EFI-Alt/TransitionStack.h`
 - `EFI-Alt/TransitionStack.c`
-- `EFI-Alt/TransitionStack.asm`
+- `EFI-Alt/TransitionStackTrampoline.asm`
 
 These files are new alternate-producer code. They do not include, link, call, or modify the current producer's `EFI/main.c` or `EFI/X64Paging.h`.
 
@@ -31,7 +31,7 @@ The two guard pages are physical allocation reservations, not UEFI page-protecti
 - validates the descriptor's internal extent relationships;
 - frees the allocation if post-allocation validation fails.
 
-`WinOSAltValidateTransitionStack` performs scalar/extent checks only. It does not prove page-table mappings, physical-address-limit compliance, or final WinOS memory-map classification. Those remain producer-level checks.
+`WinOSAltValidateTransitionStack` performs scalar/extent checks, including complete physical/canonical-range compliance. It does not prove page-table mappings or final WinOS memory-map classification; those remain producer-level checks.
 
 ## One-way switch
 
@@ -47,8 +47,8 @@ The old firmware stack pointer is retained as diagnostic/recovery state, but the
 
 ## Current limitations / required next checks
 
-- No alternate EFI application project or entry point consumes these primitives yet.
-- No build, linker-map, disassembly, stack-usage, or QEMU runtime result exists for these new files.
+- The current application checkpoint is still terminal: it does not finalize the memory map, call ExitBootServices, install page tables, write CR3, or enter the kernel.
+- The owner must rerun the focused allocation harness, Debug/Release EFI builds, and disposable QEMU/OVMF runtime check after the address-safety change.
 - The assembly function's caller must validate the stack descriptor and ensure `StackTop`, `Entry`, and the persistent old-RSP output pointer are valid and mapped. The assembly also halts on null stack top, entry, or output pointer.
 - The producer must switch before final memory-map acquisition and the first `ExitBootServices` attempt, as required by the approved design.
 - The usable stack must remain identity-mapped RW/NX in the producer's active page tables; guard pages must remain unmapped.
@@ -57,10 +57,11 @@ The old firmware stack pointer is retained as diagnostic/recovery state, but the
 ## Review boundary
 
 This is a first source milestone, not a completed transition-stack feature. Before it is integrated, review:
-1. C allocation and overflow handling;
+1. C allocation, physical/canonical bounds, overflow, and rollback ownership;
 2. MASM argument/register contract and non-returning behavior;
 3. caller-side persistence/mapping of `OldFirmwareStackPointerOut`;
 4. compiler-generated stack frames and total call-path bound;
-5. project/link isolation from the current EFI producer.
+5. final-map ownership of all 66 pages and omission of both guard pages from page tables;
+6. project/link isolation from the current EFI producer.
 
 Do not mark the independent producer or Phase 1 complete from this milestone.
