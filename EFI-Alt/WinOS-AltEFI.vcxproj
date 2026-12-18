@@ -15,7 +15,7 @@
     <ClCompile Include="TransitionStack.c" />
   </ItemGroup>
   <ItemGroup>
-    <MASM Include="TransitionStack.asm" />
+    <MASM Include="TransitionStackTrampoline.asm" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Boot\WinOSBootProtocol.h" />
