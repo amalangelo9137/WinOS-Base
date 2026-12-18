@@ -521,8 +521,8 @@ The external non-root page-table store is one contiguous UEFI page allocation. I
 
 ### Mapping and ownership
 
-- The complete external allocation, including unused reserve pages, is included as one identity-mapped `PRESENT | WRITABLE | NX` range in the producer mapping plan. This allows the builder to write the hierarchy and allows the kernel's pre-VMM clone path to read the producer table pages after CR3 activation.
-- The builder continues to consume exactly `ExternalPagesRequired`; the remainder stays allocated, reserved, mapped, and empty.
+- The external allocation is **not** added as an ordinary leaf mapping range. Before CR3 activation, the producer accesses it through the firmware's current mapping using its identity-valued inventory addresses. After CR3 activation, the kernel reads non-root producer tables through the existing recursive aliases (`VirtualMemoryManager::CloneTable` / `CompareTables`); it does not dereference their physical addresses as identity pointers. The root remains identity-mapped inside the bootstrap arena. This avoids a circular dependency in which mapping the external store would itself increase the analyzer budget used to size that store.
+- The builder continues to consume exactly `ExternalPagesRequired`; the remainder stays allocated and reserved but unused. It is not required to have an ordinary leaf mapping.
 - The external store never borrows pages from the bootstrap pool. The bootstrap root remains the only live producer hierarchy page inside that pool.
 - The allocation record owns the base, page count, and validated physical limit needed for later validation/release. The generated inventory is a view over that allocation, not an independent owner.
 
