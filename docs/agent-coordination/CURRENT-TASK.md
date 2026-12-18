@@ -699,3 +699,23 @@ The interface contract requires:
 **Owner action:** review the interface contract for any architectural correction. No Debug/Release test is applicable yet because this task adds only a declaration and documentation. Do not start 11D-2 until the interface is accepted.
 
 The existing EFI producer, v3 ABI, and v4 validation-only boundary remain unchanged.
+
+
+## Current task — 11D-2: Page-Table Builder Implementation
+
+**Implementation and focused host harness committed; owner Debug/Release validation pending.**
+
+Added:
+- `EFI-Alt/PageTableBuilder.c` — bounded four-level page-table hierarchy writer.
+- Updated `EFI-Alt/PageTableBuilder.h` — request includes the bootstrap arena so root ownership can be revalidated.
+- `Tests/PageTableBuilderValidation/PageTableBuilderValidation.c`
+- `Tests/PageTableBuilderValidation/PageTableBuilderValidation.vcxproj`
+- `Tests/PageTableBuilderValidation/Run-PageTableBuilderValidation.cmd`
+
+The builder re-runs the mapping-plan analyzer, validates the root against the supplied arena, and validates the complete external table-store inventory before writing. The inventory must have exact analyzer-derived capacity, sorted unique page addresses, identity mappings, physical and lower-canonical bounds, and no overlap with the full arena (including bitmap backing). It requires a zero root, clears the validated external store, constructs PDPT/PD/PT tables from that store, writes exact analyzed leaf flags, and publishes PML4 entries plus recursive slot 509 only after construction completes.
+
+The result reports the analyzer budget, exact external pages consumed, unused reserve count, and recursive index. The bootstrap pool and external table store remain separate. No existing EFI producer, kernel, v3 ABI, or v4 validation-only behavior was changed.
+
+**Validation status:** source and host harness committed; no build or test has been run by the owner yet. Do not claim Debug/Release success until the owner reports both runs. The current harness covers a single-page hierarchy, parent links, exact leaf flags, recursive entry, reserve accounting, and capacity-mismatch failure atomicity. Additional negative inventory and multi-range cases may be added during focused review.
+
+**Next:** owner runs `Tests\\PageTableBuilderValidation\\PageTableBuilderValidation.vcxproj` in Debug x64 and Release x64 (or executes the included .cmd). Review any failures before starting 11D-3. Keep the original EFI producer untouched.
