@@ -6,6 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BootstrapArenaUefiValidation.c" />
+    <ClCompile Include="..\\..\\EFI-Alt\\BootMetadata.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapArena.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapArenaUefi.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapRoot.c" />
