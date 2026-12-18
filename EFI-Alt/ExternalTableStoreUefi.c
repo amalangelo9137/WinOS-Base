@@ -128,6 +128,7 @@ static BOOLEAN WinOSAltStoreValidateInventory(
 
     if (Allocation == NULL || Allocation->Inventory == NULL ||
         Allocation->AllocationPages == 0 ||
+        Allocation->AllocationPages > (~0ULL / WINOS_ALT_STORE_PAGE_SIZE) ||
         Allocation->InventoryCapacity < Allocation->AllocationPages)
         return FALSE;
 
@@ -161,7 +162,6 @@ EFI_STATUS EFIAPI WinOSAltAllocateExternalTableStore(
     UINT64 allocation_size;
     UINT64 inventory_base;
     UINT64 inventory_end;
-    UINT64 arena_end;
     UINTN pages;
     UINTN inventory_bytes;
     UINTN index;
@@ -186,12 +186,14 @@ EFI_STATUS EFIAPI WinOSAltAllocateExternalTableStore(
     if (effective_limit > WINOS_ALT_STORE_LOWER_CANONICAL_LIMIT)
         effective_limit = WINOS_ALT_STORE_LOWER_CANONICAL_LIMIT;
 
+    if (effective_limit == 0 ||
+        (UINT64)pages > effective_limit / WINOS_ALT_STORE_PAGE_SIZE)
+        return EFI_OUT_OF_RESOURCES;
+
     allocation_size = (UINT64)pages * WINOS_ALT_STORE_PAGE_SIZE;
-    if (effective_limit == 0 || allocation_size > effective_limit ||
+    if (allocation_size > effective_limit ||
         !WinOSAltStoreValidateArena(
-            Arena, effective_limit, &arena_size) ||
-        !WinOSAltStoreAddNoOverflow(
-            Arena->PhysicalBase, arena_size, &arena_end))
+            Arena, effective_limit, &arena_size))
         return EFI_OUT_OF_RESOURCES;
 
     inventory_base = (UINT64)(UINTN)Inventory;
@@ -274,7 +276,6 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
 
     if (MemoryMap == NULL || Arena == NULL || Allocation == NULL ||
         Allocation->AllocationPages == 0 ||
-        Allocation->PhysicalBase == 0 ||
         Allocation->Inventory == NULL ||
         Allocation->InventoryCapacity < Allocation->AllocationPages ||
         DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
@@ -291,13 +292,21 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
     if (effective_limit > WINOS_ALT_STORE_LOWER_CANONICAL_LIMIT)
         effective_limit = WINOS_ALT_STORE_LOWER_CANONICAL_LIMIT;
 
-    if (Allocation->AllocationPages >
-            (~0ULL / WINOS_ALT_STORE_PAGE_SIZE) ||
-        Allocation->Budget.ExternalCapacityPages !=
-            (UINT64)Allocation->AllocationPages ||
-        !WinOSAltStoreValidateArena(Arena, effective_limit, &arena_size) ||
-        !WinOSAltStoreValidateInventory(Allocation))
-        return EFI_COMPROMISED_DATA;
+    {
+        UINTN checked_pages;
+        UINTN checked_inventory_bytes;
+        if (!WinOSAltStoreValidateBudget(
+                &Allocation->Budget,
+                Allocation->InventoryCapacity,
+                &checked_pages,
+                &checked_inventory_bytes) ||
+            checked_pages != Allocation->AllocationPages ||
+            Allocation->Budget.ExternalCapacityPages !=
+                (UINT64)Allocation->AllocationPages ||
+            !WinOSAltStoreValidateArena(Arena, effective_limit, &arena_size) ||
+            !WinOSAltStoreValidateInventory(Allocation))
+            return EFI_COMPROMISED_DATA;
+    }
 
     store_size = (UINT64)Allocation->AllocationPages *
         WINOS_ALT_STORE_PAGE_SIZE;
@@ -360,25 +369,13 @@ EFI_STATUS EFIAPI WinOSAltReleaseExternalTableStore(
         return EFI_ACCESS_DENIED;
 
     if (BootServices == NULL || BootServices->FreePages == NULL ||
-        Allocation == NULL || Allocation->AllocationPages == 0 ||
-        Allocation->PhysicalBase == 0)
+        Allocation == NULL || Allocation->AllocationPages == 0)
         return EFI_INVALID_PARAMETER;
 
     status = BootServices->FreePages(
         Allocation->PhysicalBase, Allocation->AllocationPages);
-    if (!EFI_ERROR(status)) {
-        if (Allocation->Inventory != NULL &&
-            Allocation->InventoryCapacity >= Allocation->AllocationPages) {
-            UINT64 bytes =
-                (UINT64)Allocation->AllocationPages *
-                sizeof(WINOS_ALT_X64_EXTERNAL_TABLE_PAGE);
-            if (bytes <= (UINT64)(~(UINTN)0))
-                WinOS_ALT_STORE_CLEAR_UNUSED:
-                WinOSAltStoreClearBytes(
-                    (volatile UINT8*)Allocation->Inventory, (UINTN)bytes);
-        }
+    if (!EFI_ERROR(status))
         WinOSAltStoreClearAllocation(Allocation);
-    }
 
     return status;
 }
