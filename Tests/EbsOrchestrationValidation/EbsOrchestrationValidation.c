@@ -36,6 +36,8 @@ static VOID* gObservedMapPointers[8];
 static UINTN gObservedMapCapacities[8];
 static EFI_STATUS gOtherExitStatus;
 static UINTN gExpectedMapKey;
+static WINOS_ALT_MAP_BUFFER_ALLOCATION* gObservedBufferRecord;
+static BOOLEAN gBufferWasFrozenBeforeEveryExit;
 static int gFailures;
 
 #define TRACE_GET_MAP 1U
@@ -120,6 +122,9 @@ static EFI_STATUS EFIAPI MockExitBootServices(
     if (gTraceCount < sizeof(gCallTrace) / sizeof(gCallTrace[0]))
         gCallTrace[gTraceCount++] = TRACE_EXIT;
 
+    if (gObservedBufferRecord == NULL ||
+        !gObservedBufferRecord->Active.ExitBootServicesAttempted)
+        gBufferWasFrozenBeforeEveryExit = FALSE;
     if (MapKey != gExpectedMapKey)
         return EFI_INVALID_PARAMETER;
 
@@ -200,6 +205,8 @@ static void ResetMocks(void)
     memset(gObservedMapCapacities, 0, sizeof(gObservedMapCapacities));
     gOtherExitStatus = EFI_SUCCESS;
     gExpectedMapKey = 0;
+    gObservedBufferRecord = NULL;
+    gBufferWasFrozenBeforeEveryExit = TRUE;
 }
 
 static void PrepareMapBuffer(WINOS_ALT_MAP_BUFFER_ALLOCATION* Buffer)
@@ -211,6 +218,7 @@ static void PrepareMapBuffer(WINOS_ALT_MAP_BUFFER_ALLOCATION* Buffer)
     Buffer->Active.DescriptorSize = sizeof(EFI_MEMORY_DESCRIPTOR);
     Buffer->Active.Owned = TRUE;
     Buffer->PhysicalAddressLimitExclusive = TEST_PHYSICAL_LIMIT;
+    gObservedBufferRecord = Buffer;
 }
 
 static BOOLEAN TraceContainsOnlyMapAndExit(void)
@@ -257,8 +265,9 @@ int main(void)
     CHECK("each stale response triggers a fresh map snapshot",
         gMapCalls == 3 && gExitCalls == 3 &&
         result.MapSnapshots == 3 && result.ExitAttempts == 3);
-    CHECK("buffer remains frozen across stale-key retries",
-        buffer.Active.ExitBootServicesAttempted);
+    CHECK("buffer is frozen before every ExitBootServices call",
+        buffer.Active.ExitBootServicesAttempted &&
+        gBufferWasFrozenBeforeEveryExit);
     CHECK("terminal state is exited",
         result.State.Outcome == WinOSAltEbsOutcomeExited &&
         result.State.Attempted);
