@@ -401,3 +401,21 @@ The wrapper assumes the firmware exposes newly allocated pages at their returned
 This is a pure read-only snapshot validator. It does not allocate, mutate the map, call firmware services, select the root page, or perform an `ExitBootServices` transition. It must be called against the exact final map snapshot that is subsequently passed to `ExitBootServices`; any map refresh invalidates the prior proof.
 
 The mocked host harness includes the positive single-descriptor case and negative wrong-type, partial, split, missing, duplicate-overlap, truncated-array, and undersized-stride cases. Owner Debug/Release validation is pending.
+
+
+## Part H — Producer Root Page Selection and Ownership (11C-4)
+
+`EFI-Alt/BootstrapRoot.h/.c` selects bootstrap pool page index zero as the producer PML4 root and records:
+- root physical and virtual addresses (required to be identical);
+- bootstrap pool physical base, size, and page count;
+- root page index and an explicit selected-state marker.
+
+The arena is validated independently before selection: bitmap rounding, bitmap/pool boundary, total extent/page count, allocation extent, page alignment, and the lower-canonical identity-mapping ceiling are re-derived with checked arithmetic. Selection fails closed for malformed arena metadata.
+
+The root-record validator re-derives the pool bounds from the arena and rejects any record that changes the root page, root index, identity virtual address, pool base, pool extent, pool page count, or selected state. The selected root is guaranteed to be one complete 4 KiB page inside the pool.
+
+The arena allocation path already zeroes the complete allocation, so root selection only establishes ownership metadata; it does not write page-table entries. The selected root is the **only live producer hierarchy page permitted inside the bootstrap pool**. Every non-root live PDPT/PD/PT page must remain in the separate external producer table store. Unused pool pages remain kernel VMM backing and are not counted as external capacity.
+
+The existing `Tests/BootstrapArenaUefiValidation/` harness now compiles `BootstrapRoot.c` and covers successful selection, identity address, deterministic page-zero choice, pool ownership metadata, tampered records, malformed arena layouts, lower-canonical-limit rejection, and null arguments.
+
+**Validation status:** source and test integration committed; owner Debug/Release build and execution pending. This task does not implement a page-table writer, external table allocation, recursive mapping, final-map external-allocation reservation, or protocol publication.
