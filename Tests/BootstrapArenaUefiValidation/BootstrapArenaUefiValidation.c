@@ -181,6 +181,18 @@ int main(void)
             map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR) - 1, &arena);
         CHECK("final map rejects undersized descriptor stride",
             status == EFI_INVALID_PARAMETER);
+
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR) + 1, &arena);
+        CHECK("final map rejects unaligned descriptor stride",
+            status == EFI_INVALID_PARAMETER);
+
+        map[0].PhysicalStart = arena.PhysicalBase;
+        map[0].NumberOfPages = (~0ULL / TEST_PAGE_SIZE) + 1ULL;
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects descriptor page-count overflow",
+            status == EFI_COMPROMISED_DATA);
     }
 
     ResetMocks();
