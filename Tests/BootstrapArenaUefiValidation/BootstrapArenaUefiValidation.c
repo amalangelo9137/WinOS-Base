@@ -6,6 +6,7 @@
 
 #include "BootstrapArena.h"
 #include "BootstrapArenaUefi.h"
+#include "BootstrapRoot.h"
 
 #define TEST_PAGE_SIZE 4096ULL
 
@@ -196,6 +197,103 @@ int main(void)
             map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
         CHECK("final map rejects descriptor page-count overflow",
             status == EFI_COMPROMISED_DATA);
+    }
+
+    /*
+     * Producer-root selection is deterministic: pool page zero is the
+     * identity-mapped PML4 root; all remaining pool pages stay available
+     * to the kernel VMM allocator.
+     */
+    {
+        WINOS_ALT_BOOTSTRAP_ROOT_PAGE root;
+        WINOS_ALT_BOOTSTRAP_ROOT_PAGE damaged;
+        WINOS_ALT_BOOTSTRAP_ARENA malformed_arena;
+
+        memset(&root, 0xCC, sizeof(root));
+        status = WinOSAltSelectProducerRootPage(&arena, &root);
+        CHECK("producer root selection succeeds", status == EFI_SUCCESS);
+        CHECK("producer root is bootstrap pool page zero",
+            root.RootPhysicalAddress ==
+                arena.PhysicalBase + plan.PageTablePoolOffset &&
+            root.RootPageIndex == 0 && root.Selected);
+        CHECK("producer root is identity addressed",
+            root.RootVirtualAddress == root.RootPhysicalAddress);
+        CHECK("root record tracks complete pool ownership",
+            root.PoolPhysicalBase == root.RootPhysicalAddress &&
+            root.PoolSize == plan.PageTablePoolSize &&
+            root.PoolPageCount ==
+                plan.PageTablePoolSize / TEST_PAGE_SIZE);
+        CHECK("selected producer root validates",
+            WinOSAltValidateProducerRootPage(&arena, &root) == EFI_SUCCESS);
+
+        damaged = root;
+        damaged.RootVirtualAddress += TEST_PAGE_SIZE;
+        CHECK("root validator rejects non-identity virtual address",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.RootPhysicalAddress += TEST_PAGE_SIZE;
+        CHECK("root validator rejects a non-root pool page",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.RootPageIndex = 1;
+        CHECK("root validator rejects nonzero root page index",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.PoolPhysicalBase += TEST_PAGE_SIZE;
+        CHECK("root validator rejects mismatched pool base",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.PoolSize -= TEST_PAGE_SIZE;
+        CHECK("root validator rejects mismatched pool extent",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.PoolPageCount -= 1;
+        CHECK("root validator rejects mismatched pool page count",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        damaged = root;
+        damaged.Selected = FALSE;
+        CHECK("root validator rejects unselected record",
+            WinOSAltValidateProducerRootPage(&arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        malformed_arena = arena;
+        malformed_arena.Plan.PageTablePoolOffset += TEST_PAGE_SIZE;
+        memset(&damaged, 0xCC, sizeof(damaged));
+        status = WinOSAltSelectProducerRootPage(&malformed_arena, &damaged);
+        CHECK("root selection rejects inconsistent arena layout",
+            status == EFI_COMPROMISED_DATA);
+        CHECK("failed root selection clears ownership record",
+            damaged.Selected == FALSE &&
+            damaged.RootPhysicalAddress == 0 &&
+            damaged.PoolSize == 0);
+
+        malformed_arena = arena;
+        malformed_arena.PhysicalBase = 0x00007FFFFFFFF000ULL;
+        CHECK("root selection rejects arena beyond lower canonical limit",
+            WinOSAltSelectProducerRootPage(&malformed_arena, &damaged) ==
+                EFI_COMPROMISED_DATA);
+
+        CHECK("root selection rejects null output",
+            WinOSAltSelectProducerRootPage(&arena, NULL) ==
+                EFI_INVALID_PARAMETER);
+        CHECK("root validation rejects null arena",
+            WinOSAltValidateProducerRootPage(NULL, &root) ==
+                EFI_INVALID_PARAMETER);
+        CHECK("root validation rejects null record",
+            WinOSAltValidateProducerRootPage(&arena, NULL) ==
+                EFI_INVALID_PARAMETER);
     }
 
     ResetMocks();
