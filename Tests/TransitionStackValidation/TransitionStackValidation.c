@@ -101,8 +101,8 @@ int main(void)
     Check("uses-EfiLoaderData", gObservedMemoryType == EfiLoaderData);
     Check("requests-exact-66-pages",
         gObservedPages == (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
-    Check("uses-effective-exclusive-limit-minus-one",
-        gObservedCeiling == TEST_CANONICAL_LIMIT - 1ULL);
+    Check("bounds-maximum-base-by-complete-allocation-size",
+        gObservedCeiling == TEST_CANONICAL_LIMIT - WINOS_ALT_STACK_ALLOCATION_SIZE);
     Check("records-complete-owned-allocation",
         stack.AllocationOwned && stack.PhysicalAddressLimitExclusive == TEST_PHYSICAL_LIMIT &&
         stack.AllocationBase == gReturnedAddress &&
