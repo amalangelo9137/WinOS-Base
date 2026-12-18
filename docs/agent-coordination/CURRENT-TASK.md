@@ -723,7 +723,7 @@ The result reports the analyzer budget, exact external pages consumed, unused re
 
 ## Current task — 11D-3: Independent Page-Table Verification
 
-**Verifier implementation and focused host-harness integration committed; owner Debug/Release validation pending.**
+**Verifier implementation and focused host-harness integration committed; owner reported Debug and Release tests passed.**
 
 Added:
 - `EFI-Alt/PageTableVerifier.h`
@@ -734,6 +734,13 @@ The verifier independently walks the completed four-level hierarchy, validates r
 
 The host harness verifies a clean unmapped guard page, deliberately inserts a mapping into that guard page, expects rejection, then restores the hierarchy and verifies it again.
 
-**Owner action:** run `Tests\\PageTableBuilderValidation\\Run-PageTableBuilderValidation.cmd` in Debug x64 and Release x64 (or build/run the project directly). Report the totals or any failures. Do not close 11D-3 until both configurations pass.
+**Validation:** owner reported the Debug and Release runs passed. 11D-3 is closed.
 
 **Important boundary:** this is a host-side verifier test, not live EFI producer integration. The eventual producer must pass the actual transition-stack lower and upper guard ranges. Existing EFI producer, kernel, v3 ABI, and v4 validation-only behavior remain unchanged.
+
+
+## Next task — 11D-4: Independent Verifier Adversarial Coverage
+
+Before connecting the builder to a producer, expand the verifier harness with focused corruption tests. Cover missing mappings, wrong leaf physical addresses/flags, invalid parent permissions, large-page encodings, duplicate or unowned table references, incorrect recursive entry, and corrupted build-result accounting. Each test must restore the fixture before the next case and assert the specific verifier status. Keep this as a host-only validation task; do not begin UEFI producer orchestration yet.
+
+The existing 11D-3 Debug and Release owner runs passed. 11D-4 is not implemented or validated yet.
