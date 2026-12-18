@@ -36,7 +36,7 @@ int main(void)
         !WinOSAltEbsMarkMapValidated(&state, 11));
     CHECK("matching map key validates snapshot",
         WinOSAltEbsMarkMapValidated(&state, 10));
-    CHECK("cannot overwrite validated snapshot before first attempt",
+    CHECK("pre-attempt snapshot can be refreshed after map-changing work",
         WinOSAltEbsRecordMemoryMap(&state, 12));
     CHECK("snapshot generation advances on replacement",
         state.SnapshotGeneration == first_generation + 1 &&
