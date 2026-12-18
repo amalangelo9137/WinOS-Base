@@ -419,3 +419,20 @@ The arena allocation path already zeroes the complete allocation, so root select
 The existing `Tests/BootstrapArenaUefiValidation/` harness now compiles `BootstrapRoot.c` and covers successful selection, identity address, deterministic page-zero choice, pool ownership metadata, tampered records, malformed arena layouts, lower-canonical-limit rejection, and null arguments.
 
 **Validation status:** source and test integration committed; owner Debug/Release build and execution pending. This task does not implement a page-table writer, external table allocation, recursive mapping, final-map external-allocation reservation, or protocol publication.
+
+
+## Part I — Protocol v3 Metadata Layout Proof (11C-5)
+
+`EFI-Alt/BootMetadata.h/.c` adds a producer-side, read-only validation boundary for the three separately allocated v3 metadata objects:
+
+- `WINOS_BOOT_INFO` — exact logical size from the shared public ABI (184 bytes).
+- `WINOS_MEMORY_REGION[]` — exact byte extent derived from the nonzero entry count and the v3 region stride (`sizeof(WINOS_MEMORY_REGION)`, 32 bytes).
+- `WINOS_BOOT_X86_64_STATE` — exact logical size from the shared public ABI (56 bytes).
+
+Each object must have its own page-aligned allocation with exactly the page count required by its logical size. Each allocation must be identity-addressed, fully below both the detected physical-address limit and the lower-canonical identity-map boundary, and pairwise disjoint at page granularity. Arithmetic for map-array sizing and allocation extents is checked before use.
+
+The helper does not populate fields, allocate pages, inspect the EFI memory map, map pages, or publish the v3 handoff. The public `Boot/WinOSBootProtocol.h` remains unchanged; its existing ABI assertions remain authoritative for field offsets and structure sizes. The v4 declarations are not consumed.
+
+The existing `Tests/BootstrapArenaUefiValidation/` host harness now compiles `BootMetadata.c` and covers valid dedicated allocations, non-identity addressing, shared backing, unaligned state storage, excess map allocation, physical-limit overrun, map-size multiplication overflow, zero count, and null inputs.
+
+**Validation status:** source and test integration committed; owner Debug/Release build and execution pending. This proof is a layout gate only; it does not complete final-map translation, allocation reservation, page-table mapping, or handoff publication.
