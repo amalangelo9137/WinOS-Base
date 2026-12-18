@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "PageTableBuilder.h"
+#include "PageTableVerifier.h"
 
 #define TEST_PAGE_COUNT 7U
 #define CHECK(Name, Expression) do { \
@@ -25,6 +25,8 @@ int main(void)
     WINOS_ALT_X64_MAPPING_RANGE range;
     WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST request;
     WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT result;
+    WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
+    WINOS_ALT_X64_FORBIDDEN_RANGE guard_range;
     UINT64* root_table;
     UINT64* pdpt;
     UINT64* pd;
@@ -103,6 +105,26 @@ int main(void)
     CHECK("recursive-entry-points-to-root",
         root_table[WINOS_ALT_X64_RECURSIVE_INDEX] ==
             ((UINT64)root.RootPhysicalAddress | 3ULL));
+
+    memset(&verify_request, 0, sizeof(verify_request));
+    guard_range.VirtualBase = 0x401000;
+    guard_range.Length = 4096;
+    verify_request.BuildRequest = &request;
+    verify_request.BuildResult = &result;
+    verify_request.ForbiddenRanges = &guard_range;
+    verify_request.ForbiddenRangeCount = 1;
+    CHECK("independent-verifier-accepts-built-hierarchy",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_OK);
+
+    pt[1] = 0x201000ULL | range.LeafFlags;
+    CHECK("independent-verifier-rejects-guard-mapping",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_GUARD_MAPPED);
+    pt[1] = 0;
+    CHECK("independent-verifier-rechecks-clean-hierarchy",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_OK);
 
     /* A bad capacity must be rejected before touching either root or store. */
     memset(g_arena_memory + 4096, 0, 4096);
