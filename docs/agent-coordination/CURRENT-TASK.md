@@ -1100,3 +1100,17 @@ Scope:
 Acceptance: isolated Debug and Release builds pass; the existing default EFI SHA-256 remains unchanged; the owner runs the alternate image in the disposable QEMU/OVMF test setup and reports that the continuation is reached on the owned stack. This task does not authorize ExitBootServices, CR3 installation, page-table publication, or kernel entry.
 
 **Explicit blocker carried forward:** record compiler stack-usage/call-graph analysis for the complete eventual pre-EBS path before producer integration review. The design requires measured/derived reachable stack use no greater than 128 KiB within the 256 KiB usable stack (or a larger stack at least twice the measured maximum, page-rounded). 11F-2's placeholder-only path does not close that later measurement gate.
+
+
+## 11F-2 — Owned transition-stack integration (owner build/runtime pending)
+
+Implemented in the isolated EFI-Alt application:
+- The project now compiles `TransitionStack.c` and includes `TransitionStack.asm` through the Visual Studio MASM build customizations.
+- `UefiMain` allocates and validates the existing 66-page `EfiLoaderData` transition-stack allocation.
+- The allocation descriptor and old-firmware-RSP output slot have static lifetime; the trampoline does not retain a pointer into the expired `UefiMain` frame.
+- The one-way trampoline enters a terminal placeholder continuation. The continuation checks a local stack address against the declared 256 KiB usable interval and prints either `OWNED TRANSITION STACK REACHED` or a validation-failure marker through UEFI ConOut, then halts.
+- No memory-map finalization, ExitBootServices call, page-table installation, CR3 write, or kernel entry is performed.
+
+**Owner action:** build Debug and Release with `Build-AltEFI.cmd`; preserve and report the default EFI SHA-256. If both build, launch the alternate image only in the disposable QEMU/OVMF test setup and report the exact continuation marker. Do not launch on physical hardware. The terminal continuation intentionally leaves the allocated stack reserved until the VM is discarded.
+
+**Review boundary:** the standalone trampoline harness remains a separate prior test; this integration still requires inspection of the linked disassembly and owner runtime evidence. The full pre-EBS compiler stack-usage/call-graph budget remains an outstanding later acceptance gate.
