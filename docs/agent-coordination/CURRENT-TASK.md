@@ -1064,3 +1064,6 @@ Both must build successfully and report an unchanged default EFI SHA-256. Also r
 
 
 **Third-link correction:** after the unresolved EDK-II symbols were addressed, the Debug link reached the EFI subsystem checks and failed because MSVC enabled `/DYNAMICBASE`, which is incompatible with `/SUBSYSTEM:EFI_APPLICATION`. EFI-Alt now explicitly sets `RandomizedBaseAddress` to `false`, requesting `/DYNAMICBASE:NO` for the EFI application. This is scoped to the isolated EFI-Alt project; the original EFI project is unchanged. Debug and Release relinks remain owner-pending.
+
+
+**Fourth-link correction:** the next Debug link rejected `/NXCOMPAT` as incompatible with `/SUBSYSTEM:EFI_APPLICATION`. EFI-Alt now sets the Visual C++ linker `DataExecutionPrevention` property to `false`, requesting `/NXCOMPAT:NO` for this isolated EFI application. This is separate from CPU page-level NX enforcement configured by the boot producer and does not change kernel memory permissions. Debug and Release relinks remain owner-pending.
