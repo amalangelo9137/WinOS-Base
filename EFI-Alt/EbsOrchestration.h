@@ -10,7 +10,7 @@
 
 typedef EFI_STATUS (EFIAPI *WINOS_ALT_GET_MEMORY_MAP_OPERATION)(
     UINTN* MemoryMapSize,
-    VOID* MemoryMap,
+    EFI_MEMORY_DESCRIPTOR* MemoryMap,
     UINTN* MapKey,
     UINTN* DescriptorSize,
     UINT32* DescriptorVersion);
