@@ -78,6 +78,7 @@
       <EntryPointSymbol>EfiMain</EntryPointSymbol>
       <TargetMachine>MachineX64</TargetMachine>
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <DataExecutionPrevention>false</DataExecutionPrevention>
       <BaseAddress>0</BaseAddress>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
