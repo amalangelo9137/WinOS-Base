@@ -13,47 +13,84 @@ static VOID WinOSAltZeroStackDescriptor(WINOS_ALT_TRANSITION_STACK* Stack)
     }
 }
 
+static BOOLEAN WinOSAltGetEffectiveLimit(
+    UINT64 PhysicalAddressLimitExclusive,
+    UINT64* EffectiveLimit)
+{
+    if (EffectiveLimit == NULL ||
+        PhysicalAddressLimitExclusive < (1ULL << 36) ||
+        PhysicalAddressLimitExclusive > (1ULL << 52) ||
+        (PhysicalAddressLimitExclusive &
+            (PhysicalAddressLimitExclusive - 1ULL)) != 0) {
+        return FALSE;
+    }
+
+    *EffectiveLimit = PhysicalAddressLimitExclusive;
+    if (*EffectiveLimit > WINOS_ALT_STACK_LOWER_CANONICAL_LIMIT) {
+        *EffectiveLimit = WINOS_ALT_STACK_LOWER_CANONICAL_LIMIT;
+    }
+
+    return *EffectiveLimit != 0;
+}
+
 EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
     EFI_BOOT_SERVICES* BootServices,
+    UINT64 PhysicalAddressLimitExclusive,
     WINOS_ALT_TRANSITION_STACK* Stack)
 {
-    EFI_PHYSICAL_ADDRESS allocation_base = 0;
+    EFI_PHYSICAL_ADDRESS allocation_base;
     EFI_STATUS status;
-    const UINT64 allocation_size = WINOS_ALT_STACK_ALLOCATION_SIZE;
+    UINT64 effective_limit;
+
+    if (Stack == NULL)
+        return EFI_INVALID_PARAMETER;
+
+    WinOSAltZeroStackDescriptor(Stack);
 
     if (BootServices == NULL ||
         BootServices->AllocatePages == NULL ||
         BootServices->FreePages == NULL ||
-        Stack == NULL) {
+        !WinOSAltGetEffectiveLimit(
+            PhysicalAddressLimitExclusive, &effective_limit)) {
         return EFI_INVALID_PARAMETER;
     }
 
-    WinOSAltZeroStackDescriptor(Stack);
-
-    if ((WINOS_ALT_STACK_PAGE_SIZE & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-        WINOS_ALT_STACK_TOTAL_PAGES == 0 ||
-        allocation_size / WINOS_ALT_STACK_PAGE_SIZE != WINOS_ALT_STACK_TOTAL_PAGES) {
-        return EFI_INVALID_PARAMETER;
+    if (WINOS_ALT_STACK_TOTAL_PAGES == 0 ||
+        WINOS_ALT_STACK_ALLOCATION_SIZE / WINOS_ALT_STACK_PAGE_SIZE !=
+            WINOS_ALT_STACK_TOTAL_PAGES ||
+        WINOS_ALT_STACK_ALLOCATION_SIZE > effective_limit) {
+        return EFI_OUT_OF_RESOURCES;
     }
 
+    /*
+     * AllocateMaxAddress constrains the complete contiguous extent.
+     * UEFI's maximum address is inclusive; the CPU/canonical limit is
+     * exclusive, so request effective_limit - 1.
+     */
+    allocation_base = effective_limit - 1ULL;
     status = BootServices->AllocatePages(
-        AllocateAnyPages,
+        AllocateMaxAddress,
         EfiLoaderData,
         (UINTN)WINOS_ALT_STACK_TOTAL_PAGES,
         &allocation_base);
 
-    if (EFI_ERROR(status)) {
+    if (EFI_ERROR(status))
         return status;
-    }
 
     if ((allocation_base & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-        allocation_base > WINOS_ALT_UINT64_MAX - allocation_size) {
-        if (BootServices->FreePages != NULL) {
-            (void)BootServices->FreePages(
-                allocation_base,
-                (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+        allocation_base >= effective_limit ||
+        WINOS_ALT_STACK_ALLOCATION_SIZE > effective_limit - allocation_base) {
+        status = BootServices->FreePages(
+            allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+        if (EFI_ERROR(status)) {
+            /* Keep the exact firmware-returned ownership for explicit cleanup. */
+            Stack->AllocationBase = allocation_base;
+            Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
+            Stack->PhysicalAddressLimitExclusive = effective_limit;
+            Stack->AllocationOwned = TRUE;
+            return status;
         }
-        return EFI_OUT_OF_RESOURCES;
+        return EFI_COMPROMISED_DATA;
     }
 
     Stack->AllocationBase = allocation_base;
@@ -64,12 +101,19 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
     Stack->UsableTop = Stack->UsablePhysicalBase + Stack->UsableSize;
     Stack->UpperGuardPhysicalBase = Stack->UsableTop;
     Stack->OldFirmwareStackPointer = 0;
+    Stack->PhysicalAddressLimitExclusive = effective_limit;
+    Stack->AllocationOwned = TRUE;
 
     if (!WinOSAltValidateTransitionStack(Stack)) {
-        if (BootServices->FreePages != NULL) {
-            (void)BootServices->FreePages(
-                allocation_base,
-                (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+        status = BootServices->FreePages(
+            allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+        if (EFI_ERROR(status)) {
+            /* Preserve ownership even when post-allocation rollback fails. */
+            Stack->AllocationBase = allocation_base;
+            Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
+            Stack->PhysicalAddressLimitExclusive = effective_limit;
+            Stack->AllocationOwned = TRUE;
+            return status;
         }
         WinOSAltZeroStackDescriptor(Stack);
         return EFI_COMPROMISED_DATA;
@@ -83,20 +127,31 @@ BOOLEAN EFIAPI WinOSAltValidateTransitionStack(
 {
     UINT64 allocation_end;
     UINT64 usable_end;
+    UINT64 effective_limit;
 
     if (Stack == NULL ||
+        !Stack->AllocationOwned ||
         Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES ||
         Stack->UsableSize != WINOS_ALT_STACK_USABLE_SIZE ||
+        !WinOSAltGetEffectiveLimit(
+            Stack->PhysicalAddressLimitExclusive, &effective_limit) ||
+        Stack->PhysicalAddressLimitExclusive != effective_limit ||
         (Stack->AllocationBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
         (Stack->UsablePhysicalBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
         (Stack->UsableTop & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-        Stack->AllocationBase > WINOS_ALT_UINT64_MAX - WINOS_ALT_STACK_ALLOCATION_SIZE) {
+        Stack->AllocationBase > WINOS_ALT_UINT64_MAX -
+            WINOS_ALT_STACK_ALLOCATION_SIZE ||
+        Stack->AllocationBase >= effective_limit ||
+        WINOS_ALT_STACK_ALLOCATION_SIZE >
+            effective_limit - Stack->AllocationBase) {
         return FALSE;
     }
 
-    allocation_end = Stack->AllocationBase + WINOS_ALT_STACK_ALLOCATION_SIZE;
+    allocation_end = Stack->AllocationBase +
+        WINOS_ALT_STACK_ALLOCATION_SIZE;
     if (Stack->LowerGuardPhysicalBase != Stack->AllocationBase ||
-        Stack->UsablePhysicalBase != Stack->AllocationBase + WINOS_ALT_STACK_PAGE_SIZE ||
+        Stack->UsablePhysicalBase !=
+            Stack->AllocationBase + WINOS_ALT_STACK_PAGE_SIZE ||
         Stack->UsablePhysicalBase > WINOS_ALT_UINT64_MAX - Stack->UsableSize) {
         return FALSE;
     }
@@ -110,4 +165,24 @@ BOOLEAN EFIAPI WinOSAltValidateTransitionStack(
     }
 
     return TRUE;
+}
+
+EFI_STATUS EFIAPI WinOSAltReleaseTransitionStack(
+    EFI_BOOT_SERVICES* BootServices,
+    WINOS_ALT_TRANSITION_STACK* Stack)
+{
+    EFI_STATUS status;
+
+    if (BootServices == NULL || BootServices->FreePages == NULL ||
+        Stack == NULL || !Stack->AllocationOwned ||
+        Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES) {
+        return EFI_INVALID_PARAMETER;
+    }
+
+    status = BootServices->FreePages(
+        Stack->AllocationBase, Stack->AllocationPages);
+    if (!EFI_ERROR(status))
+        WinOSAltZeroStackDescriptor(Stack);
+
+    return status;
 }
