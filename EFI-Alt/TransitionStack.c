@@ -86,7 +86,7 @@ EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
             /* Keep the exact firmware-returned ownership for explicit cleanup. */
             Stack->AllocationBase = allocation_base;
             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
-            Stack->PhysicalAddressLimitExclusive = effective_limit;
+            Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
             Stack->AllocationOwned = TRUE;
             return status;
         }
@@ -135,7 +135,6 @@ BOOLEAN EFIAPI WinOSAltValidateTransitionStack(
         Stack->UsableSize != WINOS_ALT_STACK_USABLE_SIZE ||
         !WinOSAltGetEffectiveLimit(
             Stack->PhysicalAddressLimitExclusive, &effective_limit) ||
-        Stack->PhysicalAddressLimitExclusive != effective_limit ||
         (Stack->AllocationBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
         (Stack->UsablePhysicalBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
         (Stack->UsableTop & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
