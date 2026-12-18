@@ -9,6 +9,7 @@
 #define WINOS_ALT_STACK_TOTAL_PAGES     (WINOS_ALT_STACK_USABLE_PAGES + (2ULL * WINOS_ALT_STACK_GUARD_PAGES))
 #define WINOS_ALT_STACK_USABLE_SIZE     (WINOS_ALT_STACK_USABLE_PAGES * WINOS_ALT_STACK_PAGE_SIZE)
 #define WINOS_ALT_STACK_ALLOCATION_SIZE (WINOS_ALT_STACK_TOTAL_PAGES * WINOS_ALT_STACK_PAGE_SIZE)
+#define WINOS_ALT_STACK_LOWER_CANONICAL_LIMIT 0x0000800000000000ULL
 
 typedef struct WINOS_ALT_TRANSITION_STACK {
     EFI_PHYSICAL_ADDRESS AllocationBase;
@@ -19,36 +20,36 @@ typedef struct WINOS_ALT_TRANSITION_STACK {
     EFI_PHYSICAL_ADDRESS LowerGuardPhysicalBase;
     EFI_PHYSICAL_ADDRESS UpperGuardPhysicalBase;
     UINT64 OldFirmwareStackPointer;
+    UINT64 PhysicalAddressLimitExclusive;
+    BOOLEAN AllocationOwned;
 } WINOS_ALT_TRANSITION_STACK;
 
 typedef VOID (EFIAPI *WINOS_ALT_STACK_ENTRY)(VOID* Context);
 
 /*
- * Allocates one contiguous EfiLoaderData extent:
- *   [lower guard reservation][256 KiB usable stack][upper guard reservation]
- *
- * The guard pages remain allocated/reserved in the final memory map but must
- * be omitted from the alternate producer's page tables. The usable stack is
- * identity-mapped RW/NX before it becomes active and remains mapped through
- * the kernel's initial handoff verification.
+ * Allocates one contiguous EfiLoaderData extent with AllocateMaxAddress.
+ * The complete 66-page extent, including both guard reservations, is bounded
+ * by min(PhysicalAddressLimitExclusive, the lower canonical boundary).
+ * PhysicalAddressLimitExclusive must come from a validated CPU-state snapshot.
  */
 EFI_STATUS EFIAPI WinOSAltAllocateTransitionStack(
+    EFI_BOOT_SERVICES* BootServices,
+    UINT64 PhysicalAddressLimitExclusive,
+    WINOS_ALT_TRANSITION_STACK* Stack);
+
+/* Scalar/extent validation; does not prove page-table mappings or final-map ownership. */
+BOOLEAN EFIAPI WinOSAltValidateTransitionStack(
+    const WINOS_ALT_TRANSITION_STACK* Stack);
+
+/* Release only before the first ExitBootServices attempt. */
+EFI_STATUS EFIAPI WinOSAltReleaseTransitionStack(
     EFI_BOOT_SERVICES* BootServices,
     WINOS_ALT_TRANSITION_STACK* Stack);
 
 /*
- * Scalar/extent validation only. This does not prove that the physical pages
- * are mapped or that the final WinOS memory map classifies them as reserved.
- */
-BOOLEAN EFIAPI WinOSAltValidateTransitionStack(
-    const WINOS_ALT_TRANSITION_STACK* Stack);
-
-/*
  * One-way transition. Entry receives Context in RCX on the owned stack.
  * OldFirmwareStackPointerOut must point to persistent producer storage that
- * remains mapped after the stack switch (not a local on the old firmware
- * stack). If Entry returns, the processor halts; it never restores the old
- * firmware stack.
+ * remains mapped after the switch. If Entry returns, the processor halts.
  */
 __declspec(noreturn) VOID EFIAPI WinOSAltEnterTransitionStack(
     UINT64 StackTop,
