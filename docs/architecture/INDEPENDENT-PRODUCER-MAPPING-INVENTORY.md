@@ -701,3 +701,20 @@ The isolated `Tests/MapBufferUefiValidation` mocked harness covers allocation mo
 **Validation status: CLOSED.** Owner reported both Debug and Release runs passed for `Tests/MapBufferUefiValidation/Run-MapBufferUefiValidation.cmd`.
 
 **Boundary:** this task validates UEFI page allocation, ownership, rollback, and pre-latch growth through a mocked host harness. It does not call `GetMemoryMap` or `ExitBootServices` and does not create the alternate EFI application.
+
+
+## Part S — Producer-side Memory-Map and ExitBootServices Orchestration (11E-7)
+
+`EFI-Alt/EbsOrchestration.h/.c` provides a bounded orchestration seam over the previously validated reservation, attempt-state, and map-buffer components.
+
+- The firmware-operation interface exposes exactly two callbacks: `GetMemoryMap` and `ExitBootServices`. The orchestration layer receives no Boot Services table and has no path to allocation, release, logging, console, or unrelated firmware operations.
+- Each successful map snapshot is checked against the fixed map-buffer capacity and exact prepared descriptor stride, and must report the supported EFI memory-descriptor version.
+- The exact same snapshot is passed through the combined arena/external-table-store reservation proof. A separate proof requires the map buffer allocation itself to be fully contained by exactly one `EfiLoaderData` descriptor and disjoint from the arena and external store.
+- Only after all proofs pass is the exact map key recorded and marked validated. The map buffer's monotonic EBS freeze is set immediately before the first attempt.
+- `EFI_INVALID_PARAMETER` from EBS invalidates the consumed snapshot; the bounded retry loop obtains a fresh map and repeats every proof using the unchanged map-buffer address and capacity. Success is terminal Exited; every other EBS error is terminal failure.
+- Insufficient capacity, malformed descriptor metadata/version, or any missing/partial/split/duplicate/wrong-type reservation fails closed without an EBS call. Retry exhaustion also enters a terminal failed state.
+- The isolated `Tests/EbsOrchestrationValidation` harness uses mocked firmware callbacks and exercises stale-key retries, map-key pairing, fixed buffer identity/capacity, operation ordering, retry exhaustion, malformed map results, all three required reservations, and terminal error paths.
+
+**Validation status:** implementation committed; owner Debug/Release execution pending. Run `Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug` and `Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release`. Do not close 11E-7 until both pass.
+
+**Boundary:** this is a host-side mocked orchestration proof, not live firmware integration. It does not add an alternate EFI application or modify the original producer, protocol v3, v4 activation, or PMM reclamation policy.
