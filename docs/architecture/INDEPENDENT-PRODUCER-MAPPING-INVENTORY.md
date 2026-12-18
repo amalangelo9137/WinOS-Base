@@ -438,7 +438,7 @@ The existing `Tests/BootstrapArenaUefiValidation/` host harness now compiles `Bo
 **Validation status:** source and test integration committed; owner Debug/Release build and execution pending. This proof is a layout gate only; it does not complete final-map translation, allocation reservation, page-table mapping, or handoff publication.
 
 
-## Part J — Page-Table Builder Interface and Budget Contract (11D-1)
+## Part J — Page-Table Builder Interface, Writer, and Independent Verification (11D-1 through 11D-3)
 
 `EFI-Alt/PageTableBuilder.h` defines the boundary for the later hierarchy writer. It is an interface declaration only; no page-table entries are written by this task.
 
@@ -463,3 +463,20 @@ The existing `Tests/BootstrapArenaUefiValidation/` host harness now compiles `Bo
 - 11D-2 implements the writer against this contract.
 - 11D-3 independently walks and verifies the resulting hierarchy, including recursive mapping, all requested translations, effective parent/leaf permissions, and the absence of mappings for guard pages.
 - Neither gate may collapse the external table-store capacity into the bootstrap-pool capacity.
+
+
+## Part K — Independent Page-Table Verification (11D-3)
+
+`EFI-Alt/PageTableVerifier.h/.c` adds a read-only verifier that walks the completed hierarchy independently of the builder's construction loops.
+
+The verifier:
+- Re-runs the mapping-plan analyzer and checks the builder-reported budget, consumed count, reserve count, and recursive index.
+- Revalidates root ownership and the complete external-store inventory, including alignment, identity addressing, ordering/uniqueness, physical/canonical limits, and disjointness from the full bootstrap arena.
+- Walks every present PML4/PDPT/PD/PT entry, rejects malformed parent entries and large-page encodings, and requires every referenced non-root table page to belong to the consumed external inventory exactly once.
+- Confirms every present leaf is expected, every requested page resolves to its exact physical address and flags, and parent permissions remain supervisor, writable, executable at the parent level (NX clear). Leaf permissions must exactly match the analyzed plan.
+- Requires recursive slot 509 to point to the root and requires unused external reserve pages to remain empty.
+- Accepts explicit forbidden virtual ranges so transition-stack guard pages can be checked for mapping omission. Forbidden ranges must not overlap any requested mapping.
+
+The host harness now calls the verifier against the builder's output, checks a clean unmapped guard page, deliberately inserts a leaf into that guard page, and requires rejection before restoring the hierarchy.
+
+**Validation status:** implementation and harness integration committed. Owner Debug/Release build and execution are pending. This verifier is not yet connected to an EFI application or live firmware page tables. The actual 66-page transition-stack guard ranges must be supplied by the eventual producer integration; the current host fixture proves the verifier's guard-range mechanism only.
