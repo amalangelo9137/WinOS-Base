@@ -92,6 +92,16 @@ static BOOLEAN VerifyParentEntry(UINT64 Entry, UINT64* ChildPhysical)
     return TRUE;
 }
 
+static UINT64* VerifyResolveTable(
+    const WINOS_ALT_X64_EXTERNAL_TABLE_STORE* Store,
+    UINT64 PhysicalAddress)
+{
+    INTN index = VerifyFindExternalPage(Store, PhysicalAddress);
+    if (index < 0)
+        return NULL;
+    return (UINT64*)(UINTN)Store->Pages[index].VirtualAddress;
+}
+
 static BOOLEAN VerifyForbidden(
     const WINOS_ALT_X64_FORBIDDEN_RANGE* Ranges,
     size_t Count,
@@ -254,6 +264,8 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
                         (i << 39) | (j << 30) | (k << 21) | (m << 12);
                     UINT64 physical;
                     UINT64 flags;
+                    if ((i & 0x100ULL) != 0)
+                        virtual_address |= 0xFFFF000000000000ULL;
                     if (leaf == 0)
                         continue;
                     if ((leaf & WINOS_ALT_X64_PTE_PRESENT) == 0 ||
@@ -295,26 +307,23 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
             if (!VerifyExpectedPage(build, va, &expected_phys, &expected_flags))
                 return WINOS_ALT_X64_VERIFY_INVALID_PLAN;
             if (root[pml4_index] == 0 ||
-                !VerifyParentEntry(root[pml4_index], &child) ||
-                (pdpt = (UINT64*)(UINTN)store->Pages[
-                    (UINTN)VerifyFindExternalPage(store, child)].VirtualAddress) == NULL)
+                !VerifyParentEntry(root[pml4_index], &child))
                 return WINOS_ALT_X64_VERIFY_MISSING_MAPPING;
+            pdpt = VerifyResolveTable(store, child);
+            if (pdpt == NULL)
+                return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
             if (pdpt[pdpt_index] == 0 ||
                 !VerifyParentEntry(pdpt[pdpt_index], &child))
                 return WINOS_ALT_X64_VERIFY_MISSING_MAPPING;
-            {
-                INTN index = VerifyFindExternalPage(store, child);
-                if (index < 0) return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
-                pd = (UINT64*)(UINTN)store->Pages[index].VirtualAddress;
-            }
+            pd = VerifyResolveTable(store, child);
+            if (pd == NULL)
+                return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
             if (pd[pd_index] == 0 ||
                 !VerifyParentEntry(pd[pd_index], &child))
                 return WINOS_ALT_X64_VERIFY_MISSING_MAPPING;
-            {
-                INTN index = VerifyFindExternalPage(store, child);
-                if (index < 0) return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
-                pt = (UINT64*)(UINTN)store->Pages[index].VirtualAddress;
-            }
+            pt = VerifyResolveTable(store, child);
+            if (pt == NULL)
+                return WINOS_ALT_X64_VERIFY_INVALID_OWNERSHIP;
             if (pt[pt_index] != (expected_phys | expected_flags))
                 return WINOS_ALT_X64_VERIFY_MISSING_MAPPING;
         }
