@@ -45,6 +45,10 @@ int main(void)
         WinOSAltCalculateMapBufferPlan(
             0, sizeof(EFI_MEMORY_DESCRIPTOR), 8, &changed_plan) ==
                 EFI_INVALID_PARAMETER);
+    CHECK("requires nonzero descriptor-growth headroom",
+        WinOSAltCalculateMapBufferPlan(
+            1024, sizeof(EFI_MEMORY_DESCRIPTOR), 0,
+            &changed_plan) == EFI_INVALID_PARAMETER);
     CHECK("rejects zero descriptor stride",
         WinOSAltCalculateMapBufferPlan(
             1024, 0, 8, &changed_plan) == EFI_INVALID_PARAMETER);
@@ -91,7 +95,7 @@ int main(void)
             &changed_plan) == EFI_SUCCESS &&
         changed_plan.CapacityBytes >= plan.CapacityBytes);
     CHECK("larger replacement plan is distinct",
-        changed_plan.AllocationPages >= plan.AllocationPages);
+        changed_plan.AllocationPages > plan.AllocationPages);
 
     CHECK("first EBS boundary freezes buffer",
         WinOSAltMapBufferMarkExitAttempted(&buffer) &&
