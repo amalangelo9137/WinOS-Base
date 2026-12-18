@@ -27,6 +27,7 @@ int main(void)
     WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT result;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
     WINOS_ALT_X64_FORBIDDEN_RANGE guard_range;
+    UINT8 ownership_bitmap[1];
     UINT64* root_table;
     UINT64* pdpt;
     UINT64* pd;
@@ -113,9 +114,17 @@ int main(void)
     verify_request.BuildResult = &result;
     verify_request.ForbiddenRanges = &guard_range;
     verify_request.ForbiddenRangeCount = 1;
+    verify_request.OwnershipBitmap = ownership_bitmap;
+    verify_request.OwnershipBitmapSize = sizeof(ownership_bitmap);
     CHECK("independent-verifier-accepts-built-hierarchy",
         WinOSAltVerifyPageTableHierarchy(&verify_request) ==
             WINOS_ALT_X64_VERIFY_OK);
+
+    verify_request.OwnershipBitmapSize = 0;
+    CHECK("verifier-rejects-insufficient-ownership-workspace",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_ARGUMENT);
+    verify_request.OwnershipBitmapSize = sizeof(ownership_bitmap);
 
     pt[0] = 0;
     CHECK("verifier-rejects-missing-leaf",
