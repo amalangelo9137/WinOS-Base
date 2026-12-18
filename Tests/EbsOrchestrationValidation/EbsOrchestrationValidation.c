@@ -45,7 +45,7 @@ static int gFailures;
 
 static EFI_STATUS EFIAPI MockGetMemoryMap(
     UINTN* MemoryMapSize,
-    VOID* MemoryMap,
+    EFI_MEMORY_DESCRIPTOR* MemoryMap,
     UINTN* MapKey,
     UINTN* DescriptorSize,
     UINT32* DescriptorVersion)
