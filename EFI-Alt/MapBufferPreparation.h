@@ -36,7 +36,11 @@ EFI_STATUS EFIAPI WinOSAltCalculateMapBufferPlan(
     UINTN HeadroomDescriptors,
     WINOS_ALT_MAP_BUFFER_PLAN* Plan);
 
-/* Adopt a successful pre-EBS allocation into the ownership record. */
+/* Initialize an empty ownership record before first adoption. */
+VOID EFIAPI WinOSAltMapBufferInitialize(
+    WINOS_ALT_MAP_BUFFER* Buffer);
+
+/* Adopt a successful pre-EBS allocation into an empty ownership record. */
 EFI_STATUS EFIAPI WinOSAltAdoptMapBuffer(
     EFI_PHYSICAL_ADDRESS PhysicalBase,
     UINTN AllocationPages,
