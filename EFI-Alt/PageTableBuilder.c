@@ -1,6 +1,7 @@
 #include "PageTableBuilder.h"
 
 #define WINOS_ALT_X64_ENTRY_ADDRESS_MASK 0x000FFFFFFFFFF000ULL
+#define WINOS_ALT_X64_LOWER_CANONICAL_LIMIT 0x0000800000000000ULL
 #define WINOS_ALT_X64_PARENT_FLAGS \
     (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE)
 
@@ -82,6 +83,8 @@ static WINOS_ALT_X64_BUILD_STATUS WinOSAltValidateExternalStore(
             (physical & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
             page->VirtualAddress != (EFI_VIRTUAL_ADDRESS)physical ||
             physical > Request->PhysicalAddressLimitExclusive -
+                WINOS_ALT_X64_PAGE_SIZE ||
+            physical > WINOS_ALT_X64_LOWER_CANONICAL_LIMIT -
                 WINOS_ALT_X64_PAGE_SIZE)
             return WINOS_ALT_X64_BUILD_INVALID_EXTERNAL_PAGE;
 
