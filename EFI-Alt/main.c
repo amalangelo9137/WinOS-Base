@@ -1,6 +1,7 @@
 #include <Uefi.h>
 #include <Library/BaseLib.h>
 
+#include "CpuState.h"
 #include "TransitionStack.h"
 
 /* EDK-II application-entry glue metadata. */
@@ -10,6 +11,7 @@ extern CONST UINT32 _gUefiDriverRevision = 0;
 CHAR8* gEfiCallerBaseName = "WinOS-AltEFI";
 
 /* These records must outlive UefiMain's firmware-stack frame. */
+static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 
 EFI_STATUS EFIAPI UefiUnload(VOID)
@@ -46,23 +48,31 @@ static VOID EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-2 integration checkpoint:
- * allocate the independently owned transition stack and enter a terminal
- * placeholder continuation on it. No map finalization, EBS, or CR3 change.
+ * 11F-2 address-safety checkpoint:
+ * validate the current CPU paging/address policy, allocate the complete
+ * transition-stack extent below both the physical and lower-canonical limits,
+ * then enter the terminal placeholder continuation.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
     IN EFI_SYSTEM_TABLE* SystemTable)
 {
     EFI_STATUS status;
+    WINOS_ALT_CPU_STATUS cpu_status;
 
     (VOID)ImageHandle;
     if (SystemTable == NULL || SystemTable->BootServices == NULL) {
         return EFI_INVALID_PARAMETER;
     }
 
+    cpu_status = WinOSAltCpuReadAndValidate(&gCpuState);
+    if (cpu_status != WINOS_ALT_CPU_OK) {
+        return EFI_UNSUPPORTED;
+    }
+
     status = WinOSAltAllocateTransitionStack(
         SystemTable->BootServices,
+        gCpuState.PhysicalAddressLimitExclusive,
         &gTransitionStack);
     if (EFI_ERROR(status)) {
         return status;
