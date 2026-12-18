@@ -86,6 +86,7 @@ static BOOLEAN WinOSAltStoreValidateBudget(
     UINT64 capacity;
     UINT64 minimum_reserve;
     UINT64 bytes;
+    UINT64 non_root_sum;
 
     if (Budget == NULL || AllocationPages == NULL ||
         InventoryBytes == NULL)
@@ -96,7 +97,17 @@ static BOOLEAN WinOSAltStoreValidateBudget(
     capacity = Budget->ExternalCapacityPages;
 
     if (required == 0 || reserve < 4 ||
-        required > (~0ULL - 3ULL))
+        required > (~0ULL - 3ULL) ||
+        Budget->RootPagesRequired != 1 ||
+        Budget->PdptPagesRequired >
+            (~0ULL - Budget->PdPagesRequired) ||
+        Budget->PdptPagesRequired + Budget->PdPagesRequired >
+            (~0ULL - Budget->PtPagesRequired))
+        return FALSE;
+
+    non_root_sum = Budget->PdptPagesRequired +
+        Budget->PdPagesRequired + Budget->PtPagesRequired;
+    if (non_root_sum != required)
         return FALSE;
 
     minimum_reserve = (required + 3ULL) / 4ULL;
@@ -127,6 +138,7 @@ static BOOLEAN WinOSAltStoreValidateInventory(
     UINTN index;
 
     if (Allocation == NULL || Allocation->Inventory == NULL ||
+        (((UINTN)Allocation->Inventory) & (sizeof(UINT64) - 1)) != 0 ||
         Allocation->AllocationPages == 0 ||
         Allocation->AllocationPages > (~0ULL / WINOS_ALT_STORE_PAGE_SIZE) ||
         Allocation->InventoryCapacity < Allocation->AllocationPages)
@@ -272,6 +284,7 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
     UINT64 arena_size;
     UINT64 store_size;
     UINT64 store_end;
+    UINT64 inventory_base;
     UINTN descriptor_count;
     UINTN index;
     UINTN containing_count = 0;
@@ -316,14 +329,21 @@ EFI_STATUS EFIAPI WinOSAltValidateExternalTableStoreMemoryMap(
 
     store_size = (UINT64)Allocation->AllocationPages *
         WINOS_ALT_STORE_PAGE_SIZE;
-    if ((Allocation->PhysicalBase & WINOS_ALT_STORE_PAGE_MASK) != 0 ||
+    inventory_base = (UINT64)(UINTN)Allocation->Inventory;
+    if (WinOSAltStoreRangesOverlap(
+            inventory_base, (UINT64)checked_inventory_bytes,
+            Arena->PhysicalBase, arena_size) ||
+        (Allocation->PhysicalBase & WINOS_ALT_STORE_PAGE_MASK) != 0 ||
         Allocation->PhysicalBase >= effective_limit ||
         store_size > effective_limit - Allocation->PhysicalBase ||
         !WinOSAltStoreAddNoOverflow(
             Allocation->PhysicalBase, store_size, &store_end) ||
         WinOSAltStoreRangesOverlap(
             Allocation->PhysicalBase, store_size,
-            Arena->PhysicalBase, arena_size))
+            Arena->PhysicalBase, arena_size) ||
+        WinOSAltStoreRangesOverlap(
+            inventory_base, (UINT64)checked_inventory_bytes,
+            Allocation->PhysicalBase, store_size))
         return EFI_COMPROMISED_DATA;
 
     descriptor_count = MemoryMapSize / DescriptorSize;
