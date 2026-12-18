@@ -655,3 +655,14 @@ The eventual producer needs a memory-map buffer that remains at a fixed address 
 - Includes Debug/Release host coverage for sizing, headroom, overflow, growth, capacity, stride changes, latch gating, and ownership preservation.
 
 **Scope:** no alternate EFI application, no live `GetMemoryMap`/`ExitBootServices` loop, no v3 ABI change, no v4 activation, and no PMM reclamation.
+
+
+### 11E-5 implementation checkpoint — owner validation pending
+
+Added `EFI-Alt/MapBufferPreparation.h/.c` as a pure preparation/ownership policy helper. `WinOSAltCalculateMapBufferPlan` derives the required descriptor count using ceiling division, requires explicit nonzero descriptor-growth headroom, uses checked arithmetic for the descriptor capacity, and rounds the final capacity to whole 4 KiB pages.
+
+The caller owns actual UEFI page allocation. `WinOSAltAdoptMapBuffer` records a validated caller allocation in an initialized empty ownership record and checks page alignment, allocation extent, and planned capacity. Before the EBS latch, the caller may prepare a larger replacement plan and perform replacement/release operations. After `WinOSAltMapBufferMarkExitAttempted`, the address/capacity are frozen: release and replacement are denied. `WinOSAltValidateMapBufferResult` requires the prepared descriptor stride and rejects a returned map larger than the fixed capacity. Ownership is cleared only after the caller confirms that pre-latch `FreePages` succeeded.
+
+The dedicated `Tests/MapBufferPreparationValidation` harness covers required-size ceiling division, explicit headroom, page rounding, arithmetic overflow, larger growth planning, descriptor-stride changes, capacity exhaustion, retry against the same buffer, post-latch immutability, and ownership preservation/release policy.
+
+**Validation status:** implementation and host harness committed; owner Debug/Release execution pending. This helper performs no UEFI allocation/free and does not exercise live firmware ordering. The future producer must allocate the planned pages before the latch and coordinate the buffer freeze with the 11E-4 attempt-state transition.
