@@ -111,6 +111,78 @@ int main(void)
     CHECK("successful release clears ownership",
         arena.AllocationPages == 0 && arena.PhysicalBase == 0);
 
+    /*
+     * Final-map reservation checks use synthetic firmware descriptors.
+     * The arena remains allocated in this fixture; the descriptors model
+     * the exact successful GetMemoryMap snapshot.
+     */
+    ResetMocks();
+    arena.PhysicalBase = gReturnedAddress;
+    arena.AllocationPages = (UINTN)plan.TotalPages;
+    arena.Plan = plan;
+    {
+        EFI_MEMORY_DESCRIPTOR map[2];
+        UINTN map_size = sizeof(EFI_MEMORY_DESCRIPTOR);
+
+        memset(map, 0, sizeof(map));
+        map[0].Type = EfiLoaderData;
+        map[0].PhysicalStart = arena.PhysicalBase;
+        map[0].NumberOfPages = arena.AllocationPages;
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map accepts exact EfiLoaderData reservation",
+            status == EFI_SUCCESS);
+
+        map[0].Type = EfiConventionalMemory;
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects wrong memory type",
+            status == EFI_COMPROMISED_DATA);
+
+        map[0].Type = EfiLoaderData;
+        map[0].PhysicalStart += TEST_PAGE_SIZE;
+        map[0].NumberOfPages -= 1;
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects partial arena coverage",
+            status == EFI_COMPROMISED_DATA);
+
+        map[0].PhysicalStart = arena.PhysicalBase;
+        map[0].NumberOfPages = 1;
+        map[1] = map[0];
+        map[1].PhysicalStart += TEST_PAGE_SIZE;
+        map[1].NumberOfPages = arena.AllocationPages - 1;
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects split arena descriptors",
+            status == EFI_COMPROMISED_DATA);
+
+        memset(map, 0, sizeof(map));
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, map_size, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects missing arena reservation",
+            status == EFI_NOT_FOUND);
+
+        map[0].Type = EfiLoaderData;
+        map[0].PhysicalStart = arena.PhysicalBase;
+        map[0].NumberOfPages = arena.AllocationPages;
+        map[1] = map[0];
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects duplicate overlapping reservation",
+            status == EFI_COMPROMISED_DATA);
+
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, sizeof(map) - 1, sizeof(EFI_MEMORY_DESCRIPTOR), &arena);
+        CHECK("final map rejects truncated descriptor array",
+            status == EFI_INVALID_PARAMETER);
+
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR) - 1, &arena);
+        CHECK("final map rejects undersized descriptor stride",
+            status == EFI_INVALID_PARAMETER);
+    }
+
     ResetMocks();
     gAllocateStatus = EFI_OUT_OF_RESOURCES;
     status = WinOSAltAllocateBootstrapArena(
