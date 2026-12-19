@@ -5161,7 +5161,16 @@ extern "C" [[noreturn]] void KernelStartV2(
 	uint64_t kernel_stack_top,
 	uint64_t recursive_mapping_index)
 {
+	/*
+	 * The EFI producer writes to QEMU's debugcon (port 0xE9), while the
+	 * kernel's diagnostics use COM1. Initialize COM1 at the earliest kernel
+	 * C entry so failures before KernelMainV2 remain observable.
+	 */
+	SerialInitialize();
+	DebugPortWrite("KM:KERNELSTART:ENTER\\n");
+
 #if defined(WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS)
+	DebugPortWrite("KM:KERNELSTART:PREFLIGHT:BEFORE\\n");
 	if (!RunBootTransitionPreflightTests() ||
 		!RunBootProtocolV4MetadataPreflightTests() ||
 		!RunPreVmmAddressPreflightTests() ||
@@ -5169,14 +5178,23 @@ extern "C" [[noreturn]] void KernelStartV2(
 		!RunBootHandoffRangeSeparationTests() ||
 		!RunPreVmmSyntheticHierarchyTests() ||
 		!RunSyntheticBootProducerFixtureTests())
+	{
+		DebugPortWrite("KM:KERNELSTART:PREFLIGHT:FAIL\\n");
 		Halt();
+	}
+	DebugPortWrite("KM:KERNELSTART:PREFLIGHT:OK\\n");
 #endif
 
 	uint64_t physical_limit = 0;
+	DebugPortWrite("KM:KERNELSTART:SCALARS:BEFORE\\n");
 	if (!ValidateTransitionScalars(
 		boot_info, page_table_root_physical, kernel_stack_top,
 		recursive_mapping_index, &physical_limit))
+	{
+		DebugPortWrite("KM:KERNELSTART:SCALARS:FAIL\\n");
 		Halt();
+	}
+	DebugPortWrite("KM:KERNELSTART:SCALARS:OK\\n");
 
 	const unsigned __int64 cr4 = __readcr4();
 	_disable();
@@ -5186,6 +5204,7 @@ extern "C" [[noreturn]] void KernelStartV2(
 	 * Boot Protocol v3 requires the producer to retain this stack mapping.
 	 * The dedicated kernel stack is verified before the assembly transition.
 	 */
+	DebugPortWrite("KM:KERNELSTART:CR3:BEFORE\\n");
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4 & ~(1ULL << 7));
 
@@ -5193,19 +5212,29 @@ extern "C" [[noreturn]] void KernelStartV2(
 
 	if ((cr4 & (1ULL << 7)) != 0)
 		__writecr4(cr4);
+	DebugPortWrite("KM:KERNELSTART:CR3:OK\\n");
 
+	DebugPortWrite("KM:KERNELSTART:HANDOFF:BEFORE\\n");
 	if (!PreVmmVerifyBootHandoff(
 		boot_info, page_table_root_physical, kernel_stack_top,
 		static_cast<uint32_t>(recursive_mapping_index), physical_limit))
+	{
+		DebugPortWrite("KM:KERNELSTART:HANDOFF:FAIL\\n");
 		Halt();
+	}
+	DebugPortWrite("KM:KERNELSTART:HANDOFF:OK\\n");
 
 	_ReadBarrier();
 	_mm_lfence();
 	if (!ValidateBootTransitionInputs(
 		boot_info, page_table_root_physical, kernel_stack_top))
+	{
+		DebugPortWrite("KM:KERNELSTART:INPUTS:FAIL\\n");
 		Halt();
+	}
 
-	DebugPortWrite("KM:BOOTVMM:VERIFIED\n");
+	DebugPortWrite("KM:BOOTVMM:VERIFIED\\n");
+	DebugPortWrite("KM:KERNELSTART:STACKSWITCH:BEFORE\\n");
 	WinOSX64EnterKernelStack(boot_info, kernel_stack_top);
 }
 
