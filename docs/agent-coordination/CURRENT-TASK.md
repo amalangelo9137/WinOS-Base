@@ -1409,3 +1409,19 @@ Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QE
 **Owner result:** the QEMU debugcon log contained `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. This confirms the live EFI-Alt ExitBootServices path succeeded under the tested QEMU/OVMF configuration. It does not yet prove CR3 activation or kernel entry; those remain separate gates.
 
 **Next:** 11F-3K — independently audit the post-EBS execution boundary and prepare a controlled kernel-entry design. Do not switch CR3 or enter the kernel until the audit and explicit task gate are complete.
+
+
+## 11F-3K — post-EBS execution-boundary audit
+
+**Status: CLOSED — source audit complete; kernel-entry implementation remains blocked.**
+
+- Audited the live EBS orchestration, monotonic attempt latch, stale-key retry, snapshot validator, post-success QEMU debugcon marker, and terminal halt path.
+- Confirmed by source inspection that after EBS success the producer performs only direct QEMU debugcon port I/O and enters `CpuDeadLoop`; it does not call UEFI ConOut, Boot Services, Runtime Services, allocate, or free.
+- Confirmed stale-key retries are limited to a fresh `GetMemoryMap`, producer-only snapshot validation, and another `ExitBootServices` call with the same frozen map buffer.
+- Audited the existing v3 kernel entry envelope: RCX=boot-info pointer, RDX=root physical address, R8=kernel stack top, R9=recursive mapping index. KernelMain forwards these to KernelStartV2 without first dereferencing boot-info; KernelStartV2 installs CR3 and then validates the handoff.
+- Identified a hard blocker: current EFI-Alt mapping plan includes kernel PE, producer PE, and usable transition stack, but not the full bootstrap arena identity mapping, boot-info, architecture state, final WinOS memory map, dedicated kernel stack, or framebuffer mapping/descriptor. The root PML4 lives in the bootstrap arena and must be identity-mapped as the kernel's trust anchor.
+- Consequently, current page tables are a producer execution hierarchy, not a complete protocol-v3 kernel-handoff hierarchy. No CR3 switch or KernelMain call is safe yet.
+- Added `docs/architecture/POST-EBS-EXECUTION-BOUNDARY-AUDIT.md` with the source findings, current ABI contract, missing prerequisites, and controlled handoff requirements.
+- Protocol v3 remains active; v4 remains validation-only.
+
+**Next:** 11F-3L — construct and validate the complete protocol-v3 handoff resources and mappings (metadata, final WinOS memory map, dedicated kernel stack, bootstrap arena, and framebuffer availability policy). This is preparation only; CR3 activation and kernel entry remain separately gated.
