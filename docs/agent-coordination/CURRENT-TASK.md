@@ -1445,3 +1445,21 @@ Tests\HandoffLayoutValidation\Run-HandoffLayoutValidation.cmd Debug
 Tests\HandoffLayoutValidation\Run-HandoffLayoutValidation.cmd Release
 ```
 Both configurations must report zero failures. No QEMU run is required for this pure planner.
+
+
+## 11F-3L-2 — UEFI handoff-resource allocation and cleanup wrapper
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Added `EFI-Alt/HandoffResources.h/.c`.
+- Allocates four distinct contiguous `EfiLoaderData` extents: one boot-info page, one x86-64 architecture-state page, final `WINOS_MEMORY_REGION` storage sized from the planned EFI descriptor capacity, and a 66-page dedicated kernel stack (64 usable pages plus one guard reservation at each end).
+- Uses `AllocateMaxAddress` with the inclusive upper bound derived from the validated exclusive CPU physical-address limit, then independently checks the complete returned extent against that limit and the lower canonical boundary.
+- Clears allocations before use. Records exact ownership for every successful allocation. If firmware returns an invalid extent and rollback fails, ownership metadata is retained. Multi-allocation failure cleanup attempts every owned range and preserves any range whose `FreePages` call fails.
+- Validates exact metadata/stack allocation shapes, arithmetic bounds, pairwise disjointness, and separation from caller-supplied existing producer allocations.
+- Added `Tests/HandoffResourcesValidation` for range validation, forbidden overlap, exact guarded-stack shape, memory-map storage capacity, and failed/successful cleanup ownership semantics.
+- Added the source/header to the isolated EFI-Alt project. The wrapper is not yet wired into `main.c`; no mapping plan, final reservation proof, EBS, CR3, or kernel-entry behavior changes in this slice.
+- Owner action:
+  1. Run `Tests\\HandoffResourcesValidation\\Run-HandoffResourcesValidation.cmd Debug`.
+  2. Run `Tests\\HandoffResourcesValidation\\Run-HandoffResourcesValidation.cmd Release`.
+  3. Run `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`.
+  4. Report `pass` or `failed`.
