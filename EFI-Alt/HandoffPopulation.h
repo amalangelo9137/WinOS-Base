@@ -30,4 +30,24 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     WINOS_BOOT_X86_64_STATE* ArchitectureState,
     UINTN* RegionCount);
 
+
+/*
+ * Independently validates the published v3 records and translated memory map
+ * against the exact EFI snapshot and the producer-owned backing allocations.
+ */
+EFI_STATUS EFIAPI WinOSAltValidatePopulatedProtocolV3Handoff(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    UINT32 DescriptorVersion,
+    const WINOS_ALT_BOOTSTRAP_ARENA* Arena,
+    const WINOS_ALT_BOOTSTRAP_ROOT_PAGE* Root,
+    const WINOS_ALT_TRANSITION_STACK* TransitionStack,
+    const WINOS_ALT_HANDOFF_RESOURCES* Resources,
+    const WINOS_ALT_GOP_SNAPSHOT* Framebuffer,
+    const WINOS_MEMORY_REGION* Regions,
+    UINTN RegionCount,
+    const WINOS_BOOT_INFO* BootInfo,
+    const WINOS_BOOT_X86_64_STATE* ArchitectureState);
+
 #endif
