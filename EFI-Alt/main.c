@@ -247,8 +247,7 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
         }
         status = WinOSAltRefreshMemoryMap(Load);
         if (EFI_ERROR(status)) {
-            EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
-            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
+            EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
         }
         if (WinOSAltBootstrapArenaCoversMemoryMap(&gBootstrapArena.Plan, &Load->MemoryMapSizing)) {
             status = WinOSAltValidateBootstrapArenaMemoryMap((const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, Load->InitialMapSize, Load->InitialDescriptorSize, &gBootstrapArena);
@@ -297,7 +296,8 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         &gBootstrapArena,
         &Load->TableBudget,
         gExternalTableInventory,
-        WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY,        &gExternalTableAllocation);
+        WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY,
+        &gExternalTableAllocation);
     if (EFI_ERROR(status))
         return status;
 
@@ -497,7 +497,6 @@ static EFI_STATUS WinOSAltAppendHandoffMappings(
         (UINT64)gHandoffResources.MemoryMap.AllocationPages *
             WINOS_ALT_X64_PAGE_SIZE);
     if (EFI_ERROR(status)) return status;
-
     if (gHandoffResources.KernelStack.AllocationPages !=
             WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES ||
         gHandoffResources.KernelStack.PhysicalBase >
@@ -596,7 +595,8 @@ static BOOLEAN WinOSAltValidateHandoffMappingInventory(
             Load, gBootstrapArena.PhysicalBase,
             gBootstrapArena.Plan.TotalSize, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
         WinOSAltHasExactIdentityMapping(
-            Load, gTransitionStack.UsablePhysicalBase,            gTransitionStack.UsableSize,
+            Load, gTransitionStack.UsablePhysicalBase,
+            gTransitionStack.UsableSize,
             WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE |
                 WINOS_ALT_X64_PTE_NX) &&
         WinOSAltHasExactIdentityMapping(
@@ -747,7 +747,6 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     UINTN framebuffer_forbidden_index;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
     EFI_STATUS status;
-
     if (load == NULL || MemoryMap == NULL ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
@@ -898,3 +897,536 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
 
     gFailureStage = L"producer loaded-image protocol";
+    status = load->BootServices->HandleProtocol(
+        load->ImageHandle,
+        &gWinOSAltLoadedImageProtocolGuid,
+        (VOID**)&producer_image);
+    if (EFI_ERROR(status))
+        return status;
+    if (producer_image == NULL || producer_image->ImageBase == NULL ||
+        producer_image->ImageSize == 0 ||
+        producer_image->ImageSize > (UINT64)(~(UINTN)0))
+        return EFI_COMPROMISED_DATA;
+    load->ProducerImageBase = (EFI_PHYSICAL_ADDRESS)(UINTN)producer_image->ImageBase;
+    load->ProducerImagePages = (UINTN)(producer_image->ImageSize / WINOS_ALT_X64_PAGE_SIZE);
+    if ((producer_image->ImageSize % WINOS_ALT_X64_PAGE_SIZE) != 0)
+        ++load->ProducerImagePages;
+    if (load->ProducerImagePages == 0 ||
+        load->ProducerImagePages > (UINTN)(~(UINTN)0) / (UINTN)WINOS_ALT_X64_PAGE_SIZE)
+        return EFI_COMPROMISED_DATA;
+
+    {
+        gFailureStage = L"producer PE inspection";
+        WINOS_ALT_PE_RESULT producer_result = WINOS_ALT_PE_OK;
+        producer_result = WinOSAltPeInspectLoadedImage(
+            (const UINT8*)producer_image->ImageBase,
+            (size_t)producer_image->ImageSize,
+            &load->ProducerInspectionPlan);
+        if (producer_result != WINOS_ALT_PE_OK) {
+            switch (producer_result) {
+            case WINOS_ALT_PE_INVALID_ARGUMENT:
+                gFailureStage = L"producer PE: invalid argument";
+                break;
+            case WINOS_ALT_PE_TRUNCATED_DOS_HEADER:
+                gFailureStage = L"producer PE: truncated DOS header";
+                break;
+            case WINOS_ALT_PE_BAD_DOS_SIGNATURE:
+                gFailureStage = L"producer PE: bad DOS signature";
+                break;
+            case WINOS_ALT_PE_INVALID_NT_OFFSET:
+                gFailureStage = L"producer PE: invalid NT offset";
+                break;
+            case WINOS_ALT_PE_TRUNCATED_NT_HEADERS:
+                gFailureStage = L"producer PE: truncated NT headers";
+                break;
+            case WINOS_ALT_PE_BAD_NT_SIGNATURE:
+                gFailureStage = L"producer PE: bad NT signature";
+                break;
+            case WINOS_ALT_PE_UNSUPPORTED_MACHINE:
+                gFailureStage = L"producer PE: unsupported machine";
+                break;
+            case WINOS_ALT_PE_INVALID_OPTIONAL_HEADER: {
+                const UINT8* image_bytes = (const UINT8*)producer_image->ImageBase;
+                const UINT32 nt_offset = WinOSAltReadU32(image_bytes + 0x3CU);
+                const UINT8* file_header = image_bytes + nt_offset + 4U;
+                const UINT16 section_count = WinOSAltReadU16(file_header + 2U);
+                const UINT16 optional_size = WinOSAltReadU16(file_header + 16U);
+                const UINT16 characteristics = WinOSAltReadU16(file_header + 18U);
+                const UINT8* optional = file_header + 20U;
+                if (section_count == 0 || section_count > WINOS_ALT_PE_MAX_SECTIONS)
+                    gFailureStage = L"producer PE: invalid section count";
+                else if ((characteristics & 0x0002U) == 0)
+                    gFailureStage = L"producer PE: executable flag absent";
+                else if ((characteristics & 0x2000U) != 0)
+                    gFailureStage = L"producer PE: image marked DLL";
+                else if (optional_size < 240U)
+                    gFailureStage = L"producer PE: optional header too small";
+                else if (WinOSAltReadU16(optional) != 0x020BU)
+                    gFailureStage = L"producer PE: optional header is not PE32+";
+                else
+                    gFailureStage = L"producer PE: unclassified optional-header rejection";
+                break;
+            }
+            case WINOS_ALT_PE_INVALID_IMAGE_LAYOUT: {
+                const UINT8* image_bytes = (const UINT8*)producer_image->ImageBase;
+                const UINT32 nt_offset = WinOSAltReadU32(image_bytes + 0x3CU);
+                const UINT8* optional = image_bytes + nt_offset + 4U + 20U;
+                const UINT32 entry_rva = WinOSAltReadU32(optional + 16U);
+                const UINT64 preferred_base =
+                    (UINT64)WinOSAltReadU32(optional + 24U) |
+                    ((UINT64)WinOSAltReadU32(optional + 28U) << 32);
+                const UINT32 section_alignment = WinOSAltReadU32(optional + 32U);
+                const UINT32 file_alignment = WinOSAltReadU32(optional + 36U);
+                const UINT32 size_of_image = WinOSAltReadU32(optional + 56U);
+                const UINT32 size_of_headers = WinOSAltReadU32(optional + 60U);
+                if (!WinOSAltIsPowerOfTwo(section_alignment))
+                    gFailureStage = L"producer PE: section alignment not power of two";
+                else if (!WinOSAltIsPowerOfTwo(file_alignment))
+                    gFailureStage = L"producer PE: file alignment not power of two";
+                else if (section_alignment < 4096U)
+                    gFailureStage = L"producer PE: section alignment below page size";
+                else if (file_alignment < 0x200U || file_alignment > 0x10000U)
+                    gFailureStage = L"producer PE: file alignment out of range";
+                else if (file_alignment > section_alignment)
+                    gFailureStage = L"producer PE: file alignment exceeds section alignment";
+                else if ((section_alignment & 4095U) != 0)
+                    gFailureStage = L"producer PE: section alignment not page multiple";
+                else if (size_of_image == 0 || size_of_headers == 0 ||
+                         size_of_headers > size_of_image)
+                    gFailureStage = L"producer PE: invalid image/header sizes";
+                else if ((UINT64)size_of_image > producer_image->ImageSize)
+                    gFailureStage = L"producer PE: SizeOfImage exceeds loaded extent";
+                else if ((size_of_image & (section_alignment - 1U)) != 0)                    gFailureStage = L"producer PE: SizeOfImage misaligned";
+                else if ((size_of_headers & (file_alignment - 1U)) != 0)
+                    gFailureStage = L"producer PE: SizeOfHeaders misaligned";
+                else if (entry_rva == 0 || entry_rva >= size_of_image)
+                    gFailureStage = L"producer PE: entry RVA outside image";
+                else if ((preferred_base & 0xFFFFULL) != 0) {
+                    Print(L"WinOS-AltEFI: producer preferred ImageBase = 0x%016lx\\r\\n",
+                        preferred_base);
+                    gFailureStage = L"producer PE: preferred base not 64K aligned";
+                }
+                else if (preferred_base >= 0x0000800000000000ULL)
+                    gFailureStage = L"producer PE: preferred base noncanonical";
+                else if ((UINT64)size_of_image >
+                         0x0000800000000000ULL - preferred_base)
+                    gFailureStage = L"producer PE: preferred image crosses canonical limit";
+                else
+                    gFailureStage = L"producer PE: unclassified image-layout rejection";
+                break;
+            }
+            case WINOS_ALT_PE_INVALID_SECTION_TABLE:
+                gFailureStage = L"producer PE: invalid section table";
+                break;
+            case WINOS_ALT_PE_INVALID_SECTION:
+                gFailureStage = L"producer PE: invalid section";
+                break;
+            case WINOS_ALT_PE_INVALID_ENTRY_POINT:
+                gFailureStage = L"producer PE: invalid entry point";
+                break;
+            default:
+                gFailureStage = L"producer PE: unknown inspection result";
+                break;
+            }
+            return EFI_COMPROMISED_DATA;
+        }
+        if (load->ProducerInspectionPlan.SizeOfImage > producer_image->ImageSize) {
+            gFailureStage = L"producer PE: image exceeds firmware extent";
+            return EFI_COMPROMISED_DATA;
+        }
+
+        gFailureStage = L"producer mapping-range construction";
+        producer_result = WinOSAltPeBuildMappingRanges(
+            &load->ProducerInspectionPlan,
+            (UINT64)(UINTN)producer_image->ImageBase,
+            (UINT64)(UINTN)producer_image->ImageBase,
+            load->ProducerMappingRanges,
+            WINOS_ALT_X64_MAX_MAPPING_RANGES,
+            &producer_mapping_count);
+        if (producer_result != WINOS_ALT_PE_OK ||
+            producer_mapping_count == 0 ||
+            producer_mapping_count > WINOS_ALT_X64_MAX_MAPPING_RANGES)
+            return EFI_COMPROMISED_DATA;
+
+        load->ProducerMappingRangeCount = (UINTN)producer_mapping_count;
+    }
+
+    gFailureStage = L"kernel file discovery/read";
+    status = WinOSAltReadKernelFile(
+        load->BootServices,
+        load->ImageHandle,
+        &load->FileBytes,
+        &load->FileSize);
+    if (EFI_ERROR(status))
+        return status;
+
+    gFailureStage = L"kernel PE load";
+    status = WinOSAltPeLoadImage(
+        load->BootServices,
+        load->FileBytes,
+        load->FileSize,
+        load->PhysicalAddressBits,
+        &load->LoadedImage);
+
+    /* Independently inspect the source again before deriving PE mappings. */
+    if (!EFI_ERROR(status)) {
+        size_t mapping_count = 0;
+        gFailureStage = L"kernel PE inspection";
+        WINOS_ALT_PE_RESULT pe_result = WinOSAltPeInspectFile(
+            load->FileBytes, load->FileSize, &load->InspectionPlan);
+
+        if (pe_result != WINOS_ALT_PE_OK ||
+            load->LoadedImage.AllocationPages == 0 ||
+            load->LoadedImage.AllocationBase == 0 ||
+            load->LoadedImage.ImageSize != load->InspectionPlan.SizeOfImage ||
+            load->LoadedImage.PreferredImageBase != load->InspectionPlan.PreferredImageBase ||
+            load->InspectionPlan.EntryPointRva >= load->InspectionPlan.SizeOfImage ||
+            load->LoadedImage.AllocationBase >
+                (~(EFI_PHYSICAL_ADDRESS)0 - load->InspectionPlan.EntryPointRva) ||
+            load->LoadedImage.EntryPoint !=
+                load->LoadedImage.AllocationBase + load->InspectionPlan.EntryPointRva ||
+            load->LoadedImage.AllocationPages >
+                (~(UINTN)0 / (UINTN)WINOS_ALT_X64_PAGE_SIZE) ||
+            load->LoadedImage.AllocationSize !=
+                (UINT64)load->LoadedImage.AllocationPages * WINOS_ALT_X64_PAGE_SIZE ||
+            load->InspectionPlan.SizeOfImage > load->LoadedImage.AllocationSize) {
+            status = EFI_COMPROMISED_DATA;
+        } else {
+            gFailureStage = L"kernel mapping-range construction";
+            pe_result = WinOSAltPeBuildMappingRanges(
+                &load->InspectionPlan,
+                (UINT64)load->LoadedImage.AllocationBase,
+                (UINT64)load->LoadedImage.AllocationBase,
+                load->MappingRanges,
+                WINOS_ALT_X64_MAX_MAPPING_RANGES,
+                &mapping_count);
+
+            /*
+             * Retain the producer's own loaded code/data as well as the
+             * kernel image. The new CR3 must not strand this continuation
+             * before it transfers control to the kernel entry point.
+             */
+            gFailureStage = L"combined mapping-range capacity";
+            if (pe_result != WINOS_ALT_PE_OK || mapping_count == 0 ||
+                load->ProducerMappingRangeCount == 0 ||
+                load->ProducerMappingRangeCount >
+                    WINOS_ALT_X64_MAX_MAPPING_RANGES - mapping_count) {
+                status = EFI_COMPROMISED_DATA;
+            } else {
+                UINTN producer_index;
+                for (producer_index = 0;
+                     producer_index < load->ProducerMappingRangeCount;
+                     ++producer_index) {
+                    load->MappingRanges[mapping_count++] =
+                        load->ProducerMappingRanges[producer_index];
+                }
+            }
+
+            /*
+             * The producer must remain executable on its owned transition
+             * stack after any future CR3 switch. Add the complete usable
+             * stack as identity-mapped RW/NX; guard pages remain absent.
+             */
+            gFailureStage = L"transition-stack mapping range";
+            if (EFI_ERROR(status) || mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
+                gTransitionStack.UsablePhysicalBase == 0 ||
+                (gTransitionStack.UsablePhysicalBase &
+                    (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+                (gTransitionStack.UsableSize &
+                    (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+                gTransitionStack.UsableSize == 0) {
+                status = EFI_COMPROMISED_DATA;
+            } else {
+                load->MappingRanges[mapping_count].VirtualBase =
+                    (UINT64)gTransitionStack.UsablePhysicalBase;
+                load->MappingRanges[mapping_count].PhysicalBase =
+                    (UINT64)gTransitionStack.UsablePhysicalBase;
+                load->MappingRanges[mapping_count].Length =
+                    gTransitionStack.UsableSize;
+                load->MappingRanges[mapping_count].LeafFlags =
+                    WINOS_ALT_X64_PTE_PRESENT |
+                    WINOS_ALT_X64_PTE_WRITABLE |
+                    WINOS_ALT_X64_PTE_NX;
+                ++mapping_count;
+
+                gFailureStage = L"combined x64 mapping-plan analysis";
+                if (WinOSAltX64AnalyzeMappingPlan(
+                        load->MappingRanges, mapping_count,
+                        gCpuState.PhysicalAddressLimitExclusive,
+                        WINOS_ALT_X64_RECURSIVE_INDEX,
+                        &load->TableBudget) != WINOS_ALT_X64_PLAN_OK) {
+                    status = EFI_COMPROMISED_DATA;
+                } else {
+                    load->MappingRangeCount = (UINTN)mapping_count;
+                }
+            }
+        }
+    }
+
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"initial EFI memory-map sizing";
+        status = WinOSAltAcquireInitialMemoryMap(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"protocol-v3 handoff resource allocation";
+        status = WinOSAltAllocateProtocolHandoffResources(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"protocol-v3 handoff resource mapping inventory";
+        status = WinOSAltAppendHandoffMappings(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"framebuffer cache-disabled identity mapping";
+        status = WinOSAltAppendFramebufferMapping(load);
+    }
+    if (!EFI_ERROR(status) &&
+        WinOSAltX64AnalyzeMappingPlan(
+            load->MappingRanges, load->MappingRangeCount,
+            gCpuState.PhysicalAddressLimitExclusive,
+            WINOS_ALT_X64_RECURSIVE_INDEX,
+            &load->TableBudget) != WINOS_ALT_X64_PLAN_OK)
+        status = EFI_COMPROMISED_DATA;
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"bootstrap arena allocation/bitmap coverage";
+        status = WinOSAltAllocateAndVerifyBootstrapArena(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"bootstrap arena identity mapping inventory";
+        status = WinOSAltAppendBootstrapArenaMapping(load);
+    }
+    if (!EFI_ERROR(status) &&
+        WinOSAltX64AnalyzeMappingPlan(
+            load->MappingRanges, load->MappingRangeCount,
+            gCpuState.PhysicalAddressLimitExclusive,
+            WINOS_ALT_X64_RECURSIVE_INDEX,
+            &load->TableBudget) != WINOS_ALT_X64_PLAN_OK)
+        status = EFI_COMPROMISED_DATA;
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"external table store/page-table build";
+        status = WinOSAltBuildAndVerifyPageTables(load);
+    }
+
+    /*
+     * The loaded PE allocation remains owned for the later mapping/handoff
+     * stages. The temporary source-file buffer is no longer needed.
+     */
+    {
+        EFI_STATUS release_status = WinOSAltReleaseKernelFile(
+            load->BootServices, &load->FileBytes, &load->FileSize);
+        if (!EFI_ERROR(status) && EFI_ERROR(release_status))
+            status = release_status;
+    }
+
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"final memory map and owned-range proof";
+        status = WinOSAltFinalizeHandoffPreparation(load);
+    }
+
+    if (!EFI_ERROR(status)) {
+        WINOS_ALT_EBS_FIRMWARE_OPERATIONS operations;
+        WINOS_ALT_EBS_ORCHESTRATION_RESULT result;
+
+        /*
+         * Measure while still on the owned stack and before the irreversible
+         * latch. Once any EBS attempt occurs, this continuation never returns.
+         */
+        gTransitionStackHighWaterBytes =
+            WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+        if (gTransitionStackHighWaterBytes >
+            WINOS_ALT_STACK_MAX_MEASURED_USE)
+            return EFI_OUT_OF_RESOURCES;
+
+        operations.GetMemoryMap = load->BootServices->GetMemoryMap;
+        operations.ExitBootServices = load->BootServices->ExitBootServices;
+        operations.ValidateSnapshot = WinOSAltValidateEbsSnapshot;
+        operations.ValidationContext = load;
+
+        gFailureStage = L"ExitBootServices orchestration";
+        status = WinOSAltRunEbsOrchestration(
+            load->ImageHandle,
+            &operations,
+            &load->InitialMapBuffer,            &gBootstrapArena,
+            &gExternalTableAllocation,
+            4,
+            &result);
+
+        /*
+         * After the first EBS attempt, neither success nor failure may return
+         * to UefiMain: its firmware stack and cleanup/console path are no
+         * longer part of the permitted execution environment.
+         */
+        if (result.State.Attempted) {
+            if (status == EFI_SUCCESS &&
+                result.State.Outcome == WinOSAltEbsOutcomeExited) {
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_GOP_SNAPSHOT: READY");
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY");
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED");
+            } else {
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_EBS_TERMINAL_FAILURE");
+            }
+            CpuDeadLoop();
+        }
+    }
+
+    return status;
+}
+
+/*
+ * EBS integration boundary:
+ * the preparation snapshot above is provisional. The orchestration loop
+ * reacquires a fresh map key, revalidates every retained range and the page
+ * table hierarchy against each exact snapshot, and retries stale keys using
+ * the same frozen buffer. Once an EBS attempt occurs, this continuation
+ * cannot return to the firmware-stack cleanup path.
+ */
+EFI_STATUS EFIAPI UefiMain(
+    IN EFI_HANDLE ImageHandle,
+    IN EFI_SYSTEM_TABLE* SystemTable)
+{
+    EFI_STATUS status;
+    WINOS_ALT_CPU_STATUS cpu_status;
+
+    if (SystemTable == NULL || SystemTable->BootServices == NULL ||
+        ImageHandle == NULL)
+        return EFI_INVALID_PARAMETER;
+
+    cpu_status = WinOSAltCpuReadAndValidate(&gCpuState);
+    if (cpu_status != WINOS_ALT_CPU_OK)
+        return EFI_UNSUPPORTED;
+
+    gKernelLoad.BootServices = SystemTable->BootServices;
+    gKernelLoad.ImageHandle = ImageHandle;
+    gKernelLoad.PhysicalAddressBits = gCpuState.PhysicalAddressBits;
+    gKernelLoad.FileBytes = NULL;
+    gKernelLoad.FileSize = 0;
+    gKernelLoad.MappingRangeCount = 0;
+    gFailureStage = L"initialization";
+    gKernelLoad.ProducerMappingRangeCount = 0;
+    gKernelLoad.ProducerImageBase = 0;
+    gKernelLoad.ProducerImagePages = 0;
+    WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
+    gBootstrapArena = (WINOS_ALT_BOOTSTRAP_ARENA){ 0 };
+    gExternalTableAllocation = (WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION){ 0 };
+    gHandoffResources = (WINOS_ALT_HANDOFF_RESOURCES){ 0 };
+    gKernelLoad.InitialMapSize = 0;
+    gKernelLoad.InitialMapKey = 0;
+    gKernelLoad.InitialDescriptorSize = 0;
+    gKernelLoad.InitialDescriptorVersion = 0;
+
+    gFailureStage = L"transition-stack allocation";
+    status = WinOSAltAllocateTransitionStack(
+        SystemTable->BootServices,
+        gCpuState.PhysicalAddressLimitExclusive,
+        &gTransitionStack);
+    if (EFI_ERROR(status)) {
+        if (gTransitionStack.AllocationOwned) {
+            EFI_STATUS cleanup_status = WinOSAltReleaseTransitionStack(
+                SystemTable->BootServices, &gTransitionStack);
+            if (EFI_ERROR(cleanup_status))
+                CpuDeadLoop();
+        }
+        return status;
+    }
+
+    if (!WinOSAltValidateTransitionStack(&gTransitionStack)) {
+        status = WinOSAltReleaseTransitionStack(
+            SystemTable->BootServices, &gTransitionStack);
+        if (EFI_ERROR(status))
+            CpuDeadLoop();
+        return EFI_COMPROMISED_DATA;
+    }
+
+    /*
+     * Fill the usable stack before switching. After the trampoline restores
+     * the firmware RSP, scan the untouched pattern to measure the deepest
+     * byte written by the continuation, including firmware calls.
+     */
+    WinOSAltFillTransitionStackWatermark(&gTransitionStack);
+
+    gFailureStage = L"transition-stack continuation";
+    status = WinOSAltEnterTransitionStack(
+        gTransitionStack.UsableTop,
+        WinOSAltStackContinuation,
+        &gKernelLoad,
+        &gTransitionStack.OldFirmwareStackPointer);
+
+    gTransitionStackHighWaterBytes =
+        WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+    if (gTransitionStackHighWaterBytes >
+        WINOS_ALT_STACK_MAX_MEASURED_USE) {
+        status = EFI_OUT_OF_RESOURCES;
+        gFailureStage = L"transition-stack high-water exceeded 128 KiB";
+    }
+
+    /*
+     * A failed FreePool inside the continuation leaves the exact file-buffer
+     * ownership record intact. Retry cleanup only after the trampoline has
+     * restored the original firmware stack.
+     */
+    if (gKernelLoad.FileBytes != NULL) {
+        EFI_STATUS release_status = WinOSAltReleaseKernelFile(
+            SystemTable->BootServices,
+            &gKernelLoad.FileBytes,
+            &gKernelLoad.FileSize);
+        if (!EFI_ERROR(status) && EFI_ERROR(release_status))
+            status = release_status;
+    }
+
+    if (EFI_ERROR(status) &&
+        (gHandoffResources.BootInfo.Owned ||
+         gHandoffResources.ArchitectureState.Owned ||
+         gHandoffResources.MemoryMap.Owned ||
+         gHandoffResources.KernelStack.Owned)) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseHandoffResources(
+            SystemTable->BootServices, &gHandoffResources);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+
+    if (EFI_ERROR(status) && gExternalTableAllocation.AllocationPages != 0) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseExternalTableStore(
+            SystemTable->BootServices, FALSE, &gExternalTableAllocation);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+
+    if (EFI_ERROR(status) && gBootstrapArena.AllocationPages != 0) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(
+            SystemTable->BootServices, &gBootstrapArena);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+    if (EFI_ERROR(status) &&
+        (gKernelLoad.InitialMapBuffer.Active.Owned ||
+         gKernelLoad.InitialMapBuffer.PendingCleanupOwned)) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseMapBufferAllocation(
+            SystemTable->BootServices, &gKernelLoad.InitialMapBuffer);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+
+    /* Firmware console I/O stays on the original firmware stack. */
+    if (SystemTable->ConOut != NULL &&
+        SystemTable->ConOut->OutputString != NULL) {
+        if (EFI_ERROR(status)) {
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                L"WinOS-AltEFI: MAPPING PLAN FAILED AT: ");
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                (CHAR16*)gFailureStage);
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut, L"\r\n");
+        } else {
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                L"WinOS-AltEFI: FINAL HANDOFF VERIFIED; STACK HIGH-WATER WITHIN 128 KiB\r\n");
+        }
+    }
+
+    return status;
+}
