@@ -1436,7 +1436,7 @@ Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QE
 - Derives memory-map array capacity from the already-owned EFI map buffer capacity and descriptor stride, then sizes a contiguous array of `WINOS_MEMORY_REGION` entries with checked multiplication and page rounding.
 - Defines a dedicated kernel stack as 64 usable pages with one guard page at each end. The guards are reserved in the allocation but must remain absent from the page-table mapping plan.
 - Uses checked addition for the aggregate allocation-page count. The planner allocates nothing and does not alter the current EBS path, mapping plan, CR3, or kernel entry.
-- Added `Tests/HandoffLayoutValidation` with ten assertions covering valid sizing, descriptor-capacity conversion, stack guard layout, aggregate page count, malformed descriptor sizes, insufficient map-buffer capacity, and null input.
+- Added `Tests/HandoffLayoutValidation` with eleven assertions covering valid sizing, descriptor-capacity conversion, stack guard layout, aggregate page count, malformed descriptor sizes, insufficient map-buffer capacity, and null input.
 - This is only the sizing contract. A subsequent subtask must implement failure-atomic UEFI allocation/cleanup, final-map reservation proof, metadata population, and mapping-plan integration before the hierarchy can be considered handoff-ready.
 
 **Owner validation:** run:
