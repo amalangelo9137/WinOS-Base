@@ -325,6 +325,17 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         WINOS_ALT_X64_VERIFY_OK)
         return EFI_COMPROMISED_DATA;
 
+    /*
+     * This callback runs inside the live EBS orchestration frame, immediately
+     * before the first attempt or a stale-key retry. Include that call depth
+     * in the owned-stack high-water gate.
+     */
+    gTransitionStackHighWaterBytes =
+        WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+    if (gTransitionStackHighWaterBytes >
+        WINOS_ALT_STACK_MAX_MEASURED_USE)
+        return EFI_OUT_OF_RESOURCES;
+
     return EFI_SUCCESS;
 }
 
