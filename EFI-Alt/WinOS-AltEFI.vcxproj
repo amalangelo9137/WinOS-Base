@@ -17,6 +17,7 @@
     <ClCompile Include="TransitionStack.c" />
     <ClCompile Include="KernelFile.c" />
     <ClCompile Include="PeImage.c" />
+    <ClCompile Include="X64PageTables.c" />
     <ClCompile Include="PeLoader.c" />
   </ItemGroup>
   <ItemGroup>
