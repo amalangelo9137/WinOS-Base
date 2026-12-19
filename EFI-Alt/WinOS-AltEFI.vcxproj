@@ -24,6 +24,10 @@
     <ClCompile Include="BootstrapArena.c" />
     <ClCompile Include="BootstrapArenaSizing.c" />
     <ClCompile Include="BootstrapArenaUefi.c" />
+    <ClCompile Include="BootstrapRoot.c" />
+    <ClCompile Include="ExternalTableStoreUefi.c" />
+    <ClCompile Include="PageTableBuilder.c" />
+    <ClCompile Include="PageTableVerifier.c" />
     <ClCompile Include="PeLoader.c" />
   </ItemGroup>
   <ItemGroup>
