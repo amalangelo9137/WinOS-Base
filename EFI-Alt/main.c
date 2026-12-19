@@ -499,14 +499,16 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
 {
     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
         (WINOS_ALT_KERNEL_LOAD_CONTEXT*)Context;
-    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[4];
+    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[8];
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
     EFI_STATUS status;
 
     if (load == NULL || MemoryMap == NULL ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
-        load->LoadedImage.AllocationPages == 0)
+        load->LoadedImage.AllocationPages == 0 ||
+        EFI_ERROR(WinOSAltValidateHandoffResources(
+            &gHandoffResources, NULL, 0)))
         return EFI_INVALID_PARAMETER;
 
     status = WinOSAltCalculateMemoryMapSizing(
