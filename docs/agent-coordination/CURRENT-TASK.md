@@ -1536,7 +1536,7 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 ## 11F-3M-1 — independent GOP discovery and framebuffer snapshot
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: CLOSED — owner-validated.**
 
 - Added `EFI-Alt/GopSnapshot.h/.c`. The module independently locates the standard GOP protocol before ExitBootServices and copies the current mode into a persistent, firmware-pointer-free snapshot.
 - The snapshot captures framebuffer physical base and byte span, horizontal/vertical resolution, pixels-per-scan-line, pixel format, and all four pixel masks.
@@ -1546,16 +1546,9 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 - Added `Tests/FramebufferSnapshotValidation` for supported formats, BLT-only rejection, zero/unaligned base, dimensions/stride, undersized span, multiplication/rounding overflow, physical limit, and canonical identity limit.
 - This slice does not yet add framebuffer page-table mappings, populate `WINOS_BOOT_INFO.Framebuffer`, or claim kernel-entry readiness. The original EFI producer and protocol-v3 ABI remain unchanged.
 
-**Owner validation:** run:
-```bat
-Tests\FramebufferSnapshotValidation\Run-FramebufferSnapshotValidation.cmd Debug
-Tests\FramebufferSnapshotValidation\Run-FramebufferSnapshotValidation.cmd Release
-Build-AltEFI.cmd Debug
-Build-AltEFI.cmd Release
-Run-AltEFI-QEMU.cmd
-```
-Confirm the original EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_GOP_SNAPSHOT: READY` followed by `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+**Owner validation:** PASSED. The owner reports Debug and Release snapshot harnesses, EFI-Alt Debug and Release builds, QEMU/OVMF execution, the GOP snapshot marker, successful ExitBootServices marker, and unchanged original EFI SHA-256.
 
-**Next:** after owner validation, 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 framebuffer descriptor population. CR3 activation and kernel entry remain blocked until that slice and its independent validation pass.
+
+**Next:** 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 framebuffer descriptor population. CR3 activation and kernel entry remain blocked until that slice and its independent validation pass.
 
 
