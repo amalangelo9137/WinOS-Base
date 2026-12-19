@@ -14,6 +14,15 @@ typedef struct WINOS_ALT_PHYSICAL_RANGE {
  * or more EfiMemoryMappedIO descriptors and does not share pages with any
  * independently owned producer allocation.
  */
+EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMapEx(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_GOP_SNAPSHOT* Snapshot,
+    const WINOS_ALT_PHYSICAL_RANGE* ForbiddenRanges,
+    UINTN ForbiddenRangeCount,
+    UINT64* UncoveredAddress);
+
 EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMap(
     const VOID* MemoryMap,
     UINTN MemoryMapSize,
