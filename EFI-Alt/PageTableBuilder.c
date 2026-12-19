@@ -275,7 +275,8 @@ WINOS_ALT_X64_BUILD_STATUS WinOSAltBuildPageTableHierarchy(
 
     root[Request->RecursiveIndex] =
         (UINT64)Request->Root->RootPhysicalAddress |
-        WINOS_ALT_X64_PARENT_FLAGS;
+        WINOS_ALT_X64_PARENT_FLAGS |
+        WINOS_ALT_X64_PTE_NX;
 
     result.Budget = budget;
     result.ExternalPagesConsumed = next_external_page;
