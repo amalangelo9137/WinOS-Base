@@ -704,12 +704,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-3G checkpoint:
- * derive the bootstrap arena from validated map sizing and the combined
- * producer/kernel/stack page-table budget, allocate it, then refresh the EFI
- * map and prove the bitmap covers the complete observed physical extent.
- * The arena must also appear as one exact EfiLoaderData descriptor.
- * No page tables are written and no handoff occurs.
+ * 11F-3I-1 checkpoint:
+ * after all producer allocations and source-file cleanup, take a no-grow
+ * preparation snapshot, validate all retained handoff extents, and
+ * independently reverify the page-table hierarchy. EBS will reacquire its
+ * own map key and repeat reservation checks. No CR3 switch or EBS occurs here.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
