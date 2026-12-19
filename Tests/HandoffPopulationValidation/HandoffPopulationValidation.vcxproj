@@ -7,6 +7,7 @@
   <ItemGroup>
     <ClCompile Include="HandoffPopulationValidation.c" />
     <ClCompile Include="..\..\EFI-Alt\HandoffPopulation.c" />
+    <ClCompile Include="..\..\EFI-Alt\GopSnapshot.c" />
     <ClCompile Include="..\..\EFI-Alt\HandoffResources.c" />
     <ClCompile Include="..\..\EFI-Alt\BootstrapRoot.c" />
     <ClCompile Include="..\..\EFI-Alt\MemoryMapSizing.c" />
