@@ -132,6 +132,16 @@ EFI_STATUS EFIAPI WinOSAltAllocateHandoffResources(
         Layout->MemoryMapPages == 0 ||
         Layout->MemoryMapDescriptorCapacity == 0 ||
         Layout->MemoryMapBytes == 0 ||
+        Layout->MemoryMapPages > (UINT64)(~(UINTN)0) ||
+        Layout->MemoryMapDescriptorCapacity > (UINT64)(~(UINTN)0) ||
+        Layout->MemoryMapBytes > (UINT64)(~(UINTN)0) ||
+        Layout->MemoryMapPages > WINOS_ALT_HANDOFF_UINT64_MAX / 4096ULL ||
+        Layout->MemoryMapBytes >
+            Layout->MemoryMapPages * 4096ULL ||
+        Layout->MemoryMapBytes !=
+            Layout->MemoryMapDescriptorCapacity * sizeof(WINOS_MEMORY_REGION) ||
+        Layout->MemoryMapPages !=
+            (Layout->MemoryMapBytes + 4095ULL) / 4096ULL ||
         Layout->KernelStackUsablePages != WINOS_ALT_HANDOFF_KERNEL_STACK_USABLE_PAGES ||
         Layout->KernelStackGuardPages != WINOS_ALT_HANDOFF_KERNEL_STACK_GUARD_PAGES ||
         Layout->KernelStackTotalPages != WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES)
