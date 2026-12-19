@@ -22,6 +22,7 @@
 #include "HandoffLayout.h"
 #include "HandoffResources.h"
 #include "HandoffPopulation.h"
+#include "GopSnapshot.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -62,6 +63,7 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
 static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_HANDOFF_RESOURCES gHandoffResources;
+static WINOS_ALT_GOP_SNAPSHOT gFramebufferSnapshot;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 #define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
 #define WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES 64ULL
@@ -793,6 +795,14 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         probe_address >= gTransitionStack.UsableTop)
         return EFI_COMPROMISED_DATA;
 
+    gFailureStage = L"GOP discovery and framebuffer snapshot";
+    status = WinOSAltCaptureGopSnapshot(
+        load->BootServices,
+        gCpuState.PhysicalAddressLimitExclusive,
+        &gFramebufferSnapshot);
+    if (EFI_ERROR(status) || !gFramebufferSnapshot.Valid)
+        return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+
     gFailureStage = L"producer loaded-image protocol";
     status = load->BootServices->HandleProtocol(
         load->ImageHandle,
@@ -1153,6 +1163,8 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         if (result.State.Attempted) {
             if (status == EFI_SUCCESS &&
                 result.State.Outcome == WinOSAltEbsOutcomeExited) {
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_GOP_SNAPSHOT: READY");
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY");
                 WinOSAltWriteDebugCon(
