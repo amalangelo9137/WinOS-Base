@@ -44,7 +44,6 @@
     <ClInclude Include="PageTableVerifier.h" />
     <ClInclude Include="FinalMemoryMap.h" />
     <ClInclude Include="EbsAttemptState.h" />
-    <ClInclude Include="EbsOrchestration.h" />
     <ClInclude Include="PeLoader.h" />
     <ClInclude Include="TransitionStack.h" />
     <ClInclude Include="KernelFile.h" />
