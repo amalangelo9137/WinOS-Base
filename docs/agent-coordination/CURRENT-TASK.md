@@ -1355,3 +1355,27 @@ Implemented on `main`; owner validation pending.
 - No CR3 activation, ExitBootServices attempt, protocol change, or kernel entry was introduced.
 
 **Next:** 11F-3J — final ExitBootServices orchestration integration and audit. Before the first EBS attempt, freeze all producer allocations and validate the final snapshot. After the monotonic attempt latch is set, no allocation, free, console I/O, or other Boot Services call is permitted; only the specified memory-map/EBS retry sequence may execute. CR3 activation and kernel entry remain separate later gates.
+## 11F-3J-1 — live ExitBootServices orchestration wiring
+
+Implemented on `main`; owner validation pending.
+
+- Linked the existing `EbsAttemptState.c` and `EbsOrchestration.c` into the isolated EFI-Alt application.
+- Connected the real `BootServices->GetMemoryMap` and `BootServices->ExitBootServices` function pointers to the bounded orchestration loop.
+- Added a producer-only snapshot-validation callback. On every initial attempt and stale-key retry it revalidates memory-map sizing/bitmap coverage, the complete owned allocations (map buffer, transition stack, kernel image, producer image), and the page-table hierarchy including unmapped stack guards.
+- The callback is constrained to producer-side validation: no firmware calls, allocation, freeing, or logging.
+- The same preallocated map buffer is reused for all retries. Its monotonic EBS-attempt latch is set immediately before the first ExitBootServices call.
+- If any EBS attempt occurs, the continuation never returns to UefiMain. Success and terminal failure both remain on the owned transition stack; no firmware-stack cleanup or console path is reachable after the latch.
+- Stack high-water is checked inside the live snapshot-validation callback while the orchestration frames are active, before each EBS attempt.
+- Extended `EbsOrchestrationValidation` to verify the full validator runs for every snapshot, blocks an initial EBS attempt on validation failure, and blocks retry after a stale key when the refreshed snapshot fails.
+- No CR3 write, kernel entry, v3 protocol change, or v4 activation is introduced.
+
+**Owner validation required:**
+```bat
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+```
+Both validation harness configurations and both EFI-Alt builds must pass. Confirm the default EFI SHA-256 remains unchanged. Do not launch on physical hardware.
+
+**Runtime boundary:** after a successful EBS call, EFI-Alt deliberately remains in a non-returning owned-stack checkpoint because CR3 activation and kernel entry are not yet part of this task. A stale-key retry or terminal EBS failure also remains fail-closed on the owned stack. QEMU runtime acceptance needs a dedicated observable checkpoint before it can be claimed; build and host-harness validation alone do not prove live firmware EBS success.
