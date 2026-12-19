@@ -1534,4 +1534,28 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 **Owner validation completed:** the owner reported `pass` after running the Debug and Release handoff-population validation harnesses, EFI-Alt Debug and Release builds, and disposable QEMU. Both `WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` were confirmed, and the original EFI SHA-256 check remained unchanged.
 
-**Next:** 11F-3M-1 — independent GOP discovery and framebuffer snapshot. The 11F-3L-6 source-level handoff consistency audit is closed in `docs/architecture/EFI-ALT-PROTOCOL-V3-HANDOFF-AUDIT.md` (commit `9cba0119de12a0f9a0a355735486e3591cd89a6a`). Metadata, mapping inventory, and per-attempt memory-map snapshot flow are consistent for the six currently mapped handoff ranges. The audit confirmed a hard kernel-entry blocker: framebuffer fields are currently zero, while the current kernel requires a present, mapped, writable, cache-disabled framebuffer. Next implement GOP discovery/snapshot and its validation without changing the original EFI producer or v3 ABI. CR3 activation and kernel entry remain blocked until framebuffer mapping and metadata are complete and validated.
+## 11F-3M-1 — independent GOP discovery and framebuffer snapshot
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Added `EFI-Alt/GopSnapshot.h/.c`. The module independently locates the standard GOP protocol before ExitBootServices and copies the current mode into a persistent, firmware-pointer-free snapshot.
+- The snapshot captures framebuffer physical base and byte span, horizontal/vertical resolution, pixels-per-scan-line, pixel format, and all four pixel masks.
+- Validation accepts only RGB-reserved-8, BGR-reserved-8, and nonempty bit-mask formats supported by the current kernel. BLT-only and unknown formats fail closed.
+- Checked arithmetic proves the pixel storage requirement fits the GOP framebuffer span. The complete framebuffer span is rounded to a page-sized mapping extent and checked against both the CPU physical-address limit and the lower canonical identity-mapping boundary.
+- Integrated snapshot capture on the owned transition stack before final memory-map acquisition/EBS. No GOP protocol pointer is retained or used after EBS. A QEMU debugcon marker is emitted only after successful EBS.
+- Added `Tests/FramebufferSnapshotValidation` for supported formats, BLT-only rejection, zero/unaligned base, dimensions/stride, undersized span, multiplication/rounding overflow, physical limit, and canonical identity limit.
+- This slice does not yet add framebuffer page-table mappings, populate `WINOS_BOOT_INFO.Framebuffer`, or claim kernel-entry readiness. The original EFI producer and protocol-v3 ABI remain unchanged.
+
+**Owner validation:** run:
+```bat
+Tests\FramebufferSnapshotValidation\Run-FramebufferSnapshotValidation.cmd Debug
+Tests\FramebufferSnapshotValidation\Run-FramebufferSnapshotValidation.cmd Release
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+Confirm the original EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_GOP_SNAPSHOT: READY` followed by `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+
+**Next:** after owner validation, 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 framebuffer descriptor population. CR3 activation and kernel entry remain blocked until that slice and its independent validation pass.
+
+
