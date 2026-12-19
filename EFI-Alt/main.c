@@ -1154,6 +1154,8 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             if (status == EFI_SUCCESS &&
                 result.State.Outcome == WinOSAltEbsOutcomeExited) {
                 WinOSAltWriteDebugCon(
+                    "WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY");
+                WinOSAltWriteDebugCon(
                     "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED");
             } else {
                 WinOSAltWriteDebugCon(
