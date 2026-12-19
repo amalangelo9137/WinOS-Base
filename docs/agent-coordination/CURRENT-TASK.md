@@ -1333,7 +1333,7 @@ Reply only `pass` or `failed`. If failed, the displayed `MAPPING PLAN FAILED AT`
 
 Implemented on `main`; owner validation pending.
 
-- The source-file buffer is released before the final map snapshot. The final `GetMemoryMap` call uses the already-owned map buffer and has no growth path; insufficient capacity fails closed. No allocation is permitted after this snapshot.
+- The source-file buffer is released before the final map snapshot. The final `GetMemoryMap` call uses the already-owned map buffer and has no growth path; insufficient capacity fails closed. The producer performs no further allocations after this snapshot. The later EBS orchestration must reacquire its own map key and repeat reservation checks immediately before EBS.
 - The final snapshot is validated for descriptor stride/version, physical extents, overlap, and bitmap coverage.
 - A combined reservation proof validates the bootstrap arena and external table store, then validates the complete map-buffer allocation, transition-stack allocation, kernel PE allocation, and EFI-Alt producer image allocation against exactly one descriptor of the expected UEFI memory type each.
 - Owned extents are checked for pairwise overlap and for overlap with the arena/external store.
