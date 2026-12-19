@@ -77,7 +77,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 
     {
         gFailureStage = L"producer PE inspection";
-        WINOS_ALT_PE_RESULT producer_result = WinOS_ALT_PE_OK;
+        WINOS_ALT_PE_RESULT producer_result = WINOS_ALT_PE_OK;
         producer_result = WinOSAltPeInspectLoadedImage(
             (const UINT8*)producer_image->ImageBase,
             (size_t)producer_image->ImageSize,
