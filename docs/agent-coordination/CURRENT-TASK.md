@@ -1572,7 +1572,7 @@ Build-AltEFI.cmd Debug
 Build-AltEFI.cmd Release
 Run-AltEFI-QEMU.cmd
 ```
-Confirm the original EFI SHA-256 remains unchanged. QEMU must reach both `WINOS_ALT_GOP_SNAPSHOT: READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. If it fails before EBS, capture the failure stage/status; if it succeeds, the current marker still only proves EBS, not CR3/kernel entry. Do not run on physical hardware. Reply `pass` or paste the failure output.
+Confirm the original EFI SHA-256 remains unchanged. QEMU must reach `WINOS_ALT_GOP_SNAPSHOT: READY`, `WINOS_ALT_FRAMEBUFFER_HANDOFF: VALIDATED`, and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` in that order. If it fails before EBS, capture the failure stage/status; if it succeeds, the current marker still only proves EBS, not CR3/kernel entry. Do not run on physical hardware. Reply `pass` or paste the failure output.
 
 **Next:** after owner validation, perform an independent source audit of framebuffer ownership, exact map coverage, PCD leaf flags, and v3 descriptor consistency before authorizing any CR3/kernel-entry work.
 
