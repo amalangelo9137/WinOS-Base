@@ -21,6 +21,9 @@
     <ClCompile Include="MapBufferPreparation.c" />
     <ClCompile Include="MapBufferUefi.c" />
     <ClCompile Include="MemoryMapSizing.c" />
+    <ClCompile Include="BootstrapArena.c" />
+    <ClCompile Include="BootstrapArenaSizing.c" />
+    <ClCompile Include="BootstrapArenaUefi.c" />
     <ClCompile Include="PeLoader.c" />
   </ItemGroup>
   <ItemGroup>
@@ -38,6 +41,9 @@
     <ClInclude Include="MapBufferPreparation.h" />
     <ClInclude Include="MapBufferUefi.h" />
     <ClInclude Include="MemoryMapSizing.h" />
+    <ClInclude Include="BootstrapArena.h" />
+    <ClInclude Include="BootstrapArenaSizing.h" />
+    <ClInclude Include="BootstrapArenaUefi.h" />
     <ClInclude Include="PeImage.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
