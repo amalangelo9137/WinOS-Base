@@ -4,6 +4,7 @@
 
 #include "EbsOrchestration.h"
 #include "X64PageTables.h"
+#include "FinalMemoryMap.h"
 
 #define TEST_PAGE_SIZE 4096ULL
 #define TEST_PHYSICAL_LIMIT 0x0000800000000000ULL
@@ -244,6 +245,64 @@ static BOOLEAN TraceHasMapExitAlternation(void)
     return TRUE;
 }
 
+
+static void TestFinalOwnedRangeValidation(void)
+{
+    __declspec(align(4096)) EFI_MEMORY_DESCRIPTOR map[4];
+    WINOS_ALT_FINAL_OWNED_RANGE ranges[4];
+    EFI_STATUS status;
+
+    memset(map, 0, sizeof(map));
+    ranges[0].PhysicalBase = 0x30000000ULL;
+    ranges[0].AllocationPages = 2;
+    ranges[0].ExpectedType = EfiLoaderData;
+    ranges[1].PhysicalBase = 0x31000000ULL;
+    ranges[1].AllocationPages = 66;
+    ranges[1].ExpectedType = EfiLoaderData;
+    ranges[2].PhysicalBase = 0x32000000ULL;
+    ranges[2].AllocationPages = 8;
+    ranges[2].ExpectedType = EfiLoaderData;
+    ranges[3].PhysicalBase = 0x33000000ULL;
+    ranges[3].AllocationPages = 16;
+    ranges[3].ExpectedType = EfiLoaderCode;
+
+    for (UINTN index = 0; index < 4; ++index) {
+        map[index].Type = ranges[index].ExpectedType;
+        map[index].PhysicalStart = ranges[index].PhysicalBase;
+        map[index].NumberOfPages = ranges[index].AllocationPages;
+    }
+
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        ranges, 4, &gArena, &gStore);
+    CHECK("final owned ranges accept exact typed reservations", status == EFI_SUCCESS);
+
+    map[3].Type = EfiLoaderData;
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        ranges, 4, &gArena, &gStore);
+    CHECK("final owned ranges reject wrong descriptor type", status == EFI_COMPROMISED_DATA);
+    map[3].Type = EfiLoaderCode;
+
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        map, 3 * sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+        ranges, 4, &gArena, &gStore);
+    CHECK("final owned ranges reject missing allocation", status == EFI_NOT_FOUND);
+
+    map[1].PhysicalStart += TEST_PAGE_SIZE;
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        ranges, 4, &gArena, &gStore);
+    CHECK("final owned ranges reject partial descriptor coverage", status == EFI_COMPROMISED_DATA);
+    map[1].PhysicalStart = ranges[1].PhysicalBase;
+
+    ranges[2].PhysicalBase = ranges[1].PhysicalBase + TEST_PAGE_SIZE;
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        ranges, 4, &gArena, &gStore);
+    CHECK("final owned ranges reject overlapping ownership records", status == EFI_COMPROMISED_DATA);
+}
+
 int main(void)
 {
     WINOS_ALT_EBS_FIRMWARE_OPERATIONS operations;
@@ -252,6 +311,7 @@ int main(void)
     EFI_STATUS status;
 
     CHECK("arena and external-store fixtures are valid", PrepareFixtures());
+    TestFinalOwnedRangeValidation();
     operations.GetMemoryMap = MockGetMemoryMap;
     operations.ExitBootServices = MockExitBootServices;
 
