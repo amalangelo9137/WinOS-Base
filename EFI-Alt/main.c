@@ -268,8 +268,16 @@ static EFI_STATUS WinOSAltCaptureFramebufferGcdSnapshot(
             BootServices->FreePool(descriptors);
         return status;
     }
-    if (descriptors == NULL || descriptor_count == 0)
+    if (descriptors == NULL || descriptor_count == 0) {
+        if (descriptors != NULL) {
+            free_status = BootServices->FreePool(descriptors);
+            WinOSAltWriteDebugHex(
+                "FB_GCD_MAP_FREE_STATUS=0x", free_status);
+            if (EFI_ERROR(free_status))
+                return free_status;
+        }
         return EFI_COMPROMISED_DATA;
+    }
 
     WinOSAltWriteDebugHex(
         "FB_GCD_DESCRIPTOR_COUNT=0x", descriptor_count);
