@@ -125,6 +125,62 @@ int main(void)
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("accepts a valid exact EFI memory-map snapshot", status == EFI_SUCCESS);
     CHECK("publishes nine translated memory regions", region_count == 9);
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("independently validates the complete populated v3 handoff",
+        status == EFI_SUCCESS);
+
+    boot_info.Magic ^= 1ULL;
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("rejects corrupted boot-info identity", status == EFI_COMPROMISED_DATA);
+    boot_info.Magic ^= 1ULL;
+
+    architecture.KernelStackBase += 4096ULL;
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("rejects mismatched architecture stack metadata",
+        status == EFI_COMPROMISED_DATA);
+    architecture.KernelStackBase -= 4096ULL;
+
+    regions[3].Type = WINOS_MEMORY_RESERVED;
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("rejects a corrupted translated memory-region type",
+        status == EFI_COMPROMISED_DATA);
+    regions[3].Type = WINOS_MEMORY_ACPI_RECLAIMABLE;
+
+    regions[4].Base += 4096ULL;
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("rejects a memory-region physical-base mismatch",
+        status == EFI_COMPROMISED_DATA);
+    regions[4].Base -= 4096ULL;
+
+    boot_info.Framebuffer.Flags &= ~WINOS_FRAMEBUFFER_WRITABLE;
+    status = WinOSAltValidatePopulatedProtocolV3Handoff(
+        map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
+        EFI_MEMORY_DESCRIPTOR_VERSION,
+        &arena, &root, &transition, &resources, &framebuffer,
+        regions, region_count, &boot_info, &architecture);
+    CHECK("rejects inconsistent framebuffer mapping flags",
+        status == EFI_COMPROMISED_DATA);
+    boot_info.Framebuffer.Flags |= WINOS_FRAMEBUFFER_WRITABLE;
     CHECK("maps conventional memory to usable", regions[0].Type == WINOS_MEMORY_USABLE);
     CHECK("maps boot-services code to reclaimable", regions[1].Type == WINOS_MEMORY_BOOTLOADER_RECLAIMABLE);
     CHECK("maps boot-services data to reclaimable", regions[2].Type == WINOS_MEMORY_BOOTLOADER_RECLAIMABLE);
