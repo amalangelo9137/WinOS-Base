@@ -1655,6 +1655,23 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     "WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY");
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED");
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_ENTRY=0x",
+                    load->LoadedImage.EntryPoint);
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_BOOT_INFO=0x",
+                    (UINT64)gHandoffResources.BootInfo.PhysicalBase);
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_ROOT=0x",
+                    (UINT64)gPageTableRoot.RootPhysicalAddress);
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_STACK_TOP=0x",
+                    (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+                        ((WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES - 1ULL) *
+                            WINOS_ALT_X64_PAGE_SIZE));
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_RECURSIVE_INDEX=0x",
+                    (UINT64)WINOS_ALT_X64_RECURSIVE_INDEX);
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_KERNEL_TRANSFER: BEGIN");
 
