@@ -173,7 +173,7 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
         CHAR8 digits[2];
         UINTN digit_count = 0;
 
-        while (prefix[position] != '\\0') {
+        while (prefix[position] != '\0') {
             label[position] = prefix[position];
             ++position;
         }
@@ -190,7 +190,7 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
         label[position++] = 'N';
         label[position++] = 'T';
         label[position++] = '=';
-        label[position] = '\\0';
+        label[position] = '\0';
         WinOSAltWriteDebugHex(label, (UINT64)type_counts[index]);
     }
 }
