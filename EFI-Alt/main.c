@@ -42,6 +42,12 @@ extern CONST UINT32 _gUefiDriverRevision = 0;
 /* EDK-II glue symbols referenced by the application entry/library set. */
 CHAR8* gEfiCallerBaseName = "WinOS-AltEFI";
 
+typedef VOID (EFIAPI *WINOS_ALT_KERNEL_ENTRY)(
+    VOID* BootInfo,
+    UINT64 ProducerRootPhysical,
+    UINT64 KernelStackTop,
+    UINT64 RecursiveMappingIndex);
+
 typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
     EFI_BOOT_SERVICES* BootServices;
     EFI_HANDLE ImageHandle;
@@ -872,6 +878,48 @@ static BOOLEAN WinOSAltValidateHandoffMappingInventory(
                 WINOS_ALT_X64_PTE_NX | WINOS_ALT_X64_PTE_PCD);
 }
 
+static BOOLEAN WinOSAltValidateKernelEntryEnvelope(
+    const WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    UINT64 kernel_stack_offset;
+    UINT64 kernel_stack_top;
+
+    if (Load == NULL ||
+        Load->LoadedImage.EntryPoint == 0 ||
+        Load->LoadedImage.AllocationBase == 0 ||
+        Load->LoadedImage.ImageSize == 0 ||
+        Load->LoadedImage.EntryPoint < Load->LoadedImage.AllocationBase ||
+        Load->LoadedImage.EntryPoint - Load->LoadedImage.AllocationBase >=
+            Load->LoadedImage.ImageSize ||
+        !gPageTableRoot.Selected ||
+        gPageTableRoot.RootPhysicalAddress == 0 ||
+        gPageTableRoot.RootPhysicalAddress !=
+            gPageTableRoot.RootVirtualAddress ||
+        (gPageTableRoot.RootPhysicalAddress &
+            (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        gHandoffResources.BootInfo.PhysicalBase == 0 ||
+        (gHandoffResources.BootInfo.PhysicalBase &
+            (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        gHandoffResources.KernelStack.AllocationPages !=
+            WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES ||
+        gHandoffResources.KernelStack.PhysicalBase >
+            (~0ULL - ((WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES - 1ULL) *
+                WINOS_ALT_X64_PAGE_SIZE)))
+        return FALSE;
+
+    kernel_stack_offset =
+        (WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES - 1ULL) *
+        WINOS_ALT_X64_PAGE_SIZE;
+    kernel_stack_top =
+        (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+        kernel_stack_offset;
+
+    return kernel_stack_top != 0 &&
+        (kernel_stack_top & 0xFULL) == 0 &&
+        WINOS_ALT_X64_RECURSIVE_INDEX > 0 &&
+        WINOS_ALT_X64_RECURSIVE_INDEX < 512;
+}
+
 static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
@@ -888,7 +936,8 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
         !Load->InitialMapBuffer.Active.Owned ||
         Load->ProducerImageBase == 0 || Load->ProducerImagePages == 0 ||
         Load->LoadedImage.AllocationPages == 0 ||
-        !WinOSAltValidateTransitionStack(&gTransitionStack))
+        !WinOSAltValidateTransitionStack(&gTransitionStack) ||
+        !WinOSAltValidateKernelEntryEnvelope(Load))
         return EFI_INVALID_PARAMETER;
 
     /* No-grow final snapshot: allocation is forbidden from this point. */
@@ -1606,6 +1655,30 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     "WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY");
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED");
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_KERNEL_TRANSFER: BEGIN");
+
+                /*
+                 * KernelMain is the loaded PE's configured entry point.
+                 * EFIAPI uses the Microsoft x64 ABI: RCX=boot info,
+                 * RDX=producer PML4 root, R8=dedicated stack top,
+                 * R9=recursive slot. Keep executing on the mapped producer
+                 * transition stack; KernelStartV2 owns the CR3 transition
+                 * and switches to the dedicated kernel stack only after
+                 * validating the complete incoming handoff.
+                 */
+                ((WINOS_ALT_KERNEL_ENTRY)(UINTN)
+                    load->LoadedImage.EntryPoint)(
+                    (VOID*)(UINTN)gHandoffResources.BootInfo.PhysicalBase,
+                    (UINT64)gPageTableRoot.RootPhysicalAddress,
+                    (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+                        ((WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES - 1ULL) *
+                            WINOS_ALT_X64_PAGE_SIZE),
+                    (UINT64)WINOS_ALT_X64_RECURSIVE_INDEX);
+
+                /* KernelMain/KernelStartV2 is specified as non-returning. */
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_KERNEL_RETURNED_UNEXPECTEDLY");
             } else {
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_EBS_TERMINAL_FAILURE");
