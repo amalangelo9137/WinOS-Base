@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E now inspects the loaded EFI-Alt image and adds its code/data section mappings so the producer remains executable after a future CR3 switch; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F integrates a preliminary EFI memory-map snapshot, validates descriptor extents/overlaps/physical limits, and derives the PMM bitmap logical size; owner validation is pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -21,6 +21,25 @@
 - **Current task: 11C-3 — final EFI memory-map reservation proof.** Added `WinOSAltValidateBootstrapArenaMemoryMap` to the UEFI arena module. It validates descriptor-array sizing/stride and checked descriptor extents, then requires the complete arena to be contained by exactly one `EfiLoaderData` descriptor. Missing, partial, split, duplicate, overlapping, or wrong-type coverage is rejected. The expanded mocked harness now tests exact reservation, wrong type, partial/split/missing/duplicate coverage, and malformed descriptor-array sizing.
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
+
+## 11F-3F — preliminary EFI memory-map sizing
+
+Implemented on `main`; owner Debug/Release and QEMU validation pending.
+
+- Added `EFI-Alt/MemoryMapSizing.h/.c`, a pure validator/calculator for a complete EFI memory-map snapshot.
+- It checks descriptor stride/alignment, nonzero page extents, checked physical end arithmetic, the validated CPU physical-address limit, and rejects overlapping descriptors without assuming descriptor order.
+- It derives the highest physical extent and the minimum logical bitmap byte count using one bit per physical page.
+- Integrated a bounded initial `GetMemoryMap` acquisition into the owned transition-stack continuation. The producer probes required capacity, allocates a stable page-backed map buffer with 32 descriptor slots of headroom, retries bounded growth, validates the returned stride/capacity, and calculates bitmap sizing from the resulting snapshot.
+- The map buffer remains owned in persistent producer state for later final-map/EBS preparation. The map key is recorded only as snapshot metadata; it is not used for ExitBootServices.
+- Added `Tests/MemoryMapSizingValidation` for valid unsorted maps, descriptor count/highest extent/bitmap sizing, overlap, misalignment, physical-limit overrun, malformed stride/extent, zero-page descriptors, and null output.
+- Expected QEMU success marker: `WinOS-AltEFI: MEMORY MAP SIZED; BITMAP SIZE READY`.
+- No bootstrap arena or external table store is allocated yet. No page tables are written, no EBS attempt is made, and the kernel is not entered.
+
+Owner validation:
+1. Run `Tests\\MemoryMapSizingValidation\\Run-MemoryMapSizingValidation.cmd Debug` and `... Release`.
+2. Run `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`.
+3. Verify the default EFI SHA-256 remains unchanged and run `Run-AltEFI-QEMU.cmd`.
+4. Report only `pass` or `failed`, plus the failure marker if it fails.
 
 ## 11F-3E — producer-image mapping inventory
 
