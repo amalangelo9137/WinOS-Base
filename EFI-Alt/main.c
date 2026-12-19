@@ -17,6 +17,7 @@
 #include "PageTableBuilder.h"
 #include "PageTableVerifier.h"
 #include "FinalMemoryMap.h"
+#include "EbsOrchestration.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -418,6 +419,67 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     return EFI_SUCCESS;
 }
 
+static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
+    VOID* Context,
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    UINT32 DescriptorVersion)
+{
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
+        (WINOS_ALT_KERNEL_LOAD_CONTEXT*)Context;
+    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[4];
+    WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
+    EFI_STATUS status;
+
+    if (load == NULL || MemoryMap == NULL ||
+        DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
+        load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
+        load->LoadedImage.AllocationPages == 0)
+        return EFI_INVALID_PARAMETER;
+
+    status = WinOSAltCalculateMemoryMapSizing(
+        MemoryMap, MemoryMapSize, DescriptorSize,
+        gCpuState.PhysicalAddressLimitExclusive,
+        &load->MemoryMapSizing);
+    if (EFI_ERROR(status) ||
+        !WinOSAltBootstrapArenaCoversMemoryMap(
+            &gBootstrapArena.Plan, &load->MemoryMapSizing))
+        return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+
+    owned_ranges[0].PhysicalBase = load->InitialMapBuffer.Active.PhysicalBase;
+    owned_ranges[0].AllocationPages = load->InitialMapBuffer.Active.AllocationPages;
+    owned_ranges[0].ExpectedType = EfiLoaderData;
+    owned_ranges[1].PhysicalBase = gTransitionStack.AllocationBase;
+    owned_ranges[1].AllocationPages = gTransitionStack.AllocationPages;
+    owned_ranges[1].ExpectedType = EfiLoaderData;
+    owned_ranges[2].PhysicalBase = load->LoadedImage.AllocationBase;
+    owned_ranges[2].AllocationPages = load->LoadedImage.AllocationPages;
+    owned_ranges[2].ExpectedType = EfiLoaderData;
+    owned_ranges[3].PhysicalBase = load->ProducerImageBase;
+    owned_ranges[3].AllocationPages = load->ProducerImagePages;
+    owned_ranges[3].ExpectedType = EfiLoaderCode;
+
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        MemoryMap, MemoryMapSize, DescriptorSize,
+        owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]),
+        &gBootstrapArena, &gExternalTableAllocation);
+    if (EFI_ERROR(status))
+        return status;
+
+    verify_request.BuildRequest = &gPageTableBuildRequest;
+    verify_request.BuildResult = &gPageTableBuildResult;
+    verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
+    verify_request.ForbiddenRangeCount = 2;
+    verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
+    verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
+    if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
+        WINOS_ALT_X64_VERIFY_OK)
+        return EFI_COMPROMISED_DATA;
+
+    return EFI_SUCCESS;
+}
+
 static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 {
     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
@@ -730,6 +792,44 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     if (!EFI_ERROR(status)) {
         gFailureStage = L"final memory map and owned-range proof";
         status = WinOSAltFinalizeHandoffPreparation(load);
+    }
+
+    if (!EFI_ERROR(status)) {
+        WINOS_ALT_EBS_FIRMWARE_OPERATIONS operations;
+        WINOS_ALT_EBS_ORCHESTRATION_RESULT result;
+
+        /*
+         * Measure while still on the owned stack and before the irreversible
+         * latch. Once any EBS attempt occurs, this continuation never returns.
+         */
+        gTransitionStackHighWaterBytes =
+            WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+        if (gTransitionStackHighWaterBytes >
+            WINOS_ALT_STACK_MAX_MEASURED_USE)
+            return EFI_OUT_OF_RESOURCES;
+
+        operations.GetMemoryMap = load->BootServices->GetMemoryMap;
+        operations.ExitBootServices = load->BootServices->ExitBootServices;
+        operations.ValidateSnapshot = WinOSAltValidateEbsSnapshot;
+        operations.ValidationContext = load;
+
+        gFailureStage = L"ExitBootServices orchestration";
+        status = WinOSAltRunEbsOrchestration(
+            load->ImageHandle,
+            &operations,
+            &load->InitialMapBuffer,
+            &gBootstrapArena,
+            &gExternalTableAllocation,
+            4,
+            &result);
+
+        /*
+         * After the first EBS attempt, neither success nor failure may return
+         * to UefiMain: its firmware stack and cleanup/console path are no
+         * longer part of the permitted execution environment.
+         */
+        if (result.State.Attempted)
+            CpuDeadLoop();
     }
 
     return status;
