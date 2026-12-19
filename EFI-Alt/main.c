@@ -12,6 +12,10 @@
 #include "MemoryMapSizing.h"
 #include "BootstrapArenaUefi.h"
 #include "BootstrapArenaSizing.h"
+#include "BootstrapRoot.h"
+#include "ExternalTableStoreUefi.h"
+#include "PageTableBuilder.h"
+#include "PageTableVerifier.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -50,6 +54,10 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
 static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
+#define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
+static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gExternalTableAllocation;
+static WINOS_ALT_X64_EXTERNAL_TABLE_PAGE gExternalTableInventory[WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY];
+static UINT8 gPageTableOwnershipBitmap[(WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY + 7U) / 8U];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
 
@@ -192,6 +200,96 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
     }
     return EFI_ABORTED;
 }
+static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    WINOS_ALT_BOOTSTRAP_ROOT_PAGE root;
+    WINOS_ALT_X64_EXTERNAL_TABLE_STORE external_store;
+    WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST build_request;
+    WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT build_result;
+    WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
+    WINOS_ALT_X64_FORBIDDEN_RANGE forbidden_ranges[2];
+
+    if (Load == NULL || Load->BootServices == NULL ||
+        Load->MappingRangeCount == 0 ||
+        Load->MappingRangeCount > WINOS_ALT_X64_MAX_MAPPING_RANGES ||
+        gBootstrapArena.AllocationPages == 0)
+        return EFI_INVALID_PARAMETER;
+
+    status = WinOSAltAllocateExternalTableStore(
+        Load->BootServices,
+        gCpuState.PhysicalAddressLimitExclusive,
+        &gBootstrapArena,
+        &Load->TableBudget,
+        gExternalTableInventory,
+        WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY,
+        &gExternalTableAllocation);
+    if (EFI_ERROR(status))
+        return status;
+
+    /* Reacquire one map snapshot containing both producer-owned extents. */
+    status = WinOSAltRefreshMemoryMap(Load);
+    if (EFI_ERROR(status))
+        return status;
+    if (!WinOSAltBootstrapArenaCoversMemoryMap(
+            &gBootstrapArena.Plan, &Load->MemoryMapSizing))
+        return EFI_COMPROMISED_DATA;
+    status = WinOSAltValidateBootstrapArenaMemoryMap(
+        (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        Load->InitialMapSize, Load->InitialDescriptorSize,
+        &gBootstrapArena);
+    if (EFI_ERROR(status))
+        return status;
+    status = WinOSAltValidateExternalTableStoreMemoryMap(
+        (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        Load->InitialMapSize, Load->InitialDescriptorSize,
+        &gBootstrapArena, &gExternalTableAllocation);
+    if (EFI_ERROR(status))
+        return status;
+
+    status = WinOSAltSelectProducerRootPage(&gBootstrapArena, &root);
+    if (EFI_ERROR(status))
+        return status;
+
+    external_store.Pages = gExternalTableInventory;
+    external_store.PageCount = gExternalTableAllocation.AllocationPages;
+
+    build_request.Arena = &gBootstrapArena;
+    build_request.Root = &root;
+    build_request.MappingRanges = Load->MappingRanges;
+    build_request.MappingRangeCount = Load->MappingRangeCount;
+    build_request.PhysicalAddressLimitExclusive =
+        gCpuState.PhysicalAddressLimitExclusive;
+    build_request.RecursiveIndex = WINOS_ALT_X64_RECURSIVE_INDEX;
+    build_request.ExternalStore = &external_store;
+
+    gFailureStage = L"producer page-table hierarchy construction";
+    if (WinOSAltBuildPageTableHierarchy(
+            &build_request, &build_result) != WINOS_ALT_X64_BUILD_OK)
+        return EFI_COMPROMISED_DATA;
+
+    forbidden_ranges[0].VirtualBase =
+        (UINT64)gTransitionStack.LowerGuardPhysicalBase;
+    forbidden_ranges[0].Length = WINOS_ALT_X64_PAGE_SIZE;
+    forbidden_ranges[1].VirtualBase =
+        (UINT64)gTransitionStack.UpperGuardPhysicalBase;
+    forbidden_ranges[1].Length = WINOS_ALT_X64_PAGE_SIZE;
+
+    verify_request.BuildRequest = &build_request;
+    verify_request.BuildResult = &build_result;
+    verify_request.ForbiddenRanges = forbidden_ranges;
+    verify_request.ForbiddenRangeCount = 2;
+    verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
+    verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
+
+    gFailureStage = L"independent producer page-table verification";
+    if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
+        WINOS_ALT_X64_VERIFY_OK)
+        return EFI_COMPROMISED_DATA;
+
+    return EFI_SUCCESS;
+}
+
 static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 {
     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
@@ -478,6 +576,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         gFailureStage = L"bootstrap arena allocation/bitmap coverage";
         status = WinOSAltAllocateAndVerifyBootstrapArena(load);
     }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"external table store/page-table build";
+        status = WinOSAltBuildAndVerifyPageTables(load);
+    }
 
     /*
      * The loaded PE allocation remains owned for the later mapping/handoff
@@ -526,6 +628,7 @@ EFI_STATUS EFIAPI UefiMain(
     gKernelLoad.ProducerMappingRangeCount = 0;
     WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
     gBootstrapArena = (WINOS_ALT_BOOTSTRAP_ARENA){ 0 };
+    gExternalTableAllocation = (WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION){ 0 };
     gKernelLoad.InitialMapSize = 0;
     gKernelLoad.InitialMapKey = 0;
     gKernelLoad.InitialDescriptorSize = 0;
@@ -573,6 +676,13 @@ EFI_STATUS EFIAPI UefiMain(
             &gKernelLoad.FileSize);
         if (!EFI_ERROR(status) && EFI_ERROR(release_status))
             status = release_status;
+    }
+
+    if (EFI_ERROR(status) && gExternalTableAllocation.AllocationPages != 0) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseExternalTableStore(
+            SystemTable->BootServices, FALSE, &gExternalTableAllocation);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
     }
 
     if (EFI_ERROR(status) && gBootstrapArena.AllocationPages != 0) {
