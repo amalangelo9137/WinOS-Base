@@ -103,9 +103,10 @@ int main(void)
         pd[2] == ((UINT64)pages[2].PhysicalAddress | 3ULL));
     CHECK("pt-leaf-has-exact-physical-address-and-flags",
         pt[0] == (0x200000ULL | range.LeafFlags));
-    CHECK("recursive-entry-points-to-root",
+    CHECK("recursive-entry-points-to-root-nx",
         root_table[WINOS_ALT_X64_RECURSIVE_INDEX] ==
-            ((UINT64)root.RootPhysicalAddress | 3ULL));
+            ((UINT64)root.RootPhysicalAddress | 3ULL |
+                WINOS_ALT_X64_PTE_NX));
 
     memset(&verify_request, 0, sizeof(verify_request));
     guard_range.VirtualBase = 0x401000;
@@ -175,6 +176,10 @@ int main(void)
             WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
     root_table[WINOS_ALT_X64_RECURSIVE_INDEX] =
         (UINT64)root.RootPhysicalAddress | 3ULL;
+    CHECK("verifier-rejects-executable-recursive-alias",
+        WinOSAltVerifyPageTableHierarchy(&verify_request) ==
+            WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY);
+    root_table[WINOS_ALT_X64_RECURSIVE_INDEX] |= WINOS_ALT_X64_PTE_NX;
 
     result.ExternalPagesConsumed++;
     CHECK("verifier-rejects-corrupt-build-accounting",
