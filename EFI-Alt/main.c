@@ -40,7 +40,8 @@ static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
-\nstatic UINT16 WinOSAltReadU16(const UINT8* Bytes)
+
+static UINT16 WinOSAltReadU16(const UINT8* Bytes)
 {
     return (UINT16)((UINT16)Bytes[0] | ((UINT16)Bytes[1] << 8));
 }
