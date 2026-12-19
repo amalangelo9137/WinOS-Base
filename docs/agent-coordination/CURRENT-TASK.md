@@ -1579,3 +1579,26 @@ Confirm the original EFI SHA-256 remains unchanged. QEMU must reach `WINOS_ALT_G
 
 
 
+
+## 11F-3M-3 — one-way post-EBS kernel PE entry transfer
+
+**Status: IMPLEMENTED — owner build and QEMU validation pending.**
+
+- Audited the live kernel PE entry: the configured PE entry is KernelMain, which forwards the four Microsoft x64 ABI arguments to KernelStartV2 without dereferencing boot-info.
+- Added a typed EFIAPI kernel-entry function pointer in EFI-Alt/main.c. No second assembly trampoline is needed; the compiler emits the normal Microsoft x64 call with the required home space and alignment.
+- Added pre-EBS envelope validation for the loaded PE entry address, selected identity-addressed PML4 root, boot-info page, exact 66-page dedicated-stack allocation, derived stack top, and recursive index 509.
+- After successful ExitBootServices only, EFI-Alt calls the loaded PE AddressOfEntryPoint with RCX=boot-info, RDX=producer root, R8=dedicated kernel-stack top, and R9=509. The call remains on the identity-mapped transition stack; KernelStartV2 owns CR3 activation and the later dedicated-stack switch.
+- Added WINOS_ALT_KERNEL_TRANSFER: BEGIN immediately before the call and WINOS_ALT_KERNEL_RETURNED_UNEXPECTEDLY if the specified non-returning kernel entry ever returns. No UEFI service, console, allocation, free, or separate CR3 write is introduced after EBS.
+- Updated docs/architecture/POST-EBS-EXECUTION-BOUNDARY-AUDIT.md with the implemented transfer and validation gate.
+
+**Owner action:** run:
+
+```bat
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+
+On success, capture the log from WINOS_ALT_EBS_SUCCESS onward. Acceptance requires the existing kernel boot/VMM verification, PMM/VMM initialization, memory-permission audit, framebuffer/graphics initialization, and final six-pixel completion marker. KM:ENTRY alone is not sufficient. If it fails, paste the complete post-EBS log. Do not run on physical hardware.
+
+**Next:** owner build/QEMU validation, then independent major-change review. Original EFI producer and protocol-v3 ABI remain unchanged; protocol-v4 stays validation-only.
