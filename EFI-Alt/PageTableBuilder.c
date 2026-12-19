@@ -161,6 +161,17 @@ WINOS_ALT_X64_BUILD_STATUS WinOSAltBuildPageTableHierarchy(
         budget.ExternalCapacityPages < budget.ExternalPagesRequired)
         return WINOS_ALT_X64_BUILD_INTERNAL_FAILURE;
 
+    if (Request->ExternalStore == NULL ||
+        Request->ExternalStore->PageCount < budget.ExternalPagesRequired ||
+        Request->ExternalStore->PageCount - budget.ExternalPagesRequired <
+            ((budget.ExternalPagesRequired + 3ULL) / 4ULL > 4ULL
+                ? (budget.ExternalPagesRequired + 3ULL) / 4ULL : 4ULL))
+        return WINOS_ALT_X64_BUILD_EXTERNAL_CAPACITY_MISMATCH;
+
+    budget.ExternalReservePages =
+        Request->ExternalStore->PageCount - budget.ExternalPagesRequired;
+    budget.ExternalCapacityPages = Request->ExternalStore->PageCount;
+
     build_status = WinOSAltValidateExternalStore(Request, &budget);
     if (build_status != WINOS_ALT_X64_BUILD_OK)
         return build_status;
