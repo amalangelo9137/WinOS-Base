@@ -58,5 +58,5 @@ echo Post-EBS diagnostic log: "%RUN_ROOT%\kernel-debug.log"
 echo After the VM halts, close QEMU and inspect that log for WINOS_ALT_EBS_SUCCESS.
 echo.
 
-"%QEMU%" -machine q35 -m 1024 -bios "%RUN_ROOT%\OVMF_X64.fd" -drive "format=raw,file=fat:rw:%RUN_DRIVE%" -boot order=c,menu=on -debugcon "file:%RUN_ROOT%\kernel-debug.log" -global isa-debugcon.iobase=0xe9
+"%QEMU%" -machine q35 -m 1024 -bios "%RUN_ROOT%\OVMF_X64.fd" -drive "format=raw,file=fat:rw:%RUN_DRIVE%" -boot order=c,menu=on -debugcon "file:%RUN_ROOT%\kernel-debug.log" -global isa-debugcon.iobase=0xe9 -serial "file:%RUN_ROOT%\kernel-serial.log"
 exit /b %errorlevel%
