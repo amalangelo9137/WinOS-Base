@@ -1,11 +1,17 @@
 #include <Uefi.h>
 #include <Library/BaseLib.h>
+#include <Protocol/LoadedImage.h>
 
 #include "CpuState.h"
 #include "KernelFile.h"
 #include "PeLoader.h"
 #include "TransitionStack.h"
 #include "X64PageTables.h"
+
+static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
+    0x5B1B31A1, 0x9562, 0x11D2,
+    { 0x8E, 0x3F, 0x00, 0xA0, 0xC9, 0x69, 0x72, 0x3B }
+};
 
 /* EDK-II application-entry glue metadata. */
 extern CONST UINT32 _gUefiDriverRevision = 0;
@@ -21,6 +27,9 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
     UINTN FileSize;
     WINOS_ALT_PE_LOADED_IMAGE LoadedImage;
     WINOS_ALT_PE_IMAGE_PLAN InspectionPlan;
+    WINOS_ALT_PE_IMAGE_PLAN ProducerInspectionPlan;
+    WINOS_ALT_X64_MAPPING_RANGE ProducerMappingRanges[WINOS_ALT_X64_MAX_MAPPING_RANGES];
+    UINTN ProducerMappingRangeCount;
     WINOS_ALT_X64_MAPPING_RANGE MappingRanges[WINOS_ALT_X64_MAX_MAPPING_RANGES];
     UINTN MappingRangeCount;
     WINOS_ALT_X64_TABLE_BUDGET TableBudget;
@@ -43,12 +52,49 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     volatile UINT8 stack_probe = 0;
     const UINT64 probe_address = (UINT64)(UINTN)&stack_probe;
     EFI_STATUS status;
+    EFI_LOADED_IMAGE_PROTOCOL* producer_image = NULL;
+    size_t producer_mapping_count = 0;
 
     if (load == NULL || load->BootServices == NULL ||
         load->ImageHandle == NULL ||
         probe_address < gTransitionStack.UsablePhysicalBase ||
         probe_address >= gTransitionStack.UsableTop)
         return EFI_COMPROMISED_DATA;
+
+    status = load->BootServices->HandleProtocol(
+        load->ImageHandle,
+        &gWinOSAltLoadedImageProtocolGuid,
+        (VOID**)&producer_image);
+    if (EFI_ERROR(status))
+        return status;
+    if (producer_image == NULL || producer_image->ImageBase == NULL ||
+        producer_image->ImageSize == 0 ||
+        producer_image->ImageSize > (UINT64)(~(UINTN)0))
+        return EFI_COMPROMISED_DATA;
+
+    {
+        WINOS_ALT_PE_RESULT producer_result = WinOSAltPeInspectLoadedImage(
+            (const UINT8*)producer_image->ImageBase,
+            (size_t)producer_image->ImageSize,
+            &load->ProducerInspectionPlan);
+        if (producer_result != WINOS_ALT_PE_OK ||
+            load->ProducerInspectionPlan.SizeOfImage > producer_image->ImageSize)
+            return EFI_COMPROMISED_DATA;
+
+        producer_result = WinOSAltPeBuildMappingRanges(
+            &load->ProducerInspectionPlan,
+            (UINT64)(UINTN)producer_image->ImageBase,
+            (UINT64)(UINTN)producer_image->ImageBase,
+            load->ProducerMappingRanges,
+            WINOS_ALT_X64_MAX_MAPPING_RANGES,
+            &producer_mapping_count);
+        if (producer_result != WINOS_ALT_PE_OK ||
+            producer_mapping_count == 0 ||
+            producer_mapping_count > WINOS_ALT_X64_MAX_MAPPING_RANGES)
+            return EFI_COMPROMISED_DATA;
+
+        load->ProducerMappingRangeCount = (UINTN)producer_mapping_count;
+    }
 
     status = WinOSAltReadKernelFile(
         load->BootServices,
@@ -97,12 +143,31 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                 &mapping_count);
 
             /*
+             * Retain the producer's own loaded code/data as well as the
+             * kernel image. The new CR3 must not strand this continuation
+             * before it transfers control to the kernel entry point.
+             */
+            if (pe_result != WINOS_ALT_PE_OK || mapping_count == 0 ||
+                load->ProducerMappingRangeCount == 0 ||
+                load->ProducerMappingRangeCount >
+                    WINOS_ALT_X64_MAX_MAPPING_RANGES - mapping_count) {
+                status = EFI_COMPROMISED_DATA;
+            } else {
+                UINTN producer_index;
+                for (producer_index = 0;
+                     producer_index < load->ProducerMappingRangeCount;
+                     ++producer_index) {
+                    load->MappingRanges[mapping_count++] =
+                        load->ProducerMappingRanges[producer_index];
+                }
+            }
+
+            /*
              * The producer must remain executable on its owned transition
              * stack after any future CR3 switch. Add the complete usable
              * stack as identity-mapped RW/NX; guard pages remain absent.
              */
-            if (pe_result != WINOS_ALT_PE_OK || mapping_count == 0 ||
-                mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
+            if (EFI_ERROR(status) || mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
                 gTransitionStack.UsablePhysicalBase == 0 ||
                 (gTransitionStack.UsablePhysicalBase &
                     (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
@@ -151,11 +216,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-3C checkpoint:
- * discover/load KERNEL, independently inspect its PE metadata, validate the
- * loaded allocation descriptor, derive identity-mapped PE ranges, add the guarded transition stack's usable
- * RW/NX range, and analyze the combined x64 page-table budget. No page tables
- * are written and no handoff occurs.
+ * 11F-3E checkpoint:
+ * inspect the loaded producer image and kernel PE independently, derive
+ * identity-mapped section-permission ranges for both, add the transition
+ * stack's usable RW/NX range, and analyze the combined x64 table budget.
+ * No page tables are written and no handoff occurs.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
@@ -178,6 +243,7 @@ EFI_STATUS EFIAPI UefiMain(
     gKernelLoad.FileBytes = NULL;
     gKernelLoad.FileSize = 0;
     gKernelLoad.MappingRangeCount = 0;
+    gKernelLoad.ProducerMappingRangeCount = 0;
 
     status = WinOSAltAllocateTransitionStack(
         SystemTable->BootServices,
@@ -227,11 +293,11 @@ EFI_STATUS EFIAPI UefiMain(
         if (EFI_ERROR(status)) {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PE/STACK MAPPING PLAN FAILED\r\n");
+                L"WinOS-AltEFI: PRODUCER/KERNEL/STACK MAPPING PLAN FAILED\r\n");
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PE + TRANSITION STACK MAPPING PLAN READY\r\n");
+                L"WinOS-AltEFI: PRODUCER + KERNEL + STACK MAPPING PLAN READY\r\n");
         }
     }
 
