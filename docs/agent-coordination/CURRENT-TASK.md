@@ -1492,3 +1492,29 @@ Verify the default EFI SHA-256 remains unchanged. In the disposable QEMU/OVMF lo
   2. Run `Tests\\HandoffResourcesValidation\\Run-HandoffResourcesValidation.cmd Release`.
   3. Run `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`.
   4. Report `pass` or `failed`.
+
+
+## 11F-3L-4 — bootstrap arena and protocol-v3 handoff mapping inventory
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Moved the four protocol-v3 handoff allocations ahead of bootstrap-arena sizing so their actual identity addresses and extents are present in the mapping inventory before page-table capacity is selected.
+- Added identity RW/NX mappings for boot info, x86-64 architecture state, final WinOS memory-map storage, and the dedicated kernel stack's 64 usable pages. Both kernel-stack guard pages remain unmapped.
+- Added one identity RW/NX mapping covering the complete bootstrap arena, including bitmap backing and the page-table pool/root. External page-table storage remains a separate allocation and is intentionally not added as an ordinary leaf mapping.
+- Re-analyzes the full mapping inventory after the arena allocation, then checks the analyzed clone requirement fits the reserved bootstrap pool before building.
+- Added a bounded 64-page extra reserve to both the bootstrap pool and external page-table store to absorb the additional handoff/arena mapping hierarchy. The external store still must provide at least the analyzer's required pages plus the greater of 25% or four pages. The builder and independent verifier now record and validate the actual allocated reserve rather than assuming the minimum-only capacity.
+- Expanded independent verifier forbidden ranges to cover both transition-stack guards and both dedicated kernel-stack guards.
+- Added a per-snapshot capacity gate proving the allocated final WinOS memory-map storage can hold every descriptor in the exact EFI snapshot, including EBS retries.
+- Extended `PageTableBuilderValidation` to exercise an overprovisioned external table store and verify the additional pages remain unused reserve.
+- No framebuffer mapping/descriptor, metadata population, CR3 switch, or kernel entry is included.
+
+**Owner validation:** run:
+```bat
+Tests\PageTableBuilderValidation\Run-PageTableBuilderValidation.cmd
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+The validation runner must pass in Debug and Release. Confirm the default EFI SHA-256 is unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+
+**Next:** 11F-3L-5 — populate the protocol-v3 boot-info and architecture-state records, convert the exact EFI descriptor snapshot into the final WinOS memory-map array, and validate every handoff field against the mapped resources. Framebuffer policy remains a separate later slice; CR3 activation and kernel entry remain blocked.
