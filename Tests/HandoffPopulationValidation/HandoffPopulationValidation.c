@@ -90,6 +90,7 @@ int main(void)
     WINOS_MEMORY_REGION regions[16];
     WINOS_BOOT_INFO boot_info;
     WINOS_BOOT_X86_64_STATE architecture;
+    WINOS_ALT_GOP_SNAPSHOT framebuffer;
     UINTN region_count = 0;
     EFI_STATUS status;
 
@@ -98,6 +99,14 @@ int main(void)
     memset(&boot_info, 0xCC, sizeof(boot_info));
     memset(&architecture, 0xCC, sizeof(architecture));
     InitializeInputs(&arena, &root, &transition, &resources);
+    memset(&framebuffer, 0, sizeof(framebuffer));
+    framebuffer.PhysicalBase = 0x05000000ULL;
+    framebuffer.Size = 4096ULL;
+    framebuffer.Width = 32;
+    framebuffer.Height = 32;
+    framebuffer.PixelsPerScanLine = 32;
+    framebuffer.PixelFormat = PixelBlueGreenRedReserved8BitPerColor;
+    framebuffer.Valid = TRUE;
 
     InitializeDescriptor(&map[0], EfiConventionalMemory, 0x01000000ULL, 2);
     InitializeDescriptor(&map[1], EfiBootServicesCode, 0x02000000ULL, 1);
@@ -112,7 +121,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("accepts a valid exact EFI memory-map snapshot", status == EFI_SUCCESS);
     CHECK("publishes nine translated memory regions", region_count == 9);
@@ -150,11 +159,21 @@ int main(void)
     CHECK("publishes architecture-state reference",
         boot_info.ArchitectureDataAddress == resources.ArchitectureState.PhysicalBase &&
         boot_info.ArchitectureDataSize == (UINT32)sizeof(WINOS_BOOT_X86_64_STATE));
-    CHECK("leaves framebuffer unavailable and zeroed",
-        boot_info.Framebuffer.Flags == 0 &&
-        boot_info.Framebuffer.PhysicalAddress == 0 &&
-        boot_info.Framebuffer.VirtualAddress == 0 &&
-        boot_info.Framebuffer.Size == 0);
+    CHECK("publishes framebuffer physical/virtual extent and mode",
+        boot_info.Framebuffer.PhysicalAddress == framebuffer.PhysicalBase &&
+        boot_info.Framebuffer.VirtualAddress == framebuffer.PhysicalBase &&
+        boot_info.Framebuffer.Size == framebuffer.Size &&
+        boot_info.Framebuffer.Width == framebuffer.Width &&
+        boot_info.Framebuffer.Height == framebuffer.Height &&
+        boot_info.Framebuffer.PixelsPerScanLine == framebuffer.PixelsPerScanLine &&
+        boot_info.Framebuffer.PixelFormat == WINOS_PIXEL_FORMAT_BGR_RESERVED_8);
+    CHECK("publishes required framebuffer flags and pixel masks",
+        boot_info.Framebuffer.Flags == (WINOS_FRAMEBUFFER_PRESENT |
+            WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) &&
+        boot_info.Framebuffer.RedMask == framebuffer.RedMask &&
+        boot_info.Framebuffer.GreenMask == framebuffer.GreenMask &&
+        boot_info.Framebuffer.BlueMask == framebuffer.BlueMask &&
+        boot_info.Framebuffer.ReservedMask == framebuffer.ReservedMask);
     CHECK("publishes x64 root, transition stack, and kernel stack",
         architecture.PageTableRootPhysicalAddress == root.RootPhysicalAddress &&
         architecture.PageTableRootVirtualAddress == root.RootVirtualAddress &&
@@ -169,7 +188,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR) - 1,
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects undersized descriptor stride and clears output count",
         status == EFI_INVALID_PARAMETER && region_count == 0);
@@ -177,7 +196,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map) - 1, sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects a truncated descriptor array", status == EFI_COMPROMISED_DATA);
 
@@ -185,7 +204,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects overlapping EFI descriptors", status == EFI_COMPROMISED_DATA);
     InitializeDescriptor(&map[1], EfiBootServicesCode, 0x02000000ULL, 1);
@@ -195,7 +214,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects insufficient allocated memory-map capacity", status == EFI_OUT_OF_RESOURCES);
     resources.MemoryMapDescriptorCapacity = 16;
@@ -204,7 +223,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 5, &boot_info, &architecture, &region_count);
     CHECK("rejects insufficient caller output capacity", status == EFI_OUT_OF_RESOURCES);
 
@@ -212,7 +231,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects a root page outside the selected pool root slot", status == EFI_INVALID_PARAMETER);
     root.RootPhysicalAddress -= 4096ULL;
@@ -221,7 +240,7 @@ int main(void)
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
-        &arena, &root, &transition, &resources,
+        &arena, &root, &transition, &resources, &framebuffer,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("rejects an invalid producer transition-stack extent", status == EFI_INVALID_PARAMETER);
 
