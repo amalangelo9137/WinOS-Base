@@ -83,6 +83,7 @@ static EFI_STATUS gSnapshotFailureStatus = EFI_SUCCESS;
 static UINTN gSnapshotDescriptorCount = 0;
 static UINTN gSnapshotDescriptorCapacity = 0;
 static UINT64 gSnapshotUncoveredAddress = 0;
+static VOID WinOSAltWriteDebugHex(const CHAR8* Label, UINT64 Value);
 static const VOID* gSnapshotMemoryMap = NULL;
 static UINTN gSnapshotDescriptorSize = 0;
 
