@@ -1163,6 +1163,17 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
             gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
             return EFI_COMPROMISED_DATA;
         }
+        gSnapshotFailureStage = "V3_HANDOFF_CONSISTENCY";
+        status = WinOSAltValidatePopulatedProtocolV3Handoff(
+            MemoryMap, MemoryMapSize, DescriptorSize, DescriptorVersion,
+            &gBootstrapArena, &gPageTableRoot, &gTransitionStack,
+            &gHandoffResources, &gFramebufferSnapshot, regions,
+            region_count, boot_info, architecture_state);
+        if (EFI_ERROR(status)) {
+            gSnapshotFailureStatus = status;
+            return status;
+        }
+
         gSnapshotFailureStage = "HANDOFF_MAPPING_INVENTORY";
         if (!WinOSAltValidateHandoffMappingInventory(load)) {
             gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
