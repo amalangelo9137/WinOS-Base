@@ -202,6 +202,7 @@ namespace
 			(recursive_entry & (PreVmmPresent | PreVmmWritable)) !=
 			(PreVmmPresent | PreVmmWritable) ||
 			(recursive_entry & (PreVmmUser | PreVmmLargePage)) != 0 ||
+			(recursive_entry & PreVmmNoExecute) == 0 ||
 			(recursive_entry & PreVmmAddressMask) != root_physical)
 			return false;
 
@@ -727,11 +728,11 @@ namespace
 
 				ResetSyntheticPreVmmTables();
 				SyntheticPreVmmTables.Root[SyntheticRecursiveIndex] &=
-					~PreVmmNoExecute;
-				Check("accept-producer-recursive-root-parent-flags",
-					PreVmmTranslatePageWithReader(SyntheticVirtualPage,
-						SyntheticRootPhysical, SyntheticRecursiveIndex,
-						SyntheticPhysicalLimit, reader, &info));
+                    ~PreVmmNoExecute;
+                Check("reject-executable-recursive-root-alias",
+                    !PreVmmTranslatePageWithReader(SyntheticVirtualPage,
+                        SyntheticRootPhysical, SyntheticRecursiveIndex,
+                        SyntheticPhysicalLimit, reader, &info));
 
 				ResetSyntheticPreVmmTables();
 				SyntheticPreVmmTables.Root[
