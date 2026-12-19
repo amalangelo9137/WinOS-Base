@@ -355,6 +355,38 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     return EFI_SUCCESS;
 }
 
+static EFI_STATUS WinOSAltAllocateProtocolHandoffResources(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    WINOS_ALT_HANDOFF_LAYOUT layout;
+    WINOS_ALT_HANDOFF_FORBIDDEN_RANGE forbidden[6];
+    if (Load == NULL || !Load->InitialMapBuffer.Active.Owned ||
+        Load->InitialMapBuffer.Active.DescriptorSize == 0 ||
+        Load->LoadedImage.AllocationPages == 0 || Load->ProducerImagePages == 0 ||
+        gBootstrapArena.AllocationPages == 0 ||
+        gExternalTableAllocation.AllocationPages == 0)
+        return EFI_INVALID_PARAMETER;
+    if (!WinOSAltPlanHandoffLayout(
+            Load->InitialMapBuffer.Active.CapacityBytes,
+            Load->InitialMapBuffer.Active.DescriptorSize, &layout))
+        return EFI_COMPROMISED_DATA;
+    forbidden[0].PhysicalBase = Load->InitialMapBuffer.Active.PhysicalBase;
+    forbidden[0].AllocationPages = Load->InitialMapBuffer.Active.AllocationPages;
+    forbidden[1].PhysicalBase = gTransitionStack.AllocationBase;
+    forbidden[1].AllocationPages = gTransitionStack.AllocationPages;
+    forbidden[2].PhysicalBase = Load->LoadedImage.AllocationBase;
+    forbidden[2].AllocationPages = Load->LoadedImage.AllocationPages;
+    forbidden[3].PhysicalBase = Load->ProducerImageBase;
+    forbidden[3].AllocationPages = Load->ProducerImagePages;
+    forbidden[4].PhysicalBase = gBootstrapArena.PhysicalBase;
+    forbidden[4].AllocationPages = gBootstrapArena.AllocationPages;
+    forbidden[5].PhysicalBase = gExternalTableAllocation.PhysicalBase;
+    forbidden[5].AllocationPages = gExternalTableAllocation.AllocationPages;
+    return WinOSAltAllocateHandoffResources(
+        Load->BootServices, gCpuState.PhysicalAddressLimitExclusive,
+        &layout, forbidden, 6, &gHandoffResources);
+}
+
 static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
@@ -420,6 +452,18 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     owned_ranges[3].PhysicalBase = Load->ProducerImageBase;
     owned_ranges[3].AllocationPages = Load->ProducerImagePages;
     owned_ranges[3].ExpectedType = EfiLoaderCode;
+    owned_ranges[4].PhysicalBase = gHandoffResources.BootInfo.PhysicalBase;
+    owned_ranges[4].AllocationPages = gHandoffResources.BootInfo.AllocationPages;
+    owned_ranges[4].ExpectedType = EfiLoaderData;
+    owned_ranges[5].PhysicalBase = gHandoffResources.ArchitectureState.PhysicalBase;
+    owned_ranges[5].AllocationPages = gHandoffResources.ArchitectureState.AllocationPages;
+    owned_ranges[5].ExpectedType = EfiLoaderData;
+    owned_ranges[6].PhysicalBase = gHandoffResources.MemoryMap.PhysicalBase;
+    owned_ranges[6].AllocationPages = gHandoffResources.MemoryMap.AllocationPages;
+    owned_ranges[6].ExpectedType = EfiLoaderData;
+    owned_ranges[7].PhysicalBase = gHandoffResources.KernelStack.PhysicalBase;
+    owned_ranges[7].AllocationPages = gHandoffResources.KernelStack.AllocationPages;
+    owned_ranges[7].ExpectedType = EfiLoaderData;
 
     status = WinOSAltValidateFinalMemoryMapOwnedRanges(
         (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
@@ -486,6 +530,18 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     owned_ranges[3].PhysicalBase = load->ProducerImageBase;
     owned_ranges[3].AllocationPages = load->ProducerImagePages;
     owned_ranges[3].ExpectedType = EfiLoaderCode;
+    owned_ranges[4].PhysicalBase = gHandoffResources.BootInfo.PhysicalBase;
+    owned_ranges[4].AllocationPages = gHandoffResources.BootInfo.AllocationPages;
+    owned_ranges[4].ExpectedType = EfiLoaderData;
+    owned_ranges[5].PhysicalBase = gHandoffResources.ArchitectureState.PhysicalBase;
+    owned_ranges[5].AllocationPages = gHandoffResources.ArchitectureState.AllocationPages;
+    owned_ranges[5].ExpectedType = EfiLoaderData;
+    owned_ranges[6].PhysicalBase = gHandoffResources.MemoryMap.PhysicalBase;
+    owned_ranges[6].AllocationPages = gHandoffResources.MemoryMap.AllocationPages;
+    owned_ranges[6].ExpectedType = EfiLoaderData;
+    owned_ranges[7].PhysicalBase = gHandoffResources.KernelStack.PhysicalBase;
+    owned_ranges[7].AllocationPages = gHandoffResources.KernelStack.AllocationPages;
+    owned_ranges[7].ExpectedType = EfiLoaderData;
 
     status = WinOSAltValidateFinalMemoryMapOwnedRanges(
         MemoryMap, MemoryMapSize, DescriptorSize,
@@ -804,6 +860,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         gFailureStage = L"external table store/page-table build";
         status = WinOSAltBuildAndVerifyPageTables(load);
     }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"protocol-v3 handoff resource allocation";
+        status = WinOSAltAllocateProtocolHandoffResources(load);
+    }
 
     /*
      * The loaded PE allocation remains owned for the later mapping/handoff
@@ -907,6 +967,7 @@ EFI_STATUS EFIAPI UefiMain(
     WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
     gBootstrapArena = (WINOS_ALT_BOOTSTRAP_ARENA){ 0 };
     gExternalTableAllocation = (WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION){ 0 };
+    gHandoffResources = (WINOS_ALT_HANDOFF_RESOURCES){ 0 };
     gKernelLoad.InitialMapSize = 0;
     gKernelLoad.InitialMapKey = 0;
     gKernelLoad.InitialDescriptorSize = 0;
@@ -969,6 +1030,17 @@ EFI_STATUS EFIAPI UefiMain(
             &gKernelLoad.FileSize);
         if (!EFI_ERROR(status) && EFI_ERROR(release_status))
             status = release_status;
+    }
+
+    if (EFI_ERROR(status) &&
+        (gHandoffResources.BootInfo.Owned ||
+         gHandoffResources.ArchitectureState.Owned ||
+         gHandoffResources.MemoryMap.Owned ||
+         gHandoffResources.KernelStack.Owned)) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseHandoffResources(
+            SystemTable->BootServices, &gHandoffResources);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
     }
 
     if (EFI_ERROR(status) && gExternalTableAllocation.AllocationPages != 0) {
