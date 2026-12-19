@@ -11,10 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.c">
-      <AssemblerOutput>AssemblyAndSourceCode</AssemblerOutput>
-      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
-    </ClCompile>
+    <ClCompile Include="main.c" />
     <ClCompile Include="CpuState.c" />
     <ClCompile Include="CrtMemory.c" />
     <ClCompile Include="TransitionStack.c" />
