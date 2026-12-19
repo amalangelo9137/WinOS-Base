@@ -1259,14 +1259,26 @@ namespace
 		uint64_t physical_limit,
 		uint64_t current_stack_address,
 		const PRE_VMM_PAGE_TABLE_READER& page_table_reader,
-		const PRE_VMM_METADATA_READER& metadata_reader)
+		const PRE_VMM_METADATA_READER& metadata_reader,
+		bool emit_diagnostics = false)
 	{
+		auto Reject = [emit_diagnostics](const char* reason)
+			{
+				if (emit_diagnostics)
+				{
+					DebugPortWrite("KM:HANDOFF:REJECT:");
+					DebugPortWrite(reason);
+					DebugPortWrite("\\n");
+				}
+				return Reject("reader-or-boot-info-backing");
+			};
+
 		if (page_table_reader.ReadEntry == nullptr ||
 			metadata_reader.ReadMetadata == nullptr ||
 			!PreVmmValidateBootInfoBackingWithReader(
 				boot_info_address, sizeof(WINOS_BOOT_INFO), root_physical,
 				recursive_index, physical_limit, page_table_reader))
-			return false;
+			return Reject("boot-info-read");
 
 		_ReadBarrier();
 		_mm_lfence();
@@ -1274,7 +1286,7 @@ namespace
 		WINOS_BOOT_INFO boot_info{};
 		if (!metadata_reader.ReadMetadata(metadata_reader.Context,
 			boot_info_address, &boot_info, sizeof(boot_info)))
-			return false;
+			return Reject("boot-info-header");
 
 		if (boot_info.Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
 			boot_info.Version != WINOS_BOOT_PROTOCOL_VERSION ||
@@ -1283,7 +1295,7 @@ namespace
 			boot_info.Flags != 0 || boot_info.Reserved != 0 ||
 			boot_info.ArchitectureDataSize <
 			sizeof(WINOS_BOOT_X86_64_STATE))
-			return false;
+			return Reject("architecture-state-backing");
 
 		if (!PreVmmValidateIdentityRangeWithReader(
 			boot_info.ArchitectureDataAddress,
@@ -1291,7 +1303,7 @@ namespace
 			alignof(WINOS_BOOT_X86_64_STATE), root_physical,
 			recursive_index, physical_limit, page_table_reader,
 			true, true))
-			return false;
+			return Reject("architecture-state-read");
 
 		_ReadBarrier();
 		_mm_lfence();
@@ -1299,7 +1311,7 @@ namespace
 		WINOS_BOOT_X86_64_STATE state{};
 		if (!metadata_reader.ReadMetadata(metadata_reader.Context,
 			boot_info.ArchitectureDataAddress, &state, sizeof(state)))
-			return false;
+			return Reject("architecture-state-fields");
 
 		if (state.Flags != 0 ||
 			state.PageTableRootPhysicalAddress != root_physical ||
@@ -1316,7 +1328,7 @@ namespace
 			(state.StackBase & PreVmmPageMask) != 0 ||
 			(state.StackSize & PreVmmPageMask) != 0 ||
 			state.StackBase > UINT64_MAX - state.StackSize)
-			return false;
+			return Reject("transition-or-kernel-stack-mapping");
 
 		if (!PreVmmValidateIdentityRangeWithReader(
 			state.StackBase, state.StackSize, PreVmmPageSize,
@@ -1326,11 +1338,11 @@ namespace
 				state.KernelStackBase, state.KernelStackSize,
 				PreVmmPageSize, root_physical, recursive_index,
 				physical_limit, page_table_reader, true, true))
-			return false;
+			return Reject("current-transition-stack-range");
 
 		if (current_stack_address < state.StackBase ||
 			current_stack_address >= state.StackBase + state.StackSize)
-			return false;
+			return Reject("bootstrap-arena-layout-or-mapping");
 
 		const WINOS_BOOTSTRAP_MEMORY& arena = boot_info.BootstrapMemory;
 		WinOS::Memory::BootstrapMemoryLayout arena_layout{};
@@ -1343,13 +1355,13 @@ namespace
 				arena.VirtualAddress, arena.Size, PreVmmPageSize,
 				root_physical, recursive_index, physical_limit,
 				page_table_reader, true, true))
-			return false;
+			return Reject("memory-map-backing");
 
 		if (!PreVmmValidateMemoryMapBackingWithReader(
 			boot_info.MemoryMapAddress, boot_info.MemoryMapCount,
 			boot_info.MemoryMapEntrySize, root_physical,
 			recursive_index, physical_limit, page_table_reader))
-			return false;
+			return Reject("framebuffer-policy-or-mapping");
 
 		const WINOS_FRAMEBUFFER& framebuffer = boot_info.Framebuffer;
 		if ((framebuffer.Flags & WINOS_FRAMEBUFFER_PRESENT) == 0 ||
@@ -1361,11 +1373,11 @@ namespace
 				framebuffer.VirtualAddress, framebuffer.Size, 1,
 				root_physical, recursive_index, physical_limit,
 				page_table_reader, true, true, true))
-			return false;
+			return Reject("memory-map-size-overflow");
 
 		if (boot_info.MemoryMapCount >
 			UINT64_MAX / boot_info.MemoryMapEntrySize)
-			return false;
+			return Reject("handoff-range-overlap");
 		const uint64_t memory_map_bytes =
 			boot_info.MemoryMapCount * boot_info.MemoryMapEntrySize;
 		const BOOT_HANDOFF_RANGE owned_ranges[] =
@@ -1830,7 +1842,10 @@ namespace
 		uint64_t physical_limit)
 	{
 		if ((__readcr3() & PreVmmAddressMask) != root_physical)
+		{
+			DebugPortWrite("KM:HANDOFF:REJECT:cr3-root-mismatch\\n");
 			return false;
+		}
 
 		uint64_t root_context = root_physical;
 		const PRE_VMM_PAGE_TABLE_READER page_table_reader{
@@ -1844,7 +1859,7 @@ namespace
 		return PreVmmVerifyBootHandoffWithReaders(
 			reinterpret_cast<uint64_t>(boot_info), root_physical,
 			kernel_stack_top, recursive_index, physical_limit,
-			current_stack_address, page_table_reader, metadata_reader);
+			current_stack_address, page_table_reader, metadata_reader, true);
 	}
 
 	bool ValidateBootTransitionInputs(
