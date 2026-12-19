@@ -184,6 +184,7 @@ int main(void)
     InitializeDescriptor(&map[1], EfiBootServicesCode, 0x02000000ULL, 1);
 
     resources.MemoryMapDescriptorCapacity = 5;
+    resources.MemoryMapBytes = 5U * sizeof(WINOS_MEMORY_REGION);
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
         EFI_MEMORY_DESCRIPTOR_VERSION,
