@@ -1449,7 +1449,36 @@ Both configurations must report zero failures. No QEMU run is required for this 
 
 ## 11F-3L-2 — UEFI handoff-resource allocation and cleanup wrapper
 
+**Status: CLOSED — owner-validated.**
+
+- Added `EFI-Alt/HandoffResources.h/.c`.
+- Allocates four distinct contiguous `EfiLoaderData` extents: one boot-info page, one x86-64 architecture-state page, final `WINOS_MEMORY_REGION` storage sized from the planned EFI descriptor capacity, and a 66-page dedicated kernel stack (64 usable pages plus one guard reservation at each end).
+- Uses `AllocateMaxAddress` with the inclusive upper bound derived from the validated exclusive CPU physical-address limit, then independently checks the complete returned extent against that limit and the lower canonical boundary.
+- Clears allocations before use. Records exact ownership for every successful allocation. If firmware returns an invalid extent and rollback fails, ownership metadata is retained. Multi-allocation failure cleanup attempts every owned range and preserves any range whose `FreePages` call fails.
+- Validates exact metadata/stack allocation shapes, arithmetic bounds, pairwise disjointness, and separation from caller-supplied existing producer allocations.
+- Added `Tests/HandoffResourcesValidation` for range validation, forbidden overlap, exact guarded-stack shape, memory-map storage capacity, and failed/successful cleanup ownership semantics.
+- Owner reported Debug/Release harnesses and EFI-Alt Debug/Release builds passed.
+
+## 11F-3L-3 — final memory-map ownership integration
+
 **Status: IMPLEMENTED — owner validation pending.**
+
+- EFI-Alt now allocates the four protocol-v3 handoff resources after the current producer page-table hierarchy has been built and verified, while still before the final no-grow memory-map snapshot.
+- Allocation planning uses the owned EFI memory-map buffer capacity and descriptor stride. The new extents are checked against the map buffer, transition stack, kernel PE, producer PE, bootstrap arena, and external page-table store before allocation is accepted.
+- Expanded the final preparation snapshot and every live EBS/retry snapshot to require exact typed descriptor coverage for all eight separately owned allocations: map buffer, transition stack, kernel image, producer image, boot info, architecture state, final WinOS memory-map storage, and dedicated kernel stack.
+- Existing final-map validation also enforces pairwise disjointness and separation from the bootstrap arena and external table store. The handoff-resource validator is rerun in the EBS snapshot callback.
+- Pre-EBS error cleanup releases the new allocations and preserves failure-atomic ownership behavior. The new resources are not yet added to the page-table mapping plan or populated with protocol-v3 metadata.
+- No CR3 switch, kernel entry, or framebuffer policy change is included.
+
+**Owner validation:** run:
+```bat
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+Verify the default EFI SHA-256 remains unchanged. In the disposable QEMU/OVMF log, confirm the existing `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` marker. Do not run on physical hardware. Reply `pass` or `failed`.
+
+**Next:** 11F-3L-4 — add the bootstrap arena and handoff resources to the mapping inventory, retaining unmapped guard pages. Protocol-v3 metadata population and framebuffer availability remain later tasks.
 
 - Added `EFI-Alt/HandoffResources.h/.c`.
 - Allocates four distinct contiguous `EfiLoaderData` extents: one boot-info page, one x86-64 architecture-state page, final `WINOS_MEMORY_REGION` storage sized from the planned EFI descriptor capacity, and a 66-page dedicated kernel stack (64 usable pages plus one guard reservation at each end).
