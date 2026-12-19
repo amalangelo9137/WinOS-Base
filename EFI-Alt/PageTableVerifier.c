@@ -3,6 +3,7 @@
 #define VERIFY_ADDRESS_MASK 0x000FFFFFFFFFF000ULL
 #define VERIFY_LOWER_LIMIT  0x0000800000000000ULL
 #define VERIFY_PARENT_FLAGS (WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE)
+#define VERIFY_RECURSIVE_FLAGS (VERIFY_PARENT_FLAGS | WINOS_ALT_X64_PTE_NX)
 
 static BOOLEAN VerifyAddNoOverflow(UINT64 A, UINT64 B, UINT64* End)
 {
@@ -249,7 +250,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
 
     root = (UINT64*)(UINTN)build->Root->RootVirtualAddress;
     if (root[build->RecursiveIndex] !=
-        ((UINT64)build->Root->RootPhysicalAddress | VERIFY_PARENT_FLAGS))
+        ((UINT64)build->Root->RootPhysicalAddress | VERIFY_RECURSIVE_FLAGS))
         return WINOS_ALT_X64_VERIFY_INVALID_HIERARCHY;
 
     /* Independent full-tree traversal: every present leaf must be requested. */
