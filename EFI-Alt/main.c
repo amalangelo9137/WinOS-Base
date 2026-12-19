@@ -19,6 +19,8 @@
 #include "PageTableVerifier.h"
 #include "FinalMemoryMap.h"
 #include "EbsOrchestration.h"
+#include "HandoffLayout.h"
+#include "HandoffResources.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -58,6 +60,7 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
 /* These records must outlive UefiMain's firmware-stack frame. */
 static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
+static WINOS_ALT_HANDOFF_RESOURCES gHandoffResources;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 #define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
 static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gExternalTableAllocation;
@@ -358,7 +361,7 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     EFI_STATUS status;
     UINTN map_size, map_key = 0, descriptor_size;
     UINT32 descriptor_version = 0;
-    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[4];
+    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[8];
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
 
     if (Load == NULL || Load->BootServices == NULL ||
