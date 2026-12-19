@@ -490,6 +490,13 @@ EFI_STATUS EFIAPI UefiMain(
             status = release_status;
     }
 
+    if (EFI_ERROR(status) && gKernelLoad.InitialMapBuffer.Active.Owned) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseMapBufferAllocation(
+            SystemTable->BootServices, &gKernelLoad.InitialMapBuffer);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+
     /* Firmware console I/O stays on the original firmware stack. */
     if (SystemTable->ConOut != NULL &&
         SystemTable->ConOut->OutputString != NULL) {
