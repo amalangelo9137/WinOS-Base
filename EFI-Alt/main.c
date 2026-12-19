@@ -2,6 +2,7 @@
 #include <Library/BaseLib.h>
 #include <Library/UefiLib.h>
 #include <Protocol/LoadedImage.h>
+#include <intrin.h>
 
 #include "CpuState.h"
 #include "KernelFile.h"
@@ -69,6 +70,17 @@ static WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT gPageTableBuildResult;
 static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[2];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
+
+static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
+{
+    if (Text == NULL)
+        return;
+
+    while (*Text != '\0') {
+        __outbyte(0x00E9U, (unsigned char)*Text);
+        ++Text;
+    }
+}
 
 #define WINOS_ALT_STACK_WATERMARK_PATTERN 0xA5U
 #define WINOS_ALT_STACK_MAX_MEASURED_USE (128ULL * 1024ULL)
@@ -839,8 +851,17 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
          * to UefiMain: its firmware stack and cleanup/console path are no
          * longer part of the permitted execution environment.
          */
-        if (result.State.Attempted)
+        if (result.State.Attempted) {
+            if (status == EFI_SUCCESS &&
+                result.State.Outcome == WinOSAltEbsOutcomeExited) {
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED\\r\\n");
+            } else {
+                WinOSAltWriteDebugCon(
+                    "WINOS_ALT_EBS_TERMINAL_FAILURE\\r\\n");
+            }
             CpuDeadLoop();
+        }
     }
 
     return status;
