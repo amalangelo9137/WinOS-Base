@@ -530,15 +530,14 @@ static EFI_STATUS WinOSAltAppendBootstrapArenaMapping(
         Load, gBootstrapArena.PhysicalBase, gBootstrapArena.Plan.TotalSize);
 }
 
-static BOOLEAN WinOSAltHasExactIdentityRwNxMapping(
+static BOOLEAN WinOSAltHasExactIdentityMapping(
     const WINOS_ALT_KERNEL_LOAD_CONTEXT* Load,
     UINT64 PhysicalBase,
-    UINT64 Length)
+    UINT64 Length,
+    UINT64 ExpectedFlags)
 {
     UINTN index;
     UINTN matches = 0;
-    const UINT64 expected_flags = WINOS_ALT_X64_PTE_PRESENT |
-        WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX;
 
     if (Load == NULL || Length == 0)
         return FALSE;
@@ -549,7 +548,7 @@ static BOOLEAN WinOSAltHasExactIdentityRwNxMapping(
         if (range->VirtualBase == PhysicalBase &&
             range->PhysicalBase == PhysicalBase &&
             range->Length == Length &&
-            range->LeafFlags == expected_flags)
+            range->LeafFlags == ExpectedFlags)
             ++matches;
     }
 
@@ -583,23 +582,28 @@ static BOOLEAN WinOSAltValidateHandoffMappingInventory(
         WINOS_ALT_X64_PAGE_SIZE;
 
     return
-        WinOSAltHasExactIdentityRwNxMapping(
+        WinOSAltHasExactIdentityMapping(
             Load, gHandoffResources.BootInfo.PhysicalBase,
-            WINOS_ALT_X64_PAGE_SIZE) &&
-        WinOSAltHasExactIdentityRwNxMapping(
+            WINOS_ALT_X64_PAGE_SIZE, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
+        WinOSAltHasExactIdentityMapping(
             Load, gHandoffResources.ArchitectureState.PhysicalBase,
-            WINOS_ALT_X64_PAGE_SIZE) &&
-        WinOSAltHasExactIdentityRwNxMapping(
+            WINOS_ALT_X64_PAGE_SIZE, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
+        WinOSAltHasExactIdentityMapping(
             Load, gHandoffResources.MemoryMap.PhysicalBase,
-            memory_map_size) &&
-        WinOSAltHasExactIdentityRwNxMapping(
-            Load, kernel_stack_base, kernel_stack_size) &&
-        WinOSAltHasExactIdentityRwNxMapping(
+            memory_map_size, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
+        WinOSAltHasExactIdentityMapping(
+            Load, kernel_stack_base, kernel_stack_size, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
+        WinOSAltHasExactIdentityMapping(
             Load, gBootstrapArena.PhysicalBase,
-            gBootstrapArena.Plan.TotalSize) &&
-        WinOSAltHasExactIdentityRwNxMapping(
+            gBootstrapArena.Plan.TotalSize, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
+        WinOSAltHasExactIdentityMapping(
             Load, gTransitionStack.UsablePhysicalBase,
-            gTransitionStack.UsableSize);
+            gTransitionStack.UsableSize, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX);
+        WinOSAltHasExactIdentityMapping(
+            Load, gFramebufferSnapshot.PhysicalBase,
+            gFramebufferSnapshot.MappingSize,
+            WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE |
+                WINOS_ALT_X64_PTE_NX | WINOS_ALT_X64_PTE_PCD);
 }
 
 static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
