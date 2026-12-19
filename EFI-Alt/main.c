@@ -63,6 +63,7 @@ static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_HANDOFF_RESOURCES gHandoffResources;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 #define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
+#define WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES 64ULL
 static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gExternalTableAllocation;
 static WINOS_ALT_X64_EXTERNAL_TABLE_PAGE gExternalTableInventory[WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY];
 static UINT8 gPageTableOwnershipBitmap[(WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY + 7U) / 8U];
@@ -70,7 +71,7 @@ static WINOS_ALT_BOOTSTRAP_ROOT_PAGE gPageTableRoot;
 static WINOS_ALT_X64_EXTERNAL_TABLE_STORE gPageTableExternalStore;
 static WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST gPageTableBuildRequest;
 static WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT gPageTableBuildResult;
-static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[2];
+static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[4];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
 
@@ -226,6 +227,7 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
 #else
     additional_reserve_pages = WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES;
 #endif
+    additional_reserve_pages += WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
     if (Load == NULL) return EFI_INVALID_PARAMETER;
     for (attempt = 0; attempt < 3; ++attempt) {
         WINOS_ALT_BOOTSTRAP_ARENA_PLAN plan;
@@ -267,6 +269,23 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         Load->MappingRangeCount > WINOS_ALT_X64_MAX_MAPPING_RANGES ||
         gBootstrapArena.AllocationPages == 0)
         return EFI_INVALID_PARAMETER;
+
+    if (Load->TableBudget.ExternalReservePages >
+            (~0ULL - WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES) ||
+        Load->TableBudget.ExternalCapacityPages >
+            (~0ULL - WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES) ||
+        Load->TableBudget.ExternalCapacityPages +
+            WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES >
+            WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY)
+        return EFI_OUT_OF_RESOURCES;
+    Load->TableBudget.ExternalReservePages +=
+        WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
+    Load->TableBudget.ExternalCapacityPages +=
+        WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
+
+    if (Load->TableBudget.BootstrapPoolMinimumPages >
+        gBootstrapArena.Plan.PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE)
+        return EFI_OUT_OF_RESOURCES;
 
     status = WinOSAltAllocateExternalTableStore(
         Load->BootServices,
@@ -328,11 +347,19 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     gPageTableForbiddenRanges[1].VirtualBase =
         (UINT64)gTransitionStack.UpperGuardPhysicalBase;
     gPageTableForbiddenRanges[1].Length = WINOS_ALT_X64_PAGE_SIZE;
+    gPageTableForbiddenRanges[2].VirtualBase =
+        (UINT64)gHandoffResources.KernelStack.PhysicalBase;
+    gPageTableForbiddenRanges[2].Length = WINOS_ALT_X64_PAGE_SIZE;
+    gPageTableForbiddenRanges[3].VirtualBase =
+        (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+        (WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES - 1ULL) *
+            WINOS_ALT_X64_PAGE_SIZE;
+    gPageTableForbiddenRanges[3].Length = WINOS_ALT_X64_PAGE_SIZE;
 
     verify_request.BuildRequest = &gPageTableBuildRequest;
     verify_request.BuildResult = &gPageTableBuildResult;
     verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
-    verify_request.ForbiddenRangeCount = 2;
+    verify_request.ForbiddenRangeCount = 4;
     verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
 
@@ -359,12 +386,11 @@ static EFI_STATUS WinOSAltAllocateProtocolHandoffResources(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
     WINOS_ALT_HANDOFF_LAYOUT layout;
-    WINOS_ALT_HANDOFF_FORBIDDEN_RANGE forbidden[6];
+    WINOS_ALT_HANDOFF_FORBIDDEN_RANGE forbidden[4];
     if (Load == NULL || !Load->InitialMapBuffer.Active.Owned ||
         Load->InitialMapBuffer.Active.DescriptorSize == 0 ||
         Load->LoadedImage.AllocationPages == 0 || Load->ProducerImagePages == 0 ||
-        gBootstrapArena.AllocationPages == 0 ||
-        gExternalTableAllocation.AllocationPages == 0)
+        Load->ProducerImagePages == 0)
         return EFI_INVALID_PARAMETER;
     if (!WinOSAltPlanHandoffLayout(
             Load->InitialMapBuffer.Active.CapacityBytes,
@@ -378,13 +404,83 @@ static EFI_STATUS WinOSAltAllocateProtocolHandoffResources(
     forbidden[2].AllocationPages = Load->LoadedImage.AllocationPages;
     forbidden[3].PhysicalBase = Load->ProducerImageBase;
     forbidden[3].AllocationPages = Load->ProducerImagePages;
-    forbidden[4].PhysicalBase = gBootstrapArena.PhysicalBase;
-    forbidden[4].AllocationPages = gBootstrapArena.AllocationPages;
-    forbidden[5].PhysicalBase = gExternalTableAllocation.PhysicalBase;
-    forbidden[5].AllocationPages = gExternalTableAllocation.AllocationPages;
     return WinOSAltAllocateHandoffResources(
         Load->BootServices, gCpuState.PhysicalAddressLimitExclusive,
-        &layout, forbidden, 6, &gHandoffResources);
+        &layout, forbidden, 4, &gHandoffResources);
+}
+
+static EFI_STATUS WinOSAltAppendIdentityMapping(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load,
+    EFI_PHYSICAL_ADDRESS Base,
+    UINT64 Length)
+{
+    WINOS_ALT_X64_MAPPING_RANGE* range;
+    if (Load == NULL || Length == 0 ||
+        Load->MappingRangeCount >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
+        (Base & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        (Length & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        (UINT64)Base >= gCpuState.PhysicalAddressLimitExclusive ||
+        Length > gCpuState.PhysicalAddressLimitExclusive - (UINT64)Base ||
+        (UINT64)Base >= 0x0000800000000000ULL ||
+        Length > 0x0000800000000000ULL - (UINT64)Base)
+        return EFI_COMPROMISED_DATA;
+
+    range = &Load->MappingRanges[Load->MappingRangeCount++];
+    range->VirtualBase = (UINT64)Base;
+    range->PhysicalBase = (UINT64)Base;
+    range->Length = Length;
+    range->LeafFlags = WINOS_ALT_X64_PTE_PRESENT |
+        WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX;
+    return EFI_SUCCESS;
+}
+
+static EFI_STATUS WinOSAltAppendHandoffMappings(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    UINT64 stack_base;
+    UINT64 stack_bytes;
+
+    if (Load == NULL ||
+        EFI_ERROR(WinOSAltValidateHandoffResources(
+            &gHandoffResources, NULL, 0)))
+        return EFI_INVALID_PARAMETER;
+
+    status = WinOSAltAppendIdentityMapping(
+        Load, gHandoffResources.BootInfo.PhysicalBase,
+        WINOS_ALT_X64_PAGE_SIZE);
+    if (EFI_ERROR(status)) return status;
+
+    status = WinOSAltAppendIdentityMapping(
+        Load, gHandoffResources.ArchitectureState.PhysicalBase,
+        WINOS_ALT_X64_PAGE_SIZE);
+    if (EFI_ERROR(status)) return status;
+
+    status = WinOSAltAppendIdentityMapping(
+        Load, gHandoffResources.MemoryMap.PhysicalBase,
+        (UINT64)gHandoffResources.MemoryMap.AllocationPages *
+            WINOS_ALT_X64_PAGE_SIZE);
+    if (EFI_ERROR(status)) return status;
+
+    if (gHandoffResources.KernelStack.AllocationPages !=
+            WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES ||
+        gHandoffResources.KernelStack.PhysicalBase >
+            (~(EFI_PHYSICAL_ADDRESS)0 - WINOS_ALT_X64_PAGE_SIZE))
+        return EFI_COMPROMISED_DATA;
+
+    stack_base = (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+        WINOS_ALT_X64_PAGE_SIZE;
+    stack_bytes = WINOS_ALT_HANDOFF_KERNEL_STACK_USABLE_PAGES *
+        WINOS_ALT_X64_PAGE_SIZE;
+    return WinOSAltAppendIdentityMapping(
+        Load, (EFI_PHYSICAL_ADDRESS)stack_base, stack_bytes);
+}
+
+static EFI_STATUS WinOSAltAppendBootstrapArenaMapping(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    return WinOSAltAppendIdentityMapping(
+        Load, gBootstrapArena.PhysicalBase, gBootstrapArena.Plan.TotalSize);
 }
 
 static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
@@ -855,16 +951,38 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         status = WinOSAltAcquireInitialMemoryMap(load);
     }
     if (!EFI_ERROR(status)) {
+        gFailureStage = L"protocol-v3 handoff resource allocation";
+        status = WinOSAltAllocateProtocolHandoffResources(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"protocol-v3 handoff resource mapping inventory";
+        status = WinOSAltAppendHandoffMappings(load);
+    }
+    if (!EFI_ERROR(status) &&
+        WinOSAltX64AnalyzeMappingPlan(
+            load->MappingRanges, load->MappingRangeCount,
+            gCpuState.PhysicalAddressLimitExclusive,
+            WINOS_ALT_X64_RECURSIVE_INDEX,
+            &load->TableBudget) != WINOS_ALT_X64_PLAN_OK)
+        status = EFI_COMPROMISED_DATA;
+    if (!EFI_ERROR(status)) {
         gFailureStage = L"bootstrap arena allocation/bitmap coverage";
         status = WinOSAltAllocateAndVerifyBootstrapArena(load);
     }
     if (!EFI_ERROR(status)) {
+        gFailureStage = L"bootstrap arena identity mapping inventory";
+        status = WinOSAltAppendBootstrapArenaMapping(load);
+    }
+    if (!EFI_ERROR(status) &&
+        WinOSAltX64AnalyzeMappingPlan(
+            load->MappingRanges, load->MappingRangeCount,
+            gCpuState.PhysicalAddressLimitExclusive,
+            WINOS_ALT_X64_RECURSIVE_INDEX,
+            &load->TableBudget) != WINOS_ALT_X64_PLAN_OK)
+        status = EFI_COMPROMISED_DATA;
+    if (!EFI_ERROR(status)) {
         gFailureStage = L"external table store/page-table build";
         status = WinOSAltBuildAndVerifyPageTables(load);
-    }
-    if (!EFI_ERROR(status)) {
-        gFailureStage = L"protocol-v3 handoff resource allocation";
-        status = WinOSAltAllocateProtocolHandoffResources(load);
     }
 
     /*
