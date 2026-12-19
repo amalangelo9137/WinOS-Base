@@ -715,7 +715,7 @@ EFI_STATUS EFIAPI UefiMain(
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: BOOTSTRAP ARENA ALLOCATED; BITMAP COVERAGE VERIFIED\r\n");
+                L"WinOS-AltEFI: PAGE-TABLE HIERARCHY BUILT AND VERIFIED\r\n");
         }
     }
 
