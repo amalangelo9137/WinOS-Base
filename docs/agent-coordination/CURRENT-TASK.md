@@ -1383,7 +1383,7 @@ Both validation harness configurations and both EFI-Alt builds must pass. Confir
 **Next:** 11F-3J-2 — add a minimal post-EBS QEMU diagnostic checkpoint that does not call UEFI services, then verify the real EBS transition in the disposable AltEFI QEMU image. Do not switch CR3 or enter the kernel in this subtask.
 ## 11F-3J-2 — post-EBS diagnostic checkpoint
 
-Implemented on `main`; owner validation pending.
+**Status: CLOSED — owner-validated in disposable QEMU/OVMF.**
 
 - Added a minimal MSVC `__outbyte` debug-conduit writer using QEMU debugcon port `0xE9`. It performs direct port I/O only and does not call UEFI or another firmware service.
 - After the live EBS orchestration returns with `WinOSAltEbsOutcomeExited`, EFI-Alt emits `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` to the configured debugcon, then halts on the owned transition stack.
@@ -1392,7 +1392,7 @@ Implemented on `main`; owner validation pending.
 - Tightened the orchestration latch order: mark the monotonic EBS attempt state first, then freeze the map-buffer allocation record, then invoke ExitBootServices. If buffer-latch recording unexpectedly fails after the attempt state is committed, the caller still remains fail-closed and cannot return to UefiMain.
 - No CR3 switch, page-table activation, kernel entry, protocol-v3 change, or v4 activation.
 
-**Owner validation required:**
+**Owner validation completed:**
 ```bat
 Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug
 Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release
@@ -1405,3 +1405,7 @@ Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QE
 **Success criterion:** the log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`.
 
 **Failure criterion:** the log contains `WINOS_ALT_EBS_TERMINAL_FAILURE`, or no success marker appears. Do not infer success merely from a frozen VM; report the marker/log result. Do not launch on physical hardware.
+
+**Owner result:** the QEMU debugcon log contained `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. This confirms the live EFI-Alt ExitBootServices path succeeded under the tested QEMU/OVMF configuration. It does not yet prove CR3 activation or kernel entry; those remain separate gates.
+
+**Next:** 11F-3K — independently audit the post-EBS execution boundary and prepare a controlled kernel-entry design. Do not switch CR3 or enter the kernel until the audit and explicit task gate are complete.
