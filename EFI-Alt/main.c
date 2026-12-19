@@ -734,6 +734,8 @@ EFI_STATUS EFIAPI UefiMain(
     gKernelLoad.MappingRangeCount = 0;
     gFailureStage = L"initialization";
     gKernelLoad.ProducerMappingRangeCount = 0;
+    gKernelLoad.ProducerImageBase = 0;
+    gKernelLoad.ProducerImagePages = 0;
     WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
     gBootstrapArena = (WINOS_ALT_BOOTSTRAP_ARENA){ 0 };
     gExternalTableAllocation = (WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION){ 0 };
@@ -823,7 +825,7 @@ EFI_STATUS EFIAPI UefiMain(
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PAGE-TABLE HIERARCHY BUILT AND VERIFIED\r\n");
+                L"WinOS-AltEFI: FINAL HANDOFF MEMORY MAP AND PAGE TABLES VERIFIED\r\n");
         }
     }
 
