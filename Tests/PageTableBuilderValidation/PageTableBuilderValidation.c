@@ -4,7 +4,7 @@
 
 #include "PageTableVerifier.h"
 
-#define TEST_PAGE_COUNT 7U
+#define TEST_PAGE_COUNT 8U
 #define CHECK(Name, Expression) do { \
     if (Expression) { ++passed; printf("PASS: %s\n", Name); } \
     else { ++failed; printf("FAIL: %s\n", Name); } \
@@ -86,7 +86,7 @@ int main(void)
             WINOS_ALT_X64_BUILD_OK);
     CHECK("builder-consumes-exact-required-pages",
         result.ExternalPagesConsumed == 3 &&
-        result.ExternalPagesReservedUnused == 4);
+        result.ExternalPagesReservedUnused == 5);
     CHECK("builder-reports-recursive-slot",
         result.RecursiveIndex == WINOS_ALT_X64_RECURSIVE_INDEX);
 
@@ -194,7 +194,7 @@ int main(void)
     /* A bad capacity must be rejected before touching either root or store. */
     memset(g_arena_memory + 4096, 0, 4096);
     memset(g_external_memory, 0xA5, sizeof(g_external_memory));
-    store.PageCount = TEST_PAGE_COUNT - 1;
+    store.PageCount = TEST_PAGE_COUNT - 2;
     CHECK("capacity-mismatch-rejected",
         WinOSAltBuildPageTableHierarchy(&request, &result) ==
             WINOS_ALT_X64_BUILD_EXTERNAL_CAPACITY_MISMATCH);
