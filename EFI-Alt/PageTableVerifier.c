@@ -152,6 +152,17 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
             build->RecursiveIndex, &budget) != WINOS_ALT_X64_PLAN_OK)
         return WINOS_ALT_X64_VERIFY_INVALID_PLAN;
 
+    store = build->ExternalStore;
+    if (store->Pages == NULL ||
+        store->PageCount < budget.ExternalPagesRequired ||
+        store->PageCount - budget.ExternalPagesRequired <
+            ((budget.ExternalPagesRequired + 3ULL) / 4ULL > 4ULL
+                ? (budget.ExternalPagesRequired + 3ULL) / 4ULL : 4ULL))
+        return WINOS_ALT_X64_VERIFY_INVALID_STORE;
+    budget.ExternalReservePages =
+        store->PageCount - budget.ExternalPagesRequired;
+    budget.ExternalCapacityPages = store->PageCount;
+
     if (build->RecursiveIndex != WINOS_ALT_X64_RECURSIVE_INDEX ||
         Request->BuildResult->RecursiveIndex != build->RecursiveIndex ||
         Request->BuildResult->ExternalPagesConsumed !=
@@ -167,10 +178,7 @@ WINOS_ALT_X64_VERIFY_STATUS WinOSAltVerifyPageTableHierarchy(
     if (EFI_ERROR(WinOSAltValidateProducerRootPage(build->Arena, build->Root)))
         return WINOS_ALT_X64_VERIFY_INVALID_ROOT;
 
-    store = build->ExternalStore;
-    if (store->Pages == NULL ||
-        store->PageCount != budget.ExternalCapacityPages ||
-        budget.ExternalPagesRequired > (UINT64)(~(UINTN)0) - 7ULL)
+    if (budget.ExternalPagesRequired > (UINT64)(~(UINTN)0) - 7ULL)
         return WINOS_ALT_X64_VERIFY_INVALID_STORE;
 
     required_bitmap_size =
