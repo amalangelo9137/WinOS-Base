@@ -490,11 +490,12 @@ WINOS_ALT_PE_RESULT WinOSAltPeInspectLoadedImage(
     const uint16_t optional_size = ReadU16(file_header + 16U);
     const uint16_t characteristics = ReadU16(file_header + 18U);
 
+    /* UEFI firmware images may carry IMAGE_FILE_DLL; this loaded-image
+       inspection only validates the already-loaded producer for mapping. */
     if (machine != WINOS_PE_MACHINE_AMD64)
         return WINOS_ALT_PE_UNSUPPORTED_MACHINE;
     if (section_count == 0 || section_count > WINOS_ALT_PE_MAX_SECTIONS ||
         (characteristics & WINOS_PE_FILE_EXECUTABLE_IMAGE) == 0 ||
-        (characteristics & WINOS_PE_FILE_DLL) != 0 ||
         optional_size < WINOS_PE_OPTIONAL_HEADER64_MIN_SIZE)
         return WINOS_ALT_PE_INVALID_OPTIONAL_HEADER;
 
