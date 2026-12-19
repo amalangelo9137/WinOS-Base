@@ -791,6 +791,27 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     owned_ranges[7].AllocationPages = gHandoffResources.KernelStack.AllocationPages;
     owned_ranges[7].ExpectedType = EfiLoaderData;
 
+    for (framebuffer_forbidden_index = 0;
+         framebuffer_forbidden_index < 8; ++framebuffer_forbidden_index) {
+        if (owned_ranges[framebuffer_forbidden_index].AllocationPages >
+                (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+        framebuffer_forbidden[framebuffer_forbidden_index].Base =
+            owned_ranges[framebuffer_forbidden_index].PhysicalBase;
+        framebuffer_forbidden[framebuffer_forbidden_index].Length =
+            (UINT64)owned_ranges[framebuffer_forbidden_index].AllocationPages *
+                WINOS_ALT_X64_PAGE_SIZE;
+    }
+    framebuffer_forbidden[8].Base = gBootstrapArena.PhysicalBase;
+    framebuffer_forbidden[8].Length = gBootstrapArena.Plan.TotalSize;
+    framebuffer_forbidden[9].Base = gExternalTableAllocation.PhysicalBase;
+    if (gExternalTableAllocation.AllocationPages >
+            (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+        return EFI_COMPROMISED_DATA;
+    framebuffer_forbidden[9].Length =
+        (UINT64)gExternalTableAllocation.AllocationPages *
+            WINOS_ALT_X64_PAGE_SIZE;
+
     status = WinOSAltValidateFinalMemoryMapOwnedRanges(
         MemoryMap, MemoryMapSize, DescriptorSize,
         owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]),
