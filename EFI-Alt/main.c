@@ -93,6 +93,12 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
     UINTN index;
     UINTN nearby_matches = 0;
     UINTN mmio_matches = 0;
+    UINTN type_counts[16] = { 0 };
+    UINT64 maximum_end = 0;
+    UINT64 maximum_start = 0;
+    UINT64 maximum_pages = 0;
+    UINT32 maximum_type = 0;
+    BOOLEAN have_maximum = FALSE;
     const UINT64 window_base = 0x7F000000ULL;
     const UINT64 window_end = 0x81000000ULL;
 
@@ -107,6 +113,10 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
         UINT64 length;
         UINT64 end;
         BOOLEAN nearby;
+        UINT32 type = (UINT32)descriptor->Type;
+
+        if (type < 16U)
+            ++type_counts[type];
 
         if (descriptor->NumberOfPages == 0 ||
             descriptor->NumberOfPages >
@@ -119,6 +129,14 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
         nearby = descriptor->PhysicalStart < window_end &&
             end > window_base;
 
+        if (!have_maximum || end > maximum_end) {
+            have_maximum = TRUE;
+            maximum_end = end;
+            maximum_start = descriptor->PhysicalStart;
+            maximum_pages = descriptor->NumberOfPages;
+            maximum_type = type;
+        }
+
         if (nearby) {
             ++nearby_matches;
             WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_TYPE=0x",
@@ -129,7 +147,7 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
                 descriptor->NumberOfPages);
         }
 
-        if ((UINT32)descriptor->Type == (UINT32)EfiMemoryMappedIO) {
+        if (type == (UINT32)EfiMemoryMappedIO) {
             ++mmio_matches;
             WinOSAltWriteDebugHex("FB_ANY_MMIO_DESCRIPTOR_START=0x",
                 (UINT64)descriptor->PhysicalStart);
@@ -140,6 +158,41 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
 
     WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_COUNT=0x", nearby_matches);
     WinOSAltWriteDebugHex("FB_ANY_MMIO_DESCRIPTOR_COUNT=0x", mmio_matches);
+    if (have_maximum) {
+        WinOSAltWriteDebugHex("FB_MAP_MAX_END=0x", maximum_end);
+        WinOSAltWriteDebugHex("FB_MAP_MAX_END_TYPE=0x",
+            (UINT64)maximum_type);
+        WinOSAltWriteDebugHex("FB_MAP_MAX_END_START=0x", maximum_start);
+        WinOSAltWriteDebugHex("FB_MAP_MAX_END_PAGES=0x", maximum_pages);
+    }
+    for (index = 0; index < 16U; ++index) {
+        CHAR8 label[24];
+        static const CHAR8 prefix[] = "FB_MAP_TYPE_";
+        UINTN position = 0;
+        UINTN value = index;
+        CHAR8 digits[2];
+        UINTN digit_count = 0;
+
+        while (prefix[position] != '\\0') {
+            label[position] = prefix[position];
+            ++position;
+        }
+        do {
+            digits[digit_count++] = (CHAR8)('0' + (value % 10U));
+            value /= 10U;
+        } while (value != 0 && digit_count < sizeof(digits));
+        while (digit_count != 0)
+            label[position++] = digits[--digit_count];
+        label[position++] = '_';
+        label[position++] = 'C';
+        label[position++] = 'O';
+        label[position++] = 'U';
+        label[position++] = 'N';
+        label[position++] = 'T';
+        label[position++] = '=';
+        label[position] = '\\0';
+        WinOSAltWriteDebugHex(label, (UINT64)type_counts[index]);
+    }
 }
 
 static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
