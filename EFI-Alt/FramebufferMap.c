@@ -17,15 +17,18 @@ static BOOLEAN WinOSAltFramebufferOverlap(
     return ABase < BEnd && BBase < AEnd;
 }
 
-EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMap(
+EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMapEx(
     const VOID* MemoryMap,
     UINTN MemoryMapSize,
     UINTN DescriptorSize,
     const WINOS_ALT_GOP_SNAPSHOT* Snapshot,
     const WINOS_ALT_PHYSICAL_RANGE* ForbiddenRanges,
-    UINTN ForbiddenRangeCount)
+    UINTN ForbiddenRangeCount,
+    UINT64* UncoveredAddress)
 {
     const UINT8* bytes = (const UINT8*)MemoryMap;
+    if (UncoveredAddress != NULL)
+        *UncoveredAddress = 0;
     UINT64 framebuffer_end;
     UINT64 cursor;
     UINTN descriptor_count;
@@ -119,10 +122,26 @@ EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMap(
                 best_end = descriptor_end;
         }
 
-        if (best_end == cursor)
+        if (best_end == cursor) {
+            if (UncoveredAddress != NULL)
+                *UncoveredAddress = cursor;
             return EFI_NOT_FOUND;
+        }
         cursor = best_end < framebuffer_end ? best_end : framebuffer_end;
     }
 
     return EFI_SUCCESS;
+}
+
+EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMap(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_GOP_SNAPSHOT* Snapshot,
+    const WINOS_ALT_PHYSICAL_RANGE* ForbiddenRanges,
+    UINTN ForbiddenRangeCount)
+{
+    return WinOSAltValidateFramebufferMemoryMapEx(
+        MemoryMap, MemoryMapSize, DescriptorSize, Snapshot,
+        ForbiddenRanges, ForbiddenRangeCount, NULL);
 }
