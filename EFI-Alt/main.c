@@ -243,8 +243,18 @@ static EFI_STATUS WinOSAltCaptureFramebufferGcdSnapshot(
     UINT64 framebuffer_end;
     WINOS_ALT_GCD_MMIO_SNAPSHOT candidate;
 
-    ZeroMem(&candidate, sizeof(candidate));
-    ZeroMem(&gFramebufferGcdSnapshot, sizeof(gFramebufferGcdSnapshot));
+    candidate.Base = 0;
+    candidate.Length = 0;
+    candidate.Attributes = 0;
+    candidate.Capabilities = 0;
+    candidate.MemoryType = 0;
+    candidate.Valid = FALSE;
+    gFramebufferGcdSnapshot.Base = 0;
+    gFramebufferGcdSnapshot.Length = 0;
+    gFramebufferGcdSnapshot.Attributes = 0;
+    gFramebufferGcdSnapshot.Capabilities = 0;
+    gFramebufferGcdSnapshot.MemoryType = 0;
+    gFramebufferGcdSnapshot.Valid = FALSE;
 
     if (BootServices == NULL || BootServices->FreePool == NULL ||
         gFramebufferSnapshot.MappingSize == 0 ||
