@@ -256,8 +256,16 @@ EFI_STATUS EFIAPI WinOSAltValidateHandoffResources(
         }
     }
 
-    if (Resources->MemoryMapDescriptorCapacity == 0 ||
+    if (Resources->BootInfo.AllocationPages != 1 ||
+        Resources->ArchitectureState.AllocationPages != 1 ||
+        Resources->KernelStack.AllocationPages !=
+            (UINTN)WINOS_ALT_HANDOFF_KERNEL_STACK_TOTAL_PAGES ||
+        Resources->MemoryMapDescriptorCapacity == 0 ||
         Resources->MemoryMapBytes == 0 ||
+        Resources->MemoryMapDescriptorCapacity >
+            (UINTN)~(UINTN)0 / sizeof(WINOS_MEMORY_REGION) ||
+        Resources->MemoryMapBytes !=
+            Resources->MemoryMapDescriptorCapacity * sizeof(WINOS_MEMORY_REGION) ||
         Resources->MemoryMapBytes >
             (UINTN)Resources->MemoryMap.AllocationPages * 4096U)
         return EFI_COMPROMISED_DATA;
