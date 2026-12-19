@@ -6,6 +6,7 @@
 #include "BootstrapArenaUefi.h"
 #include "BootstrapRoot.h"
 #include "HandoffResources.h"
+#include "GopSnapshot.h"
 #include "TransitionStack.h"
 
 /*
@@ -22,6 +23,7 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     const WINOS_ALT_BOOTSTRAP_ROOT_PAGE* Root,
     const WINOS_ALT_TRANSITION_STACK* TransitionStack,
     const WINOS_ALT_HANDOFF_RESOURCES* Resources,
+    const WINOS_ALT_GOP_SNAPSHOT* Framebuffer,
     WINOS_MEMORY_REGION* Regions,
     UINTN RegionCapacity,
     WINOS_BOOT_INFO* BootInfo,
