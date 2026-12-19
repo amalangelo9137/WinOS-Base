@@ -52,6 +52,11 @@ static UINT32 WinOSAltReadU32(const UINT8* Bytes)
         ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
 }
 
+static BOOLEAN WinOSAltIsPowerOfTwo(UINT32 Value)
+{
+    return Value != 0 && (Value & (Value - 1U)) == 0;
+}
+
 
 EFI_STATUS EFIAPI UefiUnload(VOID)
 {
@@ -139,9 +144,52 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     gFailureStage = L"producer PE: unclassified optional-header rejection";
                 break;
             }
-            case WINOS_ALT_PE_INVALID_IMAGE_LAYOUT:
-                gFailureStage = L"producer PE: invalid image layout";
+            case WINOS_ALT_PE_INVALID_IMAGE_LAYOUT: {
+                const UINT8* image_bytes = (const UINT8*)producer_image->ImageBase;
+                const UINT32 nt_offset = WinOSAltReadU32(image_bytes + 0x3CU);
+                const UINT8* optional = image_bytes + nt_offset + 4U + 20U;
+                const UINT32 entry_rva = WinOSAltReadU32(optional + 16U);
+                const UINT64 preferred_base =
+                    (UINT64)WinOSAltReadU32(optional + 24U) |
+                    ((UINT64)WinOSAltReadU32(optional + 28U) << 32);
+                const UINT32 section_alignment = WinOSAltReadU32(optional + 32U);
+                const UINT32 file_alignment = WinOSAltReadU32(optional + 36U);
+                const UINT32 size_of_image = WinOSAltReadU32(optional + 56U);
+                const UINT32 size_of_headers = WinOSAltReadU32(optional + 60U);
+                if (!WinOSAltIsPowerOfTwo(section_alignment))
+                    gFailureStage = L"producer PE: section alignment not power of two";
+                else if (!WinOSAltIsPowerOfTwo(file_alignment))
+                    gFailureStage = L"producer PE: file alignment not power of two";
+                else if (section_alignment < 4096U)
+                    gFailureStage = L"producer PE: section alignment below page size";
+                else if (file_alignment < 0x200U || file_alignment > 0x10000U)
+                    gFailureStage = L"producer PE: file alignment out of range";
+                else if (file_alignment > section_alignment)
+                    gFailureStage = L"producer PE: file alignment exceeds section alignment";
+                else if ((section_alignment & 4095U) != 0)
+                    gFailureStage = L"producer PE: section alignment not page multiple";
+                else if (size_of_image == 0 || size_of_headers == 0 ||
+                         size_of_headers > size_of_image)
+                    gFailureStage = L"producer PE: invalid image/header sizes";
+                else if ((UINT64)size_of_image > producer_image->ImageSize)
+                    gFailureStage = L"producer PE: SizeOfImage exceeds loaded extent";
+                else if ((size_of_image & (section_alignment - 1U)) != 0)
+                    gFailureStage = L"producer PE: SizeOfImage misaligned";
+                else if ((size_of_headers & (file_alignment - 1U)) != 0)
+                    gFailureStage = L"producer PE: SizeOfHeaders misaligned";
+                else if (entry_rva == 0 || entry_rva >= size_of_image)
+                    gFailureStage = L"producer PE: entry RVA outside image";
+                else if ((preferred_base & 0xFFFFULL) != 0)
+                    gFailureStage = L"producer PE: preferred base not 64K aligned";
+                else if (preferred_base >= 0x0000800000000000ULL)
+                    gFailureStage = L"producer PE: preferred base noncanonical";
+                else if ((UINT64)size_of_image >
+                         0x0000800000000000ULL - preferred_base)
+                    gFailureStage = L"producer PE: preferred image crosses canonical limit";
+                else
+                    gFailureStage = L"producer PE: unclassified image-layout rejection";
                 break;
+            }
             case WINOS_ALT_PE_INVALID_SECTION_TABLE:
                 gFailureStage = L"producer PE: invalid section table";
                 break;
