@@ -1,24 +1,5 @@
 ﻿  Assembling TransitionStackTrampoline.asm...
   main.c
-  CpuState.c
-  CrtMemory.c
-  TransitionStack.c
-  KernelFile.c
-  PeImage.c
-  X64PageTables.c
-  MapBufferPreparation.c
-  MapBufferUefi.c
-  MemoryMapSizing.c
-  BootstrapArena.c
-  BootstrapArenaSizing.c
-  BootstrapArenaUefi.c
-  BootstrapRoot.c
-  ExternalTableStoreUefi.c
-  PageTableBuilder.c
-  PageTableVerifier.c
-  FinalMemoryMap.c
-  PeLoader.c
-  Generating Code...
   UefiApplicationEntryPoint.lib(ApplicationEntryPoint.obj) : MSIL .netmodule or module compiled with /GL found; restarting link with /LTCG; add /LTCG to the link command line to improve linker performance
   Generating code
   Finished generating code
