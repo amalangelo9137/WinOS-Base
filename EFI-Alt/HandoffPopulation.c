@@ -1,10 +1,10 @@
 #include "HandoffPopulation.h"
 
 #include "MemoryMapSizing.h"
+#include "X64PageTables.h"
 
 #define WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE 4096ULL
 #define WINOS_ALT_HANDOFF_POPULATION_CANONICAL_LIMIT 0x0000800000000000ULL
-#define WINOS_ALT_HANDOFF_POPULATION_RW_NX 0U
 
 static UINT32 WinOSAltTranslateMemoryType(UINT32 Type)
 {
