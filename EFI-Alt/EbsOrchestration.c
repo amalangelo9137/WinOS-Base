@@ -232,16 +232,19 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
          * Freeze the map buffer exactly once, immediately before the first
          * EBS attempt. It remains frozen across every stale-key retry.
          */
-        if (!Result->State.Attempted &&
-            !WinOSAltMapBufferAllocationMarkExitAttempted(MapBuffer)) {
-            (void)WinOSAltEbsFail(&Result->State);
-            return EFI_ACCESS_DENIED;
-        }
-
+        /*
+         * Commit the monotonic state transition first. From this point the
+         * caller must not return to UefiMain even if the buffer latch cannot
+         * be recorded; that path is fail-closed on the owned stack.
+         */
         if (!WinOSAltEbsBeginExitAttempt(&Result->State, map_key)) {
             (void)WinOSAltEbsFail(&Result->State);
             return EFI_ACCESS_DENIED;
         }
+
+        if (!MapBuffer->Active.ExitBootServicesAttempted &&
+            !WinOSAltMapBufferAllocationMarkExitAttempted(MapBuffer))
+            return EFI_ACCESS_DENIED;
 
         ++Result->ExitAttempts;
         status = Operations->ExitBootServices(ImageHandle, map_key);
