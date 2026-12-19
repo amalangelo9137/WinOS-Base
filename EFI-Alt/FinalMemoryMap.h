@@ -13,8 +13,6 @@ EFI_STATUS EFIAPI WinOSAltValidateFinalMemoryMapReservations(
     const WINOS_ALT_BOOTSTRAP_ARENA* Arena,
     const WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION* ExternalStore);
 
-#endif
-
 /* Additional producer-owned ranges that must survive handoff. */
 typedef struct WINOS_ALT_FINAL_OWNED_RANGE {
     EFI_PHYSICAL_ADDRESS PhysicalBase;
@@ -27,3 +25,5 @@ EFI_STATUS EFIAPI WinOSAltValidateFinalMemoryMapOwnedRanges(
     const WINOS_ALT_FINAL_OWNED_RANGE* Ranges, UINTN RangeCount,
     const WINOS_ALT_BOOTSTRAP_ARENA* Arena,
     const WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION* ExternalStore);
+
+#endif
