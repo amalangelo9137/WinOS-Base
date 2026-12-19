@@ -45,15 +45,15 @@ if errorlevel 8 (
     exit /b 1
 )
 
-if not exist "%RUN_DRIVE%\EFI\WinOSAlt" mkdir "%RUN_DRIVE%\EFI\WinOSAlt"
-copy /y "%ALT_EFI%" "%RUN_DRIVE%\EFI\WinOSAlt\BOOTX64.EFI" >nul
+if not exist "%RUN_DRIVE%\EFI\BOOT" mkdir "%RUN_DRIVE%\EFI\BOOT"
+copy /y "%ALT_EFI%" "%RUN_DRIVE%\EFI\BOOT\BOOTX64.EFI" >nul
 if errorlevel 1 exit /b 1
 
 echo.
 echo Separate AltEFI virtual drive: "%RUN_DRIVE%"
 echo Default EFI in Build\VirtualDrive is untouched.
-echo In OVMF, open Boot Manager ^> Boot From File, then launch:
-echo   EFI\WinOSAlt\BOOTX64.EFI
+echo AltEFI is installed as the drive default: EFI\BOOT\BOOTX64.EFI
+echo QEMU should boot it directly from the separate drive.
 echo.
 
 "%QEMU%" -machine q35 -m 1024 -bios "%RUN_ROOT%\OVMF_X64.fd" -drive "format=raw,file=fat:rw:%RUN_DRIVE%" -boot order=c,menu=on -debugcon "file:%RUN_ROOT%\kernel-debug.log" -global isa-debugcon.iobase=0xe9
