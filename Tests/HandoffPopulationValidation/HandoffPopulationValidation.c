@@ -81,7 +81,7 @@ static VOID InitializeInputs(
 
 int main(void)
 {
-    EFI_MEMORY_DESCRIPTOR map[6];
+    EFI_MEMORY_DESCRIPTOR map[9];
     WINOS_ALT_BOOTSTRAP_ARENA arena;
     WINOS_ALT_BOOTSTRAP_ROOT_PAGE root;
     WINOS_ALT_TRANSITION_STACK transition;
@@ -100,10 +100,13 @@ int main(void)
 
     InitializeDescriptor(&map[0], EfiConventionalMemory, 0x01000000ULL, 2);
     InitializeDescriptor(&map[1], EfiBootServicesCode, 0x02000000ULL, 1);
-    InitializeDescriptor(&map[2], EfiACPIReclaimMemory, 0x03000000ULL, 1);
-    InitializeDescriptor(&map[3], EfiMemoryMappedIO, 0x04000000ULL, 1);
-    InitializeDescriptor(&map[4], EfiUnusableMemory, 0x05000000ULL, 1);
-    InitializeDescriptor(&map[5], 0x7FFFFFFFU, 0x06000000ULL, 1);
+    InitializeDescriptor(&map[2], EfiBootServicesData, 0x03000000ULL, 1);
+    InitializeDescriptor(&map[3], EfiACPIReclaimMemory, 0x04000000ULL, 1);
+    InitializeDescriptor(&map[4], EfiMemoryMappedIO, 0x05000000ULL, 1);
+    InitializeDescriptor(&map[5], EfiMemoryMappedIOPortSpace, 0x06000000ULL, 1);
+    InitializeDescriptor(&map[6], EfiUnusableMemory, 0x07000000ULL, 1);
+    InitializeDescriptor(&map[7], EfiLoaderData, 0x08000000ULL, 1);
+    InitializeDescriptor(&map[8], 0x7FFFFFFFU, 0x09000000ULL, 1);
 
     status = WinOSAltPopulateProtocolV3Handoff(
         map, sizeof(map), sizeof(EFI_MEMORY_DESCRIPTOR),
@@ -111,16 +114,19 @@ int main(void)
         &arena, &root, &transition, &resources,
         regions, 16, &boot_info, &architecture, &region_count);
     CHECK("accepts a valid exact EFI memory-map snapshot", status == EFI_SUCCESS);
-    CHECK("publishes six translated memory regions", region_count == 6);
+    CHECK("publishes nine translated memory regions", region_count == 9);
     CHECK("maps conventional memory to usable", regions[0].Type == WINOS_MEMORY_USABLE);
     CHECK("maps boot-services code to reclaimable", regions[1].Type == WINOS_MEMORY_BOOTLOADER_RECLAIMABLE);
-    CHECK("maps ACPI reclaim memory", regions[2].Type == WINOS_MEMORY_ACPI_RECLAIMABLE);
-    CHECK("maps MMIO memory", regions[3].Type == WINOS_MEMORY_MMIO);
-    CHECK("maps unusable memory to bad", regions[4].Type == WINOS_MEMORY_BAD);
-    CHECK("maps unknown EFI types to reserved", regions[5].Type == WINOS_MEMORY_RESERVED);
+    CHECK("maps boot-services data to reclaimable", regions[2].Type == WINOS_MEMORY_BOOTLOADER_RECLAIMABLE);
+    CHECK("maps ACPI reclaim memory", regions[3].Type == WINOS_MEMORY_ACPI_RECLAIMABLE);
+    CHECK("maps MMIO memory", regions[4].Type == WINOS_MEMORY_MMIO);
+    CHECK("maps MMIO port space", regions[5].Type == WINOS_MEMORY_MMIO);
+    CHECK("maps unusable memory to bad", regions[6].Type == WINOS_MEMORY_BAD);
+    CHECK("keeps loader data reserved", regions[7].Type == WINOS_MEMORY_RESERVED);
+    CHECK("maps unknown EFI types to reserved", regions[8].Type == WINOS_MEMORY_RESERVED);
     CHECK("zeroes v3 region reserved and attributes fields",
         regions[0].Reserved == 0 && regions[0].Attributes == 0 &&
-        regions[5].Reserved == 0 && regions[5].Attributes == 0);
+        regions[8].Reserved == 0 && regions[8].Attributes == 0);
 
     CHECK("publishes protocol-v3 boot-info identity and size",
         boot_info.Magic == WINOS_BOOT_PROTOCOL_MAGIC &&
@@ -130,7 +136,7 @@ int main(void)
         boot_info.Flags == 0 && boot_info.Reserved == 0);
     CHECK("publishes memory-map address, count, and stride",
         boot_info.MemoryMapAddress == resources.MemoryMap.PhysicalBase &&
-        boot_info.MemoryMapCount == 6 &&
+        boot_info.MemoryMapCount == 9 &&
         boot_info.MemoryMapEntrySize == sizeof(WINOS_MEMORY_REGION));
     CHECK("publishes bootstrap arena layout",
         boot_info.BootstrapMemory.PhysicalAddress == arena.PhysicalBase &&
