@@ -10,6 +10,8 @@
 #include "X64PageTables.h"
 #include "MapBufferUefi.h"
 #include "MemoryMapSizing.h"
+#include "BootstrapArenaUefi.h"
+#include "BootstrapArenaSizing.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -47,6 +49,7 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
 /* These records must outlive UefiMain's firmware-stack frame. */
 static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
+static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
 
@@ -113,6 +116,82 @@ static EFI_STATUS WinOSAltAcquireInitialMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT*
     return EFI_ABORTED;
 }
 
+static EFI_STATUS WinOSAltRefreshMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    UINTN required_bytes, map_key, descriptor_size, attempt;
+    UINT32 descriptor_version;
+    WINOS_ALT_MAP_BUFFER_PLAN plan;
+    if (Load == NULL || Load->BootServices == NULL || !Load->InitialMapBuffer.Active.Owned)
+        return EFI_INVALID_PARAMETER;
+    for (attempt = 0; attempt < 4; ++attempt) {
+        required_bytes = Load->InitialMapBuffer.Active.CapacityBytes;
+        map_key = 0;
+        descriptor_size = Load->InitialMapBuffer.Active.DescriptorSize;
+        descriptor_version = 0;
+        status = Load->BootServices->GetMemoryMap(&required_bytes, (EFI_MEMORY_DESCRIPTOR*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, &map_key, &descriptor_size, &descriptor_version);
+        if (status == EFI_BUFFER_TOO_SMALL) {
+            status = WinOSAltCalculateMapBufferPlan(required_bytes, descriptor_size, 32, &plan);
+            if (EFI_ERROR(status)) return status;
+            status = WinOSAltGrowMapBuffer(Load->BootServices, &plan, &Load->InitialMapBuffer);
+            if (EFI_ERROR(status)) return status;
+            continue;
+        }
+        if (EFI_ERROR(status)) return status;
+        status = WinOSAltValidateOwnedMapBufferResult(&Load->InitialMapBuffer, required_bytes, descriptor_size);
+        if (EFI_ERROR(status)) return status;
+        status = WinOSAltCalculateMemoryMapSizing((const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, required_bytes, descriptor_size, gCpuState.PhysicalAddressLimitExclusive, &Load->MemoryMapSizing);
+        if (EFI_ERROR(status)) return status;
+        Load->InitialMapSize = required_bytes;
+        Load->InitialMapKey = map_key;
+        Load->InitialDescriptorSize = descriptor_size;
+        Load->InitialDescriptorVersion = descriptor_version;
+        return EFI_SUCCESS;
+    }
+    return EFI_ABORTED;
+}
+
+static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    UINTN attempt;
+    UINT64 additional_reserve_pages;
+#if defined(_DEBUG)
+    additional_reserve_pages = WINOS_ALT_X64_BOOTSTRAP_DEBUG_STARTUP_TEST_RESERVE_PAGES;
+#else
+    additional_reserve_pages = WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES;
+#endif
+    if (Load == NULL) return EFI_INVALID_PARAMETER;
+    for (attempt = 0; attempt < 3; ++attempt) {
+        WINOS_ALT_BOOTSTRAP_ARENA_PLAN plan;
+        status = WinOSAltCalculateBootstrapArenaPlan(&Load->MemoryMapSizing, &Load->TableBudget, additional_reserve_pages, &plan);
+        if (EFI_ERROR(status)) return status;
+        status = WinOSAltAllocateBootstrapArena(Load->BootServices, gCpuState.PhysicalAddressLimitExclusive, &plan, &gBootstrapArena);
+        if (EFI_ERROR(status)) {
+            if (gBootstrapArena.AllocationPages != 0) {
+                EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+                if (EFI_ERROR(cleanup_status)) return cleanup_status;
+            }
+            return status;
+        }
+        status = WinOSAltRefreshMemoryMap(Load);
+        if (EFI_ERROR(status)) {
+            EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
+        }
+        if (WinOSAltBootstrapArenaCoversMemoryMap(&gBootstrapArena.Plan, &Load->MemoryMapSizing)) {
+            status = WinOSAltValidateBootstrapArenaMemoryMap((const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, Load->InitialMapSize, Load->InitialDescriptorSize, &gBootstrapArena);
+            if (!EFI_ERROR(status)) return EFI_SUCCESS;
+            {
+                EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+                return EFI_ERROR(cleanup_status) ? cleanup_status : status;
+            }
+        }
+        status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+        if (EFI_ERROR(status)) return status;
+    }
+    return EFI_ABORTED;
+}
 static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 {
     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
@@ -395,6 +474,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         gFailureStage = L"initial EFI memory-map sizing";
         status = WinOSAltAcquireInitialMemoryMap(load);
     }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"bootstrap arena allocation/bitmap coverage";
+        status = WinOSAltAllocateAndVerifyBootstrapArena(load);
+    }
 
     /*
      * The loaded PE allocation remains owned for the later mapping/handoff
@@ -441,6 +524,7 @@ EFI_STATUS EFIAPI UefiMain(
     gFailureStage = L"initialization";
     gKernelLoad.ProducerMappingRangeCount = 0;
     WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
+    gBootstrapArena = (WINOS_ALT_BOOTSTRAP_ARENA){ 0 };
     gKernelLoad.InitialMapSize = 0;
     gKernelLoad.InitialMapKey = 0;
     gKernelLoad.InitialDescriptorSize = 0;
@@ -490,7 +574,15 @@ EFI_STATUS EFIAPI UefiMain(
             status = release_status;
     }
 
-    if (EFI_ERROR(status) && gKernelLoad.InitialMapBuffer.Active.Owned) {
+    if (EFI_ERROR(status) && gBootstrapArena.AllocationPages != 0) {
+        EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(
+            SystemTable->BootServices, &gBootstrapArena);
+        if (EFI_ERROR(cleanup_status))
+            CpuDeadLoop();
+    }
+    if (EFI_ERROR(status) &&
+        (gKernelLoad.InitialMapBuffer.Active.Owned ||
+         gKernelLoad.InitialMapBuffer.PendingCleanupOwned)) {
         EFI_STATUS cleanup_status = WinOSAltReleaseMapBufferAllocation(
             SystemTable->BootServices, &gKernelLoad.InitialMapBuffer);
         if (EFI_ERROR(cleanup_status))
@@ -512,7 +604,7 @@ EFI_STATUS EFIAPI UefiMain(
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: MEMORY MAP SIZED; BITMAP SIZE READY\r\n");
+                L"WinOS-AltEFI: BOOTSTRAP ARENA ALLOCATED; BITMAP COVERAGE VERIFIED\r\n");
         }
     }
 
