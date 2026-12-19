@@ -1,5 +1,6 @@
 #include <Uefi.h>
 #include <Library/BaseLib.h>
+#include <Library/UefiLib.h>
 #include <Protocol/LoadedImage.h>
 
 #include "CpuState.h"
@@ -179,8 +180,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     gFailureStage = L"producer PE: SizeOfHeaders misaligned";
                 else if (entry_rva == 0 || entry_rva >= size_of_image)
                     gFailureStage = L"producer PE: entry RVA outside image";
-                else if ((preferred_base & 0xFFFFULL) != 0)
+                else if ((preferred_base & 0xFFFFULL) != 0) {
+                    Print(L"WinOS-AltEFI: producer preferred ImageBase = 0x%016lx\\r\\n",
+                        preferred_base);
                     gFailureStage = L"producer PE: preferred base not 64K aligned";
+                }
                 else if (preferred_base >= 0x0000800000000000ULL)
                     gFailureStage = L"producer PE: preferred base noncanonical";
                 else if ((UINT64)size_of_image >
