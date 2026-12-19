@@ -7,7 +7,7 @@ set "OVMF_SOURCE=%ROOT%Build\OVMF_X64.fd"
 set "SOURCE_DRIVE=%ROOT%Build\VirtualDrive"
 set "ALT_EFI=%ROOT%Build\AltEFI\Package\EFI\WinOSAlt\BOOTX64.EFI"
 set "RUN_ROOT=%ROOT%Build\AltEFI\QemuRun"
-set "RUN_DRIVE=%RUN_ROOT%\VirtualDrive"
+set "RUN_DRIVE=%ROOT%Build\AltEFI\VirtualDrive"
 
 if not exist "%QEMU%" (
     for /f "delims=" %%Q in ('where qemu-system-x86_64.exe 2^>nul') do if not defined QEMU_FOUND set "QEMU_FOUND=%%Q"
@@ -31,6 +31,8 @@ if not exist "%ALT_EFI%" (
 )
 
 if exist "%RUN_ROOT%" rmdir /s /q "%RUN_ROOT%"
+if exist "%RUN_DRIVE%" rmdir /s /q "%RUN_DRIVE%"
+mkdir "%RUN_ROOT%"
 mkdir "%RUN_DRIVE%"
 if errorlevel 1 exit /b 1
 
@@ -48,7 +50,7 @@ copy /y "%ALT_EFI%" "%RUN_DRIVE%\EFI\WinOSAlt\BOOTX64.EFI" >nul
 if errorlevel 1 exit /b 1
 
 echo.
-echo Disposable AltEFI test drive: "%RUN_DRIVE%"
+echo Separate AltEFI virtual drive: "%RUN_DRIVE%"
 echo Default EFI in Build\VirtualDrive is untouched.
 echo In OVMF, open Boot Manager ^> Boot From File, then launch:
 echo   EFI\WinOSAlt\BOOTX64.EFI
