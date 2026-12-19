@@ -124,6 +124,10 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
 
     Result->ExitAttempts = 0;
     Result->MapSnapshots = 0;
+    Result->DescriptorSize = 0;
+    Result->DescriptorVersion = 0;
+    Result->FailureStatus = EFI_SUCCESS;
+    Result->FailureStage = "INITIAL_ARGUMENTS";
     WinOSAltEbsStateInitialize(&Result->State);
 
     if (Operations == NULL || Operations->GetMemoryMap == NULL ||
@@ -143,8 +147,10 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
         MapBuffer->Active.PhysicalBase >=
             WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT ||
         MapBuffer->Active.PhysicalBase >
-            (EFI_PHYSICAL_ADDRESS)(~(UINTN)0))
+            (EFI_PHYSICAL_ADDRESS)(~(UINTN)0)) {
+        Result->FailureStatus = EFI_INVALID_PARAMETER;
         return EFI_INVALID_PARAMETER;
+    }
 
     map_allocation_bytes = (UINT64)MapBuffer->Active.AllocationPages *
         WINOS_ALT_EBS_PAGE_SIZE;
@@ -152,11 +158,17 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
         map_allocation_bytes > WINOS_ALT_EBS_LOWER_CANONICAL_LIMIT -
             MapBuffer->Active.PhysicalBase ||
         map_allocation_bytes > (UINT64)(~(UINTN)0) -
-            (UINTN)MapBuffer->Active.PhysicalBase)
+            (UINTN)MapBuffer->Active.PhysicalBase) {
+        Result->FailureStage = "INITIAL_MAP_BUFFER_BOUNDS";
+        Result->FailureStatus = EFI_INVALID_PARAMETER;
         return EFI_INVALID_PARAMETER;
+    }
     map_buffer_end = MapBuffer->Active.PhysicalBase + map_allocation_bytes;
-    if (map_buffer_end <= MapBuffer->Active.PhysicalBase)
+    if (map_buffer_end <= MapBuffer->Active.PhysicalBase) {
+        Result->FailureStage = "INITIAL_MAP_BUFFER_END";
+        Result->FailureStatus = EFI_INVALID_PARAMETER;
         return EFI_INVALID_PARAMETER;
+    }
 
     for (attempt = 0; attempt < MaxExitAttempts; ++attempt) {
         UINTN map_size = MapBuffer->Active.CapacityBytes;
@@ -167,6 +179,8 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
 
         if (!WinOSAltEbsCanGetMemoryMap(&Result->State)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "STATE_CAN_GET_MEMORY_MAP";
+            Result->FailureStatus = EFI_ACCESS_DENIED;
             return EFI_ACCESS_DENIED;
         }
 
@@ -180,23 +194,31 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
             &descriptor_size, &descriptor_version);
         if (status != EFI_SUCCESS) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "GET_MEMORY_MAP";
+            Result->FailureStatus = status;
             return status;
         }
 
         ++Result->MapSnapshots;
+        Result->DescriptorSize = descriptor_size;
+        Result->DescriptorVersion = descriptor_version;
 
         status = WinOSAltValidateOwnedMapBufferResult(
             MapBuffer, map_size, descriptor_size);
         if (EFI_ERROR(status) ||
             descriptor_version != EFI_MEMORY_DESCRIPTOR_VERSION) {
             (void)WinOSAltEbsFail(&Result->State);
-            return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+            Result->FailureStage = EFI_ERROR(status) ? "OWNED_MAP_BUFFER_RESULT" : "DESCRIPTOR_VERSION";
+            Result->FailureStatus = EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+            return Result->FailureStatus;
         }
 
         status = WinOSAltValidateFinalMemoryMapReservations(
             map, map_size, descriptor_size, Arena, ExternalStore);
         if (EFI_ERROR(status)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "FINAL_MEMORY_MAP_RESERVATIONS";
+            Result->FailureStatus = status;
             return status;
         }
 
@@ -205,6 +227,8 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
             Arena, ExternalStore);
         if (EFI_ERROR(status)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "MAP_BUFFER_RESERVATION";
+            Result->FailureStatus = status;
             return status;
         }
 
@@ -219,12 +243,16 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
             map, map_size, descriptor_size, descriptor_version);
         if (EFI_ERROR(status)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "SNAPSHOT_CALLBACK";
+            Result->FailureStatus = status;
             return status;
         }
 
         if (!WinOSAltEbsRecordMemoryMap(&Result->State, map_key) ||
             !WinOSAltEbsMarkMapValidated(&Result->State, map_key)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "RECORD_OR_VALIDATE_MAP_KEY";
+            Result->FailureStatus = EFI_COMPROMISED_DATA;
             return EFI_COMPROMISED_DATA;
         }
 
@@ -239,30 +267,45 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
          */
         if (!WinOSAltEbsBeginExitAttempt(&Result->State, map_key)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "BEGIN_EXIT_ATTEMPT";
+            Result->FailureStatus = EFI_ACCESS_DENIED;
             return EFI_ACCESS_DENIED;
         }
 
         if (!MapBuffer->Active.ExitBootServicesAttempted &&
-            !WinOSAltMapBufferAllocationMarkExitAttempted(MapBuffer))
+            !WinOSAltMapBufferAllocationMarkExitAttempted(MapBuffer)) {
+            Result->FailureStage = "LATCH_MAP_BUFFER_ATTEMPTED";
+            Result->FailureStatus = EFI_ACCESS_DENIED;
             return EFI_ACCESS_DENIED;
+        }
 
         ++Result->ExitAttempts;
         status = Operations->ExitBootServices(ImageHandle, map_key);
         if (!WinOSAltEbsCompleteExitAttempt(
                 &Result->State, map_key, status)) {
             (void)WinOSAltEbsFail(&Result->State);
+            Result->FailureStage = "COMPLETE_EXIT_ATTEMPT_STATE";
+            Result->FailureStatus = EFI_COMPROMISED_DATA;
             return EFI_COMPROMISED_DATA;
         }
 
-        if (status == EFI_SUCCESS)
+        if (status == EFI_SUCCESS) {
+            Result->FailureStage = "NONE";
+            Result->FailureStatus = EFI_SUCCESS;
             return EFI_SUCCESS;
+        }
 
-        if (status != EFI_INVALID_PARAMETER)
+        if (status != EFI_INVALID_PARAMETER) {
+            Result->FailureStage = "EXIT_BOOT_SERVICES";
+            Result->FailureStatus = status;
             return status;
+        }
 
         /* Stale key: loop to GetMemoryMap with the exact same frozen buffer. */
     }
 
     (void)WinOSAltEbsFail(&Result->State);
+    Result->FailureStage = "RETRY_LIMIT_EXHAUSTED";
+    Result->FailureStatus = EFI_INVALID_PARAMETER;
     return EFI_INVALID_PARAMETER;
 }
