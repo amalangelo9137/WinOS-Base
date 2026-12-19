@@ -69,6 +69,38 @@ static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[2];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
 
+#define WINOS_ALT_STACK_WATERMARK_PATTERN 0xA5U
+#define WINOS_ALT_STACK_MAX_MEASURED_USE (128ULL * 1024ULL)
+
+static UINT64 gTransitionStackHighWaterBytes;
+
+static VOID WinOSAltFillTransitionStackWatermark(
+    const WINOS_ALT_TRANSITION_STACK* Stack)
+{
+    volatile UINT8* bytes;
+    UINT64 index;
+
+    bytes = (volatile UINT8*)(UINTN)Stack->UsablePhysicalBase;
+    for (index = 0; index < Stack->UsableSize; ++index)
+        bytes[index] = WINOS_ALT_STACK_WATERMARK_PATTERN;
+}
+
+static UINT64 WinOSAltMeasureTransitionStackHighWater(
+    const WINOS_ALT_TRANSITION_STACK* Stack)
+{
+    const volatile UINT8* bytes;
+    UINT64 index;
+
+    bytes = (const volatile UINT8*)(UINTN)Stack->UsablePhysicalBase;
+    for (index = 0; index < Stack->UsableSize; ++index) {
+        if (bytes[index] != WINOS_ALT_STACK_WATERMARK_PATTERN)
+            return Stack->UsableTop -
+                (Stack->UsablePhysicalBase + index);
+    }
+
+    return 0;
+}
+
 static UINT16 WinOSAltReadU16(const UINT8* Bytes)
 {
     return (UINT16)((UINT16)Bytes[0] | ((UINT16)Bytes[1] << 8));
@@ -766,12 +798,27 @@ EFI_STATUS EFIAPI UefiMain(
         return EFI_COMPROMISED_DATA;
     }
 
+    /*
+     * Fill the usable stack before switching. After the trampoline restores
+     * the firmware RSP, scan the untouched pattern to measure the deepest
+     * byte written by the continuation, including firmware calls.
+     */
+    WinOSAltFillTransitionStackWatermark(&gTransitionStack);
+
     gFailureStage = L"transition-stack continuation";
     status = WinOSAltEnterTransitionStack(
         gTransitionStack.UsableTop,
         WinOSAltStackContinuation,
         &gKernelLoad,
         &gTransitionStack.OldFirmwareStackPointer);
+
+    gTransitionStackHighWaterBytes =
+        WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+    if (gTransitionStackHighWaterBytes >
+        WINOS_ALT_STACK_MAX_MEASURED_USE) {
+        status = EFI_OUT_OF_RESOURCES;
+        gFailureStage = L"transition-stack high-water exceeded 128 KiB";
+    }
 
     /*
      * A failed FreePool inside the continuation leaves the exact file-buffer
@@ -824,7 +871,7 @@ EFI_STATUS EFIAPI UefiMain(
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: FINAL HANDOFF MEMORY MAP AND PAGE TABLES VERIFIED\r\n");
+                L"WinOS-AltEFI: FINAL HANDOFF VERIFIED; STACK HIGH-WATER WITHIN 128 KiB\r\n");
         }
     }
 
