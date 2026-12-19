@@ -22,7 +22,7 @@ static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gStore;
 static UINTN gMapCalls;
 static UINTN gExitCalls;
 static UINTN gSnapshotCalls;
-static BOOLEAN gForceSnapshotFailure;
+static UINTN gSnapshotFailureAt;
 static UINTN gStaleResponses;
 static UINTN gCallTrace[16];
 static UINTN gTraceCount;
@@ -152,7 +152,8 @@ static EFI_STATUS EFIAPI MockValidateSnapshot(
         DescriptorSize != sizeof(EFI_MEMORY_DESCRIPTOR) ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION)
         return EFI_COMPROMISED_DATA;
-    return gForceSnapshotFailure ? EFI_COMPROMISED_DATA : EFI_SUCCESS;
+    return gSnapshotCalls == gSnapshotFailureAt && gSnapshotFailureAt != 0
+        ? EFI_COMPROMISED_DATA : EFI_SUCCESS;
 }
 
 static BOOLEAN PrepareFixtures(void)
@@ -210,7 +211,7 @@ static void ResetMocks(void)
     gMapCalls = 0;
     gExitCalls = 0;
     gSnapshotCalls = 0;
-    gForceSnapshotFailure = FALSE;
+    gSnapshotFailureAt = 0;
     gStaleResponses = 0;
     gTraceCount = 0;
     gFirmwareLatchObserved = FALSE;
@@ -379,7 +380,7 @@ int main(void)
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
-    gForceSnapshotFailure = TRUE;
+    gSnapshotFailureAt = 1;
     status = WinOSAltRunEbsOrchestration(
         (EFI_HANDLE)(UINTN)1, &operations, &buffer,
         &gArena, &gStore, 3, &result);
@@ -388,6 +389,19 @@ int main(void)
     CHECK("snapshot failure occurs before first EBS attempt",
         gSnapshotCalls == 1 && gExitCalls == 0 &&
         !buffer.Active.ExitBootServicesAttempted);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gStaleResponses = 1;
+    gSnapshotFailureAt = 2;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("snapshot is revalidated after a stale EBS key",
+        status == EFI_COMPROMISED_DATA &&
+        gMapCalls == 2 && gExitCalls == 1 && gSnapshotCalls == 2);
+    CHECK("post-latch snapshot failure leaves the map buffer frozen",
+        result.State.Attempted && buffer.Active.ExitBootServicesAttempted);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
