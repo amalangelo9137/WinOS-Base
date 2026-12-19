@@ -1518,3 +1518,28 @@ Run-AltEFI-QEMU.cmd
 The validation runner must pass in Debug and Release. Confirm the default EFI SHA-256 is unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. **Owner result:** `pass`. The owner confirmed the validation runner, EFI-Alt Debug/Release builds, unchanged default EFI SHA-256, and the disposable QEMU/OVMF `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` marker.
 
 **Next:** 11F-3L-5 — populate the protocol-v3 boot-info and architecture-state records, convert the exact EFI descriptor snapshot into the final WinOS memory-map array, and validate every handoff field against the mapped resources. Framebuffer policy remains a separate later slice; CR3 activation and kernel entry remain blocked.
+
+## 11F-3L-5 — protocol-v3 metadata and final memory-map population
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Added `EFI-Alt/HandoffPopulation.h/.c` to translate the exact EFI memory-map snapshot into the v3 `WINOS_MEMORY_REGION[]` array. It preserves the existing v3 type policy: conventional memory is usable; Boot Services code/data are bootloader-reclaimable; ACPI reclaim memory, MMIO, unusable memory, and all other types retain their established classifications. Region `Reserved` and `Attributes` fields are zero.
+- The population routine validates descriptor version/stride/extent/overlap, the allocated region-array capacity, the handoff resource shapes, the bootstrap arena layout, the selected root page, and the producer transition-stack extent before publishing metadata.
+- It fills `WINOS_BOOT_INFO` with the v3 magic/version/header size, x86-64 architecture, memory-map pointer/count/stride, complete bootstrap-arena layout, and architecture-state reference. Framebuffer remains explicitly unavailable (all-zero fields and flags) in this slice.
+- It fills `WINOS_BOOT_X86_64_STATE` with the selected root physical/virtual addresses, producer transition-stack range, 64-page usable kernel-stack range, recursive index 509, and zero flags. No v3 structure layout or ABI constant changed.
+- `WinOSAltValidateEbsSnapshot` now populates the handoff from every exact snapshot immediately before its corresponding `ExitBootServices` attempt, including stale-key retries. The same snapshot is translated each time, so a retry cannot leave the memory-map array stale.
+- Added an explicit mapping-inventory check for the boot-info page, architecture-state page, complete memory-map allocation, bootstrap arena, transition-stack usable range, and kernel-stack usable range. Each must have exactly one identity RW/NX mapping. Guard pages remain excluded by the existing independent verifier.
+- Added `Tests/HandoffPopulationValidation` for descriptor-type translation, metadata fields, zeroed reserved fields, malformed/overlapping snapshots, insufficient capacities, invalid root and stack records, and framebuffer-unavailable policy.
+- No framebuffer mapping, CR3 activation, kernel entry, v4 activation, or change to the original EFI producer is included.
+
+**Owner validation:** run:
+```bat
+Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Debug
+Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Release
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+The validation harness must pass in both configurations. Confirm the default EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log still contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+
+**Next:** after owner validation, review the populated v3 handoff in QEMU and close 11F-3L-5. Framebuffer availability/mapping and the separately gated CR3/kernel-entry transition remain outstanding.
