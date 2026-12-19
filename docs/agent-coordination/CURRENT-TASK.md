@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. 11F-3I-1 final no-grow map and retained-allocation proof is implemented; owner validation pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -1327,3 +1327,20 @@ Implemented on `main`; owner validation pending.
 Reply only `pass` or `failed`. If failed, the displayed `MAPPING PLAN FAILED AT` stage is enough to start diagnosis.
 
 **Boundary:** this validates construction and independent verification before handoff. It does not authorize CR3 activation, EBS, or kernel entry.
+
+
+## 11F-3I-1 — final no-grow memory-map and page-table proof
+
+Implemented on `main`; owner validation pending.
+
+- The source-file buffer is released before the final map snapshot. The final `GetMemoryMap` call uses the already-owned map buffer and has no growth path; insufficient capacity fails closed. No allocation is permitted after this snapshot.
+- The final snapshot is validated for descriptor stride/version, physical extents, overlap, and bitmap coverage.
+- A combined reservation proof validates the bootstrap arena and external table store, then validates the complete map-buffer allocation, transition-stack allocation, kernel PE allocation, and EFI-Alt producer image allocation against exactly one descriptor of the expected UEFI memory type each.
+- Owned extents are checked for pairwise overlap and for overlap with the arena/external store.
+- The page-table hierarchy is independently walked again after the final snapshot, including the transition-stack guard-page restrictions and table ownership accounting.
+- No CR3 write, ExitBootServices attempt, protocol change, or kernel entry is made.
+- Added adversarial coverage to `EbsOrchestrationValidation` for correct typed reservations, wrong type, missing reservation, partial coverage, and overlapping ownership records.
+
+**Owner validation:** run `Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug` and `... Release`, then build `Build-AltEFI.cmd Debug` and `... Release`, verify the default EFI SHA-256, and run `Run-AltEFI-QEMU.cmd`. Expected marker: `WinOS-AltEFI: FINAL HANDOFF MEMORY MAP AND PAGE TABLES VERIFIED`.
+
+**Remaining in 11F-3I:** inspect linked Debug/Release disassembly and map/listing evidence for the complete owned-stack pre-EBS call path. The 128 KiB stack budget is not closed by source-level estimates alone.
