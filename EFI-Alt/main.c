@@ -91,7 +91,8 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
 {
     const UINT8* bytes = (const UINT8*)gSnapshotMemoryMap;
     UINTN index;
-    UINTN matches = 0;
+    UINTN nearby_matches = 0;
+    UINTN mmio_matches = 0;
     const UINT64 window_base = 0x7F000000ULL;
     const UINT64 window_end = 0x81000000ULL;
 
@@ -105,6 +106,7 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
                 bytes + index * gSnapshotDescriptorSize);
         UINT64 length;
         UINT64 end;
+        BOOLEAN nearby;
 
         if (descriptor->NumberOfPages == 0 ||
             descriptor->NumberOfPages >
@@ -114,19 +116,30 @@ static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
         if (descriptor->PhysicalStart > (~0ULL - length))
             continue;
         end = descriptor->PhysicalStart + length;
-        if (descriptor->PhysicalStart >= window_end || end <= window_base)
-            continue;
+        nearby = descriptor->PhysicalStart < window_end &&
+            end > window_base;
 
-        ++matches;
-        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_TYPE=0x",
-            (UINT64)descriptor->Type);
-        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_START=0x",
-            (UINT64)descriptor->PhysicalStart);
-        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_PAGES=0x",
-            descriptor->NumberOfPages);
+        if (nearby) {
+            ++nearby_matches;
+            WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_TYPE=0x",
+                (UINT64)descriptor->Type);
+            WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_START=0x",
+                (UINT64)descriptor->PhysicalStart);
+            WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_PAGES=0x",
+                descriptor->NumberOfPages);
+        }
+
+        if ((UINT32)descriptor->Type == (UINT32)EfiMemoryMappedIO) {
+            ++mmio_matches;
+            WinOSAltWriteDebugHex("FB_ANY_MMIO_DESCRIPTOR_START=0x",
+                (UINT64)descriptor->PhysicalStart);
+            WinOSAltWriteDebugHex("FB_ANY_MMIO_DESCRIPTOR_PAGES=0x",
+                descriptor->NumberOfPages);
+        }
     }
 
-    WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_COUNT=0x", matches);
+    WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_COUNT=0x", nearby_matches);
+    WinOSAltWriteDebugHex("FB_ANY_MMIO_DESCRIPTOR_COUNT=0x", mmio_matches);
 }
 
 static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
