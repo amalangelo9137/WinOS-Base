@@ -830,7 +830,7 @@ Added:
 - `EFI-Alt/PageTableVerifier.c`
 - Updated `Tests/PageTableBuilderValidation/` to compile and exercise the independent verifier.
 
-The verifier independently walks the completed four-level hierarchy, validates recursive slot 509, checks exact requested virtual-to-physical translations and leaf flags, rejects unexpected leaves and malformed/large-page parent entries, verifies supervisor/writable/NX-clear parent policy, checks external table-page ownership and exact consumption, and confirms unused reserve pages remain empty. It accepts explicit forbidden virtual ranges for guard-page omission checks.
+The verifier independently walks the completed four-level hierarchy, validates recursive slot 509 with PRESENT|WRITABLE|NX, checks exact requested virtual-to-physical translations and leaf flags, rejects unexpected leaves and malformed/large-page parent entries, verifies supervisor/writable/NX-clear policy on ordinary parent entries, checks external table-page ownership and exact consumption, and confirms unused reserve pages remain empty. It accepts explicit forbidden virtual ranges for guard-page omission checks.
 
 The host harness verifies a clean unmapped guard page, deliberately inserts a mapping into that guard page, expects rejection, then restores the hierarchy and verifies it again.
 
