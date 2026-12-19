@@ -1429,7 +1429,7 @@ Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QE
 
 ## 11F-3L-1 — protocol-v3 handoff resource layout planner
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: CLOSED — owner-validated.**
 
 - Added `EFI-Alt/HandoffLayout.h/.c`, a pure checked planner for page-isolated v3 handoff resources.
 - Plans one page each for `WINOS_BOOT_INFO` and `WINOS_BOOT_X86_64_STATE`.
@@ -1532,14 +1532,6 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 - Added `Tests/HandoffPopulationValidation` for descriptor-type translation, metadata fields, zeroed reserved fields, malformed/overlapping snapshots, insufficient capacities, invalid root and stack records, and framebuffer-unavailable policy.
 - No framebuffer mapping, CR3 activation, kernel entry, v4 activation, or change to the original EFI producer is included.
 
-**Owner validation:** run:
-```bat
-Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Debug
-Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Release
-Build-AltEFI.cmd Debug
-Build-AltEFI.cmd Release
-Run-AltEFI-QEMU.cmd
-```
-The validation harness must pass in both configurations. Confirm the default EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log contains both `WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+**Owner validation completed:** the owner reported `pass` after running the Debug and Release handoff-population validation harnesses, EFI-Alt Debug and Release builds, and disposable QEMU. Both `WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` were confirmed, and the original EFI SHA-256 check remained unchanged.
 
-**Next:** after owner validation, review the populated v3 handoff in QEMU and close 11F-3L-5. Framebuffer availability/mapping and the separately gated CR3/kernel-entry transition remain outstanding.
+**Next:** 11F-3L-6 — review the populated protocol-v3 handoff in QEMU, including field-to-mapping consistency and exact memory-map snapshot coherence. Framebuffer availability/mapping and the separately gated CR3/kernel-entry transition remain outstanding.
