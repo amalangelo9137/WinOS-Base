@@ -494,10 +494,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-3E checkpoint:
- * inspect the loaded producer image and kernel PE independently, derive
- * identity-mapped section-permission ranges for both, add the transition
- * stack's usable RW/NX range, and analyze the combined x64 table budget.
+ * 11F-3G checkpoint:
+ * derive the bootstrap arena from validated map sizing and the combined
+ * producer/kernel/stack page-table budget, allocate it, then refresh the EFI
+ * map and prove the bitmap covers the complete observed physical extent.
+ * The arena must also appear as one exact EfiLoaderData descriptor.
  * No page tables are written and no handoff occurs.
  */
 EFI_STATUS EFIAPI UefiMain(
