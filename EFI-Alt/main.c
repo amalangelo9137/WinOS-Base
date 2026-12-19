@@ -124,11 +124,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-3B checkpoint:
- * discover KERNEL on the EFI application's own filesystem, read it into
- * owned memory, validate/load its PE32+ image, then return to the firmware
- * stack. No page tables, final memory map, ExitBootServices, or kernel entry
- * are attempted in this checkpoint.
+ * 11F-3C checkpoint:
+ * discover/load KERNEL, independently inspect its PE metadata, validate the
+ * loaded allocation descriptor, derive identity-mapped PE ranges, and analyze
+ * the x64 page-table budget. No page tables are written and no handoff occurs.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
