@@ -526,7 +526,9 @@ WINOS_ALT_PE_RESULT WinOSAltPeInspectLoadedImage(
         (size_of_image & (section_alignment - 1U)) != 0 ||
         (size_of_headers & (file_alignment - 1U)) != 0 ||
         entry_rva == 0 || entry_rva >= size_of_image ||
-        (preferred_base & 0xFFFFULL) != 0 ||
+        /* The firmware has already loaded this producer image. Its in-memory
+           ImageBase field may reflect a page-aligned placement rather than
+           the 64 KiB-aligned preferred base required for file loading. */
         preferred_base >= 0x0000800000000000ULL ||
         size_of_image > 0x0000800000000000ULL - preferred_base)
         return WINOS_ALT_PE_INVALID_IMAGE_LAYOUT;
