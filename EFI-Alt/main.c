@@ -476,6 +476,16 @@ static EFI_STATUS WinOSAltAppendHandoffMappings(
         Load, (EFI_PHYSICAL_ADDRESS)stack_base, stack_bytes);
 }
 
+static BOOLEAN WinOSAltHandoffMapCapacityCovers(
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize)
+{
+    if (DescriptorSize == 0 || MemoryMapSize % DescriptorSize != 0)
+        return FALSE;
+    return MemoryMapSize / DescriptorSize <=
+        gHandoffResources.MemoryMapDescriptorCapacity;
+}
+
 static EFI_STATUS WinOSAltAppendBootstrapArenaMapping(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
@@ -513,7 +523,8 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     status = WinOSAltValidateOwnedMapBufferResult(
         &Load->InitialMapBuffer, map_size, descriptor_size);
     if (EFI_ERROR(status) ||
-        descriptor_version != EFI_MEMORY_DESCRIPTOR_VERSION)
+        descriptor_version != EFI_MEMORY_DESCRIPTOR_VERSION ||
+        !WinOSAltHandoffMapCapacityCovers(map_size, descriptor_size))
         return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
 
     status = WinOSAltCalculateMemoryMapSizing(
@@ -603,6 +614,7 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
         load->LoadedImage.AllocationPages == 0 ||
+        !WinOSAltHandoffMapCapacityCovers(MemoryMapSize, DescriptorSize) ||
         EFI_ERROR(WinOSAltValidateHandoffResources(
             &gHandoffResources, NULL, 0)))
         return EFI_INVALID_PARAMETER;
