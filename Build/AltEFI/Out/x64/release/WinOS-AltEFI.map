@@ -1,19 +1,19 @@
  WinOS-AltEFI
 
- Timestamp is 6b26386c (Sat Dec 19 13:25:24 2026)
+ Timestamp is 6b266941 (Sat Dec 19 16:53:45 2026)
 
  Preferred load address is 0000000000000000
 
  Start         Length     Name                   Class
- 0001:00000000 0000d94eH .text$mn                CODE
- 0002:00000000 00003c48H .rdata                  DATA
- 0002:00003c48 00000018H .rdata$voltmd           DATA
- 0002:00003c60 00000120H .rdata$zzzdbg           DATA
- 0002:00003d80 0000088cH .xdata                  DATA
- 0002:0000460c 00000000H .edata                  DATA
- 0003:00000000 00000170H .data                   DATA
- 0003:00000170 000055c8H .bss                    DATA
- 0004:00000000 000007ecH .pdata                  DATA
+ 0001:00000000 0001156eH .text$mn                CODE
+ 0002:00000000 00004738H .rdata                  DATA
+ 0002:00004738 00000018H .rdata$voltmd           DATA
+ 0002:00004750 00000120H .rdata$zzzdbg           DATA
+ 0002:00004870 00000a0cH .xdata                  DATA
+ 0002:0000527c 00000000H .edata                  DATA
+ 0003:00000000 000001a0H .data                   DATA
+ 0003:000001a0 000056e8H .bss                    DATA
+ 0004:00000000 000008f4H .pdata                  DATA
 
   Address         Publics by Value              Rva+Base               Lib:Object
 
@@ -53,45 +53,45 @@
  0001:00000318       ProcessLibraryDestructorList 0000000000001318 f   GlueLib:initlib.obj
  0001:0000031c       ProcessModuleEntryPointList 000000000000131c f   GlueLib:initlib.obj
  0001:00000324       ProcessModuleUnloadList    0000000000001324 f   GlueLib:initlib.obj
- 0001:0000032c       InternalPrint              000000000000132c f   UefiLib:UefiLibPrint.obj
- 0001:000003a8       Print                      00000000000013a8 f   UefiLib:UefiLibPrint.obj
- 0001:000003d8       ErrorPrint                 00000000000013d8 f   UefiLib:UefiLibPrint.obj
- 0001:00000408       AsciiInternalPrint         0000000000001408 f   UefiLib:UefiLibPrint.obj
- 0001:00000484       AsciiPrint                 0000000000001484 f   UefiLib:UefiLibPrint.obj
- 0001:000004b4       AsciiErrorPrint            00000000000014b4 f   UefiLib:UefiLibPrint.obj
- 0001:000004e4       InternalPrintGraphic       00000000000014e4 f   UefiLib:UefiLibPrint.obj
- 0001:000008a8       PrintXY                    00000000000018a8 f   UefiLib:UefiLibPrint.obj
- 0001:00000934       AsciiPrintXY               0000000000001934 f   UefiLib:UefiLibPrint.obj
- 0001:000009b0       CatVSPrint                 00000000000019b0 f   UefiLib:UefiLibPrint.obj
- 0001:00000ae8       CatSPrint                  0000000000001ae8 f   UefiLib:UefiLibPrint.obj
- 0001:00000b0c       UefiLibConstructor         0000000000001b0c f   UefiLib:UefiLib.obj
- 0001:00000b10       CompareIso639LanguageCode  0000000000001b10 f   UefiLib:UefiLib.obj
- 0001:00000b20       EfiGetSystemConfigurationTable 0000000000001b20 f   UefiLib:UefiLib.obj
- 0001:00000b80       EfiCreateProtocolNotifyEvent 0000000000001b80 f   UefiLib:UefiLib.obj
- 0001:00000bd8       EfiNamedEventListen        0000000000001bd8 f   UefiLib:UefiLib.obj
- 0001:00000c2c       EfiNamedEventSignal        0000000000001c2c f   UefiLib:UefiLib.obj
- 0001:00000c78       EfiEventGroupSignal        0000000000001c78 f   UefiLib:UefiLib.obj
- 0001:00000cf0       EfiEventEmptyFunction      0000000000001cf0 f   UefiLib:UefiLib.obj
- 0001:00000cf4       EfiGetCurrentTpl           0000000000001cf4 f   UefiLib:UefiLib.obj
- 0001:00000d24       EfiInitializeLock          0000000000001d24 f   UefiLib:UefiLib.obj
- 0001:00000d3c       EfiAcquireLock             0000000000001d3c f   UefiLib:UefiLib.obj
- 0001:00000d64       EfiAcquireLockOrFail       0000000000001d64 f   UefiLib:UefiLib.obj
- 0001:00000da0       EfiReleaseLock             0000000000001da0 f   UefiLib:UefiLib.obj
- 0001:00000db8       EfiTestManagedDevice       0000000000001db8 f   UefiLib:UefiLib.obj
- 0001:00000e50       EfiTestChildHandle         0000000000001e50 f   UefiLib:UefiLib.obj
- 0001:00000ed8       LookupUnicodeString        0000000000001ed8 f   UefiLib:UefiLib.obj
- 0001:00000f48       LookupUnicodeString2       0000000000001f48 f   UefiLib:UefiLib.obj
- 0001:00001068       AddUnicodeString           0000000000002068 f   UefiLib:UefiLib.obj
- 0001:000011f4       AddUnicodeString2          00000000000021f4 f   UefiLib:UefiLib.obj
- 0001:00001438       FreeUnicodeStringTable     0000000000002438 f   UefiLib:UefiLib.obj
- 0001:000014b0       GetVariable                00000000000024b0 f   UefiLib:UefiLib.obj
- 0001:00001554       GetEfiGlobalVariable       0000000000002554 f   UefiLib:UefiLib.obj
- 0001:0000155c       GetVariable2               000000000000255c f   UefiLib:UefiLib.obj
- 0001:00001640       GetVariable3               0000000000002640 f   UefiLib:UefiLib.obj
- 0001:00001730       GetEfiGlobalVariable2      0000000000002730 f   UefiLib:UefiLib.obj
- 0001:0000173c       GetBestLanguage            000000000000273c f   UefiLib:UefiLib.obj
- 0001:00001874       EfiLocateProtocolBuffer    0000000000002874 f   UefiLib:UefiLib.obj
- 0001:000019d8       EfiOpenFileByDevicePath    00000000000029d8 f   UefiLib:UefiLib.obj
+ 0001:0000032c       UefiLibConstructor         000000000000132c f   UefiLib:UefiLib.obj
+ 0001:00000330       CompareIso639LanguageCode  0000000000001330 f   UefiLib:UefiLib.obj
+ 0001:00000340       EfiGetSystemConfigurationTable 0000000000001340 f   UefiLib:UefiLib.obj
+ 0001:000003a0       EfiCreateProtocolNotifyEvent 00000000000013a0 f   UefiLib:UefiLib.obj
+ 0001:000003f8       EfiNamedEventListen        00000000000013f8 f   UefiLib:UefiLib.obj
+ 0001:0000044c       EfiNamedEventSignal        000000000000144c f   UefiLib:UefiLib.obj
+ 0001:00000498       EfiEventGroupSignal        0000000000001498 f   UefiLib:UefiLib.obj
+ 0001:00000510       EfiEventEmptyFunction      0000000000001510 f   UefiLib:UefiLib.obj
+ 0001:00000514       EfiGetCurrentTpl           0000000000001514 f   UefiLib:UefiLib.obj
+ 0001:00000544       EfiInitializeLock          0000000000001544 f   UefiLib:UefiLib.obj
+ 0001:0000055c       EfiAcquireLock             000000000000155c f   UefiLib:UefiLib.obj
+ 0001:00000584       EfiAcquireLockOrFail       0000000000001584 f   UefiLib:UefiLib.obj
+ 0001:000005c0       EfiReleaseLock             00000000000015c0 f   UefiLib:UefiLib.obj
+ 0001:000005d8       EfiTestManagedDevice       00000000000015d8 f   UefiLib:UefiLib.obj
+ 0001:00000670       EfiTestChildHandle         0000000000001670 f   UefiLib:UefiLib.obj
+ 0001:000006f8       LookupUnicodeString        00000000000016f8 f   UefiLib:UefiLib.obj
+ 0001:00000768       LookupUnicodeString2       0000000000001768 f   UefiLib:UefiLib.obj
+ 0001:00000888       AddUnicodeString           0000000000001888 f   UefiLib:UefiLib.obj
+ 0001:00000a14       AddUnicodeString2          0000000000001a14 f   UefiLib:UefiLib.obj
+ 0001:00000c58       FreeUnicodeStringTable     0000000000001c58 f   UefiLib:UefiLib.obj
+ 0001:00000cd0       GetVariable                0000000000001cd0 f   UefiLib:UefiLib.obj
+ 0001:00000d74       GetEfiGlobalVariable       0000000000001d74 f   UefiLib:UefiLib.obj
+ 0001:00000d7c       GetVariable2               0000000000001d7c f   UefiLib:UefiLib.obj
+ 0001:00000e60       GetVariable3               0000000000001e60 f   UefiLib:UefiLib.obj
+ 0001:00000f50       GetEfiGlobalVariable2      0000000000001f50 f   UefiLib:UefiLib.obj
+ 0001:00000f5c       GetBestLanguage            0000000000001f5c f   UefiLib:UefiLib.obj
+ 0001:00001094       EfiLocateProtocolBuffer    0000000000002094 f   UefiLib:UefiLib.obj
+ 0001:000011f8       EfiOpenFileByDevicePath    00000000000021f8 f   UefiLib:UefiLib.obj
+ 0001:00001398       InternalPrint              0000000000002398 f   UefiLib:UefiLibPrint.obj
+ 0001:00001414       Print                      0000000000002414 f   UefiLib:UefiLibPrint.obj
+ 0001:00001444       ErrorPrint                 0000000000002444 f   UefiLib:UefiLibPrint.obj
+ 0001:00001474       AsciiInternalPrint         0000000000002474 f   UefiLib:UefiLibPrint.obj
+ 0001:000014f0       AsciiPrint                 00000000000024f0 f   UefiLib:UefiLibPrint.obj
+ 0001:00001520       AsciiErrorPrint            0000000000002520 f   UefiLib:UefiLibPrint.obj
+ 0001:00001550       InternalPrintGraphic       0000000000002550 f   UefiLib:UefiLibPrint.obj
+ 0001:00001914       PrintXY                    0000000000002914 f   UefiLib:UefiLibPrint.obj
+ 0001:000019a0       AsciiPrintXY               00000000000029a0 f   UefiLib:UefiLibPrint.obj
+ 0001:00001a1c       CatVSPrint                 0000000000002a1c f   UefiLib:UefiLibPrint.obj
+ 0001:00001b54       CatSPrint                  0000000000002b54 f   UefiLib:UefiLibPrint.obj
  0001:00001b78       DevicePathLibConstructor   0000000000002b78 f   UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
  0001:00001b98       IsDevicePathValid          0000000000002b98 f   UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
  0001:00001c08       DevicePathType             0000000000002c08 f   UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
@@ -161,93 +161,93 @@
  0001:00002734       Base64Decode               0000000000003734 f   BaseLib:String.obj
  0001:00002884       DecimalToBcd8              0000000000003884 f   BaseLib:String.obj
  0001:000028a4       BcdToDecimal8              00000000000038a4 f   BaseLib:String.obj
- 0001:000028bc       DivU64x32                  00000000000038bc f   BaseLib:DivU64x32.obj
- 0001:000028c8       InternalSafeStringIsOverlap 00000000000038c8 f   BaseLib:SafeString.obj
- 0001:000028ec       InternalSafeStringNoStrOverlap 00000000000038ec f   BaseLib:SafeString.obj
- 0001:00002910       InternalSafeStringNoAsciiStrOverlap 0000000000003910 f   BaseLib:SafeString.obj
- 0001:00002934       StrnLenS                   0000000000003934 f   BaseLib:SafeString.obj
- 0001:00002968       StrnSizeS                  0000000000003968 f   BaseLib:SafeString.obj
- 0001:00002988       StrCpyS                    0000000000003988 f   BaseLib:SafeString.obj
- 0001:00002a20       StrnCpyS                   0000000000003a20 f   BaseLib:SafeString.obj
- 0001:00002b10       StrCatS                    0000000000003b10 f   BaseLib:SafeString.obj
- 0001:00002be4       StrnCatS                   0000000000003be4 f   BaseLib:SafeString.obj
- 0001:00002cf0       StrDecimalToUintnS         0000000000003cf0 f   BaseLib:SafeString.obj
- 0001:00002de4       StrDecimalToUint64S        0000000000003de4 f   BaseLib:SafeString.obj
- 0001:00002ea8       StrHexToUintnS             0000000000003ea8 f   BaseLib:SafeString.obj
- 0001:00002fc0       StrHexToUint64S            0000000000003fc0 f   BaseLib:SafeString.obj
- 0001:000030ac       StrToIpv6Address           00000000000040ac f   BaseLib:SafeString.obj
- 0001:000032ec       StrToIpv4Address           00000000000042ec f   BaseLib:SafeString.obj
- 0001:00003430       StrToGuid                  0000000000004430 f   BaseLib:SafeString.obj
- 0001:0000358c       StrHexToBytes              000000000000458c f   BaseLib:SafeString.obj
- 0001:00003654       AsciiStrnLenS              0000000000004654 f   BaseLib:SafeString.obj
- 0001:00003680       AsciiStrnSizeS             0000000000004680 f   BaseLib:SafeString.obj
- 0001:000036b0       AsciiStrCpyS               00000000000046b0 f   BaseLib:SafeString.obj
- 0001:00003740       AsciiStrnCpyS              0000000000004740 f   BaseLib:SafeString.obj
- 0001:00003814       AsciiStrCatS               0000000000004814 f   BaseLib:SafeString.obj
- 0001:000038f4       AsciiStrnCatS              00000000000048f4 f   BaseLib:SafeString.obj
- 0001:00003a2c       AsciiStrDecimalToUintnS    0000000000004a2c f   BaseLib:SafeString.obj
- 0001:00003b08       AsciiStrDecimalToUint64S   0000000000004b08 f   BaseLib:SafeString.obj
- 0001:00003bb4       AsciiStrHexToUintnS        0000000000004bb4 f   BaseLib:SafeString.obj
- 0001:00003cbc       AsciiStrHexToUint64S       0000000000004cbc f   BaseLib:SafeString.obj
- 0001:00003d94       UnicodeStrToAsciiStrS      0000000000004d94 f   BaseLib:SafeString.obj
- 0001:00003e24       UnicodeStrnToAsciiStrS     0000000000004e24 f   BaseLib:SafeString.obj
- 0001:00003f10       AsciiStrToUnicodeStrS      0000000000004f10 f   BaseLib:SafeString.obj
- 0001:00003fa0       AsciiStrnToUnicodeStrS     0000000000004fa0 f   BaseLib:SafeString.obj
- 0001:0000407c       AsciiStrToIpv6Address      000000000000507c f   BaseLib:SafeString.obj
- 0001:00004294       AsciiStrToIpv4Address      0000000000005294 f   BaseLib:SafeString.obj
- 0001:000043c8       AsciiStrToGuid             00000000000053c8 f   BaseLib:SafeString.obj
- 0001:00004520       AsciiStrHexToBytes         0000000000005520 f   BaseLib:SafeString.obj
- 0001:000045dc       ReadUnaligned16            00000000000055dc f   BaseLib:Unaligned.obj
- 0001:000045e0       WriteUnaligned16           00000000000055e0 f   BaseLib:Unaligned.obj
- 0001:000045e8       ReadUnaligned24            00000000000055e8 f   BaseLib:Unaligned.obj
- 0001:000045f0       WriteUnaligned24           00000000000055f0 f   BaseLib:Unaligned.obj
- 0001:00004600       ReadUnaligned32            0000000000005600 f   BaseLib:Unaligned.obj
- 0001:00004604       WriteUnaligned32           0000000000005604 f   BaseLib:Unaligned.obj
- 0001:0000460c       ReadUnaligned64            000000000000560c f   BaseLib:Unaligned.obj
- 0001:00004610       WriteUnaligned64           0000000000005610 f   BaseLib:Unaligned.obj
- 0001:00004618       InternalMathLShiftU64      0000000000005618 f   BaseLib:Math64.obj
- 0001:00004624       InternalMathRShiftU64      0000000000005624 f   BaseLib:Math64.obj
- 0001:00004630       InternalMathARShiftU64     0000000000005630 f   BaseLib:Math64.obj
- 0001:0000463c       InternalMathLRotU64        000000000000563c f   BaseLib:Math64.obj
- 0001:00004648       InternalMathRRotU64        0000000000005648 f   BaseLib:Math64.obj
- 0001:00004654       InternalMathSwapBytes64    0000000000005654 f   BaseLib:Math64.obj
- 0001:0000465c       InternalMathMultU64x32     000000000000565c f   BaseLib:Math64.obj
- 0001:00004664       InternalMathMultU64x64     0000000000005664 f   BaseLib:Math64.obj
- 0001:0000466c       InternalMathDivU64x32      000000000000566c f   BaseLib:Math64.obj
- 0001:00004678       InternalMathModU64x32      0000000000005678 f   BaseLib:Math64.obj
- 0001:00004688       InternalMathDivRemU64x32   0000000000005688 f   BaseLib:Math64.obj
- 0001:000046a4       InternalMathDivRemU64x64   00000000000056a4 f   BaseLib:Math64.obj
- 0001:000046c0       InternalMathDivRemS64x64   00000000000056c0 f   BaseLib:Math64.obj
- 0001:000046dc       SwapBytes16                00000000000056dc f   BaseLib:SwapBytes16.obj
- 0001:000046e4       SwapBytes32                00000000000056e4 f   BaseLib:SwapBytes32.obj
- 0001:000046ec       MultU64x32                 00000000000056ec f   BaseLib:MultU64x32.obj
- 0001:000046f4       LShiftU64                  00000000000056f4 f   BaseLib:LShiftU64.obj
- 0001:00004700       RShiftU64                  0000000000005700 f   BaseLib:RShiftU64.obj
- 0001:0000470c       InternalBaseLibBitFieldReadUint 000000000000570c f   BaseLib:BitField.obj
- 0001:0000472c       InternalBaseLibBitFieldOrUint 000000000000572c f   BaseLib:BitField.obj
- 0001:0000474c       InternalBaseLibBitFieldAndUint 000000000000574c f   BaseLib:BitField.obj
- 0001:00004770       BitFieldRead8              0000000000005770 f   BaseLib:BitField.obj
- 0001:00004790       BitFieldWrite8             0000000000005790 f   BaseLib:BitField.obj
- 0001:000047c4       BitFieldOr8                00000000000057c4 f   BaseLib:BitField.obj
- 0001:000047e8       BitFieldAnd8               00000000000057e8 f   BaseLib:BitField.obj
- 0001:0000480c       BitFieldAndThenOr8         000000000000580c f   BaseLib:BitField.obj
- 0001:00004840       BitFieldRead16             0000000000005840 f   BaseLib:BitField.obj
- 0001:00004860       BitFieldWrite16            0000000000005860 f   BaseLib:BitField.obj
- 0001:00004898       BitFieldOr16               0000000000005898 f   BaseLib:BitField.obj
- 0001:000048c0       BitFieldAnd16              00000000000058c0 f   BaseLib:BitField.obj
- 0001:000048e8       BitFieldAndThenOr16        00000000000058e8 f   BaseLib:BitField.obj
- 0001:00004920       BitFieldRead32             0000000000005920 f   BaseLib:BitField.obj
- 0001:00004924       BitFieldWrite32            0000000000005924 f   BaseLib:BitField.obj
- 0001:00004934       BitFieldOr32               0000000000005934 f   BaseLib:BitField.obj
- 0001:00004944       BitFieldAnd32              0000000000005944 f   BaseLib:BitField.obj
- 0001:00004950       BitFieldAndThenOr32        0000000000005950 f   BaseLib:BitField.obj
- 0001:00004960       BitFieldRead64             0000000000005960 f   BaseLib:BitField.obj
- 0001:00004980       BitFieldWrite64            0000000000005980 f   BaseLib:BitField.obj
- 0001:000049b0       BitFieldOr64               00000000000059b0 f   BaseLib:BitField.obj
- 0001:000049d0       BitFieldAnd64              00000000000059d0 f   BaseLib:BitField.obj
- 0001:000049f4       BitFieldAndThenOr64        00000000000059f4 f   BaseLib:BitField.obj
- 0001:00004a2c       BitFieldCountOnes32        0000000000005a2c f   BaseLib:BitField.obj
- 0001:00004a64       BitFieldCountOnes64        0000000000005a64 f   BaseLib:BitField.obj
+ 0001:000028bc       ReadUnaligned16            00000000000038bc f   BaseLib:Unaligned.obj
+ 0001:000028c0       WriteUnaligned16           00000000000038c0 f   BaseLib:Unaligned.obj
+ 0001:000028c8       ReadUnaligned24            00000000000038c8 f   BaseLib:Unaligned.obj
+ 0001:000028d0       WriteUnaligned24           00000000000038d0 f   BaseLib:Unaligned.obj
+ 0001:000028e0       ReadUnaligned32            00000000000038e0 f   BaseLib:Unaligned.obj
+ 0001:000028e4       WriteUnaligned32           00000000000038e4 f   BaseLib:Unaligned.obj
+ 0001:000028ec       ReadUnaligned64            00000000000038ec f   BaseLib:Unaligned.obj
+ 0001:000028f0       WriteUnaligned64           00000000000038f0 f   BaseLib:Unaligned.obj
+ 0001:000028f8       DivU64x32                  00000000000038f8 f   BaseLib:DivU64x32.obj
+ 0001:00002904       InternalSafeStringIsOverlap 0000000000003904 f   BaseLib:SafeString.obj
+ 0001:00002928       InternalSafeStringNoStrOverlap 0000000000003928 f   BaseLib:SafeString.obj
+ 0001:0000294c       InternalSafeStringNoAsciiStrOverlap 000000000000394c f   BaseLib:SafeString.obj
+ 0001:00002970       StrnLenS                   0000000000003970 f   BaseLib:SafeString.obj
+ 0001:000029a4       StrnSizeS                  00000000000039a4 f   BaseLib:SafeString.obj
+ 0001:000029c4       StrCpyS                    00000000000039c4 f   BaseLib:SafeString.obj
+ 0001:00002a5c       StrnCpyS                   0000000000003a5c f   BaseLib:SafeString.obj
+ 0001:00002b4c       StrCatS                    0000000000003b4c f   BaseLib:SafeString.obj
+ 0001:00002c20       StrnCatS                   0000000000003c20 f   BaseLib:SafeString.obj
+ 0001:00002d2c       StrDecimalToUintnS         0000000000003d2c f   BaseLib:SafeString.obj
+ 0001:00002e20       StrDecimalToUint64S        0000000000003e20 f   BaseLib:SafeString.obj
+ 0001:00002ee4       StrHexToUintnS             0000000000003ee4 f   BaseLib:SafeString.obj
+ 0001:00002ffc       StrHexToUint64S            0000000000003ffc f   BaseLib:SafeString.obj
+ 0001:000030e8       StrToIpv6Address           00000000000040e8 f   BaseLib:SafeString.obj
+ 0001:00003328       StrToIpv4Address           0000000000004328 f   BaseLib:SafeString.obj
+ 0001:0000346c       StrToGuid                  000000000000446c f   BaseLib:SafeString.obj
+ 0001:000035c8       StrHexToBytes              00000000000045c8 f   BaseLib:SafeString.obj
+ 0001:00003690       AsciiStrnLenS              0000000000004690 f   BaseLib:SafeString.obj
+ 0001:000036bc       AsciiStrnSizeS             00000000000046bc f   BaseLib:SafeString.obj
+ 0001:000036ec       AsciiStrCpyS               00000000000046ec f   BaseLib:SafeString.obj
+ 0001:0000377c       AsciiStrnCpyS              000000000000477c f   BaseLib:SafeString.obj
+ 0001:00003850       AsciiStrCatS               0000000000004850 f   BaseLib:SafeString.obj
+ 0001:00003930       AsciiStrnCatS              0000000000004930 f   BaseLib:SafeString.obj
+ 0001:00003a68       AsciiStrDecimalToUintnS    0000000000004a68 f   BaseLib:SafeString.obj
+ 0001:00003b44       AsciiStrDecimalToUint64S   0000000000004b44 f   BaseLib:SafeString.obj
+ 0001:00003bf0       AsciiStrHexToUintnS        0000000000004bf0 f   BaseLib:SafeString.obj
+ 0001:00003cf8       AsciiStrHexToUint64S       0000000000004cf8 f   BaseLib:SafeString.obj
+ 0001:00003dd0       UnicodeStrToAsciiStrS      0000000000004dd0 f   BaseLib:SafeString.obj
+ 0001:00003e60       UnicodeStrnToAsciiStrS     0000000000004e60 f   BaseLib:SafeString.obj
+ 0001:00003f4c       AsciiStrToUnicodeStrS      0000000000004f4c f   BaseLib:SafeString.obj
+ 0001:00003fdc       AsciiStrnToUnicodeStrS     0000000000004fdc f   BaseLib:SafeString.obj
+ 0001:000040b8       AsciiStrToIpv6Address      00000000000050b8 f   BaseLib:SafeString.obj
+ 0001:000042d0       AsciiStrToIpv4Address      00000000000052d0 f   BaseLib:SafeString.obj
+ 0001:00004404       AsciiStrToGuid             0000000000005404 f   BaseLib:SafeString.obj
+ 0001:0000455c       AsciiStrHexToBytes         000000000000555c f   BaseLib:SafeString.obj
+ 0001:00004618       InternalBaseLibBitFieldReadUint 0000000000005618 f   BaseLib:BitField.obj
+ 0001:00004638       InternalBaseLibBitFieldOrUint 0000000000005638 f   BaseLib:BitField.obj
+ 0001:00004658       InternalBaseLibBitFieldAndUint 0000000000005658 f   BaseLib:BitField.obj
+ 0001:0000467c       BitFieldRead8              000000000000567c f   BaseLib:BitField.obj
+ 0001:0000469c       BitFieldWrite8             000000000000569c f   BaseLib:BitField.obj
+ 0001:000046d0       BitFieldOr8                00000000000056d0 f   BaseLib:BitField.obj
+ 0001:000046f4       BitFieldAnd8               00000000000056f4 f   BaseLib:BitField.obj
+ 0001:00004718       BitFieldAndThenOr8         0000000000005718 f   BaseLib:BitField.obj
+ 0001:0000474c       BitFieldRead16             000000000000574c f   BaseLib:BitField.obj
+ 0001:0000476c       BitFieldWrite16            000000000000576c f   BaseLib:BitField.obj
+ 0001:000047a4       BitFieldOr16               00000000000057a4 f   BaseLib:BitField.obj
+ 0001:000047cc       BitFieldAnd16              00000000000057cc f   BaseLib:BitField.obj
+ 0001:000047f4       BitFieldAndThenOr16        00000000000057f4 f   BaseLib:BitField.obj
+ 0001:0000482c       BitFieldRead32             000000000000582c f   BaseLib:BitField.obj
+ 0001:00004830       BitFieldWrite32            0000000000005830 f   BaseLib:BitField.obj
+ 0001:00004840       BitFieldOr32               0000000000005840 f   BaseLib:BitField.obj
+ 0001:00004850       BitFieldAnd32              0000000000005850 f   BaseLib:BitField.obj
+ 0001:0000485c       BitFieldAndThenOr32        000000000000585c f   BaseLib:BitField.obj
+ 0001:0000486c       BitFieldRead64             000000000000586c f   BaseLib:BitField.obj
+ 0001:0000488c       BitFieldWrite64            000000000000588c f   BaseLib:BitField.obj
+ 0001:000048bc       BitFieldOr64               00000000000058bc f   BaseLib:BitField.obj
+ 0001:000048dc       BitFieldAnd64              00000000000058dc f   BaseLib:BitField.obj
+ 0001:00004900       BitFieldAndThenOr64        0000000000005900 f   BaseLib:BitField.obj
+ 0001:00004938       BitFieldCountOnes32        0000000000005938 f   BaseLib:BitField.obj
+ 0001:00004970       BitFieldCountOnes64        0000000000005970 f   BaseLib:BitField.obj
+ 0001:00004a0c       InternalMathLShiftU64      0000000000005a0c f   BaseLib:Math64.obj
+ 0001:00004a18       InternalMathRShiftU64      0000000000005a18 f   BaseLib:Math64.obj
+ 0001:00004a24       InternalMathARShiftU64     0000000000005a24 f   BaseLib:Math64.obj
+ 0001:00004a30       InternalMathLRotU64        0000000000005a30 f   BaseLib:Math64.obj
+ 0001:00004a3c       InternalMathRRotU64        0000000000005a3c f   BaseLib:Math64.obj
+ 0001:00004a48       InternalMathSwapBytes64    0000000000005a48 f   BaseLib:Math64.obj
+ 0001:00004a50       InternalMathMultU64x32     0000000000005a50 f   BaseLib:Math64.obj
+ 0001:00004a58       InternalMathMultU64x64     0000000000005a58 f   BaseLib:Math64.obj
+ 0001:00004a60       InternalMathDivU64x32      0000000000005a60 f   BaseLib:Math64.obj
+ 0001:00004a6c       InternalMathModU64x32      0000000000005a6c f   BaseLib:Math64.obj
+ 0001:00004a7c       InternalMathDivRemU64x32   0000000000005a7c f   BaseLib:Math64.obj
+ 0001:00004a98       InternalMathDivRemU64x64   0000000000005a98 f   BaseLib:Math64.obj
+ 0001:00004ab4       InternalMathDivRemS64x64   0000000000005ab4 f   BaseLib:Math64.obj
+ 0001:00004ad0       SwapBytes16                0000000000005ad0 f   BaseLib:SwapBytes16.obj
+ 0001:00004ad8       SwapBytes32                0000000000005ad8 f   BaseLib:SwapBytes32.obj
+ 0001:00004ae0       MultU64x32                 0000000000005ae0 f   BaseLib:MultU64x32.obj
+ 0001:00004ae8       LShiftU64                  0000000000005ae8 f   BaseLib:LShiftU64.obj
+ 0001:00004af4       RShiftU64                  0000000000005af4 f   BaseLib:RShiftU64.obj
  0001:00004b00       UnicodeVSPrint             0000000000005b00 f   BasePrintLib:PrintLib.obj
  0001:00004b28       UnicodeBSPrint             0000000000005b28 f   BasePrintLib:PrintLib.obj
  0001:00004b54       UnicodeSPrint              0000000000005b54 f   BasePrintLib:PrintLib.obj
@@ -336,678 +336,827 @@
  0001:000069f4       GetDebugPrintErrorLevel    00000000000079f4 f   BaseDebugPrintErrorLevelLib:BaseDebugPrintErrorLevelLib.obj
  0001:000069fc       SetDebugPrintErrorLevel    00000000000079fc f   BaseDebugPrintErrorLevelLib:BaseDebugPrintErrorLevelLib.obj
  0001:00006a00       UefiMain                   0000000000007a00 f   main.obj
- 0001:00006cd8       UefiUnload                 0000000000007cd8 f   main.obj
- 0001:00008018       WinOSAltCpuReadAndValidate 0000000000009018 f   CpuState.obj
- 0001:000080d4       WinOSAltCpuValidateState   00000000000090d4 f   CpuState.obj
- 0001:000081bc       memcpy                     00000000000091bc f   CrtMemory.obj
- 0001:000081d8       memset                     00000000000091d8 f   CrtMemory.obj
- 0001:000081ec       WinOSAltAllocateTransitionStack 00000000000091ec f   TransitionStack.obj
- 0001:000083a0       WinOSAltReleaseTransitionStack 00000000000093a0 f   TransitionStack.obj
- 0001:000083fc       WinOSAltValidateTransitionStack 00000000000093fc f   TransitionStack.obj
- 0001:000084f0       WinOSAltReadKernelFile     00000000000094f0 f   KernelFile.obj
- 0001:000088a4       WinOSAltReleaseKernelFile  00000000000098a4 f   KernelFile.obj
- 0001:00008e00       WinOSAltPeApplyRelocations 0000000000009e00 f   PeImage.obj
- 0001:00008ebc       WinOSAltPeBuildMappingRanges 0000000000009ebc f   PeImage.obj
- 0001:00009238       WinOSAltPeInspectFile      000000000000a238 f   PeImage.obj
- 0001:00009c10       WinOSAltPeInspectLoadedImage 000000000000ac10 f   PeImage.obj
- 0001:0000a29c       WinOSAltX64AnalyzeMappingPlan 000000000000b29c f   X64PageTables.obj
- 0001:0000a760       WinOSAltX64CalculateBootstrapPoolPages 000000000000b760 f   X64PageTables.obj
- 0001:0000a894       WinOSAltAdoptMapBuffer     000000000000b894 f   MapBufferPreparation.obj
- 0001:0000a95c       WinOSAltCalculateMapBufferPlan 000000000000b95c f   MapBufferPreparation.obj
- 0001:0000aa68       WinOSAltMapBufferCanRelease 000000000000ba68 f   MapBufferPreparation.obj
- 0001:0000aa7c       WinOSAltMapBufferCanReplace 000000000000ba7c f   MapBufferPreparation.obj
- 0001:0000aa90       WinOSAltMapBufferInitialize 000000000000ba90 f   MapBufferPreparation.obj
- 0001:0000aaa8       WinOSAltMapBufferMarkExitAttempted 000000000000baa8 f   MapBufferPreparation.obj
- 0001:0000aac4       WinOSAltMapBufferRecordReleased 000000000000bac4 f   MapBufferPreparation.obj
- 0001:0000aaf0       WinOSAltValidateMapBufferResult 000000000000baf0 f   MapBufferPreparation.obj
- 0001:0000ab68       WinOSAltAllocateMapBuffer  000000000000bb68 f   MapBufferUefi.obj
- 0001:0000ac30       WinOSAltGrowMapBuffer      000000000000bc30 f   MapBufferUefi.obj
- 0001:0000ad74       WinOSAltMapBufferAllocationInitialize 000000000000bd74 f   MapBufferUefi.obj
- 0001:0000ad8c       WinOSAltMapBufferAllocationMarkExitAttempted 000000000000bd8c f   MapBufferUefi.obj
- 0001:0000af70       WinOSAltReleaseMapBufferAllocation 000000000000bf70 f   MapBufferUefi.obj
- 0001:0000b00c       WinOSAltValidateOwnedMapBufferResult 000000000000c00c f   MapBufferUefi.obj
- 0001:0000b024       WinOSAltCalculateMemoryMapSizing 000000000000c024 f   MemoryMapSizing.obj
- 0001:0000b1f4       WinOSAltPlanBootstrapArena 000000000000c1f4 f   BootstrapArena.obj
- 0001:0000b268       WinOSAltBootstrapArenaCoversMemoryMap 000000000000c268 f   BootstrapArenaSizing.obj
- 0001:0000b29c       WinOSAltCalculateBootstrapArenaPlan 000000000000c29c f   BootstrapArenaSizing.obj
- 0001:0000b340       WinOSAltAllocateBootstrapArena 000000000000c340 f   BootstrapArenaUefi.obj
- 0001:0000b574       WinOSAltReleaseBootstrapArena 000000000000c574 f   BootstrapArenaUefi.obj
- 0001:0000b5d0       WinOSAltValidateBootstrapArenaMemoryMap 000000000000c5d0 f   BootstrapArenaUefi.obj
- 0001:0000b88c       WinOSAltSelectProducerRootPage 000000000000c88c f   BootstrapRoot.obj
- 0001:0000b910       WinOSAltValidateProducerRootPage 000000000000c910 f   BootstrapRoot.obj
- 0001:0000b9d4       WinOSAltAllocateExternalTableStore 000000000000c9d4 f   ExternalTableStoreUefi.obj
- 0001:0000bcb8       WinOSAltReleaseExternalTableStore 000000000000ccb8 f   ExternalTableStoreUefi.obj
- 0001:0000beb4       WinOSAltValidateExternalTableStoreMemoryMap 000000000000ceb4 f   ExternalTableStoreUefi.obj
- 0001:0000c198       WinOSAltBuildPageTableHierarchy 000000000000d198 f   PageTableBuilder.obj
- 0001:0000c718       WinOSAltVerifyPageTableHierarchy 000000000000d718 f   PageTableVerifier.obj
- 0001:0000d09c       WinOSAltValidateFinalMemoryMapOwnedRanges 000000000000e09c f   FinalMemoryMap.obj
- 0001:0000d2e4       WinOSAltValidateFinalMemoryMapReservations 000000000000e2e4 f   FinalMemoryMap.obj
- 0001:0000d5c0       WinOSAltPeLoadImage        000000000000e5c0 f   PeLoader.obj
- 0001:0000d7f8       WinOSAltPeReleaseImage     000000000000e7f8 f   PeLoader.obj
- 0001:0000d910       WinOSAltEnterTransitionStack 000000000000e910 f   TransitionStackTrampoline.obj
- 0002:00000000       _gUefiDriverRevision       000000000000f000     main.obj
- 0002:00000008       ??_C@_0N@BNEIGPDI@WinOS?9AltEFI@ 000000000000f008     main.obj
- 0002:00000018       ??_C@_1BA@CGGEHCFD@?$AAn?$AAo?$AAt?$AA?5?$AAs?$AAe?$AAt@ 000000000000f018     main.obj
- 0002:00000030       ??_C@_1FG@LLBPFBJK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAp?$AAa?$AAg?$AAe?$AA?9?$AAt?$AAa@ 000000000000f030     main.obj
- 0002:00000090       ??_C@_1FK@FGAFIFBF@?$AAi?$AAn?$AAd?$AAe?$AAp?$AAe?$AAn?$AAd?$AAe?$AAn?$AAt?$AA?5?$AAp?$AAr?$AAo?$AAd@ 000000000000f090     main.obj
- 0002:000000f0       ??_C@_1FC@GEMHPAJK@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 000000000000f0f0     main.obj
- 0002:00000148       ??_C@_1DO@LOHAHKHD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAl?$AAo?$AAa?$AAd?$AAe?$AAd?$AA?9@ 000000000000f148     main.obj
- 0002:00000188       ??_C@_1CO@PJHIHDHM@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?5?$AAi?$AAn?$AAs?$AAp@ 000000000000f188     main.obj
- 0002:000001b8       ??_C@_1DM@OPBMLCHK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000f1b8     main.obj
- 0002:00000200       ??_C@_1EE@DDDJLBEF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAt?$AAr?$AAu@ 000000000000f200     main.obj
- 0002:00000248       ??_C@_1DO@DIHACDPO@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAb?$AAa?$AAd@ 000000000000f248     main.obj
- 0002:00000288       ??_C@_1DO@PDCILNCF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000f288     main.obj
- 0002:000002d0       ??_C@_1EE@DAANJLLP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAt?$AAr?$AAu@ 000000000000f2d0     main.obj
- 0002:00000318       ??_C@_1DM@JODNOOGK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAb?$AAa?$AAd@ 000000000000f318     main.obj
- 0002:00000360       ??_C@_1EC@HMODMOKA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAs@ 000000000000f360     main.obj
- 0002:000003b0       ??_C@_1EG@GCHCLDLL@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000f3b0     main.obj
- 0002:00000400       ??_C@_1EI@ECLGDDJH@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAe?$AAx?$AAe@ 000000000000f400     main.obj
- 0002:00000448       ??_C@_1DM@HHIMJOIJ@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAm?$AAa@ 000000000000f448     main.obj
- 0002:00000490       ??_C@_1EO@KBJJNM@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAo?$AAp?$AAt@ 000000000000f490     main.obj
- 0002:000004e0       ??_C@_1FE@MCGDCGLP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAo?$AAp?$AAt@ 000000000000f4e0     main.obj
- 0002:00000540       ??_C@_1GI@CNKIPKFC@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAc@ 000000000000f540     main.obj
- 0002:000005b0       ??_C@_1GA@BMOADEJ@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 000000000000f5b0     main.obj
- 0002:00000610       ??_C@_1FK@LDKOLONP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 000000000000f610     main.obj
- 0002:00000670       ??_C@_1FO@CGBCMDCF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 000000000000f670     main.obj
- 0002:000006d0       ??_C@_1FC@ICICPPJN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 000000000000f6d0     main.obj
- 0002:00000730       ??_C@_1GM@LBFIFKND@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 000000000000f730     main.obj
- 0002:000007a0       ??_C@_1GC@FGNPKALI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 000000000000f7a0     main.obj
- 0002:00000810       ??_C@_1FA@KAHPAIIN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000f810     main.obj
- 0002:00000860       ??_C@_1FO@HCCKLMI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 000000000000f860     main.obj
- 0002:000008c0       ??_C@_1EI@MOIELHBD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 000000000000f8c0     main.obj
- 0002:00000910       ??_C@_1EM@EDBKOFPK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 000000000000f910     main.obj
- 0002:00000960       ??_C@_1EK@OAMHNBDB@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAe?$AAn?$AAt@ 000000000000f960     main.obj
- 0002:000009b0       ??_C@_1HE@JGBKAMHC@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAp?$AAr@ 000000000000f9b0     main.obj
- 0002:00000a30       ??_C@_1FI@OBIKIGNI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 000000000000fa30     main.obj
- 0002:00000a90       ??_C@_1FC@KAEJCOLA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 000000000000fa90     main.obj
- 0002:00000af0       ??_C@_1GK@INBELPGA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 000000000000faf0     main.obj
- 0002:00000b60       ??_C@_1GC@NHBMLGHG@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAc@ 000000000000fb60     main.obj
- 0002:00000bd0       ??_C@_1EG@NHCICOLI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000fbd0     main.obj
- 0002:00000c18       ??_C@_1DK@EOMOIJAN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000fc18     main.obj
- 0002:00000c60       ??_C@_1EC@CHPBMKPF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 000000000000fc60     main.obj
- 0002:00000cb0       ??_C@_1EO@ELJCPIEE@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAk@ 000000000000fcb0     main.obj
- 0002:00000d00       ??_C@_1FG@DFBCDCNA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAm?$AAa@ 000000000000fd00     main.obj
- 0002:00000d60       ??_C@_1EI@KJHBIBBD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAm?$AAa?$AAp?$AAp?$AAi?$AAn?$AAg@ 000000000000fd60     main.obj
- 0002:00000da8       ??_C@_1DG@FFCIKNCN@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAf?$AAi?$AAl?$AAe?$AA?5?$AAd?$AAi?$AAs?$AAc@ 000000000000fda8     main.obj
- 0002:00000de0       ??_C@_1BO@GABIGHHD@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAP?$AAE?$AA?5?$AAl?$AAo?$AAa?$AAd@ 000000000000fde0     main.obj
- 0002:00000e00       ??_C@_1CK@DAEBOFHC@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAP?$AAE?$AA?5?$AAi?$AAn?$AAs?$AAp?$AAe?$AAc@ 000000000000fe00     main.obj
- 0002:00000e30       ??_C@_1EE@BKGBFBBJ@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAm?$AAa?$AAp?$AAp?$AAi?$AAn?$AAg?$AA?9?$AAr@ 000000000000fe30     main.obj
- 0002:00000e78       ??_C@_1DO@FLDGACOJ@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 000000000000fe78     main.obj
- 0002:00000ec0       ??_C@_1EG@LHAJIFEL@?$AAc?$AAo?$AAm?$AAb?$AAi?$AAn?$AAe?$AAd?$AA?5?$AAx?$AA6?$AA4?$AA?5?$AAm?$AAa?$AAp@ 000000000000fec0     main.obj
- 0002:00000f08       ??_C@_1DM@JKCKNOEF@?$AAi?$AAn?$AAi?$AAt?$AAi?$AAa?$AAl?$AA?5?$AAE?$AAF?$AAI?$AA?5?$AAm?$AAe?$AAm?$AAo@ 000000000000ff08     main.obj
- 0002:00000f50       ??_C@_1FG@NKDHCCJK@?$AAb?$AAo?$AAo?$AAt?$AAs?$AAt?$AAr?$AAa?$AAp?$AA?5?$AAa?$AAr?$AAe?$AAn?$AAa?$AA?5@ 000000000000ff50     main.obj
- 0002:00000fb0       ??_C@_1EM@LGHCIDEG@?$AAe?$AAx?$AAt?$AAe?$AAr?$AAn?$AAa?$AAl?$AA?5?$AAt?$AAa?$AAb?$AAl?$AAe?$AA?5?$AAs@ 000000000000ffb0     main.obj
- 0002:00001000       ??_C@_1EO@BMEPDAPN@?$AAf?$AAi?$AAn?$AAa?$AAl?$AA?5?$AAm?$AAe?$AAm?$AAo?$AAr?$AAy?$AA?5?$AAm?$AAa?$AAp@ 0000000000010000     main.obj
- 0002:00001050       ??_C@_1BO@EGFIOJLE@?$AAi?$AAn?$AAi?$AAt?$AAi?$AAa?$AAl?$AAi?$AAz?$AAa?$AAt?$AAi?$AAo?$AAn@ 0000000000010050     main.obj
- 0002:00001070       ??_C@_1DI@JMNBLPIK@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 0000000000010070     main.obj
- 0002:000010a8       ??_C@_1DM@GMHAKEFN@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 00000000000100a8     main.obj
- 0002:000010f0       ??_C@_1EO@JKANNBBN@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAM?$AAA@ 00000000000100f0     main.obj
- 0002:00001140       ??_C@_15JNBOKNOG@?$AA?$AN?$AA?6@ 0000000000010140     main.obj
- 0002:00001150       ??_C@_1IE@NHOEJKMF@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAF?$AAI@ 0000000000010150     main.obj
- 0002:000011d8       ??_C@_1O@IHKEHADE@?$AAK?$AAE?$AAR?$AAN?$AAE?$AAL@ 00000000000101d8     KernelFile.obj
- 0002:000011e8       ??_C@_0BH@LKMBFCBF@Format?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000101e8     UefiLib:UefiLibPrint.obj
- 0002:00001200       ??_C@_0EO@CBDMIMDI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000010200     UefiLib:UefiLibPrint.obj
- 0002:00001250       ??_C@_0CD@NJDNMGBE@?$CI?$CIUINTN?$CJ?5Format?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000010250     UefiLib:UefiLibPrint.obj
- 0002:00001278       ??_C@_0BI@DIKLKBJC@Console?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010278     UefiLib:UefiLibPrint.obj
- 0002:00001290       ??_C@_0BH@IACGKAP@Buffer?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010290     UefiLib:UefiLibPrint.obj
- 0002:000012a8       ??_C@_0BO@LGKGLLEA@ConsoleHandle?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000102a8     UefiLib:UefiLibPrint.obj
- 0002:000012c8       ??_C@_0DI@MGCFELDC@?$CIHorizontalResolution?5?$CB?$DN?50?$CJ?5?$CG?$CG?5?$CI@ 00000000000102c8     UefiLib:UefiLibPrint.obj
- 0002:00001300       ??_C@_0BE@CMLOOEHP@Blt?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010300     UefiLib:UefiLibPrint.obj
- 0002:00001318       ??_C@_0BH@LGGHOGAK@UgaDraw?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010318     UefiLib:UefiLibPrint.obj
- 0002:00001330       ??_C@_0CC@FBIDNHPC@Blt?9?$DOImage?4Bitmap?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50@ 0000000000010330     UefiLib:UefiLibPrint.obj
- 0002:00001358       ??_C@_0BN@NCDEJCLP@RowInfoArray?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010358     UefiLib:UefiLibPrint.obj
- 0002:00001378       ??_C@_0BG@FILCNCLA@RowInfoArraySize?5?$DM?$DN?51@ 0000000000010378     UefiLib:UefiLibPrint.obj
- 0002:00001390       ??_C@_0CG@GOJLHDBH@StrSize?$CIBufferToReturn?$CJ?$DN?$DNSizeReq@ 0000000000010390     UefiLib:UefiLibPrint.obj
- 0002:000013b8       ??_C@_0BK@PPOBBAMB@TableGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000103b8     UefiLib:UefiLib.obj
- 0002:000013e0       ??_C@_0EJ@JLCNILBI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000103e0     UefiLib:UefiLib.obj
- 0002:00001430       ??_C@_0BG@JDKEGFNB@Table?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010430     UefiLib:UefiLib.obj
- 0002:00001448       ??_C@_0BN@HHGHCLME@ProtocolGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010448     UefiLib:UefiLib.obj
- 0002:00001468       ??_C@_0BP@DEIEJICI@NotifyFunction?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010468     UefiLib:UefiLib.obj
- 0002:00001488       ??_C@_0BN@OMCJCPAI@Registration?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010488     UefiLib:UefiLib.obj
- 0002:000014a8       ??_C@_0CB@DMEJJJHA@?6ASSERT_EFI_ERROR?5?$CIStatus?5?$DN?5?$CFr?$CJ?6@ 00000000000104a8     UefiLib:UefiLib.obj
- 0002:000014d0       ??_C@_0BE@DCHLEIGN@?$CBEFI_ERROR?5?$CIStatus?$CJ@ 00000000000104d0     UefiLib:UefiLib.obj
- 0002:000014e8       ??_C@_0BF@OGAHIMFI@Name?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000104e8     UefiLib:UefiLib.obj
- 0002:00001500       ??_C@_0BA@FBEFFKNI@NotifyTpl?5?$DM?$DN?531@ 0000000000010500     UefiLib:UefiLib.obj
- 0002:00001510       ??_C@_0BF@JGGLMCFN@Lock?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010510     UefiLib:UefiLib.obj
- 0002:00001528       ??_C@_0P@EOAOOBNP@Priority?5?$DM?$DN?531@ 0000000000010528     UefiLib:UefiLib.obj
- 0002:00001538       ??_C@_0BO@IJOPPPFL@Lock?9?$DOLock?5?$DN?$DN?5EfiLockReleased@ 0000000000010538     UefiLib:UefiLib.obj
- 0002:00001558       ??_C@_0CD@PGOFFOAH@Lock?9?$DOLock?5?$CB?$DN?5EfiLockUninitializ@ 0000000000010558     UefiLib:UefiLib.obj
- 0002:00001580       ??_C@_0BO@FHNOFLFJ@Lock?9?$DOLock?5?$DN?$DN?5EfiLockAcquired@ 0000000000010580     UefiLib:UefiLib.obj
- 0002:000015a0       ??_C@_0BF@PEDOPNMP@Guid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000105a0     UefiLib:UefiLib.obj
- 0002:000015c0       ??_C@_0EG@GOBFPEEP@Name?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?5?$CG?$CG?5Guid?5?$CB?$DN?5@ 00000000000105c0     UefiLib:UefiLib.obj
- 0002:00001608       ??_C@_0BH@FMEOEIBC@?$CKValue?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010608     UefiLib:UefiLib.obj
- 0002:00001620       ??_C@_0CD@OLFKAJF@SupportedLanguages?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?5@ 0000000000010620     UefiLib:UefiLib.obj
- 0002:00001648       ??_C@_0CG@CADOKAGM@?$CI?$CI?$CIINTN?$CJ?$CIRETURN_STATUS?$CJ?$CIStatus?$CJ?$CJ@ 0000000000010648     UefiLib:UefiLib.obj
- 0002:00001670       ??_C@_0GP@LDFFLDLA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000010670     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:000016e0       ??_C@_0DC@CNNBPJA@mDevicePathLibDevicePathUtilitie@ 00000000000106e0     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00001718       ??_C@_0BL@JFODOCGB@DevicePath?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010718     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00001738       ??_C@_0BF@CBLMFKOC@Node?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010738     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00001750       ??_C@_0EH@ENCEEKKL@?$CILength?5?$DO?$DN?5sizeof?5?$CIEFI_DEVICE_PA@ 0000000000010750     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00001798       ??_C@_0BF@MBJFHGBE@Size?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010798     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:000017b0       mUefiDevicePathLibEndDevicePath 00000000000107b0     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:000017b4       _PCD_GET_MODE_BOOL_PcdUgaConsumeSupport 00000000000107b4     GlueLib:pcd.obj
- 0002:000017b5       _PCD_GET_MODE_8_PcdDebugClearMemoryValue 00000000000107b5     GlueLib:pcd.obj
- 0002:000017b6       _PCD_GET_MODE_8_PcdUartDefaultStopBits 00000000000107b6     GlueLib:pcd.obj
- 0002:000017b7       _PCD_GET_MODE_8_PcdUartDefaultParity 00000000000107b7     GlueLib:pcd.obj
- 0002:000017b8       _PCD_GET_MODE_8_PcdUartDefaultDataBits 00000000000107b8     GlueLib:pcd.obj
- 0002:000017c0       mStatusString              00000000000107c0     BasePrintLib:PrintLibInternal.obj
- 0002:000018f8       _PCD_GET_MODE_16_PcdShellPrintBufferSize 00000000000108f8     GlueLib:pcd.obj
- 0002:00001900       mHexStr                    0000000000010900     BasePrintLib:PrintLibInternal.obj
- 0002:00001910       gEfiDriverDiagnostics2ProtocolGuid 0000000000010910     GlueLib:guid.obj
- 0002:00001920       gEfiMpServiceProtocolGuid  0000000000010920     GlueLib:guid.obj
- 0002:00001930       gEfiDriverDiagnosticsProtocolGuid 0000000000010930     GlueLib:guid.obj
- 0002:00001940       gEfiUnicodeCollation2ProtocolGuid 0000000000010940     GlueLib:guid.obj
- 0002:00001950       gEfiComponentName2ProtocolGuid 0000000000010950     GlueLib:guid.obj
- 0002:00001960       gEfiVTUTF8Guid             0000000000010960     GlueLib:guid.obj
- 0002:00001970       gEfiDriverConfiguration2ProtocolGuid 0000000000010970     GlueLib:guid.obj
- 0002:00001980       gEfiSerialIoProtocolGuid   0000000000010980     GlueLib:guid.obj
- 0002:00001990       gEfiShellEnvironment2ExtGuid 0000000000010990     GlueLib:guid.obj
- 0002:000019a0       gEfiFileInfoGuid           00000000000109a0     GlueLib:guid.obj
- 0002:000019b0       gEfiUartDevicePathGuid     00000000000109b0     GlueLib:guid.obj
- 0002:000019c0       gEfiVT100Guid              00000000000109c0     GlueLib:guid.obj
- 0002:000019d0       gEfiPciIoProtocolGuid      00000000000109d0     GlueLib:guid.obj
- 0002:000019e0       gEfiLoadedImageProtocolGuid 00000000000109e0     GlueLib:guid.obj
- 0002:000019f0       gEfiUsbIoProtocolGuid      00000000000109f0     GlueLib:guid.obj
- 0002:00001a00       gEfiShellParametersProtocolGuid 0000000000010a00     GlueLib:guid.obj
- 0002:00001a10       gEfiVT100PlusGuid          0000000000010a10     GlueLib:guid.obj
- 0002:00001a20       gEfiAcpiTableProtocolGuid  0000000000010a20     GlueLib:guid.obj
- 0002:00001a30       gEfiShellEnvironment2Guid  0000000000010a30     GlueLib:guid.obj
- 0002:00001a40       gEfiDebugPortProtocolGuid  0000000000010a40     GlueLib:guid.obj
- 0002:00001a50       gEfiDriverConfigurationProtocolGuid 0000000000010a50     GlueLib:guid.obj
- 0002:00001a60       gEfiFormBrowser2ProtocolGuid 0000000000010a60     GlueLib:guid.obj
- 0002:00001a70       gEdkiiIfrBitVarstoreGuid   0000000000010a70     GlueLib:guid.obj
- 0002:00001a80       gEfiDriverBindingProtocolGuid 0000000000010a80     GlueLib:guid.obj
- 0002:00001a90       gEfiShellProtocolGuid      0000000000010a90     GlueLib:guid.obj
- 0002:00001aa0       gEfiEventExitBootServicesGuid 0000000000010aa0     GlueLib:guid.obj
- 0002:00001ab0       gEfiComponentNameProtocolGuid 0000000000010ab0     GlueLib:guid.obj
- 0002:00001ac0       gEfiEventVirtualAddressChangeGuid 0000000000010ac0     GlueLib:guid.obj
- 0002:00001ad0       gEfiSasDevicePathGuid      0000000000010ad0     GlueLib:guid.obj
- 0002:00001ae0       gEfiDecompressProtocolGuid 0000000000010ae0     GlueLib:guid.obj
- 0002:00001af0       gEfiPcAnsiGuid             0000000000010af0     GlueLib:guid.obj
- 0002:00001b00       gEfiShellInterfaceGuid     0000000000010b00     GlueLib:guid.obj
- 0002:00001b10       _PCD_GET_MODE_32_PcdUefiLibMaxPrintBufferSize 0000000000010b10     GlueLib:pcd.obj
- 0002:00001b14       _PCD_GET_MODE_32_PcdMaximumAsciiStringLength 0000000000010b14     GlueLib:pcd.obj
- 0002:00001b18       _PCD_GET_MODE_32_PcdMaximumUnicodeStringLength 0000000000010b18     GlueLib:pcd.obj
- 0002:00001b1c       _PCD_GET_MODE_32_PcdFixedDebugPrintErrorLevel 0000000000010b1c     GlueLib:pcd.obj
- 0002:00001b20       _PCD_GET_MODE_32_PcdStatusCodeValuePeimDispatch 0000000000010b20     GlueLib:pcd.obj
- 0002:00001b24       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleInputError 0000000000010b24     GlueLib:pcd.obj
- 0002:00001b28       PcdUefiVariableDefaultLang 0000000000010b28     GlueLib:pcd.obj
- 0002:00001b30       _PCD_GET_MODE_32_PcdStatusCodeValueDxeCoreEntry 0000000000010b30     GlueLib:pcd.obj
- 0002:00001b34       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardInputError 0000000000010b34     GlueLib:pcd.obj
- 0002:00001b38       PcdUefiVariableDefaultPlatformLang 0000000000010b38     GlueLib:pcd.obj
- 0002:00001b40       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardEnable 0000000000010b40     GlueLib:pcd.obj
- 0002:00001b44       _PCD_GET_MODE_32_PcdStatusCodeValueMouseEnable 0000000000010b44     GlueLib:pcd.obj
- 0002:00001b48       _PCD_GET_MODE_32_PcdStatusCodeValueMemoryTestStarted 0000000000010b48     GlueLib:pcd.obj
- 0002:00001b4c       _PCD_GET_MODE_32_PcdStatusCodeValueMouseReset 0000000000010b4c     GlueLib:pcd.obj
- 0002:00001b50       PcdUefiVariableDefaultLangCodes 0000000000010b50     GlueLib:pcd.obj
- 0002:00001b58       _PCD_GET_MODE_32_PcdStatusCodeValueEfiWatchDogTimerExpired 0000000000010b58     GlueLib:pcd.obj
- 0002:00001b5c       _PCD_GET_MODE_32_PcdMaximumGuidedExtractHandler 0000000000010b5c     GlueLib:pcd.obj
- 0002:00001b60       _PCD_GET_MODE_64_PcdGuidedExtractHandlerTableAddress 0000000000010b60     GlueLib:pcd.obj
- 0002:00001b68       _PCD_GET_MODE_32_PcdMaximumLinkedListLength 0000000000010b68     GlueLib:pcd.obj
- 0002:00001b70       _PCD_GET_MODE_64_PcdPciExpressBaseAddress 0000000000010b70     GlueLib:pcd.obj
- 0002:00001b78       _PCD_GET_MODE_32_PcdStatusCodeValueSetVirtualAddressMap 0000000000010b78     GlueLib:pcd.obj
- 0002:00001b7c       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardInterfaceError 0000000000010b7c     GlueLib:pcd.obj
- 0002:00001b80       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardPresenceDetect 0000000000010b80     GlueLib:pcd.obj
- 0002:00001b84       _PCD_GET_MODE_32_PcdStatusCodeValuePeiCoreEntry 0000000000010b84     GlueLib:pcd.obj
- 0002:00001b88       _PCD_GET_MODE_16_PcdPlatformBootTimeOut 0000000000010b88     GlueLib:pcd.obj
- 0002:00001b8c       _PCD_GET_MODE_32_PcdStatusCodeValueMouseDisable 0000000000010b8c     GlueLib:pcd.obj
- 0002:00001b90       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardReset 0000000000010b90     GlueLib:pcd.obj
- 0002:00001b94       _PCD_GET_MODE_32_PcdStatusCodeValueMouseInterfaceError 0000000000010b94     GlueLib:pcd.obj
- 0002:00001b98       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleOutputError 0000000000010b98     GlueLib:pcd.obj
- 0002:00001b9c       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardClearBuffer 0000000000010b9c     GlueLib:pcd.obj
- 0002:00001ba0       _PCD_GET_MODE_32_PcdSpinLockTimeout 0000000000010ba0     GlueLib:pcd.obj
- 0002:00001ba4       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleError 0000000000010ba4     GlueLib:pcd.obj
- 0002:00001ba8       _PCD_GET_MODE_16_PcdUefiFileHandleLibPrintBufferSize 0000000000010ba8     GlueLib:pcd.obj
- 0002:00001bb0       _PCD_GET_MODE_64_PcdIoBlockBaseAddressForIpf 0000000000010bb0     GlueLib:pcd.obj
- 0002:00001bb8       _PCD_GET_MODE_32_PcdStatusCodeValueDxeDriverEnd 0000000000010bb8     GlueLib:pcd.obj
- 0002:00001bbc       _PCD_GET_MODE_32_PcdDebugPrintErrorLevel 0000000000010bbc     GlueLib:pcd.obj
- 0002:00001bc0       _PCD_GET_MODE_32_PcdStatusCodeValueDxeCoreHandoffToBds 0000000000010bc0     GlueLib:pcd.obj
- 0002:00001bc4       _PCD_GET_MODE_32_PcdStatusCodeValueUncorrectableMemoryError 0000000000010bc4     GlueLib:pcd.obj
- 0002:00001bc8       _PCD_GET_MODE_32_PcdStatusCodeValuePeiHandoffToDxe 0000000000010bc8     GlueLib:pcd.obj
- 0002:00001bd0       _PCD_GET_MODE_64_PcdUartDefaultBaudRate 0000000000010bd0     GlueLib:pcd.obj
- 0002:00001bd8       _PCD_GET_MODE_32_PcdStatusCodeValueBootServiceExit 0000000000010bd8     GlueLib:pcd.obj
- 0002:00001bdc       _PCD_GET_MODE_32_PcdFSBClock 0000000000010bdc     GlueLib:pcd.obj
- 0002:00001be0       PcdUefiVariableDefaultPlatformLangCodes 0000000000010be0     GlueLib:pcd.obj
- 0002:00001be8       _PCD_GET_MODE_32_PcdStatusCodeValueMouseInputError 0000000000010be8     GlueLib:pcd.obj
- 0002:00001bec       _PCD_GET_MODE_32_PcdUsbTransferTimeoutValue 0000000000010bec     GlueLib:pcd.obj
- 0002:00001bf0       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardSelfTest 0000000000010bf0     GlueLib:pcd.obj
- 0002:00001bf4       _PCD_GET_MODE_32_PcdStatusCodeValueDxeDriverBegin 0000000000010bf4     GlueLib:pcd.obj
- 0002:00001bf8       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleReset 0000000000010bf8     GlueLib:pcd.obj
- 0002:00001bfc       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardDisable 0000000000010bfc     GlueLib:pcd.obj
- 0002:00001d50       ??_C@_0GF@MMCALFEM@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000010d50     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0002:00001db8       ??_C@_0BM@NLNKOJGD@Destination?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010db8     BaseLib:String.obj
- 0002:00001de0       ??_C@_0EI@BEADDPCD@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000010de0     BaseLib:String.obj
- 0002:00001e28       ??_C@_0CI@LLKACKFD@?$CI?$CIUINTN?$CJ?5Destination?5?$CG?50x0000000@ 0000000000010e28     BaseLib:String.obj
- 0002:00001e50       ??_C@_0DA@MIOLHJCL@?$CIUINTN?$CJ?$CIDestination?5?9?5Source?$CJ?5?$DO?5@ 0000000000010e50     BaseLib:String.obj
- 0002:00001e80       ??_C@_0DA@KDPHFAHA@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?5@ 0000000000010e80     BaseLib:String.obj
- 0002:00001eb0       ??_C@_0CI@FOLEBOJ@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?$DN@ 0000000000010eb0     BaseLib:String.obj
- 0002:00001ed8       ??_C@_0DJ@JIFOLFHG@Length?5?$DM?$DN?5_PCD_GET_MODE_32_PcdMa@ 0000000000010ed8     BaseLib:String.obj
- 0002:00001f18       ??_C@_0BH@MAAHKCPC@String?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000010f18     BaseLib:String.obj
- 0002:00001f30       ??_C@_0CD@BDCLIGHD@?$CI?$CIUINTN?$CJ?5String?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000010f30     BaseLib:String.obj
- 0002:00001f58       ??_C@_0DI@MCKCGAIH@Length?5?$DM?5_PCD_GET_MODE_32_PcdMax@ 0000000000010f58     BaseLib:String.obj
- 0002:00001f90       ??_C@_0BL@JAAMOCAJ@StrSize?5?$CIFirstString?$CJ?5?$CB?$DN?50@ 0000000000010f90     BaseLib:String.obj
- 0002:00001fb0       ??_C@_0BM@DALBOILC@StrSize?5?$CISecondString?$CJ?5?$CB?$DN?50@ 0000000000010fb0     BaseLib:String.obj
- 0002:00001fd0       ??_C@_0BL@NAIOOBPB@StrSize?5?$CIDestination?$CJ?5?$CB?$DN?50@ 0000000000010fd0     BaseLib:String.obj
- 0002:00001ff0       ??_C@_0BG@KBNOLIGE@StrSize?5?$CIString?$CJ?5?$CB?$DN?50@ 0000000000010ff0     BaseLib:String.obj
- 0002:00002008       ??_C@_0BM@NNBLOHJD@StrSize?5?$CISearchString?$CJ?5?$CB?$DN?50@ 0000000000011008     BaseLib:String.obj
- 0002:00002028       ??_C@_0BG@JJELHOCA@StrSize?5?$CISource?$CJ?5?$CB?$DN?50@ 0000000000011028     BaseLib:String.obj
- 0002:00002040       ??_C@_0DN@HIFCOCOI@?$CIUINTN?$CJ?5?$CIDestination?5?9?5?$CICHAR8?5?$CK?$CJ@ 0000000000011040     BaseLib:String.obj
- 0002:00002080       ??_C@_0DL@LACPINOG@?$CIUINTN?$CJ?5?$CI?$CICHAR8?5?$CK?$CJ?5Source?5?9?5Dest@ 0000000000011080     BaseLib:String.obj
- 0002:000020c0       ??_C@_0BA@MFHLDCJH@?$CKSource?5?$DM?50x100@ 00000000000110c0     BaseLib:String.obj
- 0002:000020d0       ??_C@_0CA@FFIBMAAF@AsciiStrSize?5?$CIReturnValue?$CJ?5?$CB?$DN?50@ 00000000000110d0     BaseLib:String.obj
- 0002:000020f0       ??_C@_0DF@CDKFFDDI@?$CIUINTN?$CJ?$CIDestination?5?9?5Source?$CJ?5?$DO?5@ 00000000000110f0     BaseLib:String.obj
- 0002:00002128       ??_C@_0DF@CCGJKFCO@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?5@ 0000000000011128     BaseLib:String.obj
- 0002:00002160       ??_C@_0DH@OPAEINCK@Length?5?$DM?$DN?5_PCD_GET_MODE_32_PcdMa@ 0000000000011160     BaseLib:String.obj
- 0002:00002198       ??_C@_0DG@FMDBBMLG@Length?5?$DM?5_PCD_GET_MODE_32_PcdMax@ 0000000000011198     BaseLib:String.obj
- 0002:000021d0       ??_C@_0BL@IKFBNFIL@AsciiStrSize?5?$CIFirstString?$CJ@ 00000000000111d0     BaseLib:String.obj
- 0002:000021f0       ??_C@_0BM@EDNOKLLE@AsciiStrSize?5?$CISecondString?$CJ@ 00000000000111f0     BaseLib:String.obj
- 0002:00002210       ??_C@_0CA@CFGLKMHL@AsciiStrSize?5?$CIDestination?$CJ?5?$CB?$DN?50@ 0000000000011210     BaseLib:String.obj
- 0002:00002230       ??_C@_0BL@OFIBAIAL@AsciiStrSize?5?$CIString?$CJ?5?$CB?$DN?50@ 0000000000011230     BaseLib:String.obj
- 0002:00002250       ??_C@_0CB@NAIDGIOA@AsciiStrSize?5?$CISearchString?$CJ?5?$CB?$DN?50@ 0000000000011250     BaseLib:String.obj
- 0002:00002278       ??_C@_0BL@NNBEMOEP@AsciiStrSize?5?$CISource?$CJ?5?$CB?$DN?50@ 0000000000011278     BaseLib:String.obj
- 0002:000022a0       ??_C@_0EA@ELKIMFNG@?$CIUINTN?$CJ?5?$CI?$CICHAR8?5?$CK?$CJ?5Destination?5?9@ 00000000000112a0     BaseLib:String.obj
- 0002:000022e0       ??_C@_0FG@JICIAIMJ@?$CIUINTN?$CJ?5?$CISource?5?9?5?$CICHAR8?5?$CK?$CJ?5Dest@ 00000000000112e0     BaseLib:String.obj
- 0002:00002338       ??_C@_0BL@KAGEINIP@StrSize?5?$CIReturnValue?$CJ?5?$CB?$DN?50@ 0000000000011338     BaseLib:String.obj
- 0002:00002358       ??_C@_0M@OBKMNONG@Value?5?$DM?5100@ 0000000000011358     BaseLib:String.obj
- 0002:00002368       ??_C@_0N@LOKJPACJ@Value?5?$DM?50xa0@ 0000000000011368     BaseLib:String.obj
- 0002:00002378       ??_C@_0BE@OHOIJILJ@?$CIValue?5?$CG?50xf?$CJ?5?$DM?50xa@ 0000000000011378     BaseLib:String.obj
- 0002:00002390       ??_C@_0N@KGHEHMDL@Divisor?5?$CB?$DN?50@ 0000000000011390     BaseLib:DivU64x32.obj
- 0002:000023a0       ??_C@_0EL@HHMLMBPE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000113a0     BaseLib:DivU64x32.obj
- 0002:000023f0       ??_C@_0EM@KILLAMBI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000113f0     BaseLib:SafeString.obj
- 0002:00002440       ??_C@_0CD@COCJPGE@?$CI?$CIUINTN?$CJ?5Source?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000011440     BaseLib:SafeString.obj
- 0002:00002468       ??_C@_0BO@ECNIOIHG@?$CIDestination?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000011468     BaseLib:SafeString.obj
- 0002:00002488       ??_C@_0BJ@EAEEJIP@?$CISource?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000011488     BaseLib:SafeString.obj
- 0002:000024a8       ??_C@_0DO@KKIAMLPN@?$CIDestMax?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pc@ 00000000000114a8     BaseLib:SafeString.obj
- 0002:000024e8       ??_C@_0P@PMIMLIHM@?$CIDestMax?5?$CB?$DN?50?$CJ@ 00000000000114e8     BaseLib:SafeString.obj
- 0002:000024f8       ??_C@_0BG@EEGIIOKH@?$CIDestMax?5?$DO?5SourceLen?$CJ@ 00000000000114f8     BaseLib:SafeString.obj
- 0002:00002510       ??_C@_0FH@PPBLBDBJ@InternalSafeStringNoStrOverlap?5?$CI@ 0000000000011510     BaseLib:SafeString.obj
- 0002:00002568       ??_C@_0DN@CINOBGOB@?$CILength?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pcd@ 0000000000011568     BaseLib:SafeString.obj
- 0002:000025a8       ??_C@_0P@BHOOOJPD@?$CICopyLen?5?$CB?$DN?50?$CJ@ 00000000000115a8     BaseLib:SafeString.obj
- 0002:000025b8       ??_C@_0BG@BPGICNPK@?$CICopyLen?5?$DO?5SourceLen?$CJ@ 00000000000115b8     BaseLib:SafeString.obj
- 0002:000025d0       ??_C@_0BJ@MBBOBCLN@?$CIString?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 00000000000115d0     BaseLib:SafeString.obj
- 0002:000025f0       ??_C@_0BH@JPMEDPAI@?$CIData?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 00000000000115f0     BaseLib:SafeString.obj
- 0002:00002610       ??_C@_0HO@CJJABCMN@?$CIStrnLenS?5?$CIString?0?5?$CI_PCD_GET_MOD@ 0000000000011610     BaseLib:SafeString.obj
- 0002:00002690       ??_C@_0BK@PFCDEPEA@?$CIAddress?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000011690     BaseLib:SafeString.obj
- 0002:000026b0       ??_C@_0EK@OFPBBCEA@AddressIndex?5?$CL?51?5?$DM?5?$CIsizeof?5?$CIAddr@ 00000000000116b0     BaseLib:SafeString.obj
- 0002:00002700       ??_C@_0BH@JHLMKECN@?$CIGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000011700     BaseLib:SafeString.obj
- 0002:00002718       ??_C@_0BJ@CNKJJNE@?$CIBuffer?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000011718     BaseLib:SafeString.obj
- 0002:00002738       ??_C@_0BN@ECMFIFKJ@?$CI?$CILength?5?$CG?50x00000001?$CJ?5?$DN?$DN?50?$CJ@ 0000000000011738     BaseLib:SafeString.obj
- 0002:00002758       ??_C@_0BO@HHMNFJIK@?$CIMaxBufferSize?5?$DO?$DN?5Length?5?1?52?$CJ@ 0000000000011758     BaseLib:SafeString.obj
- 0002:00002778       ??_C@_0DM@LHDPJBBN@?$CIDestMax?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pc@ 0000000000011778     BaseLib:SafeString.obj
- 0002:000027c0       ??_C@_0FL@CDANCHFO@InternalSafeStringNoAsciiStrOver@ 00000000000117c0     BaseLib:SafeString.obj
- 0002:00002820       ??_C@_0DL@CNCGOECI@?$CILength?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pcd@ 0000000000011820     BaseLib:SafeString.obj
- 0002:00002860       ??_C@_0HP@OMMHPBJI@?$CIAsciiStrnLenS?5?$CIString?0?5?$CI_PCD_GE@ 0000000000011860     BaseLib:SafeString.obj
- 0002:000028e0       ??_C@_0GG@DPMJAEHH@?$CBInternalSafeStringIsOverlap?5?$CIDe@ 00000000000118e0     BaseLib:SafeString.obj
- 0002:00002948       ??_C@_0CE@EBDJCALH@?$CIDestinationLength?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?5@ 0000000000011948     BaseLib:SafeString.obj
- 0002:00002970       ??_C@_0GE@CPENBLPB@?$CBInternalSafeStringIsOverlap?5?$CIDe@ 0000000000011970     BaseLib:SafeString.obj
- 0002:000029e0       ??_C@_0EL@JMCMAACP@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000119e0     BaseLib:Unaligned.obj
- 0002:00002a30       ??_C@_0L@MEMPDLHB@Count?5?$DM?564@ 0000000000011a30     BaseLib:LShiftU64.obj
- 0002:00002a40       ??_C@_0EL@NPEGGPE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000011a40     BaseLib:LShiftU64.obj
- 0002:00002a90       ??_C@_0EL@OINNFIBG@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000011a90     BaseLib:RShiftU64.obj
- 0002:00002ae0       ??_C@_0EJ@KBPJPBK@?$CIOrData?5?$DO?$DO?5?$CIEndBit?5?9?5StartBit?$CJ?$CJ?5@ 0000000000011ae0     BaseLib:BitField.obj
- 0002:00002b30       ??_C@_0EK@KNCDKJOH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000011b30     BaseLib:BitField.obj
- 0002:00002b80       ??_C@_0EL@FAHAFDHP@?$CIAndData?5?$DO?$DO?5?$CIEndBit?5?9?5StartBit?$CJ?$CJ@ 0000000000011b80     BaseLib:BitField.obj
- 0002:00002bd0       ??_C@_0L@EMANAOKC@EndBit?5?$DM?58@ 0000000000011bd0     BaseLib:BitField.obj
- 0002:00002be0       ??_C@_0BD@JDBPFJOM@StartBit?5?$DM?$DN?5EndBit@ 0000000000011be0     BaseLib:BitField.obj
- 0002:00002bf8       ??_C@_0M@LOFJGFDA@EndBit?5?$DM?516@ 0000000000011bf8     BaseLib:BitField.obj
- 0002:00002c08       ??_C@_0M@NJLBHEFK@EndBit?5?$DM?532@ 0000000000011c08     BaseLib:BitField.obj
- 0002:00002c18       ??_C@_0M@IJCABBDH@EndBit?5?$DM?564@ 0000000000011c18     BaseLib:BitField.obj
- 0002:00002c30       ??_C@_0FF@KKPPMOEN@RShiftU64?5?$CIOrData?0?5EndBit?5?9?5Star@ 0000000000011c30     BaseLib:BitField.obj
- 0002:00002c90       ??_C@_0FH@KMHOGEF@RShiftU64?5?$CIAndData?0?5EndBit?5?9?5Sta@ 0000000000011c90     BaseLib:BitField.obj
- 0002:00002ce8       ??_C@_0CI@BGLNHBLM@?$CI?$CI?$CIUINTN?$CJ?5?$CIStartOfBuffer?$CJ?$CJ?5?$CG?50x0@ 0000000000011ce8     BasePrintLib:PrintLib.obj
- 0002:00002d10       ??_C@_0EP@DNMCOLBL@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000011d10     BasePrintLib:PrintLib.obj
- 0002:00002d60       ??_C@_0CH@KJLBGOBB@?$CI?$CI?$CIUINTN?$CJ?5?$CIFormatString?$CJ?$CJ?5?$CG?50x01@ 0000000000011d60     BasePrintLib:PrintLib.obj
- 0002:00002d88       ??_C@_0CB@LDBAOPMG@?$CI?$CI?$CIUINTN?$CJ?5?$CIBuffer?$CJ?$CJ?5?$CG?50x01?$CJ?5?$DN?$DN?50@ 0000000000011d88     BasePrintLib:PrintLib.obj
- 0002:00002db0       ??_C@_07PBILKAFL@Success@  0000000000011db0     BasePrintLib:PrintLibInternal.obj
- 0002:00002db8       ??_C@_0BG@CFJMNNJK@Warning?5Unknown?5Glyph@ 0000000000011db8     BasePrintLib:PrintLibInternal.obj
- 0002:00002dd0       ??_C@_0BH@GKKCJEPJ@Warning?5Delete?5Failure@ 0000000000011dd0     BasePrintLib:PrintLibInternal.obj
- 0002:00002de8       ??_C@_0BG@ECIJMOED@Warning?5Write?5Failure@ 0000000000011de8     BasePrintLib:PrintLibInternal.obj
- 0002:00002e00       ??_C@_0BJ@ODIPDGHB@Warning?5Buffer?5Too?5Small@ 0000000000011e00     BasePrintLib:PrintLibInternal.obj
- 0002:00002e20       ??_C@_0BD@IFJNJCCO@Warning?5Stale?5Data@ 0000000000011e20     BasePrintLib:PrintLibInternal.obj
- 0002:00002e38       ??_C@_0L@PLPBEPPC@Load?5Error@ 0000000000011e38     BasePrintLib:PrintLibInternal.obj
- 0002:00002e48       ??_C@_0BC@HOFHKGJN@Invalid?5Parameter@ 0000000000011e48     BasePrintLib:PrintLibInternal.obj
- 0002:00002e60       ??_C@_0M@BEECMOIL@Unsupported@ 0000000000011e60     BasePrintLib:PrintLibInternal.obj
- 0002:00002e70       ??_C@_0BA@FLNMPMCF@Bad?5Buffer?5Size@ 0000000000011e70     BasePrintLib:PrintLibInternal.obj
- 0002:00002e80       ??_C@_0BB@EGELJFOB@Buffer?5Too?5Small@ 0000000000011e80     BasePrintLib:PrintLibInternal.obj
- 0002:00002e98       ??_C@_09NKFGCIPN@Not?5Ready@ 0000000000011e98     BasePrintLib:PrintLibInternal.obj
- 0002:00002ea8       ??_C@_0N@HHEABDHO@Device?5Error@ 0000000000011ea8     BasePrintLib:PrintLibInternal.obj
- 0002:00002eb8       ??_C@_0BA@LNEDDFNB@Write?5Protected@ 0000000000011eb8     BasePrintLib:PrintLibInternal.obj
- 0002:00002ec8       ??_C@_0BB@GOILNEAA@Out?5of?5Resources@ 0000000000011ec8     BasePrintLib:PrintLibInternal.obj
- 0002:00002ee0       ??_C@_0P@EIOJGIF@Volume?5Corrupt@ 0000000000011ee0     BasePrintLib:PrintLibInternal.obj
- 0002:00002ef0       ??_C@_0M@HDLEPOFA@Volume?5Full@ 0000000000011ef0     BasePrintLib:PrintLibInternal.obj
- 0002:00002f00       ??_C@_08KEGAJDNN@No?5Media@ 0000000000011f00     BasePrintLib:PrintLibInternal.obj
- 0002:00002f10       ??_C@_0O@JNCJKCCD@Media?5changed@ 0000000000011f10     BasePrintLib:PrintLibInternal.obj
- 0002:00002f20       ??_C@_09CFCBFJND@Not?5Found@ 0000000000011f20     BasePrintLib:PrintLibInternal.obj
- 0002:00002f30       ??_C@_0O@NFHOBIDO@Access?5Denied@ 0000000000011f30     BasePrintLib:PrintLibInternal.obj
- 0002:00002f40       ??_C@_0M@ENKCBFEP@No?5Response@ 0000000000011f40     BasePrintLib:PrintLibInternal.obj
- 0002:00002f50       ??_C@_0L@IFPBNFC@No?5mapping@ 0000000000011f50     BasePrintLib:PrintLibInternal.obj
- 0002:00002f60       ??_C@_08PAFJCNGP@Time?5out@ 0000000000011f60     BasePrintLib:PrintLibInternal.obj
- 0002:00002f70       ??_C@_0M@DCJFAFHJ@Not?5started@ 0000000000011f70     BasePrintLib:PrintLibInternal.obj
- 0002:00002f80       ??_C@_0BA@IGIBFFPH@Already?5started@ 0000000000011f80     BasePrintLib:PrintLibInternal.obj
- 0002:00002f90       ??_C@_07LCKDCBKK@Aborted@  0000000000011f90     BasePrintLib:PrintLibInternal.obj
- 0002:00002f98       ??_C@_0L@LKIFCMNO@ICMP?5Error@ 0000000000011f98     BasePrintLib:PrintLibInternal.obj
- 0002:00002fa8       ??_C@_0L@DJKNJKHM@TFTP?5Error@ 0000000000011fa8     BasePrintLib:PrintLibInternal.obj
- 0002:00002fb8       ??_C@_0P@NCJHBCLM@Protocol?5Error@ 0000000000011fb8     BasePrintLib:PrintLibInternal.obj
- 0002:00002fc8       ??_C@_0BF@EHOBGFMI@Incompatible?5Version@ 0000000000011fc8     BasePrintLib:PrintLibInternal.obj
- 0002:00002fe0       ??_C@_0BD@KHMPCIOG@Security?5Violation@ 0000000000011fe0     BasePrintLib:PrintLibInternal.obj
- 0002:00002ff8       ??_C@_09BOMAGJEG@CRC?5Error@ 0000000000011ff8     BasePrintLib:PrintLibInternal.obj
- 0002:00003008       ??_C@_0N@JEJDHPO@End?5of?5Media@ 0000000000012008     BasePrintLib:PrintLibInternal.obj
- 0002:00003018       ??_C@_0O@NMJOLAMF@Reserved?5?$CI29?$CJ@ 0000000000012018     BasePrintLib:PrintLibInternal.obj
- 0002:00003028       ??_C@_0O@GLPDOMCP@Reserved?5?$CI30?$CJ@ 0000000000012028     BasePrintLib:PrintLibInternal.obj
- 0002:00003038       ??_C@_0M@FKGOBENP@End?5of?5File@ 0000000000012038     BasePrintLib:PrintLibInternal.obj
- 0002:00003048       ??_C@_0BB@KFJAMCOC@Invalid?5Language@ 0000000000012048     BasePrintLib:PrintLibInternal.obj
- 0002:00003060       ??_C@_0BB@MFGDFIJM@Compromised?5Data@ 0000000000012060     BasePrintLib:PrintLibInternal.obj
- 0002:00003080       ??_C@_0FH@HMBKMCPF@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012080     BasePrintLib:PrintLibInternal.obj
- 0002:000030d8       ??_C@_0L@ILDOPMPD@Width?5?$DM?538@ 00000000000120d8     BasePrintLib:PrintLibInternal.obj
- 0002:000030e8       ??_C@_0CM@NNLBNNOJ@?$CIFlags?5?$CG?5?$HO?$CI0x01?5?$HM?50x08?5?$HM?50x20?5?$HM?5@ 00000000000120e8     BasePrintLib:PrintLibInternal.obj
- 0002:00003118       ??_C@_0CP@IAKNKPOB@?$CI?$CIFlags?5?$CG?50x08?$CJ?5?$DN?$DN?50?$CJ?5?$HM?$HM?5?$CI?$CIFlags@ 0000000000012118     BasePrintLib:PrintLibInternal.obj
- 0002:00003148       ??_C@_0DP@HLMPJDED@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 0000000000012148     BasePrintLib:PrintLibInternal.obj
- 0002:00003190       ??_C@_0FH@DEFMBJLA@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 0000000000012190     BasePrintLib:PrintLibInternal.obj
- 0002:000031e8       ??_C@_0CO@OJNGHNJG@?$CI?$CIFlags?5?$CG?5?$HO?$CI0x01?5?$HM?50x08?5?$HM?50x20?5?$HM@ 00000000000121e8     BasePrintLib:PrintLibInternal.obj
- 0002:00003218       ??_C@_0DB@HIDPIAGP@?$CI?$CI?$CIFlags?5?$CG?50x08?$CJ?5?$DN?$DN?50?$CJ?5?$HM?$HM?5?$CI?$CIFlag@ 0000000000012218     BasePrintLib:PrintLibInternal.obj
- 0002:00003250       ??_C@_0N@PNKFBKME@?$CIWidth?5?$DM?538?$CJ@ 0000000000012250     BasePrintLib:PrintLibInternal.obj
- 0002:00003260       ??_C@_0CI@HPJOGFNE@?$CIBufferSize?5?$DO?$DN?5?$CIWidth?5?$CL?51?$CJ?5?$CK?5Inc@ 0000000000012260     BasePrintLib:PrintLibInternal.obj
- 0002:00003288       ??_C@_0BJ@PPAKKDJG@?$CIFormat?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000012288     BasePrintLib:PrintLibInternal.obj
- 0002:000032b0       ??_C@_0EB@GALGBGPL@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 00000000000122b0     BasePrintLib:PrintLibInternal.obj
- 0002:00003300       ??_C@_0II@GOBFNPGB@?$CIStrnLenS?5?$CI?$CICHAR16?5?$CK?$CJFormat?0?5?$CI_P@ 0000000000012300     BasePrintLib:PrintLibInternal.obj
- 0002:00003390       ??_C@_0HP@IJHCJIFF@?$CIAsciiStrnLenS?5?$CIFormat?0?5?$CI_PCD_GE@ 0000000000012390     BasePrintLib:PrintLibInternal.obj
- 0002:00003410       ??_C@_0O@MLOLIMFM@?$DMnull?5string?$DO@ 0000000000012410     BasePrintLib:PrintLibInternal.obj
- 0002:00003420       ??_C@_0M@BJJDNPHK@?$DMnull?5guid?$DO@ 0000000000012420     BasePrintLib:PrintLibInternal.obj
- 0002:00003430       ??_C@_0DB@PMLHLBMO@?$CF08x?9?$CF04x?9?$CF04x?9?$CF02x?$CF02x?9?$CF02x?$CF02x@ 0000000000012430     BasePrintLib:PrintLibInternal.obj
- 0002:00003468       ??_C@_0M@LHGBCIKM@?$DMnull?5time?$DO@ 0000000000012468     BasePrintLib:PrintLibInternal.obj
- 0002:00003478       ??_C@_0BK@FCPKCIDD@?$CF02d?1?$CF02d?1?$CF04d?5?5?$CF02d?3?$CF02d@ 0000000000012478     BasePrintLib:PrintLibInternal.obj
- 0002:00003494       ??_C@_04JIMNDDED@?$CF08X@  0000000000012494     BasePrintLib:PrintLibInternal.obj
- 0002:0000349c       ??_C@_02PCIJFNDE@?$AN?6@   000000000001249c     BasePrintLib:PrintLibInternal.obj
- 0002:000034a0       ??_C@_01LIIJDEN@?$AN@      00000000000124a0     BasePrintLib:PrintLibInternal.obj
- 0002:000034b0       ??_C@_0FF@BLKIADNA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000124b0     UefiDebugLibConOut:DebugLib.obj
- 0002:00003508       ??_C@_0BI@NOCKJDBJ@ASSERT?5?$FL?$CFa?$FN?5?$CFa?$CI?$CFd?$CJ?3?5?$CFa?6@ 0000000000012508     UefiDebugLibConOut:DebugLib.obj
- 0002:00003520       ??_C@_0BN@COECPDCC@gImageHandle?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000012520     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0002:00003540       ??_C@_0GL@FALLMDOB@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012540     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0002:000035b0       ??_C@_0BE@DGNHAHIL@gST?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000125b0     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0002:000035c8       ??_C@_0BE@BDFJLGLN@gBS?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000125c8     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0002:000035e0       ??_C@_0BE@OBDFIHND@gRT?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000125e0     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
- 0002:00003600       ??_C@_0HB@JMMJEHCO@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012600     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
- 0002:00003680       ??_C@_0ED@MKGCMJG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 0000000000012680     UefiMemoryLib:CopyMemWrapper.obj
- 0002:000036d0       ??_C@_0FG@JBNOJFDH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000126d0     UefiMemoryLib:CopyMemWrapper.obj
- 0002:00003728       ??_C@_0DO@MAOBOFEG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 0000000000012728     UefiMemoryLib:CopyMemWrapper.obj
- 0002:00003770       ??_C@_0FG@CFHMPEPA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012770     UefiMemoryLib:ZeroMemWrapper.obj
- 0002:000037c8       ??_C@_0DG@EEENIGGL@Length?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFFFFFULL@ 00000000000127c8     UefiMemoryLib:ZeroMemWrapper.obj
- 0002:00003800       ??_C@_0DC@LJGHDAJN@?$CI?$CIUINTN?$CJBuffer?5?$CG?5?$CIsizeof?5?$CIGuid?9?$DO@ 0000000000012800     UefiMemoryLib:MemLibGuid.obj
- 0002:00003840       ??_C@_0FC@EIBOLILH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012840     UefiMemoryLib:MemLibGuid.obj
- 0002:00003898       ??_C@_0CI@FMMOALAD@?$CILength?5?$CG?5?$CIsizeof?5?$CI?$CKGuidPtr?$CJ?5?9?51@ 0000000000012898     UefiMemoryLib:MemLibGuid.obj
- 0002:000038c0       ??_C@_0DI@DAGDPLPG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 00000000000128c0     UefiMemoryLib:SetMemWrapper.obj
- 0002:00003900       ??_C@_0FF@FEGNHCCC@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012900     UefiMemoryLib:SetMemWrapper.obj
- 0002:00003960       ??_C@_0FH@KMBCACJE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012960     UefiMemoryLib:SetMem64Wrapper.obj
- 0002:000039b8       ??_C@_0CO@LECKNDNC@?$CI?$CI?$CIUINTN?$CJBuffer?$CJ?5?$CG?5?$CIsizeof?5?$CIValu@ 00000000000129b8     UefiMemoryLib:SetMem64Wrapper.obj
- 0002:000039e8       ??_C@_0CF@LEICOABD@?$CILength?5?$CG?5?$CIsizeof?5?$CIValue?$CJ?5?9?51?$CJ?$CJ?5@ 00000000000129e8     UefiMemoryLib:SetMem64Wrapper.obj
- 0002:00003a10       ??_C@_0FH@NMAELPMH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012a10     UefiMemoryLib:SetMem32Wrapper.obj
- 0002:00003a68       ??_C@_0L@LBCNCHJA@Pages?5?$CB?$DN?50@ 0000000000012a68     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:00003a80       ??_C@_0GF@KFFPOMIN@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012a80     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:00003ae8       ??_C@_0CD@GECBLADO@?$CIAlignment?5?$CG?5?$CIAlignment?5?9?51?$CJ?$CJ?5?$DN?$DN@ 0000000000012ae8     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:00003b10       ??_C@_0BC@BDMGDFME@RealPages?5?$DO?5Pages@ 0000000000012b10     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:00003b28       ??_C@_0DP@CGKEPFGH@AllocationSize?5?$DM?$DN?5?$CI0xFFFFFFFFFFF@ 0000000000012b28     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:00003b68       ??_C@_0N@LAIKDLOO@engfraengfra@ 0000000000012b68     GlueLib:pcd.obj
- 0002:00003b78       ??_C@_03LKLGDMJI@eng@      0000000000012b78     GlueLib:pcd.obj
- 0002:00003b80       ??_C@_0BC@DLCHCFOL@en?$DLfr?$DLen?9US?$DLfr?9FR@ 0000000000012b80     GlueLib:pcd.obj
- 0002:00003b94       ??_C@_05JJLPJMLG@en?9US@   0000000000012b94     GlueLib:pcd.obj
- 0002:00003ba0       ??_C@_0FE@GIHADNOG@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000012ba0     BaseLib:DivU64x32Remainder.obj
- 0002:00003c48       __volatile_metadata        0000000000012c48     <linker-defined>
- 0003:00000000       gEfiCallerBaseName         0000000000014000     main.obj
- 0003:00000050       mEfiColors                 0000000000014050     UefiLib:UefiLibPrint.obj
- 0003:00000090       gEfiSimpleTextOutProtocolGuid 0000000000014090     GlueLib:guid.obj
- 0003:000000a0       gEfiGraphicsOutputProtocolGuid 00000000000140a0     GlueLib:guid.obj
- 0003:000000b0       gEfiUgaDrawProtocolGuid    00000000000140b0     GlueLib:guid.obj
- 0003:000000c0       gEfiHiiFontProtocolGuid    00000000000140c0     GlueLib:guid.obj
- 0003:000000d0       gEfiGlobalVariableGuid     00000000000140d0     GlueLib:guid.obj
- 0003:000000e0       gEfiSimpleFileSystemProtocolGuid 00000000000140e0     GlueLib:guid.obj
- 0003:000000f0       gEfiDevicePathProtocolGuid 00000000000140f0     GlueLib:guid.obj
- 0003:00000100       gEfiDevicePathToTextProtocolGuid 0000000000014100     GlueLib:guid.obj
- 0003:00000110       gEfiDevicePathUtilitiesProtocolGuid 0000000000014110     GlueLib:guid.obj
- 0003:00000120       gEfiDevicePathFromTextProtocolGuid 0000000000014120     GlueLib:guid.obj
- 0003:00000130       gEfiHiiConfigRoutingProtocolGuid 0000000000014130     GlueLib:guid.obj
- 0003:00000140       gEfiHiiImageProtocolGuid   0000000000014140     GlueLib:guid.obj
- 0003:00000150       gEfiHiiDatabaseProtocolGuid 0000000000014150     GlueLib:guid.obj
- 0003:00000160       gEfiHiiStringProtocolGuid  0000000000014160     GlueLib:guid.obj
- 0003:000056b8       mDevicePathLibDevicePathFromText 00000000000196b8     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:000056c0       mDevicePathLibDevicePathToText 00000000000196c0     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:000056c8       mDevicePathLibDevicePathUtilities 00000000000196c8     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:000056d0       gHiiString                 00000000000196d0     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:000056d8       gHiiFont                   00000000000196d8     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:000056e0       gHiiConfigRouting          00000000000196e0     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:000056e8       gHiiImage                  00000000000196e8     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:000056f0       gHiiDatabase               00000000000196f0     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:000056f8       gST                        00000000000196f8     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00005700       gImageHandle               0000000000019700     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00005708       gBS                        0000000000019708     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00005710       gRT                        0000000000019710     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
- 0003:00005718       _PCD_GET_MODE_32_PcdMaximumDevicePathNodeCount 0000000000019718     GlueLib:pcd.obj
- 0003:0000571c       _PCD_GET_MODE_8_PcdDebugPropertyMask 000000000001971c     GlueLib:pcd.obj
- 0003:0000571d       _PCD_GET_MODE_8_PcdPerformanceLibraryPropertyMask 000000000001971d     GlueLib:pcd.obj
- 0003:0000571e       _PCD_GET_MODE_BOOL_PcdUefiVariableDefaultLangDeprecate 000000000001971e     GlueLib:pcd.obj
- 0003:0000571f       _PCD_GET_MODE_BOOL_PcdValidateOrderedCollection 000000000001971f     GlueLib:pcd.obj
- 0003:00005720       _PCD_GET_MODE_BOOL_PcdDriverDiagnosticsDisable 0000000000019720     GlueLib:pcd.obj
- 0003:00005721       _PCD_GET_MODE_BOOL_PcdDriverDiagnostics2Disable 0000000000019721     GlueLib:pcd.obj
- 0003:00005722       _PCD_GET_MODE_BOOL_PcdComponentNameDisable 0000000000019722     GlueLib:pcd.obj
- 0003:00005723       _PCD_GET_MODE_BOOL_PcdVerifyNodeInList 0000000000019723     GlueLib:pcd.obj
- 0003:00005724       _PCD_GET_MODE_8_PcdPostCodePropertyMask 0000000000019724     GlueLib:pcd.obj
- 0003:00005725       _PCD_GET_MODE_8_PcdDefaultTerminalType 0000000000019725     GlueLib:pcd.obj
- 0003:00005726       _PCD_GET_MODE_BOOL_PcdShellLibAutoInitialize 0000000000019726     GlueLib:pcd.obj
- 0003:00005727       _PCD_GET_MODE_BOOL_PcdComponentName2Disable 0000000000019727     GlueLib:pcd.obj
- 0003:00005728       _PCD_GET_MODE_16_PcdHardwareErrorRecordLevel 0000000000019728     GlueLib:pcd.obj
- 0003:0000572a       _PCD_GET_MODE_8_PcdReportStatusCodePropertyMask 000000000001972a     GlueLib:pcd.obj
- 0003:00005730       gNullVaList                0000000000019730     <common>
+ 0001:00006da4       UefiUnload                 0000000000007da4 f   main.obj
+ 0001:0000990c       WinOSAltCpuReadAndValidate 000000000000a90c f   CpuState.obj
+ 0001:000099c8       WinOSAltCpuValidateState   000000000000a9c8 f   CpuState.obj
+ 0001:00009ab0       memcpy                     000000000000aab0 f   CrtMemory.obj
+ 0001:00009acc       memset                     000000000000aacc f   CrtMemory.obj
+ 0001:00009ae0       WinOSAltAllocateTransitionStack 000000000000aae0 f   TransitionStack.obj
+ 0001:00009c94       WinOSAltReleaseTransitionStack 000000000000ac94 f   TransitionStack.obj
+ 0001:00009cf0       WinOSAltValidateTransitionStack 000000000000acf0 f   TransitionStack.obj
+ 0001:00009de4       WinOSAltPlanHandoffLayout  000000000000ade4 f   HandoffLayout.obj
+ 0001:00009ec8       WinOSAltAllocateHandoffResources 000000000000aec8 f   HandoffResources.obj
+ 0001:0000a278       WinOSAltReleaseHandoffResources 000000000000b278 f   HandoffResources.obj
+ 0001:0000a340       WinOSAltValidateHandoffResources 000000000000b340 f   HandoffResources.obj
+ 0001:0000a59c       WinOSAltPopulateProtocolV3Handoff 000000000000b59c f   HandoffPopulation.obj
+ 0001:0000aa1c       WinOSAltValidatePopulatedProtocolV3Handoff 000000000000ba1c f   HandoffPopulation.obj
+ 0001:0000b1d4       WinOSAltCaptureGopSnapshot 000000000000c1d4 f   GopSnapshot.obj
+ 0001:0000b300       WinOSAltValidateGopSnapshot 000000000000c300 f   GopSnapshot.obj
+ 0001:0000b420       WinOSAltValidateFramebufferMemoryMap 000000000000c420 f   FramebufferMap.obj
+ 0001:0000b44c       WinOSAltValidateFramebufferMemoryMapEx 000000000000c44c f   FramebufferMap.obj
+ 0001:0000b6a0       WinOSAltValidateFramebufferMemoryMapWithGcdEx 000000000000c6a0 f   FramebufferMap.obj
+ 0001:0000b8c8       WinOSAltReadKernelFile     000000000000c8c8 f   KernelFile.obj
+ 0001:0000bc7c       WinOSAltReleaseKernelFile  000000000000cc7c f   KernelFile.obj
+ 0001:0000c1d8       WinOSAltPeApplyRelocations 000000000000d1d8 f   PeImage.obj
+ 0001:0000c294       WinOSAltPeBuildMappingRanges 000000000000d294 f   PeImage.obj
+ 0001:0000c610       WinOSAltPeInspectFile      000000000000d610 f   PeImage.obj
+ 0001:0000cfe8       WinOSAltPeInspectLoadedImage 000000000000dfe8 f   PeImage.obj
+ 0001:0000d674       WinOSAltX64AnalyzeMappingPlan 000000000000e674 f   X64PageTables.obj
+ 0001:0000db38       WinOSAltX64CalculateBootstrapPoolPages 000000000000eb38 f   X64PageTables.obj
+ 0001:0000dc6c       WinOSAltAdoptMapBuffer     000000000000ec6c f   MapBufferPreparation.obj
+ 0001:0000dd34       WinOSAltCalculateMapBufferPlan 000000000000ed34 f   MapBufferPreparation.obj
+ 0001:0000de40       WinOSAltMapBufferCanRelease 000000000000ee40 f   MapBufferPreparation.obj
+ 0001:0000de54       WinOSAltMapBufferCanReplace 000000000000ee54 f   MapBufferPreparation.obj
+ 0001:0000de68       WinOSAltMapBufferInitialize 000000000000ee68 f   MapBufferPreparation.obj
+ 0001:0000de80       WinOSAltMapBufferMarkExitAttempted 000000000000ee80 f   MapBufferPreparation.obj
+ 0001:0000de9c       WinOSAltMapBufferRecordReleased 000000000000ee9c f   MapBufferPreparation.obj
+ 0001:0000dec8       WinOSAltValidateMapBufferResult 000000000000eec8 f   MapBufferPreparation.obj
+ 0001:0000df40       WinOSAltAllocateMapBuffer  000000000000ef40 f   MapBufferUefi.obj
+ 0001:0000e008       WinOSAltGrowMapBuffer      000000000000f008 f   MapBufferUefi.obj
+ 0001:0000e14c       WinOSAltMapBufferAllocationInitialize 000000000000f14c f   MapBufferUefi.obj
+ 0001:0000e164       WinOSAltMapBufferAllocationMarkExitAttempted 000000000000f164 f   MapBufferUefi.obj
+ 0001:0000e348       WinOSAltReleaseMapBufferAllocation 000000000000f348 f   MapBufferUefi.obj
+ 0001:0000e3e4       WinOSAltValidateOwnedMapBufferResult 000000000000f3e4 f   MapBufferUefi.obj
+ 0001:0000e3fc       WinOSAltCalculateMemoryMapSizing 000000000000f3fc f   MemoryMapSizing.obj
+ 0001:0000e5cc       WinOSAltPlanBootstrapArena 000000000000f5cc f   BootstrapArena.obj
+ 0001:0000e640       WinOSAltBootstrapArenaCoversMemoryMap 000000000000f640 f   BootstrapArenaSizing.obj
+ 0001:0000e674       WinOSAltCalculateBootstrapArenaPlan 000000000000f674 f   BootstrapArenaSizing.obj
+ 0001:0000e718       WinOSAltAllocateBootstrapArena 000000000000f718 f   BootstrapArenaUefi.obj
+ 0001:0000e94c       WinOSAltReleaseBootstrapArena 000000000000f94c f   BootstrapArenaUefi.obj
+ 0001:0000e9a8       WinOSAltValidateBootstrapArenaMemoryMap 000000000000f9a8 f   BootstrapArenaUefi.obj
+ 0001:0000ec64       WinOSAltSelectProducerRootPage 000000000000fc64 f   BootstrapRoot.obj
+ 0001:0000ece8       WinOSAltValidateProducerRootPage 000000000000fce8 f   BootstrapRoot.obj
+ 0001:0000edac       WinOSAltAllocateExternalTableStore 000000000000fdac f   ExternalTableStoreUefi.obj
+ 0001:0000f090       WinOSAltReleaseExternalTableStore 0000000000010090 f   ExternalTableStoreUefi.obj
+ 0001:0000f28c       WinOSAltValidateExternalTableStoreMemoryMap 000000000001028c f   ExternalTableStoreUefi.obj
+ 0001:0000f570       WinOSAltBuildPageTableHierarchy 0000000000010570 f   PageTableBuilder.obj
+ 0001:0000fb40       WinOSAltVerifyPageTableHierarchy 0000000000010b40 f   PageTableVerifier.obj
+ 0001:000104f0       WinOSAltValidateFinalMemoryMapOwnedRanges 00000000000114f0 f   FinalMemoryMap.obj
+ 0001:00010738       WinOSAltValidateFinalMemoryMapReservations 0000000000011738 f   FinalMemoryMap.obj
+ 0001:00010858       WinOSAltEbsBeginExitAttempt 0000000000011858 f   EbsAttemptState.obj
+ 0001:00010888       WinOSAltEbsCanGetMemoryMap 0000000000011888 f   EbsAttemptState.obj
+ 0001:000108ac       WinOSAltEbsCompleteExitAttempt 00000000000118ac f   EbsAttemptState.obj
+ 0001:00010904       WinOSAltEbsFail            0000000000011904 f   EbsAttemptState.obj
+ 0001:00010928       WinOSAltEbsMarkMapValidated 0000000000011928 f   EbsAttemptState.obj
+ 0001:00010950       WinOSAltEbsRecordMemoryMap 0000000000011950 f   EbsAttemptState.obj
+ 0001:0001098c       WinOSAltEbsStateInitialize 000000000001198c f   EbsAttemptState.obj
+ 0001:000109a0       WinOSAltRunEbsOrchestration 00000000000119a0 f   EbsOrchestration.obj
+ 0001:000111dc       WinOSAltPeLoadImage        00000000000121dc f   PeLoader.obj
+ 0001:00011414       WinOSAltPeReleaseImage     0000000000012414 f   PeLoader.obj
+ 0001:00011530       WinOSAltEnterTransitionStack 0000000000012530 f   TransitionStackTrampoline.obj
+ 0002:00000000       _gUefiDriverRevision       0000000000013000     main.obj
+ 0002:00000030       ??_C@_0N@BNEIGPDI@WinOS?9AltEFI@ 0000000000013030     main.obj
+ 0002:00000040       ??_C@_1BA@CGGEHCFD@?$AAn?$AAo?$AAt?$AA?5?$AAs?$AAe?$AAt@ 0000000000013040     main.obj
+ 0002:00000050       ??_C@_07FMFMKONL@NOT_RUN@  0000000000013050     main.obj
+ 0002:00000058       ??_C@_0BL@KKGAJDCE@FB_NEAR_DESCRIPTOR_TYPE?$DN0x@ 0000000000013058     main.obj
+ 0002:00000078       ??_C@_0BM@ODJALLGE@FB_NEAR_DESCRIPTOR_START?$DN0x@ 0000000000013078     main.obj
+ 0002:00000098       ??_C@_0BM@CBGFGDOH@FB_NEAR_DESCRIPTOR_PAGES?$DN0x@ 0000000000013098     main.obj
+ 0002:000000b8       ??_C@_0CA@DKHBKMOE@FB_ANY_MMIO_DESCRIPTOR_START?$DN0x@ 00000000000130b8     main.obj
+ 0002:000000d8       ??_C@_0CA@PIIEHEGH@FB_ANY_MMIO_DESCRIPTOR_PAGES?$DN0x@ 00000000000130d8     main.obj
+ 0002:000000f8       ??_C@_0BM@IJAEKOFF@FB_NEAR_DESCRIPTOR_COUNT?$DN0x@ 00000000000130f8     main.obj
+ 0002:00000118       ??_C@_0CA@FAOFLJNF@FB_ANY_MMIO_DESCRIPTOR_COUNT?$DN0x@ 0000000000013118     main.obj
+ 0002:00000138       ??_C@_0BC@CIAMIIOL@FB_MAP_MAX_END?$DN0x@ 0000000000013138     main.obj
+ 0002:00000150       ??_C@_0BH@DBABODED@FB_MAP_MAX_END_TYPE?$DN0x@ 0000000000013150     main.obj
+ 0002:00000168       ??_C@_0BI@DANNCOOP@FB_MAP_MAX_END_START?$DN0x@ 0000000000013168     main.obj
+ 0002:00000180       ??_C@_0BI@PCCIPGGM@FB_MAP_MAX_END_PAGES?$DN0x@ 0000000000013180     main.obj
+ 0002:00000198       ??_C@_0BH@HDABGAGI@FB_GCD_TABLE_STATUS?$DN0x@ 0000000000013198     main.obj
+ 0002:000001b0       ??_C@_0BF@MHIMLIFC@FB_GCD_MAP_STATUS?$DN0x@ 00000000000131b0     main.obj
+ 0002:000001c8       ??_C@_0BK@LGBGEPBE@FB_GCD_MAP_FREE_STATUS?$DN0x@ 00000000000131c8     main.obj
+ 0002:000001e8       ??_C@_0BL@DKEJFHIO@FB_GCD_DESCRIPTOR_COUNT?$DN0x@ 00000000000131e8     main.obj
+ 0002:00000208       ??_C@_0BH@LBGJCAID@FB_GCD_OVERLAP_BASE?$DN0x@ 0000000000013208     main.obj
+ 0002:00000220       ??_C@_0BJ@JBNKEFLI@FB_GCD_OVERLAP_LENGTH?$DN0x@ 0000000000013220     main.obj
+ 0002:00000240       ??_C@_0BH@NJBILICI@FB_GCD_OVERLAP_TYPE?$DN0x@ 0000000000013240     main.obj
+ 0002:00000258       ??_C@_0BN@IILPABEN@FB_GCD_OVERLAP_ATTRIBUTES?$DN0x@ 0000000000013258     main.obj
+ 0002:00000278       ??_C@_0BP@CDGICKOC@FB_GCD_OVERLAP_CAPABILITIES?$DN0x@ 0000000000013278     main.obj
+ 0002:00000298       ??_C@_0BI@IAMBJKFF@FB_GCD_OVERLAP_COUNT?$DN0x@ 0000000000013298     main.obj
+ 0002:000002b0       ??_C@_1FG@LLBPFBJK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAp?$AAa?$AAg?$AAe?$AA?9?$AAt?$AAa@ 00000000000132b0     main.obj
+ 0002:00000310       ??_C@_1FK@FGAFIFBF@?$AAi?$AAn?$AAd?$AAe?$AAp?$AAe?$AAn?$AAd?$AAe?$AAn?$AAt?$AA?5?$AAp?$AAr?$AAo?$AAd@ 0000000000013310     main.obj
+ 0002:00000370       ??_C@_0BK@ENAPGBLF@CALLBACK_INPUT_VALIDATION@ 0000000000013370     main.obj
+ 0002:00000390       ??_C@_0BC@DOOBHEOH@MEMORY_MAP_SIZING@ 0000000000013390     main.obj
+ 0002:000003a8       ??_C@_0BJ@JKPDCFLJ@BOOTSTRAP_ARENA_COVERAGE@ 00000000000133a8     main.obj
+ 0002:000003c8       ??_C@_0BD@ICAKLCOL@FINAL_OWNED_RANGES@ 00000000000133c8     main.obj
+ 0002:000003e0       ??_C@_0BH@PILBJDPI@FRAMEBUFFER_MEMORY_MAP@ 00000000000133e0     main.obj
+ 0002:000003f8       ??_C@_0BF@BPFGNPDC@PAGE_TABLE_HIERARCHY@ 00000000000133f8     main.obj
+ 0002:00000410       ??_C@_0BG@MKFOABJA@V3_HANDOFF_POPULATION@ 0000000000013410     main.obj
+ 0002:00000428       ??_C@_0BM@POOGEDCC@V3_HANDOFF_EMPTY_REGION_MAP@ 0000000000013428     main.obj
+ 0002:00000448       ??_C@_0BH@GHHCEGDB@V3_HANDOFF_CONSISTENCY@ 0000000000013448     main.obj
+ 0002:00000460       ??_C@_0BK@DKHHPOEA@HANDOFF_MAPPING_INVENTORY@ 0000000000013460     main.obj
+ 0002:0000047c       ??_C@_04OKGDLNCL@NONE@     000000000001347c     main.obj
+ 0002:00000488       ??_C@_0CJ@JNJOOPHN@WINOS_ALT_FRAMEBUFFER_HANDOFF?3?5V@ 0000000000013488     main.obj
+ 0002:000004c0       ??_C@_1FC@GEMHPAJK@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 00000000000134c0     main.obj
+ 0002:00000520       ??_C@_1EO@HHNJACKB@?$AAG?$AAO?$AAP?$AA?5?$AAd?$AAi?$AAs?$AAc?$AAo?$AAv?$AAe?$AAr?$AAy?$AA?5?$AAa?$AAn@ 0000000000013520     main.obj
+ 0002:00000570       ??_C@_1DM@ECMFNOAK@?$AAf?$AAr?$AAa?$AAm?$AAe?$AAb?$AAu?$AAf?$AAf?$AAe?$AAr?$AA?5?$AAG?$AAC?$AAD?$AA?5@ 0000000000013570     main.obj
+ 0002:000005b0       ??_C@_1DO@LOHAHKHD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAl?$AAo?$AAa?$AAd?$AAe?$AAd?$AA?9@ 00000000000135b0     main.obj
+ 0002:000005f0       ??_C@_1CO@PJHIHDHM@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?5?$AAi?$AAn?$AAs?$AAp@ 00000000000135f0     main.obj
+ 0002:00000620       ??_C@_1DM@OPBMLCHK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 0000000000013620     main.obj
+ 0002:00000660       ??_C@_1EE@DDDJLBEF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAt?$AAr?$AAu@ 0000000000013660     main.obj
+ 0002:000006a8       ??_C@_1DO@DIHACDPO@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAb?$AAa?$AAd@ 00000000000136a8     main.obj
+ 0002:000006e8       ??_C@_1DO@PDCILNCF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 00000000000136e8     main.obj
+ 0002:00000730       ??_C@_1EE@DAANJLLP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAt?$AAr?$AAu@ 0000000000013730     main.obj
+ 0002:00000778       ??_C@_1DM@JODNOOGK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAb?$AAa?$AAd@ 0000000000013778     main.obj
+ 0002:000007c0       ??_C@_1EC@HMODMOKA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAs@ 00000000000137c0     main.obj
+ 0002:00000810       ??_C@_1EG@GCHCLDLL@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 0000000000013810     main.obj
+ 0002:00000860       ??_C@_1EI@ECLGDDJH@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAe?$AAx?$AAe@ 0000000000013860     main.obj
+ 0002:000008a8       ??_C@_1DM@HHIMJOIJ@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAm?$AAa@ 00000000000138a8     main.obj
+ 0002:000008f0       ??_C@_1EO@KBJJNM@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAo?$AAp?$AAt@ 00000000000138f0     main.obj
+ 0002:00000940       ??_C@_1FE@MCGDCGLP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAo?$AAp?$AAt@ 0000000000013940     main.obj
+ 0002:000009a0       ??_C@_1GI@CNKIPKFC@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAc@ 00000000000139a0     main.obj
+ 0002:00000a10       ??_C@_1GA@BMOADEJ@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 0000000000013a10     main.obj
+ 0002:00000a70       ??_C@_1FK@LDKOLONP@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 0000000000013a70     main.obj
+ 0002:00000ad0       ??_C@_1FO@CGBCMDCF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 0000000000013ad0     main.obj
+ 0002:00000b30       ??_C@_1FC@ICICPPJN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 0000000000013b30     main.obj
+ 0002:00000b90       ??_C@_1GM@LBFIFKND@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAf?$AAi?$AAl@ 0000000000013b90     main.obj
+ 0002:00000c00       ??_C@_1GC@FGNPKALI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAs?$AAe?$AAc@ 0000000000013c00     main.obj
+ 0002:00000c70       ??_C@_1FA@KAHPAIIN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 0000000000013c70     main.obj
+ 0002:00000cc0       ??_C@_1FO@HCCKLMI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 0000000000013cc0     main.obj
+ 0002:00000d20       ??_C@_1EI@MOIELHBD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 0000000000013d20     main.obj
+ 0002:00000d70       ??_C@_1EM@EDBKOFPK@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAS?$AAi?$AAz@ 0000000000013d70     main.obj
+ 0002:00000dc0       ??_C@_1EK@OAMHNBDB@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAe?$AAn?$AAt@ 0000000000013dc0     main.obj
+ 0002:00000e10       ??_C@_1HE@JGBKAMHC@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAp?$AAr@ 0000000000013e10     main.obj
+ 0002:00000e90       ??_C@_1FI@OBIKIGNI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 0000000000013e90     main.obj
+ 0002:00000ef0       ??_C@_1FC@KAEJCOLA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 0000000000013ef0     main.obj
+ 0002:00000f50       ??_C@_1GK@INBELPGA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAp?$AAr?$AAe@ 0000000000013f50     main.obj
+ 0002:00000fc0       ??_C@_1GC@NHBMLGHG@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAc@ 0000000000013fc0     main.obj
+ 0002:00001030       ??_C@_1EG@NHCICOLI@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 0000000000014030     main.obj
+ 0002:00001078       ??_C@_1DK@EOMOIJAN@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 0000000000014078     main.obj
+ 0002:000010c0       ??_C@_1EC@CHPBMKPF@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAn?$AAv@ 00000000000140c0     main.obj
+ 0002:00001110       ??_C@_1EO@ELJCPIEE@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAu?$AAn?$AAk@ 0000000000014110     main.obj
+ 0002:00001160       ??_C@_1FG@DFBCDCNA@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAP?$AAE?$AA?3?$AA?5?$AAi?$AAm?$AAa@ 0000000000014160     main.obj
+ 0002:000011c0       ??_C@_1EI@KJHBIBBD@?$AAp?$AAr?$AAo?$AAd?$AAu?$AAc?$AAe?$AAr?$AA?5?$AAm?$AAa?$AAp?$AAp?$AAi?$AAn?$AAg@ 00000000000141c0     main.obj
+ 0002:00001208       ??_C@_1DG@FFCIKNCN@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAf?$AAi?$AAl?$AAe?$AA?5?$AAd?$AAi?$AAs?$AAc@ 0000000000014208     main.obj
+ 0002:00001240       ??_C@_1BO@GABIGHHD@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAP?$AAE?$AA?5?$AAl?$AAo?$AAa?$AAd@ 0000000000014240     main.obj
+ 0002:00001260       ??_C@_1CK@DAEBOFHC@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAP?$AAE?$AA?5?$AAi?$AAn?$AAs?$AAp?$AAe?$AAc@ 0000000000014260     main.obj
+ 0002:00001290       ??_C@_1EE@BKGBFBBJ@?$AAk?$AAe?$AAr?$AAn?$AAe?$AAl?$AA?5?$AAm?$AAa?$AAp?$AAp?$AAi?$AAn?$AAg?$AA?9?$AAr@ 0000000000014290     main.obj
+ 0002:000012d8       ??_C@_1DO@FLDGACOJ@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 00000000000142d8     main.obj
+ 0002:00001320       ??_C@_1EG@LHAJIFEL@?$AAc?$AAo?$AAm?$AAb?$AAi?$AAn?$AAe?$AAd?$AA?5?$AAx?$AA6?$AA4?$AA?5?$AAm?$AAa?$AAp@ 0000000000014320     main.obj
+ 0002:00001368       ??_C@_1DM@JKCKNOEF@?$AAi?$AAn?$AAi?$AAt?$AAi?$AAa?$AAl?$AA?5?$AAE?$AAF?$AAI?$AA?5?$AAm?$AAe?$AAm?$AAo@ 0000000000014368     main.obj
+ 0002:000013b0       ??_C@_1FA@BOFDAFHG@?$AAp?$AAr?$AAo?$AAt?$AAo?$AAc?$AAo?$AAl?$AA?9?$AAv?$AA3?$AA?5?$AAh?$AAa?$AAn?$AAd@ 00000000000143b0     main.obj
+ 0002:00001400       ??_C@_1FO@GMIDKKNC@?$AAp?$AAr?$AAo?$AAt?$AAo?$AAc?$AAo?$AAl?$AA?9?$AAv?$AA3?$AA?5?$AAh?$AAa?$AAn?$AAd@ 0000000000014400     main.obj
+ 0002:00001460       ??_C@_1FI@JFHGNDDM@?$AAf?$AAr?$AAa?$AAm?$AAe?$AAb?$AAu?$AAf?$AAf?$AAe?$AAr?$AA?5?$AAc?$AAa?$AAc?$AAh@ 0000000000014460     main.obj
+ 0002:000014c0       ??_C@_1FG@NKDHCCJK@?$AAb?$AAo?$AAo?$AAt?$AAs?$AAt?$AAr?$AAa?$AAp?$AA?5?$AAa?$AAr?$AAe?$AAn?$AAa?$AA?5@ 00000000000144c0     main.obj
+ 0002:00001520       ??_C@_1FG@LFJEOIDI@?$AAb?$AAo?$AAo?$AAt?$AAs?$AAt?$AAr?$AAa?$AAp?$AA?5?$AAa?$AAr?$AAe?$AAn?$AAa?$AA?5@ 0000000000014520     main.obj
+ 0002:00001580       ??_C@_1EM@LGHCIDEG@?$AAe?$AAx?$AAt?$AAe?$AAr?$AAn?$AAa?$AAl?$AA?5?$AAt?$AAa?$AAb?$AAl?$AAe?$AA?5?$AAs@ 0000000000014580     main.obj
+ 0002:000015d0       ??_C@_1EO@BMEPDAPN@?$AAf?$AAi?$AAn?$AAa?$AAl?$AA?5?$AAm?$AAe?$AAm?$AAo?$AAr?$AAy?$AA?5?$AAm?$AAa?$AAp@ 00000000000145d0     main.obj
+ 0002:00001620       ??_C@_1DO@MDCDGNOD@?$AAE?$AAx?$AAi?$AAt?$AAB?$AAo?$AAo?$AAt?$AAS?$AAe?$AAr?$AAv?$AAi?$AAc?$AAe?$AAs@ 0000000000014620     main.obj
+ 0002:00001660       ??_C@_0CE@JEHFHHAD@WINOS_ALT_EBS_ORCHESTRATION_FAIL@ 0000000000014660     main.obj
+ 0002:00001688       ??_C@_09LBHJKPCC@STATUS?$DN0x@ 0000000000014688     main.obj
+ 0002:00001698       ??_C@_0BB@OPLMCDDD@MAP_SNAPSHOTS?$DN0x@ 0000000000014698     main.obj
+ 0002:000016b0       ??_C@_0BB@HHBANIOB@EXIT_ATTEMPTS?$DN0x@ 00000000000146b0     main.obj
+ 0002:000016c8       ??_C@_0BD@JNJGBDAG@DESCRIPTOR_SIZE?$DN0x@ 00000000000146c8     main.obj
+ 0002:000016e0       ??_C@_0BG@BLJHONKM@DESCRIPTOR_VERSION?$DN0x@ 00000000000146e0     main.obj
+ 0002:000016f8       ??_C@_0BD@GHDMDAAJ@SNAPSHOT_STATUS?$DN0x@ 00000000000146f8     main.obj
+ 0002:00001710       ??_C@_0BI@DEFMNA@SNAPSHOT_DESCRIPTORS?$DN0x@ 0000000000014710     main.obj
+ 0002:00001728       ??_C@_0BF@KHHNIKKH@SNAPSHOT_CAPACITY?$DN0x@ 0000000000014728     main.obj
+ 0002:00001740       ??_C@_0L@MPCAOEKK@FB_BASE?$DN0x@ 0000000000014740     main.obj
+ 0002:00001750       ??_C@_0N@EJJFKCLD@FB_LENGTH?$DN0x@ 0000000000014750     main.obj
+ 0002:00001760       ??_C@_0BI@HOEMFNDM@FB_UNCOVERED_ADDRESS?$DN0x@ 0000000000014760     main.obj
+ 0002:00001778       ??_C@_0BO@DOBFDPIF@WINOS_ALT_GOP_SNAPSHOT?3?5READY@ 0000000000014778     main.obj
+ 0002:00001798       ??_C@_0DC@BKILOPLJ@WINOS_ALT_V3_HANDOFF_POPULATED?3?5@ 0000000000014798     main.obj
+ 0002:000017d0       ??_C@_0CM@JBKONOPM@WINOS_ALT_EBS_SUCCESS?3?5BOOT_SERV@ 00000000000147d0     main.obj
+ 0002:00001800       ??_C@_0BK@FOBEPKCL@WINOS_ALT_KERNEL_ENTRY?$DN0x@ 0000000000014800     main.obj
+ 0002:00001820       ??_C@_0BO@MJEKNOKB@WINOS_ALT_KERNEL_BOOT_INFO?$DN0x@ 0000000000014820     main.obj
+ 0002:00001840       ??_C@_0BJ@CGLJNOAC@WINOS_ALT_KERNEL_ROOT?$DN0x@ 0000000000014840     main.obj
+ 0002:00001860       ??_C@_0BO@HLMOAFB@WINOS_ALT_KERNEL_STACK_TOP?$DN0x@ 0000000000014860     main.obj
+ 0002:00001880       ??_C@_0CE@IDGELFOP@WINOS_ALT_KERNEL_RECURSIVE_INDEX@ 0000000000014880     main.obj
+ 0002:000018a8       ??_C@_0CB@GMLPAPEO@WINOS_ALT_KERNEL_TRANSFER?3?5BEGIN@ 00000000000148a8     main.obj
+ 0002:000018d0       ??_C@_0CH@KLGMMJAL@WINOS_ALT_KERNEL_RETURNED_UNEXPE@ 00000000000148d0     main.obj
+ 0002:000018f8       ??_C@_0BP@CFLBAJAN@WINOS_ALT_EBS_TERMINAL_FAILURE@ 00000000000148f8     main.obj
+ 0002:00001918       ??_C@_1BO@EGFIOJLE@?$AAi?$AAn?$AAi?$AAt?$AAi?$AAa?$AAl?$AAi?$AAz?$AAa?$AAt?$AAi?$AAo?$AAn@ 0000000000014918     main.obj
+ 0002:00001938       ??_C@_1DI@JMNBLPIK@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 0000000000014938     main.obj
+ 0002:00001970       ??_C@_1DM@GMHAKEFN@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 0000000000014970     main.obj
+ 0002:000019b0       ??_C@_1FK@BCHHFDMN@?$AAt?$AAr?$AAa?$AAn?$AAs?$AAi?$AAt?$AAi?$AAo?$AAn?$AA?9?$AAs?$AAt?$AAa?$AAc?$AAk@ 00000000000149b0     main.obj
+ 0002:00001a10       ??_C@_1EO@JKANNBBN@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAM?$AAA@ 0000000000014a10     main.obj
+ 0002:00001a60       ??_C@_15JNBOKNOG@?$AA?$AN?$AA?6@ 0000000000014a60     main.obj
+ 0002:00001a70       ??_C@_1JA@KALAOLME@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAF?$AAI@ 0000000000014a70     main.obj
+ 0002:00001b00       ??_C@_1O@IHKEHADE@?$AAK?$AAE?$AAR?$AAN?$AAE?$AAL@ 0000000000014b00     KernelFile.obj
+ 0002:00001b10       ??_C@_0BC@LNGHEONA@INITIAL_ARGUMENTS@ 0000000000014b10     EbsOrchestration.obj
+ 0002:00001b28       ??_C@_0BK@GDNMHDEL@INITIAL_MAP_BUFFER_BOUNDS@ 0000000000014b28     EbsOrchestration.obj
+ 0002:00001b48       ??_C@_0BH@BOGIJOAB@INITIAL_MAP_BUFFER_END@ 0000000000014b48     EbsOrchestration.obj
+ 0002:00001b60       ??_C@_0BJ@EOMCNMHP@STATE_CAN_GET_MEMORY_MAP@ 0000000000014b60     EbsOrchestration.obj
+ 0002:00001b80       ??_C@_0P@GCKOGJM@GET_MEMORY_MAP@ 0000000000014b80     EbsOrchestration.obj
+ 0002:00001b90       ??_C@_0BI@EGIOFFHE@OWNED_MAP_BUFFER_RESULT@ 0000000000014b90     EbsOrchestration.obj
+ 0002:00001ba8       ??_C@_0BD@CDMJBOIK@DESCRIPTOR_VERSION@ 0000000000014ba8     EbsOrchestration.obj
+ 0002:00001bc0       ??_C@_0BO@JGCBNFMJ@FINAL_MEMORY_MAP_RESERVATIONS@ 0000000000014bc0     EbsOrchestration.obj
+ 0002:00001be0       ??_C@_0BH@BLBPEGMM@MAP_BUFFER_RESERVATION@ 0000000000014be0     EbsOrchestration.obj
+ 0002:00001bf8       ??_C@_0BC@BDBJJBHM@SNAPSHOT_CALLBACK@ 0000000000014bf8     EbsOrchestration.obj
+ 0002:00001c10       ??_C@_0BL@HKCECADE@RECORD_OR_VALIDATE_MAP_KEY@ 0000000000014c10     EbsOrchestration.obj
+ 0002:00001c30       ??_C@_0BD@FOIKBFIM@BEGIN_EXIT_ATTEMPT@ 0000000000014c30     EbsOrchestration.obj
+ 0002:00001c48       ??_C@_0BL@GOEAJPCD@LATCH_MAP_BUFFER_ATTEMPTED@ 0000000000014c48     EbsOrchestration.obj
+ 0002:00001c68       ??_C@_0BM@OJDNPCFF@COMPLETE_EXIT_ATTEMPT_STATE@ 0000000000014c68     EbsOrchestration.obj
+ 0002:00001c88       ??_C@_0BD@KIJMJFCK@EXIT_BOOT_SERVICES@ 0000000000014c88     EbsOrchestration.obj
+ 0002:00001ca0       ??_C@_0BG@DDBLAKHK@RETRY_LIMIT_EXHAUSTED@ 0000000000014ca0     EbsOrchestration.obj
+ 0002:00001cb8       ??_C@_0BK@PPOBBAMB@TableGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014cb8     UefiLib:UefiLib.obj
+ 0002:00001ce0       ??_C@_0EJ@JLCNILBI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000014ce0     UefiLib:UefiLib.obj
+ 0002:00001d30       ??_C@_0BG@JDKEGFNB@Table?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014d30     UefiLib:UefiLib.obj
+ 0002:00001d48       ??_C@_0BN@HHGHCLME@ProtocolGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014d48     UefiLib:UefiLib.obj
+ 0002:00001d68       ??_C@_0BP@DEIEJICI@NotifyFunction?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014d68     UefiLib:UefiLib.obj
+ 0002:00001d88       ??_C@_0BN@OMCJCPAI@Registration?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014d88     UefiLib:UefiLib.obj
+ 0002:00001da8       ??_C@_0CB@DMEJJJHA@?6ASSERT_EFI_ERROR?5?$CIStatus?5?$DN?5?$CFr?$CJ?6@ 0000000000014da8     UefiLib:UefiLib.obj
+ 0002:00001dd0       ??_C@_0BE@DCHLEIGN@?$CBEFI_ERROR?5?$CIStatus?$CJ@ 0000000000014dd0     UefiLib:UefiLib.obj
+ 0002:00001de8       ??_C@_0BF@OGAHIMFI@Name?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014de8     UefiLib:UefiLib.obj
+ 0002:00001e00       ??_C@_0BA@FBEFFKNI@NotifyTpl?5?$DM?$DN?531@ 0000000000014e00     UefiLib:UefiLib.obj
+ 0002:00001e10       ??_C@_0BF@JGGLMCFN@Lock?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014e10     UefiLib:UefiLib.obj
+ 0002:00001e28       ??_C@_0P@EOAOOBNP@Priority?5?$DM?$DN?531@ 0000000000014e28     UefiLib:UefiLib.obj
+ 0002:00001e38       ??_C@_0BO@IJOPPPFL@Lock?9?$DOLock?5?$DN?$DN?5EfiLockReleased@ 0000000000014e38     UefiLib:UefiLib.obj
+ 0002:00001e58       ??_C@_0CD@PGOFFOAH@Lock?9?$DOLock?5?$CB?$DN?5EfiLockUninitializ@ 0000000000014e58     UefiLib:UefiLib.obj
+ 0002:00001e80       ??_C@_0BO@FHNOFLFJ@Lock?9?$DOLock?5?$DN?$DN?5EfiLockAcquired@ 0000000000014e80     UefiLib:UefiLib.obj
+ 0002:00001ea0       ??_C@_0BF@PEDOPNMP@Guid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014ea0     UefiLib:UefiLib.obj
+ 0002:00001ec0       ??_C@_0EG@GOBFPEEP@Name?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?5?$CG?$CG?5Guid?5?$CB?$DN?5@ 0000000000014ec0     UefiLib:UefiLib.obj
+ 0002:00001f08       ??_C@_0BH@FMEOEIBC@?$CKValue?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014f08     UefiLib:UefiLib.obj
+ 0002:00001f20       ??_C@_0CD@OLFKAJF@SupportedLanguages?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?5@ 0000000000014f20     UefiLib:UefiLib.obj
+ 0002:00001f48       ??_C@_0CG@CADOKAGM@?$CI?$CI?$CIINTN?$CJ?$CIRETURN_STATUS?$CJ?$CIStatus?$CJ?$CJ@ 0000000000014f48     UefiLib:UefiLib.obj
+ 0002:00001f70       ??_C@_0BH@LKMBFCBF@Format?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000014f70     UefiLib:UefiLibPrint.obj
+ 0002:00001f90       ??_C@_0EO@CBDMIMDI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000014f90     UefiLib:UefiLibPrint.obj
+ 0002:00001fe0       ??_C@_0CD@NJDNMGBE@?$CI?$CIUINTN?$CJ?5Format?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000014fe0     UefiLib:UefiLibPrint.obj
+ 0002:00002008       ??_C@_0BI@DIKLKBJC@Console?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015008     UefiLib:UefiLibPrint.obj
+ 0002:00002020       ??_C@_0BH@IACGKAP@Buffer?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015020     UefiLib:UefiLibPrint.obj
+ 0002:00002038       ??_C@_0BO@LGKGLLEA@ConsoleHandle?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015038     UefiLib:UefiLibPrint.obj
+ 0002:00002058       ??_C@_0DI@MGCFELDC@?$CIHorizontalResolution?5?$CB?$DN?50?$CJ?5?$CG?$CG?5?$CI@ 0000000000015058     UefiLib:UefiLibPrint.obj
+ 0002:00002090       ??_C@_0BE@CMLOOEHP@Blt?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015090     UefiLib:UefiLibPrint.obj
+ 0002:000020a8       ??_C@_0BH@LGGHOGAK@UgaDraw?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000150a8     UefiLib:UefiLibPrint.obj
+ 0002:000020c0       ??_C@_0CC@FBIDNHPC@Blt?9?$DOImage?4Bitmap?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50@ 00000000000150c0     UefiLib:UefiLibPrint.obj
+ 0002:000020e8       ??_C@_0BN@NCDEJCLP@RowInfoArray?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000150e8     UefiLib:UefiLibPrint.obj
+ 0002:00002108       ??_C@_0BG@FILCNCLA@RowInfoArraySize?5?$DM?$DN?51@ 0000000000015108     UefiLib:UefiLibPrint.obj
+ 0002:00002120       ??_C@_0CG@GOJLHDBH@StrSize?$CIBufferToReturn?$CJ?$DN?$DNSizeReq@ 0000000000015120     UefiLib:UefiLibPrint.obj
+ 0002:00002150       ??_C@_0GP@LDFFLDLA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000015150     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:000021c0       ??_C@_0DC@CNNBPJA@mDevicePathLibDevicePathUtilitie@ 00000000000151c0     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:000021f8       ??_C@_0BL@JFODOCGB@DevicePath?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000151f8     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00002218       ??_C@_0BF@CBLMFKOC@Node?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015218     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00002230       ??_C@_0EH@ENCEEKKL@?$CILength?5?$DO?$DN?5sizeof?5?$CIEFI_DEVICE_PA@ 0000000000015230     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00002278       ??_C@_0BF@MBJFHGBE@Size?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015278     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00002290       mUefiDevicePathLibEndDevicePath 0000000000015290     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00002294       _PCD_GET_MODE_BOOL_PcdUgaConsumeSupport 0000000000015294     GlueLib:pcd.obj
+ 0002:00002295       _PCD_GET_MODE_8_PcdDebugClearMemoryValue 0000000000015295     GlueLib:pcd.obj
+ 0002:00002296       _PCD_GET_MODE_8_PcdUartDefaultStopBits 0000000000015296     GlueLib:pcd.obj
+ 0002:00002297       _PCD_GET_MODE_8_PcdUartDefaultParity 0000000000015297     GlueLib:pcd.obj
+ 0002:00002298       _PCD_GET_MODE_8_PcdUartDefaultDataBits 0000000000015298     GlueLib:pcd.obj
+ 0002:000022a0       mStatusString              00000000000152a0     BasePrintLib:PrintLibInternal.obj
+ 0002:000023d8       _PCD_GET_MODE_16_PcdShellPrintBufferSize 00000000000153d8     GlueLib:pcd.obj
+ 0002:000023e0       mHexStr                    00000000000153e0     BasePrintLib:PrintLibInternal.obj
+ 0002:000023f0       gEfiDriverDiagnostics2ProtocolGuid 00000000000153f0     GlueLib:guid.obj
+ 0002:00002400       gEfiMpServiceProtocolGuid  0000000000015400     GlueLib:guid.obj
+ 0002:00002410       gEfiDriverDiagnosticsProtocolGuid 0000000000015410     GlueLib:guid.obj
+ 0002:00002420       gEfiUnicodeCollation2ProtocolGuid 0000000000015420     GlueLib:guid.obj
+ 0002:00002430       gEfiComponentName2ProtocolGuid 0000000000015430     GlueLib:guid.obj
+ 0002:00002440       gEfiVTUTF8Guid             0000000000015440     GlueLib:guid.obj
+ 0002:00002450       gEfiDriverConfiguration2ProtocolGuid 0000000000015450     GlueLib:guid.obj
+ 0002:00002460       gEfiSerialIoProtocolGuid   0000000000015460     GlueLib:guid.obj
+ 0002:00002470       gEfiShellEnvironment2ExtGuid 0000000000015470     GlueLib:guid.obj
+ 0002:00002480       gEfiFileInfoGuid           0000000000015480     GlueLib:guid.obj
+ 0002:00002490       gEfiUartDevicePathGuid     0000000000015490     GlueLib:guid.obj
+ 0002:000024a0       gEfiVT100Guid              00000000000154a0     GlueLib:guid.obj
+ 0002:000024b0       gEfiPciIoProtocolGuid      00000000000154b0     GlueLib:guid.obj
+ 0002:000024c0       gEfiLoadedImageProtocolGuid 00000000000154c0     GlueLib:guid.obj
+ 0002:000024d0       gEfiUsbIoProtocolGuid      00000000000154d0     GlueLib:guid.obj
+ 0002:000024e0       gEfiShellParametersProtocolGuid 00000000000154e0     GlueLib:guid.obj
+ 0002:000024f0       gEfiVT100PlusGuid          00000000000154f0     GlueLib:guid.obj
+ 0002:00002500       gEfiAcpiTableProtocolGuid  0000000000015500     GlueLib:guid.obj
+ 0002:00002510       gEfiShellEnvironment2Guid  0000000000015510     GlueLib:guid.obj
+ 0002:00002520       gEfiDebugPortProtocolGuid  0000000000015520     GlueLib:guid.obj
+ 0002:00002530       gEfiDriverConfigurationProtocolGuid 0000000000015530     GlueLib:guid.obj
+ 0002:00002540       gEfiFormBrowser2ProtocolGuid 0000000000015540     GlueLib:guid.obj
+ 0002:00002550       gEdkiiIfrBitVarstoreGuid   0000000000015550     GlueLib:guid.obj
+ 0002:00002560       gEfiDriverBindingProtocolGuid 0000000000015560     GlueLib:guid.obj
+ 0002:00002570       gEfiShellProtocolGuid      0000000000015570     GlueLib:guid.obj
+ 0002:00002580       gEfiEventExitBootServicesGuid 0000000000015580     GlueLib:guid.obj
+ 0002:00002590       gEfiComponentNameProtocolGuid 0000000000015590     GlueLib:guid.obj
+ 0002:000025a0       gEfiEventVirtualAddressChangeGuid 00000000000155a0     GlueLib:guid.obj
+ 0002:000025b0       gEfiSasDevicePathGuid      00000000000155b0     GlueLib:guid.obj
+ 0002:000025c0       gEfiDecompressProtocolGuid 00000000000155c0     GlueLib:guid.obj
+ 0002:000025d0       gEfiPcAnsiGuid             00000000000155d0     GlueLib:guid.obj
+ 0002:000025e0       gEfiShellInterfaceGuid     00000000000155e0     GlueLib:guid.obj
+ 0002:000025f0       _PCD_GET_MODE_32_PcdUefiLibMaxPrintBufferSize 00000000000155f0     GlueLib:pcd.obj
+ 0002:000025f4       _PCD_GET_MODE_32_PcdMaximumAsciiStringLength 00000000000155f4     GlueLib:pcd.obj
+ 0002:000025f8       _PCD_GET_MODE_32_PcdMaximumUnicodeStringLength 00000000000155f8     GlueLib:pcd.obj
+ 0002:000025fc       _PCD_GET_MODE_32_PcdFixedDebugPrintErrorLevel 00000000000155fc     GlueLib:pcd.obj
+ 0002:00002600       _PCD_GET_MODE_32_PcdStatusCodeValuePeimDispatch 0000000000015600     GlueLib:pcd.obj
+ 0002:00002604       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleInputError 0000000000015604     GlueLib:pcd.obj
+ 0002:00002608       PcdUefiVariableDefaultLang 0000000000015608     GlueLib:pcd.obj
+ 0002:00002610       _PCD_GET_MODE_32_PcdStatusCodeValueDxeCoreEntry 0000000000015610     GlueLib:pcd.obj
+ 0002:00002614       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardInputError 0000000000015614     GlueLib:pcd.obj
+ 0002:00002618       PcdUefiVariableDefaultPlatformLang 0000000000015618     GlueLib:pcd.obj
+ 0002:00002620       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardEnable 0000000000015620     GlueLib:pcd.obj
+ 0002:00002624       _PCD_GET_MODE_32_PcdStatusCodeValueMouseEnable 0000000000015624     GlueLib:pcd.obj
+ 0002:00002628       _PCD_GET_MODE_32_PcdStatusCodeValueMemoryTestStarted 0000000000015628     GlueLib:pcd.obj
+ 0002:0000262c       _PCD_GET_MODE_32_PcdStatusCodeValueMouseReset 000000000001562c     GlueLib:pcd.obj
+ 0002:00002630       PcdUefiVariableDefaultLangCodes 0000000000015630     GlueLib:pcd.obj
+ 0002:00002638       _PCD_GET_MODE_32_PcdStatusCodeValueEfiWatchDogTimerExpired 0000000000015638     GlueLib:pcd.obj
+ 0002:0000263c       _PCD_GET_MODE_32_PcdMaximumGuidedExtractHandler 000000000001563c     GlueLib:pcd.obj
+ 0002:00002640       _PCD_GET_MODE_64_PcdGuidedExtractHandlerTableAddress 0000000000015640     GlueLib:pcd.obj
+ 0002:00002648       _PCD_GET_MODE_32_PcdMaximumLinkedListLength 0000000000015648     GlueLib:pcd.obj
+ 0002:00002650       _PCD_GET_MODE_64_PcdPciExpressBaseAddress 0000000000015650     GlueLib:pcd.obj
+ 0002:00002658       _PCD_GET_MODE_32_PcdStatusCodeValueSetVirtualAddressMap 0000000000015658     GlueLib:pcd.obj
+ 0002:0000265c       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardInterfaceError 000000000001565c     GlueLib:pcd.obj
+ 0002:00002660       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardPresenceDetect 0000000000015660     GlueLib:pcd.obj
+ 0002:00002664       _PCD_GET_MODE_32_PcdStatusCodeValuePeiCoreEntry 0000000000015664     GlueLib:pcd.obj
+ 0002:00002668       _PCD_GET_MODE_16_PcdPlatformBootTimeOut 0000000000015668     GlueLib:pcd.obj
+ 0002:0000266c       _PCD_GET_MODE_32_PcdStatusCodeValueMouseDisable 000000000001566c     GlueLib:pcd.obj
+ 0002:00002670       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardReset 0000000000015670     GlueLib:pcd.obj
+ 0002:00002674       _PCD_GET_MODE_32_PcdStatusCodeValueMouseInterfaceError 0000000000015674     GlueLib:pcd.obj
+ 0002:00002678       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleOutputError 0000000000015678     GlueLib:pcd.obj
+ 0002:0000267c       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardClearBuffer 000000000001567c     GlueLib:pcd.obj
+ 0002:00002680       _PCD_GET_MODE_32_PcdSpinLockTimeout 0000000000015680     GlueLib:pcd.obj
+ 0002:00002684       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleError 0000000000015684     GlueLib:pcd.obj
+ 0002:00002688       _PCD_GET_MODE_16_PcdUefiFileHandleLibPrintBufferSize 0000000000015688     GlueLib:pcd.obj
+ 0002:00002690       _PCD_GET_MODE_64_PcdIoBlockBaseAddressForIpf 0000000000015690     GlueLib:pcd.obj
+ 0002:00002698       _PCD_GET_MODE_32_PcdStatusCodeValueDxeDriverEnd 0000000000015698     GlueLib:pcd.obj
+ 0002:0000269c       _PCD_GET_MODE_32_PcdDebugPrintErrorLevel 000000000001569c     GlueLib:pcd.obj
+ 0002:000026a0       _PCD_GET_MODE_32_PcdStatusCodeValueDxeCoreHandoffToBds 00000000000156a0     GlueLib:pcd.obj
+ 0002:000026a4       _PCD_GET_MODE_32_PcdStatusCodeValueUncorrectableMemoryError 00000000000156a4     GlueLib:pcd.obj
+ 0002:000026a8       _PCD_GET_MODE_32_PcdStatusCodeValuePeiHandoffToDxe 00000000000156a8     GlueLib:pcd.obj
+ 0002:000026b0       _PCD_GET_MODE_64_PcdUartDefaultBaudRate 00000000000156b0     GlueLib:pcd.obj
+ 0002:000026b8       _PCD_GET_MODE_32_PcdStatusCodeValueBootServiceExit 00000000000156b8     GlueLib:pcd.obj
+ 0002:000026bc       _PCD_GET_MODE_32_PcdFSBClock 00000000000156bc     GlueLib:pcd.obj
+ 0002:000026c0       PcdUefiVariableDefaultPlatformLangCodes 00000000000156c0     GlueLib:pcd.obj
+ 0002:000026c8       _PCD_GET_MODE_32_PcdStatusCodeValueMouseInputError 00000000000156c8     GlueLib:pcd.obj
+ 0002:000026cc       _PCD_GET_MODE_32_PcdUsbTransferTimeoutValue 00000000000156cc     GlueLib:pcd.obj
+ 0002:000026d0       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardSelfTest 00000000000156d0     GlueLib:pcd.obj
+ 0002:000026d4       _PCD_GET_MODE_32_PcdStatusCodeValueDxeDriverBegin 00000000000156d4     GlueLib:pcd.obj
+ 0002:000026d8       _PCD_GET_MODE_32_PcdStatusCodeValueRemoteConsoleReset 00000000000156d8     GlueLib:pcd.obj
+ 0002:000026dc       _PCD_GET_MODE_32_PcdStatusCodeValueKeyboardDisable 00000000000156dc     GlueLib:pcd.obj
+ 0002:00002830       ??_C@_0GF@MMCALFEM@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000015830     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0002:00002898       ??_C@_0BM@NLNKOJGD@Destination?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000015898     BaseLib:String.obj
+ 0002:000028c0       ??_C@_0EI@BEADDPCD@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000158c0     BaseLib:String.obj
+ 0002:00002908       ??_C@_0CI@LLKACKFD@?$CI?$CIUINTN?$CJ?5Destination?5?$CG?50x0000000@ 0000000000015908     BaseLib:String.obj
+ 0002:00002930       ??_C@_0DA@MIOLHJCL@?$CIUINTN?$CJ?$CIDestination?5?9?5Source?$CJ?5?$DO?5@ 0000000000015930     BaseLib:String.obj
+ 0002:00002960       ??_C@_0DA@KDPHFAHA@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?5@ 0000000000015960     BaseLib:String.obj
+ 0002:00002990       ??_C@_0CI@FOLEBOJ@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?$DN@ 0000000000015990     BaseLib:String.obj
+ 0002:000029b8       ??_C@_0DJ@JIFOLFHG@Length?5?$DM?$DN?5_PCD_GET_MODE_32_PcdMa@ 00000000000159b8     BaseLib:String.obj
+ 0002:000029f8       ??_C@_0BH@MAAHKCPC@String?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000159f8     BaseLib:String.obj
+ 0002:00002a10       ??_C@_0CD@BDCLIGHD@?$CI?$CIUINTN?$CJ?5String?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000015a10     BaseLib:String.obj
+ 0002:00002a38       ??_C@_0DI@MCKCGAIH@Length?5?$DM?5_PCD_GET_MODE_32_PcdMax@ 0000000000015a38     BaseLib:String.obj
+ 0002:00002a70       ??_C@_0BL@JAAMOCAJ@StrSize?5?$CIFirstString?$CJ?5?$CB?$DN?50@ 0000000000015a70     BaseLib:String.obj
+ 0002:00002a90       ??_C@_0BM@DALBOILC@StrSize?5?$CISecondString?$CJ?5?$CB?$DN?50@ 0000000000015a90     BaseLib:String.obj
+ 0002:00002ab0       ??_C@_0BL@NAIOOBPB@StrSize?5?$CIDestination?$CJ?5?$CB?$DN?50@ 0000000000015ab0     BaseLib:String.obj
+ 0002:00002ad0       ??_C@_0BG@KBNOLIGE@StrSize?5?$CIString?$CJ?5?$CB?$DN?50@ 0000000000015ad0     BaseLib:String.obj
+ 0002:00002ae8       ??_C@_0BM@NNBLOHJD@StrSize?5?$CISearchString?$CJ?5?$CB?$DN?50@ 0000000000015ae8     BaseLib:String.obj
+ 0002:00002b08       ??_C@_0BG@JJELHOCA@StrSize?5?$CISource?$CJ?5?$CB?$DN?50@ 0000000000015b08     BaseLib:String.obj
+ 0002:00002b20       ??_C@_0DN@HIFCOCOI@?$CIUINTN?$CJ?5?$CIDestination?5?9?5?$CICHAR8?5?$CK?$CJ@ 0000000000015b20     BaseLib:String.obj
+ 0002:00002b60       ??_C@_0DL@LACPINOG@?$CIUINTN?$CJ?5?$CI?$CICHAR8?5?$CK?$CJ?5Source?5?9?5Dest@ 0000000000015b60     BaseLib:String.obj
+ 0002:00002ba0       ??_C@_0BA@MFHLDCJH@?$CKSource?5?$DM?50x100@ 0000000000015ba0     BaseLib:String.obj
+ 0002:00002bb0       ??_C@_0CA@FFIBMAAF@AsciiStrSize?5?$CIReturnValue?$CJ?5?$CB?$DN?50@ 0000000000015bb0     BaseLib:String.obj
+ 0002:00002bd0       ??_C@_0DF@CDKFFDDI@?$CIUINTN?$CJ?$CIDestination?5?9?5Source?$CJ?5?$DO?5@ 0000000000015bd0     BaseLib:String.obj
+ 0002:00002c08       ??_C@_0DF@CCGJKFCO@?$CIUINTN?$CJ?$CISource?5?9?5Destination?$CJ?5?$DO?5@ 0000000000015c08     BaseLib:String.obj
+ 0002:00002c40       ??_C@_0DH@OPAEINCK@Length?5?$DM?$DN?5_PCD_GET_MODE_32_PcdMa@ 0000000000015c40     BaseLib:String.obj
+ 0002:00002c78       ??_C@_0DG@FMDBBMLG@Length?5?$DM?5_PCD_GET_MODE_32_PcdMax@ 0000000000015c78     BaseLib:String.obj
+ 0002:00002cb0       ??_C@_0BL@IKFBNFIL@AsciiStrSize?5?$CIFirstString?$CJ@ 0000000000015cb0     BaseLib:String.obj
+ 0002:00002cd0       ??_C@_0BM@EDNOKLLE@AsciiStrSize?5?$CISecondString?$CJ@ 0000000000015cd0     BaseLib:String.obj
+ 0002:00002cf0       ??_C@_0CA@CFGLKMHL@AsciiStrSize?5?$CIDestination?$CJ?5?$CB?$DN?50@ 0000000000015cf0     BaseLib:String.obj
+ 0002:00002d10       ??_C@_0BL@OFIBAIAL@AsciiStrSize?5?$CIString?$CJ?5?$CB?$DN?50@ 0000000000015d10     BaseLib:String.obj
+ 0002:00002d30       ??_C@_0CB@NAIDGIOA@AsciiStrSize?5?$CISearchString?$CJ?5?$CB?$DN?50@ 0000000000015d30     BaseLib:String.obj
+ 0002:00002d58       ??_C@_0BL@NNBEMOEP@AsciiStrSize?5?$CISource?$CJ?5?$CB?$DN?50@ 0000000000015d58     BaseLib:String.obj
+ 0002:00002d80       ??_C@_0EA@ELKIMFNG@?$CIUINTN?$CJ?5?$CI?$CICHAR8?5?$CK?$CJ?5Destination?5?9@ 0000000000015d80     BaseLib:String.obj
+ 0002:00002dc0       ??_C@_0FG@JICIAIMJ@?$CIUINTN?$CJ?5?$CISource?5?9?5?$CICHAR8?5?$CK?$CJ?5Dest@ 0000000000015dc0     BaseLib:String.obj
+ 0002:00002e18       ??_C@_0BL@KAGEINIP@StrSize?5?$CIReturnValue?$CJ?5?$CB?$DN?50@ 0000000000015e18     BaseLib:String.obj
+ 0002:00002e38       ??_C@_0M@OBKMNONG@Value?5?$DM?5100@ 0000000000015e38     BaseLib:String.obj
+ 0002:00002e48       ??_C@_0N@LOKJPACJ@Value?5?$DM?50xa0@ 0000000000015e48     BaseLib:String.obj
+ 0002:00002e58       ??_C@_0BE@OHOIJILJ@?$CIValue?5?$CG?50xf?$CJ?5?$DM?50xa@ 0000000000015e58     BaseLib:String.obj
+ 0002:00002e70       ??_C@_0EL@JMCMAACP@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000015e70     BaseLib:Unaligned.obj
+ 0002:00002ec0       ??_C@_0N@KGHEHMDL@Divisor?5?$CB?$DN?50@ 0000000000015ec0     BaseLib:DivU64x32.obj
+ 0002:00002ed0       ??_C@_0EL@HHMLMBPE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000015ed0     BaseLib:DivU64x32.obj
+ 0002:00002f20       ??_C@_0EM@KILLAMBI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000015f20     BaseLib:SafeString.obj
+ 0002:00002f70       ??_C@_0CD@COCJPGE@?$CI?$CIUINTN?$CJ?5Source?5?$CG?50x00000001?$CJ?5?$DN?$DN@ 0000000000015f70     BaseLib:SafeString.obj
+ 0002:00002f98       ??_C@_0BO@ECNIOIHG@?$CIDestination?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000015f98     BaseLib:SafeString.obj
+ 0002:00002fb8       ??_C@_0BJ@EAEEJIP@?$CISource?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000015fb8     BaseLib:SafeString.obj
+ 0002:00002fd8       ??_C@_0DO@KKIAMLPN@?$CIDestMax?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pc@ 0000000000015fd8     BaseLib:SafeString.obj
+ 0002:00003018       ??_C@_0P@PMIMLIHM@?$CIDestMax?5?$CB?$DN?50?$CJ@ 0000000000016018     BaseLib:SafeString.obj
+ 0002:00003028       ??_C@_0BG@EEGIIOKH@?$CIDestMax?5?$DO?5SourceLen?$CJ@ 0000000000016028     BaseLib:SafeString.obj
+ 0002:00003040       ??_C@_0FH@PPBLBDBJ@InternalSafeStringNoStrOverlap?5?$CI@ 0000000000016040     BaseLib:SafeString.obj
+ 0002:00003098       ??_C@_0DN@CINOBGOB@?$CILength?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pcd@ 0000000000016098     BaseLib:SafeString.obj
+ 0002:000030d8       ??_C@_0P@BHOOOJPD@?$CICopyLen?5?$CB?$DN?50?$CJ@ 00000000000160d8     BaseLib:SafeString.obj
+ 0002:000030e8       ??_C@_0BG@BPGICNPK@?$CICopyLen?5?$DO?5SourceLen?$CJ@ 00000000000160e8     BaseLib:SafeString.obj
+ 0002:00003100       ??_C@_0BJ@MBBOBCLN@?$CIString?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000016100     BaseLib:SafeString.obj
+ 0002:00003120       ??_C@_0BH@JPMEDPAI@?$CIData?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000016120     BaseLib:SafeString.obj
+ 0002:00003140       ??_C@_0HO@CJJABCMN@?$CIStrnLenS?5?$CIString?0?5?$CI_PCD_GET_MOD@ 0000000000016140     BaseLib:SafeString.obj
+ 0002:000031c0       ??_C@_0BK@PFCDEPEA@?$CIAddress?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 00000000000161c0     BaseLib:SafeString.obj
+ 0002:000031e0       ??_C@_0EK@OFPBBCEA@AddressIndex?5?$CL?51?5?$DM?5?$CIsizeof?5?$CIAddr@ 00000000000161e0     BaseLib:SafeString.obj
+ 0002:00003230       ??_C@_0BH@JHLMKECN@?$CIGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000016230     BaseLib:SafeString.obj
+ 0002:00003248       ??_C@_0BJ@CNKJJNE@?$CIBuffer?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000016248     BaseLib:SafeString.obj
+ 0002:00003268       ??_C@_0BN@ECMFIFKJ@?$CI?$CILength?5?$CG?50x00000001?$CJ?5?$DN?$DN?50?$CJ@ 0000000000016268     BaseLib:SafeString.obj
+ 0002:00003288       ??_C@_0BO@HHMNFJIK@?$CIMaxBufferSize?5?$DO?$DN?5Length?5?1?52?$CJ@ 0000000000016288     BaseLib:SafeString.obj
+ 0002:000032a8       ??_C@_0DM@LHDPJBBN@?$CIDestMax?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pc@ 00000000000162a8     BaseLib:SafeString.obj
+ 0002:000032f0       ??_C@_0FL@CDANCHFO@InternalSafeStringNoAsciiStrOver@ 00000000000162f0     BaseLib:SafeString.obj
+ 0002:00003350       ??_C@_0DL@CNCGOECI@?$CILength?5?$DM?$DN?5?$CI_PCD_GET_MODE_32_Pcd@ 0000000000016350     BaseLib:SafeString.obj
+ 0002:00003390       ??_C@_0HP@OMMHPBJI@?$CIAsciiStrnLenS?5?$CIString?0?5?$CI_PCD_GE@ 0000000000016390     BaseLib:SafeString.obj
+ 0002:00003410       ??_C@_0GG@DPMJAEHH@?$CBInternalSafeStringIsOverlap?5?$CIDe@ 0000000000016410     BaseLib:SafeString.obj
+ 0002:00003478       ??_C@_0CE@EBDJCALH@?$CIDestinationLength?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?5@ 0000000000016478     BaseLib:SafeString.obj
+ 0002:000034a0       ??_C@_0GE@CPENBLPB@?$CBInternalSafeStringIsOverlap?5?$CIDe@ 00000000000164a0     BaseLib:SafeString.obj
+ 0002:00003510       ??_C@_0EJ@KBPJPBK@?$CIOrData?5?$DO?$DO?5?$CIEndBit?5?9?5StartBit?$CJ?$CJ?5@ 0000000000016510     BaseLib:BitField.obj
+ 0002:00003560       ??_C@_0EK@KNCDKJOH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016560     BaseLib:BitField.obj
+ 0002:000035b0       ??_C@_0EL@FAHAFDHP@?$CIAndData?5?$DO?$DO?5?$CIEndBit?5?9?5StartBit?$CJ?$CJ@ 00000000000165b0     BaseLib:BitField.obj
+ 0002:00003600       ??_C@_0L@EMANAOKC@EndBit?5?$DM?58@ 0000000000016600     BaseLib:BitField.obj
+ 0002:00003610       ??_C@_0BD@JDBPFJOM@StartBit?5?$DM?$DN?5EndBit@ 0000000000016610     BaseLib:BitField.obj
+ 0002:00003628       ??_C@_0M@LOFJGFDA@EndBit?5?$DM?516@ 0000000000016628     BaseLib:BitField.obj
+ 0002:00003638       ??_C@_0M@NJLBHEFK@EndBit?5?$DM?532@ 0000000000016638     BaseLib:BitField.obj
+ 0002:00003648       ??_C@_0M@IJCABBDH@EndBit?5?$DM?564@ 0000000000016648     BaseLib:BitField.obj
+ 0002:00003660       ??_C@_0FF@KKPPMOEN@RShiftU64?5?$CIOrData?0?5EndBit?5?9?5Star@ 0000000000016660     BaseLib:BitField.obj
+ 0002:000036c0       ??_C@_0FH@KMHOGEF@RShiftU64?5?$CIAndData?0?5EndBit?5?9?5Sta@ 00000000000166c0     BaseLib:BitField.obj
+ 0002:00003718       ??_C@_0L@MEMPDLHB@Count?5?$DM?564@ 0000000000016718     BaseLib:LShiftU64.obj
+ 0002:00003730       ??_C@_0EL@NPEGGPE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016730     BaseLib:LShiftU64.obj
+ 0002:00003780       ??_C@_0EL@OINNFIBG@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016780     BaseLib:RShiftU64.obj
+ 0002:000037d0       ??_C@_0CI@BGLNHBLM@?$CI?$CI?$CIUINTN?$CJ?5?$CIStartOfBuffer?$CJ?$CJ?5?$CG?50x0@ 00000000000167d0     BasePrintLib:PrintLib.obj
+ 0002:00003800       ??_C@_0EP@DNMCOLBL@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016800     BasePrintLib:PrintLib.obj
+ 0002:00003850       ??_C@_0CH@KJLBGOBB@?$CI?$CI?$CIUINTN?$CJ?5?$CIFormatString?$CJ?$CJ?5?$CG?50x01@ 0000000000016850     BasePrintLib:PrintLib.obj
+ 0002:00003878       ??_C@_0CB@LDBAOPMG@?$CI?$CI?$CIUINTN?$CJ?5?$CIBuffer?$CJ?$CJ?5?$CG?50x01?$CJ?5?$DN?$DN?50@ 0000000000016878     BasePrintLib:PrintLib.obj
+ 0002:000038a0       ??_C@_07PBILKAFL@Success@  00000000000168a0     BasePrintLib:PrintLibInternal.obj
+ 0002:000038a8       ??_C@_0BG@CFJMNNJK@Warning?5Unknown?5Glyph@ 00000000000168a8     BasePrintLib:PrintLibInternal.obj
+ 0002:000038c0       ??_C@_0BH@GKKCJEPJ@Warning?5Delete?5Failure@ 00000000000168c0     BasePrintLib:PrintLibInternal.obj
+ 0002:000038d8       ??_C@_0BG@ECIJMOED@Warning?5Write?5Failure@ 00000000000168d8     BasePrintLib:PrintLibInternal.obj
+ 0002:000038f0       ??_C@_0BJ@ODIPDGHB@Warning?5Buffer?5Too?5Small@ 00000000000168f0     BasePrintLib:PrintLibInternal.obj
+ 0002:00003910       ??_C@_0BD@IFJNJCCO@Warning?5Stale?5Data@ 0000000000016910     BasePrintLib:PrintLibInternal.obj
+ 0002:00003928       ??_C@_0L@PLPBEPPC@Load?5Error@ 0000000000016928     BasePrintLib:PrintLibInternal.obj
+ 0002:00003938       ??_C@_0BC@HOFHKGJN@Invalid?5Parameter@ 0000000000016938     BasePrintLib:PrintLibInternal.obj
+ 0002:00003950       ??_C@_0M@BEECMOIL@Unsupported@ 0000000000016950     BasePrintLib:PrintLibInternal.obj
+ 0002:00003960       ??_C@_0BA@FLNMPMCF@Bad?5Buffer?5Size@ 0000000000016960     BasePrintLib:PrintLibInternal.obj
+ 0002:00003970       ??_C@_0BB@EGELJFOB@Buffer?5Too?5Small@ 0000000000016970     BasePrintLib:PrintLibInternal.obj
+ 0002:00003988       ??_C@_09NKFGCIPN@Not?5Ready@ 0000000000016988     BasePrintLib:PrintLibInternal.obj
+ 0002:00003998       ??_C@_0N@HHEABDHO@Device?5Error@ 0000000000016998     BasePrintLib:PrintLibInternal.obj
+ 0002:000039a8       ??_C@_0BA@LNEDDFNB@Write?5Protected@ 00000000000169a8     BasePrintLib:PrintLibInternal.obj
+ 0002:000039b8       ??_C@_0BB@GOILNEAA@Out?5of?5Resources@ 00000000000169b8     BasePrintLib:PrintLibInternal.obj
+ 0002:000039d0       ??_C@_0P@EIOJGIF@Volume?5Corrupt@ 00000000000169d0     BasePrintLib:PrintLibInternal.obj
+ 0002:000039e0       ??_C@_0M@HDLEPOFA@Volume?5Full@ 00000000000169e0     BasePrintLib:PrintLibInternal.obj
+ 0002:000039f0       ??_C@_08KEGAJDNN@No?5Media@ 00000000000169f0     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a00       ??_C@_0O@JNCJKCCD@Media?5changed@ 0000000000016a00     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a10       ??_C@_09CFCBFJND@Not?5Found@ 0000000000016a10     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a20       ??_C@_0O@NFHOBIDO@Access?5Denied@ 0000000000016a20     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a30       ??_C@_0M@ENKCBFEP@No?5Response@ 0000000000016a30     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a40       ??_C@_0L@IFPBNFC@No?5mapping@ 0000000000016a40     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a50       ??_C@_08PAFJCNGP@Time?5out@ 0000000000016a50     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a60       ??_C@_0M@DCJFAFHJ@Not?5started@ 0000000000016a60     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a70       ??_C@_0BA@IGIBFFPH@Already?5started@ 0000000000016a70     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a80       ??_C@_07LCKDCBKK@Aborted@  0000000000016a80     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a88       ??_C@_0L@LKIFCMNO@ICMP?5Error@ 0000000000016a88     BasePrintLib:PrintLibInternal.obj
+ 0002:00003a98       ??_C@_0L@DJKNJKHM@TFTP?5Error@ 0000000000016a98     BasePrintLib:PrintLibInternal.obj
+ 0002:00003aa8       ??_C@_0P@NCJHBCLM@Protocol?5Error@ 0000000000016aa8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003ab8       ??_C@_0BF@EHOBGFMI@Incompatible?5Version@ 0000000000016ab8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003ad0       ??_C@_0BD@KHMPCIOG@Security?5Violation@ 0000000000016ad0     BasePrintLib:PrintLibInternal.obj
+ 0002:00003ae8       ??_C@_09BOMAGJEG@CRC?5Error@ 0000000000016ae8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003af8       ??_C@_0N@JEJDHPO@End?5of?5Media@ 0000000000016af8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b08       ??_C@_0O@NMJOLAMF@Reserved?5?$CI29?$CJ@ 0000000000016b08     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b18       ??_C@_0O@GLPDOMCP@Reserved?5?$CI30?$CJ@ 0000000000016b18     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b28       ??_C@_0M@FKGOBENP@End?5of?5File@ 0000000000016b28     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b38       ??_C@_0BB@KFJAMCOC@Invalid?5Language@ 0000000000016b38     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b50       ??_C@_0BB@MFGDFIJM@Compromised?5Data@ 0000000000016b50     BasePrintLib:PrintLibInternal.obj
+ 0002:00003b70       ??_C@_0FH@HMBKMCPF@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016b70     BasePrintLib:PrintLibInternal.obj
+ 0002:00003bc8       ??_C@_0L@ILDOPMPD@Width?5?$DM?538@ 0000000000016bc8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003bd8       ??_C@_0CM@NNLBNNOJ@?$CIFlags?5?$CG?5?$HO?$CI0x01?5?$HM?50x08?5?$HM?50x20?5?$HM?5@ 0000000000016bd8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003c08       ??_C@_0CP@IAKNKPOB@?$CI?$CIFlags?5?$CG?50x08?$CJ?5?$DN?$DN?50?$CJ?5?$HM?$HM?5?$CI?$CIFlags@ 0000000000016c08     BasePrintLib:PrintLibInternal.obj
+ 0002:00003c38       ??_C@_0DP@HLMPJDED@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 0000000000016c38     BasePrintLib:PrintLibInternal.obj
+ 0002:00003c80       ??_C@_0FH@DEFMBJLA@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 0000000000016c80     BasePrintLib:PrintLibInternal.obj
+ 0002:00003cd8       ??_C@_0CO@OJNGHNJG@?$CI?$CIFlags?5?$CG?5?$HO?$CI0x01?5?$HM?50x08?5?$HM?50x20?5?$HM@ 0000000000016cd8     BasePrintLib:PrintLibInternal.obj
+ 0002:00003d08       ??_C@_0DB@HIDPIAGP@?$CI?$CI?$CIFlags?5?$CG?50x08?$CJ?5?$DN?$DN?50?$CJ?5?$HM?$HM?5?$CI?$CIFlag@ 0000000000016d08     BasePrintLib:PrintLibInternal.obj
+ 0002:00003d40       ??_C@_0N@PNKFBKME@?$CIWidth?5?$DM?538?$CJ@ 0000000000016d40     BasePrintLib:PrintLibInternal.obj
+ 0002:00003d50       ??_C@_0CI@HPJOGFNE@?$CIBufferSize?5?$DO?$DN?5?$CIWidth?5?$CL?51?$CJ?5?$CK?5Inc@ 0000000000016d50     BasePrintLib:PrintLibInternal.obj
+ 0002:00003d78       ??_C@_0BJ@PPAKKDJG@?$CIFormat?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ?$CJ@ 0000000000016d78     BasePrintLib:PrintLibInternal.obj
+ 0002:00003da0       ??_C@_0EB@GALGBGPL@?$CIBufferSize?5?$DM?$DN?5?$CI_PCD_GET_MODE_32@ 0000000000016da0     BasePrintLib:PrintLibInternal.obj
+ 0002:00003df0       ??_C@_0II@GOBFNPGB@?$CIStrnLenS?5?$CI?$CICHAR16?5?$CK?$CJFormat?0?5?$CI_P@ 0000000000016df0     BasePrintLib:PrintLibInternal.obj
+ 0002:00003e80       ??_C@_0HP@IJHCJIFF@?$CIAsciiStrnLenS?5?$CIFormat?0?5?$CI_PCD_GE@ 0000000000016e80     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f00       ??_C@_0O@MLOLIMFM@?$DMnull?5string?$DO@ 0000000000016f00     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f10       ??_C@_0M@BJJDNPHK@?$DMnull?5guid?$DO@ 0000000000016f10     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f20       ??_C@_0DB@PMLHLBMO@?$CF08x?9?$CF04x?9?$CF04x?9?$CF02x?$CF02x?9?$CF02x?$CF02x@ 0000000000016f20     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f58       ??_C@_0M@LHGBCIKM@?$DMnull?5time?$DO@ 0000000000016f58     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f68       ??_C@_0BK@FCPKCIDD@?$CF02d?1?$CF02d?1?$CF04d?5?5?$CF02d?3?$CF02d@ 0000000000016f68     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f84       ??_C@_04JIMNDDED@?$CF08X@  0000000000016f84     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f8c       ??_C@_02PCIJFNDE@?$AN?6@   0000000000016f8c     BasePrintLib:PrintLibInternal.obj
+ 0002:00003f90       ??_C@_01LIIJDEN@?$AN@      0000000000016f90     BasePrintLib:PrintLibInternal.obj
+ 0002:00003fa0       ??_C@_0FF@BLKIADNA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000016fa0     UefiDebugLibConOut:DebugLib.obj
+ 0002:00003ff8       ??_C@_0BI@NOCKJDBJ@ASSERT?5?$FL?$CFa?$FN?5?$CFa?$CI?$CFd?$CJ?3?5?$CFa?6@ 0000000000016ff8     UefiDebugLibConOut:DebugLib.obj
+ 0002:00004010       ??_C@_0BN@COECPDCC@gImageHandle?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 0000000000017010     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0002:00004030       ??_C@_0GL@FALLMDOB@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017030     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0002:000040a0       ??_C@_0BE@DGNHAHIL@gST?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000170a0     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0002:000040b8       ??_C@_0BE@BDFJLGLN@gBS?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000170b8     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0002:000040d0       ??_C@_0BE@OBDFIHND@gRT?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 00000000000170d0     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
+ 0002:000040f0       ??_C@_0HB@JMMJEHCO@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000170f0     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
+ 0002:00004170       ??_C@_0ED@MKGCMJG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 0000000000017170     UefiMemoryLib:CopyMemWrapper.obj
+ 0002:000041c0       ??_C@_0FG@JBNOJFDH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000171c0     UefiMemoryLib:CopyMemWrapper.obj
+ 0002:00004218       ??_C@_0DO@MAOBOFEG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 0000000000017218     UefiMemoryLib:CopyMemWrapper.obj
+ 0002:00004260       ??_C@_0FG@CFHMPEPA@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017260     UefiMemoryLib:ZeroMemWrapper.obj
+ 0002:000042b8       ??_C@_0DG@EEENIGGL@Length?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFFFFFULL@ 00000000000172b8     UefiMemoryLib:ZeroMemWrapper.obj
+ 0002:000042f0       ??_C@_0DC@LJGHDAJN@?$CI?$CIUINTN?$CJBuffer?5?$CG?5?$CIsizeof?5?$CIGuid?9?$DO@ 00000000000172f0     UefiMemoryLib:MemLibGuid.obj
+ 0002:00004330       ??_C@_0FC@EIBOLILH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017330     UefiMemoryLib:MemLibGuid.obj
+ 0002:00004388       ??_C@_0CI@FMMOALAD@?$CILength?5?$CG?5?$CIsizeof?5?$CI?$CKGuidPtr?$CJ?5?9?51@ 0000000000017388     UefiMemoryLib:MemLibGuid.obj
+ 0002:000043b0       ??_C@_0DI@DAGDPLPG@?$CILength?5?9?51?$CJ?5?$DM?$DN?5?$CI0xFFFFFFFFFFFFF@ 00000000000173b0     UefiMemoryLib:SetMemWrapper.obj
+ 0002:000043f0       ??_C@_0FF@FEGNHCCC@C?3?2Users?2AJXS?2Documents?2VisualUe@ 00000000000173f0     UefiMemoryLib:SetMemWrapper.obj
+ 0002:00004450       ??_C@_0FH@KMBCACJE@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017450     UefiMemoryLib:SetMem64Wrapper.obj
+ 0002:000044a8       ??_C@_0CO@LECKNDNC@?$CI?$CI?$CIUINTN?$CJBuffer?$CJ?5?$CG?5?$CIsizeof?5?$CIValu@ 00000000000174a8     UefiMemoryLib:SetMem64Wrapper.obj
+ 0002:000044d8       ??_C@_0CF@LEICOABD@?$CILength?5?$CG?5?$CIsizeof?5?$CIValue?$CJ?5?9?51?$CJ?$CJ?5@ 00000000000174d8     UefiMemoryLib:SetMem64Wrapper.obj
+ 0002:00004500       ??_C@_0FH@NMAELPMH@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017500     UefiMemoryLib:SetMem32Wrapper.obj
+ 0002:00004558       ??_C@_0L@LBCNCHJA@Pages?5?$CB?$DN?50@ 0000000000017558     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004570       ??_C@_0GF@KFFPOMIN@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017570     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:000045d8       ??_C@_0CD@GECBLADO@?$CIAlignment?5?$CG?5?$CIAlignment?5?9?51?$CJ?$CJ?5?$DN?$DN@ 00000000000175d8     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004600       ??_C@_0BC@BDMGDFME@RealPages?5?$DO?5Pages@ 0000000000017600     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004618       ??_C@_0DP@CGKEPFGH@AllocationSize?5?$DM?$DN?5?$CI0xFFFFFFFFFFF@ 0000000000017618     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004658       ??_C@_0N@LAIKDLOO@engfraengfra@ 0000000000017658     GlueLib:pcd.obj
+ 0002:00004668       ??_C@_03LKLGDMJI@eng@      0000000000017668     GlueLib:pcd.obj
+ 0002:00004670       ??_C@_0BC@DLCHCFOL@en?$DLfr?$DLen?9US?$DLfr?9FR@ 0000000000017670     GlueLib:pcd.obj
+ 0002:00004684       ??_C@_05JJLPJMLG@en?9US@   0000000000017684     GlueLib:pcd.obj
+ 0002:00004690       ??_C@_0FE@GIHADNOG@C?3?2Users?2AJXS?2Documents?2VisualUe@ 0000000000017690     BaseLib:DivU64x32Remainder.obj
+ 0002:00004738       __volatile_metadata        0000000000017738     <linker-defined>
+ 0003:00000000       gEfiCallerBaseName         0000000000019000     main.obj
+ 0003:00000080       mEfiColors                 0000000000019080     UefiLib:UefiLibPrint.obj
+ 0003:000000c0       gEfiGlobalVariableGuid     00000000000190c0     GlueLib:guid.obj
+ 0003:000000d0       gEfiSimpleFileSystemProtocolGuid 00000000000190d0     GlueLib:guid.obj
+ 0003:000000e0       gEfiSimpleTextOutProtocolGuid 00000000000190e0     GlueLib:guid.obj
+ 0003:000000f0       gEfiGraphicsOutputProtocolGuid 00000000000190f0     GlueLib:guid.obj
+ 0003:00000100       gEfiUgaDrawProtocolGuid    0000000000019100     GlueLib:guid.obj
+ 0003:00000110       gEfiHiiFontProtocolGuid    0000000000019110     GlueLib:guid.obj
+ 0003:00000120       gEfiDevicePathProtocolGuid 0000000000019120     GlueLib:guid.obj
+ 0003:00000130       gEfiDevicePathToTextProtocolGuid 0000000000019130     GlueLib:guid.obj
+ 0003:00000140       gEfiDevicePathUtilitiesProtocolGuid 0000000000019140     GlueLib:guid.obj
+ 0003:00000150       gEfiDevicePathFromTextProtocolGuid 0000000000019150     GlueLib:guid.obj
+ 0003:00000160       gEfiHiiConfigRoutingProtocolGuid 0000000000019160     GlueLib:guid.obj
+ 0003:00000170       gEfiHiiImageProtocolGuid   0000000000019170     GlueLib:guid.obj
+ 0003:00000180       gEfiHiiDatabaseProtocolGuid 0000000000019180     GlueLib:guid.obj
+ 0003:00000190       gEfiHiiStringProtocolGuid  0000000000019190     GlueLib:guid.obj
+ 0003:00005808       mDevicePathLibDevicePathFromText 000000000001e808     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00005810       mDevicePathLibDevicePathToText 000000000001e810     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00005818       mDevicePathLibDevicePathUtilities 000000000001e818     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00005820       gHiiString                 000000000001e820     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00005828       gHiiFont                   000000000001e828     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00005830       gHiiConfigRouting          000000000001e830     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00005838       gHiiImage                  000000000001e838     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00005840       gHiiDatabase               000000000001e840     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00005848       gST                        000000000001e848     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00005850       gImageHandle               000000000001e850     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00005858       gBS                        000000000001e858     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00005860       gRT                        000000000001e860     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
+ 0003:00005868       _PCD_GET_MODE_32_PcdMaximumDevicePathNodeCount 000000000001e868     GlueLib:pcd.obj
+ 0003:0000586c       _PCD_GET_MODE_8_PcdDebugPropertyMask 000000000001e86c     GlueLib:pcd.obj
+ 0003:0000586d       _PCD_GET_MODE_8_PcdPerformanceLibraryPropertyMask 000000000001e86d     GlueLib:pcd.obj
+ 0003:0000586e       _PCD_GET_MODE_BOOL_PcdUefiVariableDefaultLangDeprecate 000000000001e86e     GlueLib:pcd.obj
+ 0003:0000586f       _PCD_GET_MODE_BOOL_PcdValidateOrderedCollection 000000000001e86f     GlueLib:pcd.obj
+ 0003:00005870       _PCD_GET_MODE_BOOL_PcdDriverDiagnosticsDisable 000000000001e870     GlueLib:pcd.obj
+ 0003:00005871       _PCD_GET_MODE_BOOL_PcdDriverDiagnostics2Disable 000000000001e871     GlueLib:pcd.obj
+ 0003:00005872       _PCD_GET_MODE_BOOL_PcdComponentNameDisable 000000000001e872     GlueLib:pcd.obj
+ 0003:00005873       _PCD_GET_MODE_BOOL_PcdVerifyNodeInList 000000000001e873     GlueLib:pcd.obj
+ 0003:00005874       _PCD_GET_MODE_8_PcdPostCodePropertyMask 000000000001e874     GlueLib:pcd.obj
+ 0003:00005875       _PCD_GET_MODE_8_PcdDefaultTerminalType 000000000001e875     GlueLib:pcd.obj
+ 0003:00005876       _PCD_GET_MODE_BOOL_PcdShellLibAutoInitialize 000000000001e876     GlueLib:pcd.obj
+ 0003:00005877       _PCD_GET_MODE_BOOL_PcdComponentName2Disable 000000000001e877     GlueLib:pcd.obj
+ 0003:00005878       _PCD_GET_MODE_16_PcdHardwareErrorRecordLevel 000000000001e878     GlueLib:pcd.obj
+ 0003:0000587a       _PCD_GET_MODE_8_PcdReportStatusCodePropertyMask 000000000001e87a     GlueLib:pcd.obj
+ 0003:00005880       gNullVaList                000000000001e880     <common>
 
  entry point at        0001:00000130
 
  Static symbols
 
- 0001:00006cdc       WinOSAltAcquireInitialMemoryMap 0000000000007cdc f   main.obj
- 0001:00006ee0       WinOSAltAllocateAndVerifyBootstrapArena 0000000000007ee0 f   main.obj
- 0001:00006ff0       WinOSAltBuildAndVerifyPageTables 0000000000007ff0 f   main.obj
- 0001:00007254       WinOSAltFinalizeHandoffPreparation 0000000000008254 f   main.obj
- 0001:0000752c       WinOSAltRefreshMemoryMap   000000000000852c f   main.obj
- 0001:0000768c       WinOSAltStackContinuation  000000000000868c f   main.obj
- 0001:00008908       ValidateRelocationStream   0000000000009908 f   PeImage.obj
- 0001:0000a78c       WinOSAltX64CountDistinctIntervals 000000000000b78c f   X64PageTables.obj
- 0001:0000ada0       WinOSAltMapUefiAllocateOne 000000000000bda0 f   MapBufferUefi.obj
- 0001:0000b730       WinOSAltGetPoolBounds      000000000000c730 f   BootstrapRoot.obj
- 0001:0000bd1c       WinOSAltStoreRangesOverlap 000000000000cd1c f   ExternalTableStoreUefi.obj
- 0001:0000bd54       WinOSAltStoreValidateArena 000000000000cd54 f   ExternalTableStoreUefi.obj
- 0001:0000bdc4       WinOSAltStoreValidateBudget 000000000000cdc4 f   ExternalTableStoreUefi.obj
- 0001:0000c53c       WinOSAltValidateExternalStore 000000000000d53c f   PageTableBuilder.obj
- 0001:0000c634       VerifyClaimTablePage       000000000000d634 f   PageTableVerifier.obj
- 0001:0000c6b0       VerifyExpectedPage         000000000000d6b0 f   PageTableVerifier.obj
- 0001:0000d05c       WinOSAltFinalMapGetExtent  000000000000e05c f   FinalMemoryMap.obj
- 0001:0000d404       WinOSAltAllocateImage      000000000000e404 f   PeLoader.obj
- 0001:0000d84c       WinOSAltValidateCopyPlan   000000000000e84c f   PeLoader.obj
- 0001:0000d910       $$000000                   000000000000e910     TransitionStackTrampoline.obj
- 0002:00001c00       EncodingTable              0000000000010c00     BaseLib:String.obj
- 0002:00001c50       DecodingTable              0000000000010c50     BaseLib:String.obj
- 0002:00003d80       $unwind$_ModuleEntryPoint  0000000000012d80     UefiApplicationEntryPoint:ApplicationEntryPoint.obj
- 0002:00003d8c       $unwind$EfiMain            0000000000012d8c     UefiApplicationEntryPoint:ApplicationEntryPoint.obj
- 0002:00003d98       $unwind$ProcessLibraryConstructorList 0000000000012d98     GlueLib:initlib.obj
- 0002:00003da0       $unwind$InternalPrint      0000000000012da0     UefiLib:UefiLibPrint.obj
- 0002:00003db0       $unwind$Print              0000000000012db0     UefiLib:UefiLibPrint.obj
- 0002:00003db8       $unwind$ErrorPrint         0000000000012db8     UefiLib:UefiLibPrint.obj
- 0002:00003dc0       $unwind$AsciiInternalPrint 0000000000012dc0     UefiLib:UefiLibPrint.obj
- 0002:00003dd0       $unwind$AsciiPrint         0000000000012dd0     UefiLib:UefiLibPrint.obj
- 0002:00003dd8       $unwind$AsciiErrorPrint    0000000000012dd8     UefiLib:UefiLibPrint.obj
- 0002:00003de0       $unwind$InternalPrintGraphic 0000000000012de0     UefiLib:UefiLibPrint.obj
- 0002:00003df8       $unwind$PrintXY            0000000000012df8     UefiLib:UefiLibPrint.obj
- 0002:00003e08       $unwind$AsciiPrintXY       0000000000012e08     UefiLib:UefiLibPrint.obj
- 0002:00003e18       $unwind$CatVSPrint         0000000000012e18     UefiLib:UefiLibPrint.obj
- 0002:00003e2c       $unwind$CatSPrint          0000000000012e2c     UefiLib:UefiLibPrint.obj
- 0002:00003e34       $unwind$EfiGetSystemConfigurationTable 0000000000012e34     UefiLib:UefiLib.obj
- 0002:00003e3c       $unwind$EfiCreateProtocolNotifyEvent 0000000000012e3c     UefiLib:UefiLib.obj
- 0002:00003e44       $unwind$EfiNamedEventListen 0000000000012e44     UefiLib:UefiLib.obj
- 0002:00003e4c       $unwind$EfiNamedEventSignal 0000000000012e4c     UefiLib:UefiLib.obj
- 0002:00003e54       $unwind$EfiEventGroupSignal 0000000000012e54     UefiLib:UefiLib.obj
- 0002:00003e5c       $unwind$EfiGetCurrentTpl   0000000000012e5c     UefiLib:UefiLib.obj
- 0002:00003e64       $unwind$EfiAcquireLock     0000000000012e64     UefiLib:UefiLib.obj
- 0002:00003e6c       $unwind$EfiAcquireLockOrFail 0000000000012e6c     UefiLib:UefiLib.obj
- 0002:00003e74       $unwind$EfiTestManagedDevice 0000000000012e74     UefiLib:UefiLib.obj
- 0002:00003e84       $unwind$EfiTestChildHandle 0000000000012e84     UefiLib:UefiLib.obj
- 0002:00003e90       $unwind$LookupUnicodeString2 0000000000012e90     UefiLib:UefiLib.obj
- 0002:00003ea0       $unwind$AddUnicodeString   0000000000012ea0     UefiLib:UefiLib.obj
- 0002:00003eb4       $unwind$AddUnicodeString2  0000000000012eb4     UefiLib:UefiLib.obj
- 0002:00003ec8       $unwind$FreeUnicodeStringTable 0000000000012ec8     UefiLib:UefiLib.obj
- 0002:00003ed8       $unwind$GetVariable        0000000000012ed8     UefiLib:UefiLib.obj
- 0002:00003ee4       $unwind$GetVariable2       0000000000012ee4     UefiLib:UefiLib.obj
- 0002:00003ef4       $unwind$GetVariable3       0000000000012ef4     UefiLib:UefiLib.obj
- 0002:00003f08       $unwind$GetBestLanguage    0000000000012f08     UefiLib:UefiLib.obj
- 0002:00003f18       $unwind$EfiLocateProtocolBuffer 0000000000012f18     UefiLib:UefiLib.obj
- 0002:00003f28       $unwind$EfiOpenFileByDevicePath 0000000000012f28     UefiLib:UefiLib.obj
- 0002:00003f40       $unwind$SetDevicePathEndNode 0000000000012f40     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f48       $unwind$DevicePathFromHandle 0000000000012f48     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f50       $unwind$FileDevicePath     0000000000012f50     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f64       $unwind$UefiDevicePathLibLocateProtocol 0000000000012f64     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f6c       $unwind$ConvertDeviceNodeToText 0000000000012f6c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f7c       $unwind$ConvertDevicePathToText 0000000000012f7c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f8c       $unwind$ConvertTextToDeviceNode 0000000000012f8c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f94       $unwind$ConvertTextToDevicePath 0000000000012f94     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0002:00003f9c       $unwind$UefiHiiServicesLibConstructor 0000000000012f9c     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0002:00003fa4       $unwind$StrnCpy            0000000000012fa4     BaseLib:String.obj
- 0002:00003fac       $unwind$StrnCat            0000000000012fac     BaseLib:String.obj
- 0002:00003fbc       $unwind$StrDecimalToUintn  0000000000012fbc     BaseLib:String.obj
- 0002:00003fc4       $unwind$StrDecimalToUint64 0000000000012fc4     BaseLib:String.obj
- 0002:00003fcc       $unwind$StrHexToUintn      0000000000012fcc     BaseLib:String.obj
- 0002:00003fd4       $unwind$StrHexToUint64     0000000000012fd4     BaseLib:String.obj
- 0002:00003fdc       $unwind$AsciiStrnCpy       0000000000012fdc     BaseLib:String.obj
- 0002:00003fe4       $unwind$AsciiStrnCat       0000000000012fe4     BaseLib:String.obj
- 0002:00003ff4       $unwind$AsciiStrDecimalToUintn 0000000000012ff4     BaseLib:String.obj
- 0002:00003ffc       $unwind$AsciiStrDecimalToUint64 0000000000012ffc     BaseLib:String.obj
- 0002:00004004       $unwind$AsciiStrHexToUintn 0000000000013004     BaseLib:String.obj
- 0002:0000400c       $unwind$AsciiStrHexToUint64 000000000001300c     BaseLib:String.obj
- 0002:00004014       $unwind$Base64Decode       0000000000013014     BaseLib:String.obj
- 0002:00004024       $unwind$StrnSizeS          0000000000013024     BaseLib:SafeString.obj
- 0002:0000402c       $unwind$StrCpyS            000000000001302c     BaseLib:SafeString.obj
- 0002:00004034       $unwind$StrnCpyS           0000000000013034     BaseLib:SafeString.obj
- 0002:00004044       $unwind$StrCatS            0000000000013044     BaseLib:SafeString.obj
- 0002:00004054       $unwind$StrnCatS           0000000000013054     BaseLib:SafeString.obj
- 0002:00004064       $unwind$StrDecimalToUintnS 0000000000013064     BaseLib:SafeString.obj
- 0002:00004070       $unwind$StrHexToUintnS     0000000000013070     BaseLib:SafeString.obj
- 0002:00004078       $unwind$StrHexToUint64S    0000000000013078     BaseLib:SafeString.obj
- 0002:00004080       $unwind$StrToIpv6Address   0000000000013080     BaseLib:SafeString.obj
- 0002:00004098       $unwind$StrToIpv4Address   0000000000013098     BaseLib:SafeString.obj
- 0002:000040b0       $unwind$StrToGuid          00000000000130b0     BaseLib:SafeString.obj
- 0002:000040c0       $unwind$StrHexToBytes      00000000000130c0     BaseLib:SafeString.obj
- 0002:000040c8       $unwind$AsciiStrnCatS      00000000000130c8     BaseLib:SafeString.obj
- 0002:000040d4       $unwind$AsciiStrDecimalToUintnS 00000000000130d4     BaseLib:SafeString.obj
- 0002:000040dc       $unwind$AsciiStrHexToUintnS 00000000000130dc     BaseLib:SafeString.obj
- 0002:000040e4       $unwind$AsciiStrHexToUint64S 00000000000130e4     BaseLib:SafeString.obj
- 0002:000040ec       $unwind$UnicodeStrToAsciiStrS 00000000000130ec     BaseLib:SafeString.obj
- 0002:000040f4       $unwind$UnicodeStrnToAsciiStrS 00000000000130f4     BaseLib:SafeString.obj
- 0002:00004104       $unwind$AsciiStrToIpv6Address 0000000000013104     BaseLib:SafeString.obj
- 0002:0000411c       $unwind$AsciiStrToIpv4Address 000000000001311c     BaseLib:SafeString.obj
- 0002:00004134       $unwind$AsciiStrToGuid     0000000000013134     BaseLib:SafeString.obj
- 0002:00004144       $unwind$AsciiStrHexToBytes 0000000000013144     BaseLib:SafeString.obj
- 0002:0000414c       $unwind$UnicodeVSPrint     000000000001314c     BasePrintLib:PrintLib.obj
- 0002:00004154       $unwind$UnicodeBSPrint     0000000000013154     BasePrintLib:PrintLib.obj
- 0002:0000415c       $unwind$UnicodeSPrint      000000000001315c     BasePrintLib:PrintLib.obj
- 0002:00004164       $unwind$UnicodeVSPrintAsciiFormat 0000000000013164     BasePrintLib:PrintLib.obj
- 0002:0000416c       $unwind$UnicodeBSPrintAsciiFormat 000000000001316c     BasePrintLib:PrintLib.obj
- 0002:00004174       $unwind$UnicodeSPrintAsciiFormat 0000000000013174     BasePrintLib:PrintLib.obj
- 0002:0000417c       $unwind$UnicodeValueToString 000000000001317c     BasePrintLib:PrintLib.obj
- 0002:00004184       $unwind$UnicodeValueToStringS 0000000000013184     BasePrintLib:PrintLib.obj
- 0002:0000418c       $unwind$AsciiVSPrint       000000000001318c     BasePrintLib:PrintLib.obj
- 0002:00004194       $unwind$AsciiBSPrint       0000000000013194     BasePrintLib:PrintLib.obj
- 0002:0000419c       $unwind$AsciiSPrint        000000000001319c     BasePrintLib:PrintLib.obj
- 0002:000041a4       $unwind$AsciiVSPrintUnicodeFormat 00000000000131a4     BasePrintLib:PrintLib.obj
- 0002:000041ac       $unwind$AsciiBSPrintUnicodeFormat 00000000000131ac     BasePrintLib:PrintLib.obj
- 0002:000041b4       $unwind$AsciiSPrintUnicodeFormat 00000000000131b4     BasePrintLib:PrintLib.obj
- 0002:000041bc       $unwind$AsciiValueToString 00000000000131bc     BasePrintLib:PrintLib.obj
- 0002:000041c4       $unwind$AsciiValueToStringS 00000000000131c4     BasePrintLib:PrintLib.obj
- 0002:000041cc       $unwind$SPrintLength       00000000000131cc     BasePrintLib:PrintLib.obj
- 0002:000041d4       $unwind$SPrintLengthAsciiFormat 00000000000131d4     BasePrintLib:PrintLib.obj
- 0002:000041dc       $unwind$BasePrintLibConvertValueToString 00000000000131dc     BasePrintLib:PrintLibInternal.obj
- 0002:000041f4       $unwind$BasePrintLibConvertValueToStringS 00000000000131f4     BasePrintLib:PrintLibInternal.obj
- 0002:0000420c       $unwind$BasePrintLibSPrintMarker 000000000001320c     BasePrintLib:PrintLibInternal.obj
- 0002:00004224       $unwind$BasePrintLibSPrint 0000000000013224     BasePrintLib:PrintLibInternal.obj
- 0002:0000422c       $unwind$DebugPrint         000000000001322c     UefiDebugLibConOut:DebugLib.obj
- 0002:00004234       $unwind$DebugAssert        0000000000013234     UefiDebugLibConOut:DebugLib.obj
- 0002:0000423c       $unwind$DebugClearMemory   000000000001323c     UefiDebugLibConOut:DebugLib.obj
- 0002:00004244       $unwind$CopyMem            0000000000013244     UefiMemoryLib:CopyMemWrapper.obj
- 0002:0000424c       $unwind$ZeroMem            000000000001324c     UefiMemoryLib:ZeroMemWrapper.obj
- 0002:00004254       $unwind$SetMem             0000000000013254     UefiMemoryLib:SetMemWrapper.obj
- 0002:0000425c       $unwind$SetMemN            000000000001325c     UefiMemoryLib:SetMemWrapper.obj
- 0002:00004264       $unwind$InternalMemCopyMem 0000000000013264     UefiMemoryLib:MemLib.obj
- 0002:0000426c       $unwind$InternalMemSetMem  000000000001326c     UefiMemoryLib:MemLib.obj
- 0002:00004274       $unwind$InternalMemSetMem16 0000000000013274     UefiMemoryLib:MemLibGeneric.obj
- 0002:0000427c       $unwind$InternalMemSetMem32 000000000001327c     UefiMemoryLib:MemLibGeneric.obj
- 0002:00004284       $unwind$InternalMemSetMem64 0000000000013284     UefiMemoryLib:MemLibGeneric.obj
- 0002:0000428c       $unwind$InternalMemZeroMem 000000000001328c     UefiMemoryLib:MemLibGeneric.obj
- 0002:00004294       $unwind$InternalAllocatePages 0000000000013294     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:0000429c       $unwind$InternalAllocateAlignedPages 000000000001329c     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042ac       $unwind$InternalAllocatePool 00000000000132ac     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042b4       $unwind$AllocatePool       00000000000132b4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042bc       $unwind$AllocateRuntimePool 00000000000132bc     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042c4       $unwind$AllocateReservedPool 00000000000132c4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042cc       $unwind$InternalAllocateZeroPool 00000000000132cc     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042d8       $unwind$InternalAllocateCopyPool 00000000000132d8     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042e4       $unwind$InternalReallocatePool 00000000000132e4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
- 0002:000042f4       $unwind$WinOSAltAcquireInitialMemoryMap 00000000000132f4     main.obj
- 0002:00004304       $unwind$WinOSAltRefreshMemoryMap 0000000000013304     main.obj
- 0002:00004314       $unwind$WinOSAltAllocateAndVerifyBootstrapArena 0000000000013314     main.obj
- 0002:00004328       $unwind$WinOSAltBuildAndVerifyPageTables 0000000000013328     main.obj
- 0002:00004338       $unwind$WinOSAltFinalizeHandoffPreparation 0000000000013338     main.obj
- 0002:0000434c       $unwind$WinOSAltStackContinuation 000000000001334c     main.obj
- 0002:00004360       $unwind$UefiMain           0000000000013360     main.obj
- 0002:00004370       $unwind$WinOSAltCpuReadAndValidate 0000000000013370     CpuState.obj
- 0002:00004378       $unwind$WinOSAltAllocateTransitionStack 0000000000013378     TransitionStack.obj
- 0002:0000438c       $unwind$WinOSAltReleaseTransitionStack 000000000001338c     TransitionStack.obj
- 0002:00004394       $unwind$WinOSAltReadKernelFile 0000000000013394     KernelFile.obj
- 0002:000043ac       $unwind$WinOSAltReleaseKernelFile 00000000000133ac     KernelFile.obj
- 0002:000043b8       $unwind$WinOSAltPeInspectFile 00000000000133b8     PeImage.obj
- 0002:000043d0       $unwind$WinOSAltPeInspectLoadedImage 00000000000133d0     PeImage.obj
- 0002:000043e8       $unwind$WinOSAltPeApplyRelocations 00000000000133e8     PeImage.obj
- 0002:000043f8       $unwind$WinOSAltPeBuildMappingRanges 00000000000133f8     PeImage.obj
- 0002:00004410       $unwind$ValidateRelocationStream 0000000000013410     PeImage.obj
- 0002:00004428       $unwind$WinOSAltX64AnalyzeMappingPlan 0000000000013428     X64PageTables.obj
- 0002:00004444       $unwind$WinOSAltX64CountDistinctIntervals 0000000000013444     X64PageTables.obj
- 0002:00004450       $unwind$WinOSAltCalculateMapBufferPlan 0000000000013450     MapBufferPreparation.obj
- 0002:00004458       $unwind$WinOSAltAllocateMapBuffer 0000000000013458     MapBufferUefi.obj
- 0002:00004468       $unwind$WinOSAltGrowMapBuffer 0000000000013468     MapBufferUefi.obj
- 0002:00004478       $unwind$WinOSAltReleaseMapBufferAllocation 0000000000013478     MapBufferUefi.obj
- 0002:00004484       $unwind$WinOSAltMapUefiAllocateOne 0000000000013484     MapBufferUefi.obj
- 0002:00004498       $unwind$WinOSAltCalculateMemoryMapSizing 0000000000013498     MemoryMapSizing.obj
- 0002:000044ac       $unwind$WinOSAltCalculateBootstrapArenaPlan 00000000000134ac     BootstrapArenaSizing.obj
- 0002:000044b8       $unwind$WinOSAltAllocateBootstrapArena 00000000000134b8     BootstrapArenaUefi.obj
- 0002:000044d0       $unwind$WinOSAltValidateBootstrapArenaMemoryMap 00000000000134d0     BootstrapArenaUefi.obj
- 0002:000044e0       $unwind$WinOSAltReleaseBootstrapArena 00000000000134e0     BootstrapArenaUefi.obj
- 0002:000044e8       $unwind$WinOSAltSelectProducerRootPage 00000000000134e8     BootstrapRoot.obj
- 0002:000044f0       $unwind$WinOSAltValidateProducerRootPage 00000000000134f0     BootstrapRoot.obj
- 0002:000044f8       $unwind$WinOSAltGetPoolBounds 00000000000134f8     BootstrapRoot.obj
- 0002:00004504       $unwind$WinOSAltAllocateExternalTableStore 0000000000013504     ExternalTableStoreUefi.obj
- 0002:0000451c       $unwind$WinOSAltValidateExternalTableStoreMemoryMap 000000000001351c     ExternalTableStoreUefi.obj
- 0002:00004534       $unwind$WinOSAltReleaseExternalTableStore 0000000000013534     ExternalTableStoreUefi.obj
- 0002:0000453c       $unwind$WinOSAltStoreValidateBudget 000000000001353c     ExternalTableStoreUefi.obj
- 0002:0000454c       $unwind$WinOSAltBuildPageTableHierarchy 000000000001354c     PageTableBuilder.obj
- 0002:00004564       $unwind$WinOSAltValidateExternalStore 0000000000013564     PageTableBuilder.obj
- 0002:00004570       $unwind$WinOSAltVerifyPageTableHierarchy 0000000000013570     PageTableVerifier.obj
- 0002:00004588       $unwind$VerifyExpectedPage 0000000000013588     PageTableVerifier.obj
- 0002:00004594       $unwind$VerifyClaimTablePage 0000000000013594     PageTableVerifier.obj
- 0002:0000459c       $unwind$WinOSAltValidateFinalMemoryMapReservations 000000000001359c     FinalMemoryMap.obj
- 0002:000045b0       $unwind$WinOSAltValidateFinalMemoryMapOwnedRanges 00000000000135b0     FinalMemoryMap.obj
- 0002:000045c8       $unwind$WinOSAltPeLoadImage 00000000000135c8     PeLoader.obj
- 0002:000045e0       $unwind$WinOSAltPeReleaseImage 00000000000135e0     PeLoader.obj
- 0002:000045e8       $unwind$WinOSAltValidateCopyPlan 00000000000135e8     PeLoader.obj
- 0002:000045f4       $unwind$WinOSAltAllocateImage 00000000000135f4     PeLoader.obj
- 0003:00000008       gWinOSAltLoadedImageProtocolGuid 0000000000014008     main.obj
- 0003:00000018       gFailureStage              0000000000014018     main.obj
- 0003:00000020       gWinOSAltLoadedImageProtocolGuid 0000000000014020     KernelFile.obj
- 0003:00000030       gWinOSAltSimpleFileSystemProtocolGuid 0000000000014030     KernelFile.obj
- 0003:00000040       gWinOSAltFileInfoGuid      0000000000014040     KernelFile.obj
- 0003:00000170       gCpuState                  0000000000014170     main.obj
- 0003:000001a0       gTransitionStack           00000000000141a0     main.obj
- 0003:000001f0       gBootstrapArena            00000000000141f0     main.obj
- 0003:00000240       gExternalTableAllocation   0000000000014240     main.obj
- 0003:000002c0       gExternalTableInventory    00000000000142c0     main.obj
- 0003:000022c0       gPageTableOwnershipBitmap  00000000000162c0     main.obj
- 0003:00002300       gPageTableRoot             0000000000016300     main.obj
- 0003:00002338       gPageTableExternalStore    0000000000016338     main.obj
- 0003:00002348       gPageTableBuildRequest     0000000000016348     main.obj
- 0003:00002380       gPageTableBuildResult      0000000000016380     main.obj
- 0003:000023e8       gPageTableForbiddenRanges  00000000000163e8     main.obj
- 0003:00002410       gKernelLoad                0000000000016410     main.obj
- 0003:000055f0       WinOSAltPeSeenTargets      00000000000195f0     PeImage.obj
- 0003:000056b0       WinOSAltPeSeenCount        00000000000196b0     PeImage.obj
+ 0001:00006da8       WinOSAltAcquireInitialMemoryMap 0000000000007da8 f   main.obj
+ 0001:00006fac       WinOSAltAllocateAndVerifyBootstrapArena 0000000000007fac f   main.obj
+ 0001:000070c0       WinOSAltAllocateProtocolHandoffResources 00000000000080c0 f   main.obj
+ 0001:000071cc       WinOSAltAppendHandoffMappings 00000000000081cc f   main.obj
+ 0001:000072a0       WinOSAltAppendIdentityMappingWithFlags 00000000000082a0 f   main.obj
+ 0001:00007364       WinOSAltBuildAndVerifyPageTables 0000000000008364 f   main.obj
+ 0001:000076ac       WinOSAltCaptureFramebufferGcdSnapshot 00000000000086ac f   main.obj
+ 0001:00007a48       WinOSAltDumpFramebufferMapDescriptors 0000000000008a48 f   main.obj
+ 0001:00007cdc       WinOSAltFinalizeHandoffPreparation 0000000000008cdc f   main.obj
+ 0001:00008148       WinOSAltHasExactIdentityMapping 0000000000009148 f   main.obj
+ 0001:000081b4       WinOSAltRefreshMemoryMap   00000000000091b4 f   main.obj
+ 0001:00008314       WinOSAltStackContinuation  0000000000009314 f   main.obj
+ 0001:000091c8       WinOSAltValidateEbsSnapshot 000000000000a1c8 f   main.obj
+ 0001:00009760       WinOSAltValidateHandoffMappingInventory 000000000000a760 f   main.obj
+ 0001:00009890       WinOSAltWriteDebugHex      000000000000a890 f   main.obj
+ 0001:0000a12c       WinOSAltHandoffAllocateOne 000000000000b12c f   HandoffResources.obj
+ 0001:0000a23c       WinOSAltHandoffReleaseOne  000000000000b23c f   HandoffResources.obj
+ 0001:0000aedc       WinOSAltValidatePopulationInputs 000000000000bedc f   HandoffPopulation.obj
+ 0001:0000bce0       ValidateRelocationStream   000000000000cce0 f   PeImage.obj
+ 0001:0000db64       WinOSAltX64CountDistinctIntervals 000000000000eb64 f   X64PageTables.obj
+ 0001:0000e178       WinOSAltMapUefiAllocateOne 000000000000f178 f   MapBufferUefi.obj
+ 0001:0000eb08       WinOSAltGetPoolBounds      000000000000fb08 f   BootstrapRoot.obj
+ 0001:0000f0f4       WinOSAltStoreRangesOverlap 00000000000100f4 f   ExternalTableStoreUefi.obj
+ 0001:0000f12c       WinOSAltStoreValidateArena 000000000001012c f   ExternalTableStoreUefi.obj
+ 0001:0000f19c       WinOSAltStoreValidateBudget 000000000001019c f   ExternalTableStoreUefi.obj
+ 0001:0000f964       WinOSAltValidateExternalStore 0000000000010964 f   PageTableBuilder.obj
+ 0001:0000fa5c       VerifyClaimTablePage       0000000000010a5c f   PageTableVerifier.obj
+ 0001:0000fad8       VerifyExpectedPage         0000000000010ad8 f   PageTableVerifier.obj
+ 0001:000104b0       WinOSAltFinalMapGetExtent  00000000000114b0 f   FinalMemoryMap.obj
+ 0001:00011020       WinOSAltAllocateImage      0000000000012020 f   PeLoader.obj
+ 0001:00011468       WinOSAltValidateCopyPlan   0000000000012468 f   PeLoader.obj
+ 0001:00011530       $$000000                   0000000000012530     TransitionStackTrampoline.obj
+ 0002:00000008       ?prefix@?9??WinOSAltDumpFramebufferMapDescriptors@@9@9 0000000000013008     main.obj
+ 0002:00000018       ?digits@?1??WinOSAltWriteDebugHex@@9@9 0000000000013018     main.obj
+ 0002:000026e0       EncodingTable              00000000000156e0     BaseLib:String.obj
+ 0002:00002730       DecodingTable              0000000000015730     BaseLib:String.obj
+ 0002:00004870       $unwind$_ModuleEntryPoint  0000000000017870     UefiApplicationEntryPoint:ApplicationEntryPoint.obj
+ 0002:0000487c       $unwind$EfiMain            000000000001787c     UefiApplicationEntryPoint:ApplicationEntryPoint.obj
+ 0002:00004888       $unwind$ProcessLibraryConstructorList 0000000000017888     GlueLib:initlib.obj
+ 0002:00004890       $unwind$EfiGetSystemConfigurationTable 0000000000017890     UefiLib:UefiLib.obj
+ 0002:00004898       $unwind$EfiCreateProtocolNotifyEvent 0000000000017898     UefiLib:UefiLib.obj
+ 0002:000048a0       $unwind$EfiNamedEventListen 00000000000178a0     UefiLib:UefiLib.obj
+ 0002:000048a8       $unwind$EfiNamedEventSignal 00000000000178a8     UefiLib:UefiLib.obj
+ 0002:000048b0       $unwind$EfiEventGroupSignal 00000000000178b0     UefiLib:UefiLib.obj
+ 0002:000048b8       $unwind$EfiGetCurrentTpl   00000000000178b8     UefiLib:UefiLib.obj
+ 0002:000048c0       $unwind$EfiAcquireLock     00000000000178c0     UefiLib:UefiLib.obj
+ 0002:000048c8       $unwind$EfiAcquireLockOrFail 00000000000178c8     UefiLib:UefiLib.obj
+ 0002:000048d0       $unwind$EfiTestManagedDevice 00000000000178d0     UefiLib:UefiLib.obj
+ 0002:000048e0       $unwind$EfiTestChildHandle 00000000000178e0     UefiLib:UefiLib.obj
+ 0002:000048ec       $unwind$LookupUnicodeString2 00000000000178ec     UefiLib:UefiLib.obj
+ 0002:000048fc       $unwind$AddUnicodeString   00000000000178fc     UefiLib:UefiLib.obj
+ 0002:00004910       $unwind$AddUnicodeString2  0000000000017910     UefiLib:UefiLib.obj
+ 0002:00004924       $unwind$FreeUnicodeStringTable 0000000000017924     UefiLib:UefiLib.obj
+ 0002:00004934       $unwind$GetVariable        0000000000017934     UefiLib:UefiLib.obj
+ 0002:00004940       $unwind$GetVariable2       0000000000017940     UefiLib:UefiLib.obj
+ 0002:00004950       $unwind$GetVariable3       0000000000017950     UefiLib:UefiLib.obj
+ 0002:00004964       $unwind$GetBestLanguage    0000000000017964     UefiLib:UefiLib.obj
+ 0002:00004974       $unwind$EfiLocateProtocolBuffer 0000000000017974     UefiLib:UefiLib.obj
+ 0002:00004984       $unwind$EfiOpenFileByDevicePath 0000000000017984     UefiLib:UefiLib.obj
+ 0002:0000499c       $unwind$InternalPrint      000000000001799c     UefiLib:UefiLibPrint.obj
+ 0002:000049ac       $unwind$Print              00000000000179ac     UefiLib:UefiLibPrint.obj
+ 0002:000049b4       $unwind$ErrorPrint         00000000000179b4     UefiLib:UefiLibPrint.obj
+ 0002:000049bc       $unwind$AsciiInternalPrint 00000000000179bc     UefiLib:UefiLibPrint.obj
+ 0002:000049cc       $unwind$AsciiPrint         00000000000179cc     UefiLib:UefiLibPrint.obj
+ 0002:000049d4       $unwind$AsciiErrorPrint    00000000000179d4     UefiLib:UefiLibPrint.obj
+ 0002:000049dc       $unwind$InternalPrintGraphic 00000000000179dc     UefiLib:UefiLibPrint.obj
+ 0002:000049f4       $unwind$PrintXY            00000000000179f4     UefiLib:UefiLibPrint.obj
+ 0002:00004a04       $unwind$AsciiPrintXY       0000000000017a04     UefiLib:UefiLibPrint.obj
+ 0002:00004a14       $unwind$CatVSPrint         0000000000017a14     UefiLib:UefiLibPrint.obj
+ 0002:00004a28       $unwind$CatSPrint          0000000000017a28     UefiLib:UefiLibPrint.obj
+ 0002:00004a30       $unwind$SetDevicePathEndNode 0000000000017a30     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a38       $unwind$DevicePathFromHandle 0000000000017a38     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a40       $unwind$FileDevicePath     0000000000017a40     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a54       $unwind$UefiDevicePathLibLocateProtocol 0000000000017a54     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a5c       $unwind$ConvertDeviceNodeToText 0000000000017a5c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a6c       $unwind$ConvertDevicePathToText 0000000000017a6c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a7c       $unwind$ConvertTextToDeviceNode 0000000000017a7c     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a84       $unwind$ConvertTextToDevicePath 0000000000017a84     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0002:00004a8c       $unwind$UefiHiiServicesLibConstructor 0000000000017a8c     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0002:00004a94       $unwind$StrnCpy            0000000000017a94     BaseLib:String.obj
+ 0002:00004a9c       $unwind$StrnCat            0000000000017a9c     BaseLib:String.obj
+ 0002:00004aac       $unwind$StrDecimalToUintn  0000000000017aac     BaseLib:String.obj
+ 0002:00004ab4       $unwind$StrDecimalToUint64 0000000000017ab4     BaseLib:String.obj
+ 0002:00004abc       $unwind$StrHexToUintn      0000000000017abc     BaseLib:String.obj
+ 0002:00004ac4       $unwind$StrHexToUint64     0000000000017ac4     BaseLib:String.obj
+ 0002:00004acc       $unwind$AsciiStrnCpy       0000000000017acc     BaseLib:String.obj
+ 0002:00004ad4       $unwind$AsciiStrnCat       0000000000017ad4     BaseLib:String.obj
+ 0002:00004ae4       $unwind$AsciiStrDecimalToUintn 0000000000017ae4     BaseLib:String.obj
+ 0002:00004aec       $unwind$AsciiStrDecimalToUint64 0000000000017aec     BaseLib:String.obj
+ 0002:00004af4       $unwind$AsciiStrHexToUintn 0000000000017af4     BaseLib:String.obj
+ 0002:00004afc       $unwind$AsciiStrHexToUint64 0000000000017afc     BaseLib:String.obj
+ 0002:00004b04       $unwind$Base64Decode       0000000000017b04     BaseLib:String.obj
+ 0002:00004b14       $unwind$StrnSizeS          0000000000017b14     BaseLib:SafeString.obj
+ 0002:00004b1c       $unwind$StrCpyS            0000000000017b1c     BaseLib:SafeString.obj
+ 0002:00004b24       $unwind$StrnCpyS           0000000000017b24     BaseLib:SafeString.obj
+ 0002:00004b34       $unwind$StrCatS            0000000000017b34     BaseLib:SafeString.obj
+ 0002:00004b44       $unwind$StrnCatS           0000000000017b44     BaseLib:SafeString.obj
+ 0002:00004b54       $unwind$StrDecimalToUintnS 0000000000017b54     BaseLib:SafeString.obj
+ 0002:00004b60       $unwind$StrHexToUintnS     0000000000017b60     BaseLib:SafeString.obj
+ 0002:00004b68       $unwind$StrHexToUint64S    0000000000017b68     BaseLib:SafeString.obj
+ 0002:00004b70       $unwind$StrToIpv6Address   0000000000017b70     BaseLib:SafeString.obj
+ 0002:00004b88       $unwind$StrToIpv4Address   0000000000017b88     BaseLib:SafeString.obj
+ 0002:00004ba0       $unwind$StrToGuid          0000000000017ba0     BaseLib:SafeString.obj
+ 0002:00004bb0       $unwind$StrHexToBytes      0000000000017bb0     BaseLib:SafeString.obj
+ 0002:00004bb8       $unwind$AsciiStrnCatS      0000000000017bb8     BaseLib:SafeString.obj
+ 0002:00004bc4       $unwind$AsciiStrDecimalToUintnS 0000000000017bc4     BaseLib:SafeString.obj
+ 0002:00004bcc       $unwind$AsciiStrHexToUintnS 0000000000017bcc     BaseLib:SafeString.obj
+ 0002:00004bd4       $unwind$AsciiStrHexToUint64S 0000000000017bd4     BaseLib:SafeString.obj
+ 0002:00004bdc       $unwind$UnicodeStrToAsciiStrS 0000000000017bdc     BaseLib:SafeString.obj
+ 0002:00004be4       $unwind$UnicodeStrnToAsciiStrS 0000000000017be4     BaseLib:SafeString.obj
+ 0002:00004bf4       $unwind$AsciiStrToIpv6Address 0000000000017bf4     BaseLib:SafeString.obj
+ 0002:00004c0c       $unwind$AsciiStrToIpv4Address 0000000000017c0c     BaseLib:SafeString.obj
+ 0002:00004c24       $unwind$AsciiStrToGuid     0000000000017c24     BaseLib:SafeString.obj
+ 0002:00004c34       $unwind$AsciiStrHexToBytes 0000000000017c34     BaseLib:SafeString.obj
+ 0002:00004c3c       $unwind$UnicodeVSPrint     0000000000017c3c     BasePrintLib:PrintLib.obj
+ 0002:00004c44       $unwind$UnicodeBSPrint     0000000000017c44     BasePrintLib:PrintLib.obj
+ 0002:00004c4c       $unwind$UnicodeSPrint      0000000000017c4c     BasePrintLib:PrintLib.obj
+ 0002:00004c54       $unwind$UnicodeVSPrintAsciiFormat 0000000000017c54     BasePrintLib:PrintLib.obj
+ 0002:00004c5c       $unwind$UnicodeBSPrintAsciiFormat 0000000000017c5c     BasePrintLib:PrintLib.obj
+ 0002:00004c64       $unwind$UnicodeSPrintAsciiFormat 0000000000017c64     BasePrintLib:PrintLib.obj
+ 0002:00004c6c       $unwind$UnicodeValueToString 0000000000017c6c     BasePrintLib:PrintLib.obj
+ 0002:00004c74       $unwind$UnicodeValueToStringS 0000000000017c74     BasePrintLib:PrintLib.obj
+ 0002:00004c7c       $unwind$AsciiVSPrint       0000000000017c7c     BasePrintLib:PrintLib.obj
+ 0002:00004c84       $unwind$AsciiBSPrint       0000000000017c84     BasePrintLib:PrintLib.obj
+ 0002:00004c8c       $unwind$AsciiSPrint        0000000000017c8c     BasePrintLib:PrintLib.obj
+ 0002:00004c94       $unwind$AsciiVSPrintUnicodeFormat 0000000000017c94     BasePrintLib:PrintLib.obj
+ 0002:00004c9c       $unwind$AsciiBSPrintUnicodeFormat 0000000000017c9c     BasePrintLib:PrintLib.obj
+ 0002:00004ca4       $unwind$AsciiSPrintUnicodeFormat 0000000000017ca4     BasePrintLib:PrintLib.obj
+ 0002:00004cac       $unwind$AsciiValueToString 0000000000017cac     BasePrintLib:PrintLib.obj
+ 0002:00004cb4       $unwind$AsciiValueToStringS 0000000000017cb4     BasePrintLib:PrintLib.obj
+ 0002:00004cbc       $unwind$SPrintLength       0000000000017cbc     BasePrintLib:PrintLib.obj
+ 0002:00004cc4       $unwind$SPrintLengthAsciiFormat 0000000000017cc4     BasePrintLib:PrintLib.obj
+ 0002:00004ccc       $unwind$BasePrintLibConvertValueToString 0000000000017ccc     BasePrintLib:PrintLibInternal.obj
+ 0002:00004ce4       $unwind$BasePrintLibConvertValueToStringS 0000000000017ce4     BasePrintLib:PrintLibInternal.obj
+ 0002:00004cfc       $unwind$BasePrintLibSPrintMarker 0000000000017cfc     BasePrintLib:PrintLibInternal.obj
+ 0002:00004d14       $unwind$BasePrintLibSPrint 0000000000017d14     BasePrintLib:PrintLibInternal.obj
+ 0002:00004d1c       $unwind$DebugPrint         0000000000017d1c     UefiDebugLibConOut:DebugLib.obj
+ 0002:00004d24       $unwind$DebugAssert        0000000000017d24     UefiDebugLibConOut:DebugLib.obj
+ 0002:00004d2c       $unwind$DebugClearMemory   0000000000017d2c     UefiDebugLibConOut:DebugLib.obj
+ 0002:00004d34       $unwind$CopyMem            0000000000017d34     UefiMemoryLib:CopyMemWrapper.obj
+ 0002:00004d3c       $unwind$ZeroMem            0000000000017d3c     UefiMemoryLib:ZeroMemWrapper.obj
+ 0002:00004d44       $unwind$SetMem             0000000000017d44     UefiMemoryLib:SetMemWrapper.obj
+ 0002:00004d4c       $unwind$SetMemN            0000000000017d4c     UefiMemoryLib:SetMemWrapper.obj
+ 0002:00004d54       $unwind$InternalMemCopyMem 0000000000017d54     UefiMemoryLib:MemLib.obj
+ 0002:00004d5c       $unwind$InternalMemSetMem  0000000000017d5c     UefiMemoryLib:MemLib.obj
+ 0002:00004d64       $unwind$InternalMemSetMem16 0000000000017d64     UefiMemoryLib:MemLibGeneric.obj
+ 0002:00004d6c       $unwind$InternalMemSetMem32 0000000000017d6c     UefiMemoryLib:MemLibGeneric.obj
+ 0002:00004d74       $unwind$InternalMemSetMem64 0000000000017d74     UefiMemoryLib:MemLibGeneric.obj
+ 0002:00004d7c       $unwind$InternalMemZeroMem 0000000000017d7c     UefiMemoryLib:MemLibGeneric.obj
+ 0002:00004d84       $unwind$InternalAllocatePages 0000000000017d84     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004d8c       $unwind$InternalAllocateAlignedPages 0000000000017d8c     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004d9c       $unwind$InternalAllocatePool 0000000000017d9c     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004da4       $unwind$AllocatePool       0000000000017da4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004dac       $unwind$AllocateRuntimePool 0000000000017dac     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004db4       $unwind$AllocateReservedPool 0000000000017db4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004dbc       $unwind$InternalAllocateZeroPool 0000000000017dbc     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004dc8       $unwind$InternalAllocateCopyPool 0000000000017dc8     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004dd4       $unwind$InternalReallocatePool 0000000000017dd4     UefiMemoryAllocationLib:MemoryAllocationLib.obj
+ 0002:00004de4       $unwind$WinOSAltWriteDebugHex 0000000000017de4     main.obj
+ 0002:00004dec       $unwind$WinOSAltDumpFramebufferMapDescriptors 0000000000017dec     main.obj
+ 0002:00004e08       $unwind$WinOSAltCaptureFramebufferGcdSnapshot 0000000000017e08     main.obj
+ 0002:00004e20       $unwind$WinOSAltAcquireInitialMemoryMap 0000000000017e20     main.obj
+ 0002:00004e30       $unwind$WinOSAltRefreshMemoryMap 0000000000017e30     main.obj
+ 0002:00004e40       $unwind$WinOSAltAllocateAndVerifyBootstrapArena 0000000000017e40     main.obj
+ 0002:00004e54       $unwind$WinOSAltBuildAndVerifyPageTables 0000000000017e54     main.obj
+ 0002:00004e64       $unwind$WinOSAltAllocateProtocolHandoffResources 0000000000017e64     main.obj
+ 0002:00004e70       $unwind$WinOSAltAppendHandoffMappings 0000000000017e70     main.obj
+ 0002:00004e78       $unwind$WinOSAltHasExactIdentityMapping 0000000000017e78     main.obj
+ 0002:00004e80       $unwind$WinOSAltValidateHandoffMappingInventory 0000000000017e80     main.obj
+ 0002:00004e90       $unwind$WinOSAltFinalizeHandoffPreparation 0000000000017e90     main.obj
+ 0002:00004ea4       $unwind$WinOSAltValidateEbsSnapshot 0000000000017ea4     main.obj
+ 0002:00004ebc       $unwind$WinOSAltStackContinuation 0000000000017ebc     main.obj
+ 0002:00004ed8       $unwind$UefiMain           0000000000017ed8     main.obj
+ 0002:00004ee8       $unwind$WinOSAltCpuReadAndValidate 0000000000017ee8     CpuState.obj
+ 0002:00004ef0       $unwind$WinOSAltAllocateTransitionStack 0000000000017ef0     TransitionStack.obj
+ 0002:00004f04       $unwind$WinOSAltReleaseTransitionStack 0000000000017f04     TransitionStack.obj
+ 0002:00004f0c       $unwind$WinOSAltPlanHandoffLayout 0000000000017f0c     HandoffLayout.obj
+ 0002:00004f14       $unwind$WinOSAltAllocateHandoffResources 0000000000017f14     HandoffResources.obj
+ 0002:00004f28       $unwind$WinOSAltValidateHandoffResources 0000000000017f28     HandoffResources.obj
+ 0002:00004f3c       $unwind$WinOSAltReleaseHandoffResources 0000000000017f3c     HandoffResources.obj
+ 0002:00004f4c       $unwind$WinOSAltHandoffAllocateOne 0000000000017f4c     HandoffResources.obj
+ 0002:00004f60       $unwind$WinOSAltHandoffReleaseOne 0000000000017f60     HandoffResources.obj
+ 0002:00004f68       $unwind$WinOSAltPopulateProtocolV3Handoff 0000000000017f68     HandoffPopulation.obj
+ 0002:00004f80       $unwind$WinOSAltValidatePopulatedProtocolV3Handoff 0000000000017f80     HandoffPopulation.obj
+ 0002:00004f9c       $unwind$WinOSAltValidatePopulationInputs 0000000000017f9c     HandoffPopulation.obj
+ 0002:00004fb0       $unwind$WinOSAltCaptureGopSnapshot 0000000000017fb0     GopSnapshot.obj
+ 0002:00004fc0       $unwind$WinOSAltValidateFramebufferMemoryMapEx 0000000000017fc0     FramebufferMap.obj
+ 0002:00004fd4       $unwind$WinOSAltValidateFramebufferMemoryMapWithGcdEx 0000000000017fd4     FramebufferMap.obj
+ 0002:00004fe4       $unwind$WinOSAltValidateFramebufferMemoryMap 0000000000017fe4     FramebufferMap.obj
+ 0002:00004fec       $unwind$WinOSAltReadKernelFile 0000000000017fec     KernelFile.obj
+ 0002:00005004       $unwind$WinOSAltReleaseKernelFile 0000000000018004     KernelFile.obj
+ 0002:00005010       $unwind$WinOSAltPeInspectFile 0000000000018010     PeImage.obj
+ 0002:00005028       $unwind$WinOSAltPeInspectLoadedImage 0000000000018028     PeImage.obj
+ 0002:00005040       $unwind$WinOSAltPeApplyRelocations 0000000000018040     PeImage.obj
+ 0002:00005050       $unwind$WinOSAltPeBuildMappingRanges 0000000000018050     PeImage.obj
+ 0002:00005068       $unwind$ValidateRelocationStream 0000000000018068     PeImage.obj
+ 0002:00005080       $unwind$WinOSAltX64AnalyzeMappingPlan 0000000000018080     X64PageTables.obj
+ 0002:0000509c       $unwind$WinOSAltX64CountDistinctIntervals 000000000001809c     X64PageTables.obj
+ 0002:000050a8       $unwind$WinOSAltCalculateMapBufferPlan 00000000000180a8     MapBufferPreparation.obj
+ 0002:000050b0       $unwind$WinOSAltAllocateMapBuffer 00000000000180b0     MapBufferUefi.obj
+ 0002:000050c0       $unwind$WinOSAltGrowMapBuffer 00000000000180c0     MapBufferUefi.obj
+ 0002:000050d0       $unwind$WinOSAltReleaseMapBufferAllocation 00000000000180d0     MapBufferUefi.obj
+ 0002:000050dc       $unwind$WinOSAltMapUefiAllocateOne 00000000000180dc     MapBufferUefi.obj
+ 0002:000050f0       $unwind$WinOSAltCalculateMemoryMapSizing 00000000000180f0     MemoryMapSizing.obj
+ 0002:00005104       $unwind$WinOSAltCalculateBootstrapArenaPlan 0000000000018104     BootstrapArenaSizing.obj
+ 0002:00005110       $unwind$WinOSAltAllocateBootstrapArena 0000000000018110     BootstrapArenaUefi.obj
+ 0002:00005128       $unwind$WinOSAltValidateBootstrapArenaMemoryMap 0000000000018128     BootstrapArenaUefi.obj
+ 0002:00005138       $unwind$WinOSAltReleaseBootstrapArena 0000000000018138     BootstrapArenaUefi.obj
+ 0002:00005140       $unwind$WinOSAltSelectProducerRootPage 0000000000018140     BootstrapRoot.obj
+ 0002:00005148       $unwind$WinOSAltValidateProducerRootPage 0000000000018148     BootstrapRoot.obj
+ 0002:00005150       $unwind$WinOSAltGetPoolBounds 0000000000018150     BootstrapRoot.obj
+ 0002:0000515c       $unwind$WinOSAltAllocateExternalTableStore 000000000001815c     ExternalTableStoreUefi.obj
+ 0002:00005174       $unwind$WinOSAltValidateExternalTableStoreMemoryMap 0000000000018174     ExternalTableStoreUefi.obj
+ 0002:0000518c       $unwind$WinOSAltReleaseExternalTableStore 000000000001818c     ExternalTableStoreUefi.obj
+ 0002:00005194       $unwind$WinOSAltStoreValidateBudget 0000000000018194     ExternalTableStoreUefi.obj
+ 0002:000051a4       $unwind$WinOSAltBuildPageTableHierarchy 00000000000181a4     PageTableBuilder.obj
+ 0002:000051bc       $unwind$WinOSAltValidateExternalStore 00000000000181bc     PageTableBuilder.obj
+ 0002:000051c8       $unwind$WinOSAltVerifyPageTableHierarchy 00000000000181c8     PageTableVerifier.obj
+ 0002:000051e0       $unwind$VerifyExpectedPage 00000000000181e0     PageTableVerifier.obj
+ 0002:000051ec       $unwind$VerifyClaimTablePage 00000000000181ec     PageTableVerifier.obj
+ 0002:000051f4       $unwind$WinOSAltValidateFinalMemoryMapReservations 00000000000181f4     FinalMemoryMap.obj
+ 0002:00005208       $unwind$WinOSAltValidateFinalMemoryMapOwnedRanges 0000000000018208     FinalMemoryMap.obj
+ 0002:00005220       $unwind$WinOSAltRunEbsOrchestration 0000000000018220     EbsOrchestration.obj
+ 0002:00005238       $unwind$WinOSAltPeLoadImage 0000000000018238     PeLoader.obj
+ 0002:00005250       $unwind$WinOSAltPeReleaseImage 0000000000018250     PeLoader.obj
+ 0002:00005258       $unwind$WinOSAltValidateCopyPlan 0000000000018258     PeLoader.obj
+ 0002:00005264       $unwind$WinOSAltAllocateImage 0000000000018264     PeLoader.obj
+ 0003:00000008       gWinOSAltDxeServicesTableGuid 0000000000019008     main.obj
+ 0003:00000018       gWinOSAltLoadedImageProtocolGuid 0000000000019018     main.obj
+ 0003:00000028       gFailureStage              0000000000019028     main.obj
+ 0003:00000030       gSnapshotFailureStage      0000000000019030     main.obj
+ 0003:00000038       gWinOSAltGraphicsOutputProtocolGuid 0000000000019038     GopSnapshot.obj
+ 0003:00000048       gWinOSAltLoadedImageProtocolGuid 0000000000019048     KernelFile.obj
+ 0003:00000058       gWinOSAltSimpleFileSystemProtocolGuid 0000000000019058     KernelFile.obj
+ 0003:00000068       gWinOSAltFileInfoGuid      0000000000019068     KernelFile.obj
+ 0003:000001a0       gCpuState                  00000000000191a0     main.obj
+ 0003:000001d0       gTransitionStack           00000000000191d0     main.obj
+ 0003:00000220       gHandoffResources          0000000000019220     main.obj
+ 0003:00000298       gSnapshotFailureStatus     0000000000019298     main.obj
+ 0003:000002a0       gFramebufferSnapshot       00000000000192a0     main.obj
+ 0003:000002e0       gFramebufferGcdSnapshot    00000000000192e0     main.obj
+ 0003:00000308       gSnapshotDescriptorCount   0000000000019308     main.obj
+ 0003:00000310       gBootstrapArena            0000000000019310     main.obj
+ 0003:00000358       gSnapshotDescriptorCapacity 0000000000019358     main.obj
+ 0003:00000360       gExternalTableAllocation   0000000000019360     main.obj
+ 0003:000003d8       gSnapshotUncoveredAddress  00000000000193d8     main.obj
+ 0003:000003e0       gExternalTableInventory    00000000000193e0     main.obj
+ 0003:000023e0       gPageTableOwnershipBitmap  000000000001b3e0     main.obj
+ 0003:00002420       gPageTableRoot             000000000001b420     main.obj
+ 0003:00002458       gPageTableExternalStore    000000000001b458     main.obj
+ 0003:00002468       gPageTableBuildRequest     000000000001b468     main.obj
+ 0003:000024a0       gPageTableBuildResult      000000000001b4a0     main.obj
+ 0003:00002508       gSnapshotMemoryMap         000000000001b508     main.obj
+ 0003:00002510       gPageTableForbiddenRanges  000000000001b510     main.obj
+ 0003:00002550       gKernelLoad                000000000001b550     main.obj
+ 0003:00005728       gSnapshotDescriptorSize    000000000001e728     main.obj
+ 0003:00005730       gTransitionStackHighWaterBytes 000000000001e730     main.obj
+ 0003:00005740       WinOSAltPeSeenTargets      000000000001e740     PeImage.obj
+ 0003:00005800       WinOSAltPeSeenCount        000000000001e800     PeImage.obj

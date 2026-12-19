@@ -1,5 +1,18 @@
 ﻿cl : command line  warning D9025: overriding '/sdl' with '/GS-'
+  Bits.cpp
+  Math.cpp
+  Memory.cpp
+  GDT.cpp
+  IDT.cpp
+  MathFunctions.cpp
+  Graphics.cpp
+  Drivers.cpp
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\CrucialInternals\MathFunctions.cpp(16,11): warning C4101: 'bits': unreferenced local variable
+  PhysicalMemoryManager.cpp
+  VirtualMemoryManager.cpp
   KernelEntryV2.cpp
+  main.cpp
+  Generating Code...
 Bits.obj : warning LNK4075: ignoring '/EDITANDCONTINUE' due to '/INCREMENTAL:NO' specification
 LINK : warning LNK4216: Exported entry point KernelMain
      Creating library C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.lib and object C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.exp

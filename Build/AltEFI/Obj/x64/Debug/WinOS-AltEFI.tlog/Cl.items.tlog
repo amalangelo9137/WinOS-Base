@@ -2,6 +2,11 @@ C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\main.c;C:\Users\AJXS\Docum
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\CpuState.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\CpuState.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\CrtMemory.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\CrtMemory.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\TransitionStack.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\TransitionStack.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\HandoffLayout.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\HandoffLayout.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\HandoffResources.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\HandoffResources.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\HandoffPopulation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\HandoffPopulation.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\GopSnapshot.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\GopSnapshot.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\FramebufferMap.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\FramebufferMap.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\KernelFile.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\KernelFile.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeImage.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PeImage.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\X64PageTables.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\X64PageTables.obj
@@ -16,4 +21,6 @@ C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\ExternalTableStoreUefi.c;C
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PageTableBuilder.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PageTableBuilder.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PageTableVerifier.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PageTableVerifier.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\FinalMemoryMap.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\FinalMemoryMap.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\EbsAttemptState.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\EbsAttemptState.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\EbsOrchestration.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\EbsOrchestration.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeLoader.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PeLoader.obj
