@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H integrates the external page-table store and verified hierarchy; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -64,7 +64,7 @@ Owner validation:
 
 ## 11F-3E — producer-image mapping inventory
 
-Implemented on `main`; owner validation pending.
+**Status: CLOSED — owner-validated.**
 
 - Added `WinOSAltPeInspectLoadedImage`, a bounded PE32+ AMD64 inspector for an image already loaded in memory. It validates DOS/NT headers, machine/type, optional-header layout, image/header extents, section table bounds, section alignment, entry-point containment in an executable section, section overlap, and W^X.
 - The EFI-Alt entry path obtains its own `EFI_LOADED_IMAGE_PROTOCOL` record, inspects the loaded image, and derives identity-backed section mappings using the same permission rules as the independently loaded kernel PE.
