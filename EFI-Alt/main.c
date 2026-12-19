@@ -96,15 +96,42 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                 WINOS_ALT_X64_MAX_MAPPING_RANGES,
                 &mapping_count);
 
+            /*
+             * The producer must remain executable on its owned transition
+             * stack after any future CR3 switch. Add the complete usable
+             * stack as identity-mapped RW/NX; guard pages remain absent.
+             */
             if (pe_result != WINOS_ALT_PE_OK || mapping_count == 0 ||
-                WinOSAltX64AnalyzeMappingPlan(
-                    load->MappingRanges, mapping_count,
-                    gCpuState.PhysicalAddressLimitExclusive,
-                    WINOS_ALT_X64_RECURSIVE_INDEX,
-                    &load->TableBudget) != WINOS_ALT_X64_PLAN_OK) {
+                mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
+                gTransitionStack.UsablePhysicalBase == 0 ||
+                (gTransitionStack.UsablePhysicalBase &
+                    (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+                (gTransitionStack.UsableSize &
+                    (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+                gTransitionStack.UsableSize == 0) {
                 status = EFI_COMPROMISED_DATA;
             } else {
-                load->MappingRangeCount = (UINTN)mapping_count;
+                load->MappingRanges[mapping_count].VirtualBase =
+                    (UINT64)gTransitionStack.UsablePhysicalBase;
+                load->MappingRanges[mapping_count].PhysicalBase =
+                    (UINT64)gTransitionStack.UsablePhysicalBase;
+                load->MappingRanges[mapping_count].Length =
+                    gTransitionStack.UsableSize;
+                load->MappingRanges[mapping_count].LeafFlags =
+                    WINOS_ALT_X64_PTE_PRESENT |
+                    WINOS_ALT_X64_PTE_WRITABLE |
+                    WINOS_ALT_X64_PTE_NX;
+                ++mapping_count;
+
+                if (WinOSAltX64AnalyzeMappingPlan(
+                        load->MappingRanges, mapping_count,
+                        gCpuState.PhysicalAddressLimitExclusive,
+                        WINOS_ALT_X64_RECURSIVE_INDEX,
+                        &load->TableBudget) != WINOS_ALT_X64_PLAN_OK) {
+                    status = EFI_COMPROMISED_DATA;
+                } else {
+                    load->MappingRangeCount = (UINTN)mapping_count;
+                }
             }
         }
     }
@@ -126,8 +153,9 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 /*
  * 11F-3C checkpoint:
  * discover/load KERNEL, independently inspect its PE metadata, validate the
- * loaded allocation descriptor, derive identity-mapped PE ranges, and analyze
- * the x64 page-table budget. No page tables are written and no handoff occurs.
+ * loaded allocation descriptor, derive identity-mapped PE ranges, add the guarded transition stack's usable
+ * RW/NX range, and analyze the combined x64 page-table budget. No page tables
+ * are written and no handoff occurs.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
@@ -199,11 +227,11 @@ EFI_STATUS EFIAPI UefiMain(
         if (EFI_ERROR(status)) {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PE MAPPING PLAN FAILED\r\n");
+                L"WinOS-AltEFI: PE/STACK MAPPING PLAN FAILED\r\n");
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PE MAPPING PLAN READY; IMAGE RETAINED\r\n");
+                L"WinOS-AltEFI: PE + TRANSITION STACK MAPPING PLAN READY\r\n");
         }
     }
 
