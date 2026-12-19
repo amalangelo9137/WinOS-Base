@@ -21,6 +21,7 @@
 #include "EbsOrchestration.h"
 #include "HandoffLayout.h"
 #include "HandoffResources.h"
+#include "HandoffPopulation.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -493,6 +494,78 @@ static EFI_STATUS WinOSAltAppendBootstrapArenaMapping(
         Load, gBootstrapArena.PhysicalBase, gBootstrapArena.Plan.TotalSize);
 }
 
+static BOOLEAN WinOSAltHasExactIdentityRwNxMapping(
+    const WINOS_ALT_KERNEL_LOAD_CONTEXT* Load,
+    UINT64 PhysicalBase,
+    UINT64 Length)
+{
+    UINTN index;
+    UINTN matches = 0;
+    const UINT64 expected_flags = WINOS_ALT_X64_PTE_PRESENT |
+        WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX;
+
+    if (Load == NULL || Length == 0)
+        return FALSE;
+
+    for (index = 0; index < Load->MappingRangeCount; ++index) {
+        const WINOS_ALT_X64_MAPPING_RANGE* range =
+            &Load->MappingRanges[index];
+        if (range->VirtualBase == PhysicalBase &&
+            range->PhysicalBase == PhysicalBase &&
+            range->Length == Length &&
+            range->LeafFlags == expected_flags)
+            ++matches;
+    }
+
+    return matches == 1;
+}
+
+static BOOLEAN WinOSAltValidateHandoffMappingInventory(
+    const WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    UINT64 kernel_stack_base;
+    UINT64 kernel_stack_size;
+    UINT64 memory_map_size;
+
+    if (Load == NULL ||
+        gHandoffResources.KernelStack.PhysicalBase >
+            (~0ULL - WINOS_ALT_X64_PAGE_SIZE) ||
+        gHandoffResources.KernelStack.AllocationPages >
+            (~0ULL / WINOS_ALT_X64_PAGE_SIZE) ||
+        gHandoffResources.MemoryMap.AllocationPages >
+            (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+        return FALSE;
+
+    kernel_stack_base =
+        (UINT64)gHandoffResources.KernelStack.PhysicalBase +
+        WINOS_ALT_X64_PAGE_SIZE;
+    kernel_stack_size =
+        WINOS_ALT_HANDOFF_KERNEL_STACK_USABLE_PAGES *
+        WINOS_ALT_X64_PAGE_SIZE;
+    memory_map_size =
+        (UINT64)gHandoffResources.MemoryMap.AllocationPages *
+        WINOS_ALT_X64_PAGE_SIZE;
+
+    return
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, gHandoffResources.BootInfo.PhysicalBase,
+            WINOS_ALT_X64_PAGE_SIZE) &&
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, gHandoffResources.ArchitectureState.PhysicalBase,
+            WINOS_ALT_X64_PAGE_SIZE) &&
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, gHandoffResources.MemoryMap.PhysicalBase,
+            memory_map_size) &&
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, kernel_stack_base, kernel_stack_size) &&
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, gBootstrapArena.PhysicalBase,
+            gBootstrapArena.Plan.TotalSize) &&
+        WinOSAltHasExactIdentityRwNxMapping(
+            Load, gTransitionStack.UsablePhysicalBase,
+            gTransitionStack.UsableSize);
+}
+
 static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
@@ -669,6 +742,36 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
         WINOS_ALT_X64_VERIFY_OK)
         return EFI_COMPROMISED_DATA;
+
+    {
+        WINOS_BOOT_INFO* boot_info =
+            (WINOS_BOOT_INFO*)(UINTN)gHandoffResources.BootInfo.PhysicalBase;
+        WINOS_BOOT_X86_64_STATE* architecture_state =
+            (WINOS_BOOT_X86_64_STATE*)(UINTN)
+                gHandoffResources.ArchitectureState.PhysicalBase;
+        WINOS_MEMORY_REGION* regions =
+            (WINOS_MEMORY_REGION*)(UINTN)gHandoffResources.MemoryMap.PhysicalBase;
+        UINTN region_count = 0;
+
+        if ((UINT64)(UINTN)boot_info !=
+                (UINT64)gHandoffResources.BootInfo.PhysicalBase ||
+            (UINT64)(UINTN)architecture_state !=
+                (UINT64)gHandoffResources.ArchitectureState.PhysicalBase ||
+            (UINT64)(UINTN)regions !=
+                (UINT64)gHandoffResources.MemoryMap.PhysicalBase)
+            return EFI_COMPROMISED_DATA;
+
+        status = WinOSAltPopulateProtocolV3Handoff(
+            MemoryMap, MemoryMapSize, DescriptorSize, DescriptorVersion,
+            &gBootstrapArena, &gPageTableRoot, &gTransitionStack,
+            &gHandoffResources, regions,
+            gHandoffResources.MemoryMapDescriptorCapacity,
+            boot_info, architecture_state, &region_count);
+        if (EFI_ERROR(status) ||
+            region_count == 0 ||
+            !WinOSAltValidateHandoffMappingInventory(load))
+            return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+    }
 
     return EFI_SUCCESS;
 }
