@@ -836,11 +836,12 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
 }
 
 /*
- * 11F-3I-1 checkpoint:
- * after all producer allocations and source-file cleanup, take a no-grow
- * preparation snapshot, validate all retained handoff extents, and
- * independently reverify the page-table hierarchy. EBS will reacquire its
- * own map key and repeat reservation checks. No CR3 switch or EBS occurs here.
+ * EBS integration boundary:
+ * the preparation snapshot above is provisional. The orchestration loop
+ * reacquires a fresh map key, revalidates every retained range and the page
+ * table hierarchy against each exact snapshot, and retries stale keys using
+ * the same frozen buffer. Once an EBS attempt occurs, this continuation
+ * cannot return to the firmware-stack cleanup path.
  */
 EFI_STATUS EFIAPI UefiMain(
     IN EFI_HANDLE ImageHandle,
