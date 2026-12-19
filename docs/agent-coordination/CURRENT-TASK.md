@@ -1496,7 +1496,7 @@ Verify the default EFI SHA-256 remains unchanged. In the disposable QEMU/OVMF lo
 
 ## 11F-3L-4 — bootstrap arena and protocol-v3 handoff mapping inventory
 
-**Status: CLOSED — owner-validated.**
+**Status: IMPLEMENTED — owner validation pending.**
 
 - Moved the four protocol-v3 handoff allocations ahead of bootstrap-arena sizing so their actual identity addresses and extents are present in the mapping inventory before page-table capacity is selected.
 - Added identity RW/NX mappings for boot info, x86-64 architecture state, final WinOS memory-map storage, and the dedicated kernel stack's 64 usable pages. Both kernel-stack guard pages remain unmapped.
@@ -1521,7 +1521,7 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 ## 11F-3L-5 — protocol-v3 metadata and final memory-map population
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: CLOSED — owner-validated.**
 
 - Added `EFI-Alt/HandoffPopulation.h/.c` to translate the exact EFI memory-map snapshot into the v3 `WINOS_MEMORY_REGION[]` array. It preserves the existing v3 type policy: conventional memory is usable; Boot Services code/data are bootloader-reclaimable; ACPI reclaim memory, MMIO, unusable memory, and all other types retain their established classifications. Region `Reserved` and `Attributes` fields are zero.
 - The population routine validates descriptor version/stride/extent/overlap, the allocated region-array capacity, the handoff resource shapes, the bootstrap arena layout, the selected root page, and the producer transition-stack extent before publishing metadata.
