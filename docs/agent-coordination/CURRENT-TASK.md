@@ -1344,3 +1344,14 @@ Implemented on `main`; owner validation pending.
 **Owner validation:** run `Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug` and `... Release`, then build `Build-AltEFI.cmd Debug` and `... Release`, verify the default EFI SHA-256, and run `Run-AltEFI-QEMU.cmd`. Expected marker: `WinOS-AltEFI: FINAL HANDOFF MEMORY MAP AND PAGE TABLES VERIFIED`.
 
 **Remaining in 11F-3I:** inspect linked Debug/Release disassembly and map/listing evidence for the complete owned-stack pre-EBS call path. The 128 KiB stack budget is not closed by source-level estimates alone.
+## 11F-3I-2 — owned-stack budget evidence
+
+**Status: CLOSED — owner-validated in disposable QEMU/OVMF.**
+
+- Reviewed refreshed linked Debug and Release disassembly for the full internal pre-EBS continuation path. The largest individual internal frames are approximately 4.9 KiB; the deepest known internal call path is approximately 10 KiB in Debug and 9.3 KiB in Release, including the trampoline reservation and call return addresses.
+- Added a runtime stack watermark to `EFI-Alt/main.c`. The 256 KiB usable transition stack is patterned before the trampoline switch and scanned after the trampoline restores the firmware RSP. The measured high-water use must not exceed 128 KiB or the application fails closed.
+- Owner reports Debug and Release builds and disposable QEMU/OVMF runs passed with the new gate.
+- The runtime watermark includes writes made by firmware routines invoked from the continuation, so it supplements the application disassembly where those routines are opaque. It is a measurement of observed runs, not a universal proof of worst-case firmware stack use.
+- No CR3 activation, ExitBootServices attempt, protocol change, or kernel entry was introduced.
+
+**Next:** 11F-3J — final ExitBootServices orchestration integration and audit. Before the first EBS attempt, freeze all producer allocations and validate the final snapshot. After the monotonic attempt latch is set, no allocation, free, console I/O, or other Boot Services call is permitted; only the specified memory-map/EBS retry sequence may execute. CR3 activation and kernel entry remain separate later gates.
