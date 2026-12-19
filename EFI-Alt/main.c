@@ -309,7 +309,12 @@ EFI_STATUS EFIAPI UefiMain(
         if (EFI_ERROR(status)) {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: MAPPING PLAN FAILED AT: "\r\n                L"(see gFailureStage in debugger)\r\n");
+                L"WinOS-AltEFI: MAPPING PLAN FAILED AT: ");
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut,
+                (CHAR16*)gFailureStage);
+            SystemTable->ConOut->OutputString(
+                SystemTable->ConOut, L"\\r\\n");
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
