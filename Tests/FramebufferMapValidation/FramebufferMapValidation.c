@@ -107,6 +107,59 @@ int main(void)
         &snapshot, NULL, 0);
     CHECK("rejects truncated EFI memory map", status == EFI_INVALID_PARAMETER);
 
+
+    {
+        WINOS_ALT_GCD_MMIO_SNAPSHOT gcd;
+        memset(&gcd, 0, sizeof(gcd));
+        gcd.Base = 0x05000000ULL;
+        gcd.Length = 0x1100000ULL;
+        gcd.MemoryType = 3U;
+        gcd.Attributes = 1ULL;
+        gcd.Capabilities = 0xC700000000026001ULL;
+        gcd.Valid = TRUE;
+        Descriptor(&map[0], EfiConventionalMemory, 0x04000000ULL, 1);
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, NULL, 0, NULL);
+        CHECK("accepts GCD MMIO evidence when UEFI map omits framebuffer", status == EFI_SUCCESS);
+
+        Descriptor(&map[0], EfiReservedMemoryType, 0x05000000ULL, 1);
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, NULL, 0, NULL);
+        CHECK("rejects conflicting UEFI memory descriptor despite GCD evidence", status == EFI_UNSUPPORTED);
+
+        Descriptor(&map[0], EfiConventionalMemory, 0x04000000ULL, 1);
+        gcd.MemoryType = 2U;
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, NULL, 0, NULL);
+        CHECK("rejects GCD system-memory classification", status == EFI_INVALID_PARAMETER);
+
+        gcd.MemoryType = 3U;
+        gcd.Length = 4096ULL;
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, NULL, 0, NULL);
+        CHECK("rejects GCD range that does not cover full framebuffer mapping", status == EFI_NOT_FOUND);
+
+        gcd.Base = 0x05001000ULL;
+        gcd.Length = 0x1100000ULL;
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, NULL, 0, NULL);
+        CHECK("rejects GCD range beginning inside framebuffer", status == EFI_NOT_FOUND);
+
+        gcd.Base = 0x05000000ULL;
+        gcd.Length = 0x1100000ULL;
+        forbidden[0].Base = 0x05001000ULL;
+        forbidden[0].Length = 4096ULL;
+        status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+            map, sizeof(EFI_MEMORY_DESCRIPTOR), sizeof(EFI_MEMORY_DESCRIPTOR),
+            &snapshot, &gcd, forbidden, 1, NULL);
+        CHECK("preserves forbidden producer-range rejection with GCD evidence", status == EFI_COMPROMISED_DATA);
+    }
+
     printf("FramebufferMapValidation: %s (%llu failures)\n",
         gFailures == 0 ? "PASS" : "FAIL",
         (unsigned long long)gFailures);
