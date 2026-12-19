@@ -1,7 +1,5 @@
 ﻿  Assembling TransitionStackTrampoline.asm...
-  TransitionStack.c
-  main.c
-  Generating Code...
+  CrtMemory.c
   UefiApplicationEntryPoint.lib(ApplicationEntryPoint.obj) : MSIL .netmodule or module compiled with /GL found; restarting link with /LTCG; add /LTCG to the link command line to improve linker performance
   Generating code
   Finished generating code

@@ -1,3 +1,7 @@
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\main.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\main.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\CpuState.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\CpuState.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\CrtMemory.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\CrtMemory.obj
 C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\TransitionStack.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\TransitionStack.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\KernelFile.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\KernelFile.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeImage.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PeImage.obj
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeLoader.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Obj\x64\Debug\PeLoader.obj

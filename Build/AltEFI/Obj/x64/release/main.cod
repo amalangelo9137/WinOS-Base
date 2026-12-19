@@ -20,10 +20,13 @@ _gUefiDriverRevision DD 00H
 CONST	ENDS
 PUBLIC	UefiUnload
 PUBLIC	UefiMain
-PUBLIC	??_C@_1GG@MHENLFGJ@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAT?$AAR@ ; `string'
-PUBLIC	??_C@_1FO@EEBMNDOO@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAO?$AAW@ ; `string'
+PUBLIC	??_C@_1GA@JBDJIIPH@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@ ; `string'
+PUBLIC	??_C@_1GC@NMOKEKGP@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@ ; `string'
 EXTRN	CpuDeadLoop:PROC
 EXTRN	WinOSAltCpuReadAndValidate:PROC
+EXTRN	WinOSAltReadKernelFile:PROC
+EXTRN	WinOSAltReleaseKernelFile:PROC
+EXTRN	WinOSAltPeLoadImage:PROC
 EXTRN	WinOSAltAllocateTransitionStack:PROC
 EXTRN	WinOSAltValidateTransitionStack:PROC
 EXTRN	WinOSAltReleaseTransitionStack:PROC
@@ -31,54 +34,56 @@ EXTRN	WinOSAltEnterTransitionStack:PROC
 _BSS	SEGMENT
 gCpuState DB	030H DUP (?)
 gTransitionStack DB 050H DUP (?)
+gKernelLoad DB	058H DUP (?)
 _BSS	ENDS
 ;	COMDAT pdata
 pdata	SEGMENT
 $pdata$WinOSAltStackContinuation DD imagerel WinOSAltStackContinuation
-	DD	imagerel WinOSAltStackContinuation+73
+	DD	imagerel WinOSAltStackContinuation+177
 	DD	imagerel $unwind$WinOSAltStackContinuation
 pdata	ENDS
 ;	COMDAT pdata
 pdata	SEGMENT
-$pdata$UefiMain DD imagerel $LN16
-	DD	imagerel $LN16+288
+$pdata$UefiMain DD imagerel $LN18
+	DD	imagerel $LN18+413
 	DD	imagerel $unwind$UefiMain
 pdata	ENDS
-;	COMDAT ??_C@_1FO@EEBMNDOO@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAO?$AAW@
+;	COMDAT ??_C@_1GC@NMOKEKGP@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@
 CONST	SEGMENT
-??_C@_1FO@EEBMNDOO@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAO?$AAW@ DB 'W'
+??_C@_1GC@NMOKEKGP@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@ DB 'W'
 	DB	00H, 'i', 00H, 'n', 00H, 'O', 00H, 'S', 00H, '-', 00H, 'A', 00H
 	DB	'l', 00H, 't', 00H, 'E', 00H, 'F', 00H, 'I', 00H, ':', 00H, ' '
-	DB	00H, 'O', 00H, 'W', 00H, 'N', 00H, 'E', 00H, 'D', 00H, ' ', 00H
-	DB	'T', 00H, 'R', 00H, 'A', 00H, 'N', 00H, 'S', 00H, 'I', 00H, 'T'
-	DB	00H, 'I', 00H, 'O', 00H, 'N', 00H, ' ', 00H, 'S', 00H, 'T', 00H
-	DB	'A', 00H, 'C', 00H, 'K', 00H, ' ', 00H, 'R', 00H, 'E', 00H, 'A'
-	DB	00H, 'C', 00H, 'H', 00H, 'E', 00H, 'D', 00H, 0dH, 00H, 0aH, 00H
-	DB	00H, 00H					; `string'
+	DB	00H, 'K', 00H, 'E', 00H, 'R', 00H, 'N', 00H, 'E', 00H, 'L', 00H
+	DB	' ', 00H, 'P', 00H, 'E', 00H, ' ', 00H, 'L', 00H, 'O', 00H, 'A'
+	DB	00H, 'D', 00H, 'E', 00H, 'D', 00H, ';', 00H, ' ', 00H, 'I', 00H
+	DB	'M', 00H, 'A', 00H, 'G', 00H, 'E', 00H, ' ', 00H, 'R', 00H, 'E'
+	DB	00H, 'T', 00H, 'A', 00H, 'I', 00H, 'N', 00H, 'E', 00H, 'D', 00H
+	DB	0dH, 00H, 0aH, 00H, 00H, 00H			; `string'
 CONST	ENDS
-;	COMDAT ??_C@_1GG@MHENLFGJ@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAT?$AAR@
+;	COMDAT ??_C@_1GA@JBDJIIPH@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@
 CONST	SEGMENT
-??_C@_1GG@MHENLFGJ@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAT?$AAR@ DB 'W'
+??_C@_1GA@JBDJIIPH@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@ DB 'W'
 	DB	00H, 'i', 00H, 'n', 00H, 'O', 00H, 'S', 00H, '-', 00H, 'A', 00H
 	DB	'l', 00H, 't', 00H, 'E', 00H, 'F', 00H, 'I', 00H, ':', 00H, ' '
-	DB	00H, 'T', 00H, 'R', 00H, 'A', 00H, 'N', 00H, 'S', 00H, 'I', 00H
-	DB	'T', 00H, 'I', 00H, 'O', 00H, 'N', 00H, ' ', 00H, 'S', 00H, 'T'
-	DB	00H, 'A', 00H, 'C', 00H, 'K', 00H, ' ', 00H, 'V', 00H, 'A', 00H
-	DB	'L', 00H, 'I', 00H, 'D', 00H, 'A', 00H, 'T', 00H, 'I', 00H, 'O'
-	DB	00H, 'N', 00H, ' ', 00H, 'F', 00H, 'A', 00H, 'I', 00H, 'L', 00H
-	DB	'E', 00H, 'D', 00H, 0dH, 00H, 0aH, 00H, 00H, 00H ; `string'
+	DB	00H, 'K', 00H, 'E', 00H, 'R', 00H, 'N', 00H, 'E', 00H, 'L', 00H
+	DB	' ', 00H, 'D', 00H, 'I', 00H, 'S', 00H, 'C', 00H, 'O', 00H, 'V'
+	DB	00H, 'E', 00H, 'R', 00H, 'Y', 00H, '/', 00H, 'P', 00H, 'E', 00H
+	DB	' ', 00H, 'L', 00H, 'O', 00H, 'A', 00H, 'D', 00H, ' ', 00H, 'F'
+	DB	00H, 'A', 00H, 'I', 00H, 'L', 00H, 'E', 00H, 'D', 00H, 0dH, 00H
+	DB	0aH, 00H, 00H, 00H				; `string'
 CONST	ENDS
 ;	COMDAT xdata
 xdata	SEGMENT
-$unwind$UefiMain DD 060f01H
-	DD	07640fH
-	DD	06340fH
-	DD	0700b320fH
+$unwind$UefiMain DD 040a01H
+	DD	06340aH
+	DD	07006320aH
 xdata	ENDS
 ;	COMDAT xdata
 xdata	SEGMENT
-$unwind$WinOSAltStackContinuation DD 010401H
-	DD	02204H
+$unwind$WinOSAltStackContinuation DD 050a01H
+	DD	0e006820aH
+	DD	060037004H
+	DD	03002H
 xdata	ENDS
 ; Function compile flags: /Ogsp
 ; File C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\main.c
@@ -86,11 +91,11 @@ xdata	ENDS
 _TEXT	SEGMENT
 UefiUnload PROC						; COMDAT
 
-; 19   :     return EFI_SUCCESS;
+; 31   :     return EFI_SUCCESS;
 
   00000	33 c0		 xor	 eax, eax
 
-; 20   : }
+; 32   : }
 
   00002	c3		 ret	 0
 UefiUnload ENDP
@@ -99,58 +104,132 @@ _TEXT	ENDS
 ; File C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\main.c
 ;	COMDAT WinOSAltStackContinuation
 _TEXT	SEGMENT
-stack_probe$ = 0
-Context$ = 32
+stack_probe$ = 48
+Context$ = 112
 WinOSAltStackContinuation PROC				; COMDAT
 
-; 23   : {
+; 35   : {
 
-  00000	48 83 ec 18	 sub	 rsp, 24
+  00000	40 53		 push	 rbx
+  00002	56		 push	 rsi
+  00003	57		 push	 rdi
+  00004	41 56		 push	 r14
+  00006	48 83 ec 48	 sub	 rsp, 72			; 00000048H
 
-; 24   :     const WINOS_ALT_TRANSITION_STACK* stack =
-; 25   :         (const WINOS_ALT_TRANSITION_STACK*)Context;
-; 26   :     volatile UINT8 stack_probe = 0;
+; 36   :     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
+; 37   :         (WINOS_ALT_KERNEL_LOAD_CONTEXT*)Context;
+; 38   :     volatile UINT8 stack_probe = 0;
 
-  00004	c6 04 24 00	 mov	 BYTE PTR stack_probe$[rsp], 0
+  0000a	c6 44 24 30 00	 mov	 BYTE PTR stack_probe$[rsp], 0
+  0000f	48 8b d9	 mov	 rbx, rcx
 
-; 27   :     const UINT64 probe_address = (UINT64)(UINTN)&stack_probe;
-; 28   :     if (stack == NULL || !stack->AllocationOwned ||
-; 29   :         probe_address < stack->UsablePhysicalBase ||
+; 39   :     const UINT64 probe_address = (UINT64)(UINTN)&stack_probe;
+; 40   :     EFI_STATUS status;
+; 41   : 
+; 42   :     if (load == NULL || load->BootServices == NULL ||
+; 43   :         load->ImageHandle == NULL ||
+; 44   :         probe_address < gTransitionStack.UsablePhysicalBase ||
 
-  00008	48 85 c9	 test	 rcx, rcx
-  0000b	74 2d		 je	 SHORT $LN3@WinOSAltSt
-  0000d	80 79 48 00	 cmp	 BYTE PTR [rcx+72], 0
-  00011	74 27		 je	 SHORT $LN3@WinOSAltSt
-  00013	48 8d 04 24	 lea	 rax, QWORD PTR stack_probe$[rsp]
-  00017	48 3b 41 10	 cmp	 rax, QWORD PTR [rcx+16]
-  0001b	72 1d		 jb	 SHORT $LN3@WinOSAltSt
-  0001d	48 8d 04 24	 lea	 rax, QWORD PTR stack_probe$[rsp]
-  00021	48 3b 41 20	 cmp	 rax, QWORD PTR [rcx+32]
-  00025	48 b9 21 00 00
-	00 00 00 00 80	 mov	 rcx, -9223372036854775775 ; 8000000000000021H
-  0002f	48 1b c0	 sbb	 rax, rax
-  00032	48 f7 d0	 not	 rax
-  00035	48 23 c1	 and	 rax, rcx
+  00012	48 85 c9	 test	 rcx, rcx
+  00015	0f 84 82 00 00
+	00		 je	 $LN3@WinOSAltSt
+  0001b	48 8b 09	 mov	 rcx, QWORD PTR [rcx]
+  0001e	48 85 c9	 test	 rcx, rcx
+  00021	74 7a		 je	 SHORT $LN3@WinOSAltSt
+  00023	48 8b 53 08	 mov	 rdx, QWORD PTR [rbx+8]
+  00027	48 85 d2	 test	 rdx, rdx
+  0002a	74 71		 je	 SHORT $LN3@WinOSAltSt
+  0002c	48 8d 44 24 30	 lea	 rax, QWORD PTR stack_probe$[rsp]
+  00031	48 3b 05 10 00
+	00 00		 cmp	 rax, QWORD PTR gTransitionStack+16
+  00038	72 63		 jb	 SHORT $LN3@WinOSAltSt
+  0003a	48 8d 44 24 30	 lea	 rax, QWORD PTR stack_probe$[rsp]
+  0003f	48 3b 05 20 00
+	00 00		 cmp	 rax, QWORD PTR gTransitionStack+32
+  00046	73 55		 jae	 SHORT $LN3@WinOSAltSt
 
-; 32   :     }
-; 33   : 
-; 34   :     /* No firmware protocol calls are permitted on the transition stack. */
-; 35   :     return EFI_SUCCESS;
+; 47   : 
+; 48   :     status = WinOSAltReadKernelFile(
 
-  00038	eb 0a		 jmp	 SHORT $LN1@WinOSAltSt
+  00048	48 8d 73 20	 lea	 rsi, QWORD PTR [rbx+32]
+  0004c	4c 8d 73 18	 lea	 r14, QWORD PTR [rbx+24]
+  00050	4c 8b ce	 mov	 r9, rsi
+  00053	4d 8b c6	 mov	 r8, r14
+  00056	e8 00 00 00 00	 call	 WinOSAltReadKernelFile
+
+; 49   :         load->BootServices,
+; 50   :         load->ImageHandle,
+; 51   :         &load->FileBytes,
+; 52   :         &load->FileSize);
+; 53   :     if (EFI_ERROR(status))
+
+  0005b	48 85 c0	 test	 rax, rax
+  0005e	78 47		 js	 SHORT $LN1@WinOSAltSt
+
+; 54   :         return status;
+; 55   : 
+; 56   :     status = WinOSAltPeLoadImage(
+
+  00060	44 8a 4b 10	 mov	 r9b, BYTE PTR [rbx+16]
+  00064	48 8d 43 28	 lea	 rax, QWORD PTR [rbx+40]
+  00068	4c 8b 06	 mov	 r8, QWORD PTR [rsi]
+  0006b	49 8b 16	 mov	 rdx, QWORD PTR [r14]
+  0006e	48 8b 0b	 mov	 rcx, QWORD PTR [rbx]
+  00071	48 89 44 24 20	 mov	 QWORD PTR [rsp+32], rax
+  00076	e8 00 00 00 00	 call	 WinOSAltPeLoadImage
+
+; 57   :         load->BootServices,
+; 58   :         load->FileBytes,
+; 59   :         load->FileSize,
+; 60   :         load->PhysicalAddressBits,
+; 61   :         &load->LoadedImage);
+; 62   : 
+; 63   :     /*
+; 64   :      * The loaded PE allocation remains owned for the later mapping/handoff
+; 65   :      * stages. The temporary source-file buffer is no longer needed.
+; 66   :      */
+; 67   :     {
+; 68   :         EFI_STATUS release_status = WinOSAltReleaseKernelFile(
+
+  0007b	48 8b 0b	 mov	 rcx, QWORD PTR [rbx]
+  0007e	4c 8b c6	 mov	 r8, rsi
+  00081	49 8b d6	 mov	 rdx, r14
+  00084	48 8b f8	 mov	 rdi, rax
+  00087	e8 00 00 00 00	 call	 WinOSAltReleaseKernelFile
+
+; 69   :             load->BootServices, &load->FileBytes, &load->FileSize);
+; 70   :         if (!EFI_ERROR(status) && EFI_ERROR(release_status))
+
+  0008c	48 85 ff	 test	 rdi, rdi
+  0008f	78 07		 js	 SHORT $LN8@WinOSAltSt
+  00091	48 85 c0	 test	 rax, rax
+  00094	48 0f 48 f8	 cmovs	 rdi, rax
+$LN8@WinOSAltSt:
+
+; 71   :             status = release_status;
+; 72   :     }
+; 73   : 
+; 74   :     return status;
+
+  00098	48 8b c7	 mov	 rax, rdi
+  0009b	eb 0a		 jmp	 SHORT $LN1@WinOSAltSt
 $LN3@WinOSAltSt:
 
-; 30   :         probe_address >= stack->UsableTop) {
-; 31   :         return EFI_COMPROMISED_DATA;
+; 45   :         probe_address >= gTransitionStack.UsableTop)
+; 46   :         return EFI_COMPROMISED_DATA;
 
-  0003a	48 b8 21 00 00
+  0009d	48 b8 21 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775775 ; 8000000000000021H
 $LN1@WinOSAltSt:
 
-; 36   : }
+; 75   : }
 
-  00044	48 83 c4 18	 add	 rsp, 24
-  00048	c3		 ret	 0
+  000a7	48 83 c4 48	 add	 rsp, 72			; 00000048H
+  000ab	41 5e		 pop	 r14
+  000ad	5f		 pop	 rdi
+  000ae	5e		 pop	 rsi
+  000af	5b		 pop	 rbx
+  000b0	c3		 ret	 0
 WinOSAltStackContinuation ENDP
 _TEXT	ENDS
 ; Function compile flags: /Ogsp
@@ -161,208 +240,266 @@ ImageHandle$ = 48
 SystemTable$ = 56
 UefiMain PROC						; COMDAT
 
-; 48   : {
+; 87   : {
 
-$LN16:
+$LN18:
   00000	48 89 5c 24 08	 mov	 QWORD PTR [rsp+8], rbx
-  00005	48 89 74 24 10	 mov	 QWORD PTR [rsp+16], rsi
-  0000a	57		 push	 rdi
-  0000b	48 83 ec 20	 sub	 rsp, 32			; 00000020H
-  0000f	48 8b da	 mov	 rbx, rdx
+  00005	57		 push	 rdi
+  00006	48 83 ec 20	 sub	 rsp, 32			; 00000020H
+  0000a	48 8b fa	 mov	 rdi, rdx
+  0000d	48 8b d9	 mov	 rbx, rcx
 
-; 49   :     EFI_STATUS status;
-; 50   :     WINOS_ALT_CPU_STATUS cpu_status;
-; 51   : 
-; 52   :     (VOID)ImageHandle;
-; 53   :     if (SystemTable == NULL || SystemTable->BootServices == NULL) {
+; 88   :     EFI_STATUS status;
+; 89   :     WINOS_ALT_CPU_STATUS cpu_status;
+; 90   : 
+; 91   :     if (SystemTable == NULL || SystemTable->BootServices == NULL ||
 
-  00012	48 85 d2	 test	 rdx, rdx
-  00015	0f 84 eb 00 00
+  00010	48 85 d2	 test	 rdx, rdx
+  00013	0f 84 6f 01 00
 	00		 je	 $LN3@UefiMain
-  0001b	48 83 7a 60 00	 cmp	 QWORD PTR [rdx+96], 0
-  00020	0f 84 e0 00 00
+  00019	48 83 7a 60 00	 cmp	 QWORD PTR [rdx+96], 0
+  0001e	0f 84 64 01 00
+	00		 je	 $LN3@UefiMain
+  00024	48 85 c9	 test	 rcx, rcx
+  00027	0f 84 5b 01 00
 	00		 je	 $LN3@UefiMain
 
-; 55   :     }
-; 56   : 
-; 57   :     cpu_status = WinOSAltCpuReadAndValidate(&gCpuState);
+; 94   : 
+; 95   :     cpu_status = WinOSAltCpuReadAndValidate(&gCpuState);
 
-  00026	48 8d 0d 00 00
+  0002d	48 8d 0d 00 00
 	00 00		 lea	 rcx, OFFSET FLAT:gCpuState
-  0002d	e8 00 00 00 00	 call	 WinOSAltCpuReadAndValidate
+  00034	e8 00 00 00 00	 call	 WinOSAltCpuReadAndValidate
 
-; 58   :     if (cpu_status != WINOS_ALT_CPU_OK) {
+; 96   :     if (cpu_status != WINOS_ALT_CPU_OK)
 
-  00032	85 c0		 test	 eax, eax
-  00034	74 0f		 je	 SHORT $LN4@UefiMain
+  00039	85 c0		 test	 eax, eax
+  0003b	74 0f		 je	 SHORT $LN4@UefiMain
 
-; 59   :         return EFI_UNSUPPORTED;
+; 97   :         return EFI_UNSUPPORTED;
 
-  00036	48 b8 03 00 00
+  0003d	48 b8 03 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775805 ; 8000000000000003H
-  00040	e9 cb 00 00 00	 jmp	 $LN1@UefiMain
+  00047	e9 46 01 00 00	 jmp	 $LN1@UefiMain
 $LN4@UefiMain:
 
-; 60   :     }
-; 61   : 
-; 62   :     status = WinOSAltAllocateTransitionStack(
+; 98   : 
+; 99   :     gKernelLoad.BootServices = SystemTable->BootServices;
 
-  00045	48 8b 15 10 00
+  0004c	48 8b 47 60	 mov	 rax, QWORD PTR [rdi+96]
+
+; 100  :     gKernelLoad.ImageHandle = ImageHandle;
+; 101  :     gKernelLoad.PhysicalAddressBits = gCpuState.PhysicalAddressBits;
+; 102  :     gKernelLoad.FileBytes = NULL;
+; 103  :     gKernelLoad.FileSize = 0;
+; 104  : 
+; 105  :     status = WinOSAltAllocateTransitionStack(
+
+  00050	4c 8d 05 00 00
+	00 00		 lea	 r8, OFFSET FLAT:gTransitionStack
+  00057	48 8b 15 10 00
 	00 00		 mov	 rdx, QWORD PTR gCpuState+16
-  0004c	48 8d 35 00 00
-	00 00		 lea	 rsi, OFFSET FLAT:gTransitionStack
-  00053	48 8b 4b 60	 mov	 rcx, QWORD PTR [rbx+96]
-  00057	4c 8b c6	 mov	 r8, rsi
-  0005a	e8 00 00 00 00	 call	 WinOSAltAllocateTransitionStack
-  0005f	48 8b f8	 mov	 rdi, rax
+  0005e	48 89 05 00 00
+	00 00		 mov	 QWORD PTR gKernelLoad, rax
+  00065	8a 05 08 00 00
+	00		 mov	 al, BYTE PTR gCpuState+8
+  0006b	88 05 10 00 00
+	00		 mov	 BYTE PTR gKernelLoad+16, al
+  00071	48 89 1d 08 00
+	00 00		 mov	 QWORD PTR gKernelLoad+8, rbx
+  00078	48 c7 05 18 00
+	00 00 00 00 00
+	00		 mov	 QWORD PTR gKernelLoad+24, 0
+  00083	48 c7 05 20 00
+	00 00 00 00 00
+	00		 mov	 QWORD PTR gKernelLoad+32, 0
+  0008e	48 8b 4f 60	 mov	 rcx, QWORD PTR [rdi+96]
+  00092	e8 00 00 00 00	 call	 WinOSAltAllocateTransitionStack
+  00097	48 8b d8	 mov	 rbx, rax
 
-; 63   :         SystemTable->BootServices,
-; 64   :         gCpuState.PhysicalAddressLimitExclusive,
-; 65   :         &gTransitionStack);
-; 66   :     if (EFI_ERROR(status)) {
+; 106  :         SystemTable->BootServices,
+; 107  :         gCpuState.PhysicalAddressLimitExclusive,
+; 108  :         &gTransitionStack);
+; 109  :     if (EFI_ERROR(status)) {
 
-  00062	48 85 c0	 test	 rax, rax
-  00065	79 27		 jns	 SHORT $LN5@UefiMain
+  0009a	48 85 c0	 test	 rax, rax
+  0009d	79 2b		 jns	 SHORT $LN5@UefiMain
 
-; 67   :         if (gTransitionStack.AllocationOwned) {
+; 110  :         if (gTransitionStack.AllocationOwned) {
 
-  00067	80 3d 48 00 00
+  0009f	80 3d 48 00 00
 	00 00		 cmp	 BYTE PTR gTransitionStack+72, 0
-  0006e	74 16		 je	 SHORT $LN7@UefiMain
+  000a6	74 1a		 je	 SHORT $LN7@UefiMain
 
-; 68   :             EFI_STATUS cleanup_status = WinOSAltReleaseTransitionStack(
+; 111  :             EFI_STATUS cleanup_status = WinOSAltReleaseTransitionStack(
 
-  00070	48 8b 4b 60	 mov	 rcx, QWORD PTR [rbx+96]
-  00074	48 8b d6	 mov	 rdx, rsi
-  00077	e8 00 00 00 00	 call	 WinOSAltReleaseTransitionStack
+  000a8	48 8b 4f 60	 mov	 rcx, QWORD PTR [rdi+96]
+  000ac	48 8d 15 00 00
+	00 00		 lea	 rdx, OFFSET FLAT:gTransitionStack
+  000b3	e8 00 00 00 00	 call	 WinOSAltReleaseTransitionStack
 
-; 69   :                 SystemTable->BootServices, &gTransitionStack);
-; 70   :             if (EFI_ERROR(cleanup_status)) {
+; 112  :                 SystemTable->BootServices, &gTransitionStack);
+; 113  :             if (EFI_ERROR(cleanup_status))
 
-  0007c	48 85 c0	 test	 rax, rax
-  0007f	79 05		 jns	 SHORT $LN7@UefiMain
+  000b8	48 85 c0	 test	 rax, rax
+  000bb	79 05		 jns	 SHORT $LN7@UefiMain
 
-; 71   :                 /* Do not unload the only ownership record after failed cleanup. */
-; 72   :                 CpuDeadLoop();
+; 114  :                 CpuDeadLoop();
 
-  00081	e8 00 00 00 00	 call	 CpuDeadLoop
+  000bd	e8 00 00 00 00	 call	 CpuDeadLoop
 $LN7@UefiMain:
 
-; 109  : }
+; 162  : }
 
-  00086	48 8b c7	 mov	 rax, rdi
-  00089	e9 82 00 00 00	 jmp	 $LN1@UefiMain
+  000c2	48 8b c3	 mov	 rax, rbx
+  000c5	e9 c8 00 00 00	 jmp	 $LN1@UefiMain
 $LN5@UefiMain:
 
-; 73   :             }
-; 74   :         }
-; 75   :         return status;
-; 76   :     }
-; 77   : 
-; 78   :     if (!WinOSAltValidateTransitionStack(&gTransitionStack)) {
+; 115  :         }
+; 116  :         return status;
+; 117  :     }
+; 118  : 
+; 119  :     if (!WinOSAltValidateTransitionStack(&gTransitionStack)) {
 
-  0008e	48 8b ce	 mov	 rcx, rsi
-  00091	e8 00 00 00 00	 call	 WinOSAltValidateTransitionStack
-  00096	84 c0		 test	 al, al
-  00098	75 22		 jne	 SHORT $LN8@UefiMain
+  000ca	48 8d 0d 00 00
+	00 00		 lea	 rcx, OFFSET FLAT:gTransitionStack
+  000d1	e8 00 00 00 00	 call	 WinOSAltValidateTransitionStack
+  000d6	84 c0		 test	 al, al
+  000d8	75 29		 jne	 SHORT $LN8@UefiMain
 
-; 79   :         status = WinOSAltReleaseTransitionStack(
+; 120  :         status = WinOSAltReleaseTransitionStack(
 
-  0009a	48 8b 4b 60	 mov	 rcx, QWORD PTR [rbx+96]
-  0009e	48 8b d6	 mov	 rdx, rsi
-  000a1	e8 00 00 00 00	 call	 WinOSAltReleaseTransitionStack
+  000da	48 8b 4f 60	 mov	 rcx, QWORD PTR [rdi+96]
+  000de	48 8d 15 00 00
+	00 00		 lea	 rdx, OFFSET FLAT:gTransitionStack
+  000e5	e8 00 00 00 00	 call	 WinOSAltReleaseTransitionStack
 
-; 80   :             SystemTable->BootServices, &gTransitionStack);
-; 81   :         if (EFI_ERROR(status)) {
+; 121  :             SystemTable->BootServices, &gTransitionStack);
+; 122  :         if (EFI_ERROR(status))
 
-  000a6	48 85 c0	 test	 rax, rax
-  000a9	79 05		 jns	 SHORT $LN9@UefiMain
+  000ea	48 85 c0	 test	 rax, rax
+  000ed	79 05		 jns	 SHORT $LN9@UefiMain
 
-; 82   :             /* Retain the static ownership record by failing closed in place. */
-; 83   :             CpuDeadLoop();
+; 123  :             CpuDeadLoop();
 
-  000ab	e8 00 00 00 00	 call	 CpuDeadLoop
+  000ef	e8 00 00 00 00	 call	 CpuDeadLoop
 $LN9@UefiMain:
 
-; 84   :         }
-; 85   :         return EFI_COMPROMISED_DATA;
+; 124  :         return EFI_COMPROMISED_DATA;
 
-  000b0	48 b8 21 00 00
+  000f4	48 b8 21 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775775 ; 8000000000000021H
-  000ba	eb 54		 jmp	 SHORT $LN1@UefiMain
+  000fe	e9 8f 00 00 00	 jmp	 $LN1@UefiMain
 $LN8@UefiMain:
 
-; 86   :     }
-; 87   : 
-; 88   :     status = WinOSAltEnterTransitionStack(
+; 125  :     }
+; 126  : 
+; 127  :     status = WinOSAltEnterTransitionStack(
 
-  000bc	48 8b 0d 20 00
+  00103	48 8b 0d 20 00
 	00 00		 mov	 rcx, QWORD PTR gTransitionStack+32
-  000c3	4c 8d 0d 38 00
+  0010a	4c 8d 0d 38 00
 	00 00		 lea	 r9, OFFSET FLAT:gTransitionStack+56
-  000ca	4c 8b c6	 mov	 r8, rsi
-  000cd	48 8d 15 00 00
+  00111	4c 8d 05 00 00
+	00 00		 lea	 r8, OFFSET FLAT:gKernelLoad
+  00118	48 8d 15 00 00
 	00 00		 lea	 rdx, OFFSET FLAT:WinOSAltStackContinuation
-  000d4	e8 00 00 00 00	 call	 WinOSAltEnterTransitionStack
+  0011f	e8 00 00 00 00	 call	 WinOSAltEnterTransitionStack
 
-; 89   :         gTransitionStack.UsableTop,
-; 90   :         WinOSAltStackContinuation,
-; 91   :         &gTransitionStack,
-; 92   :         &gTransitionStack.OldFirmwareStackPointer);
-; 93   : 
-; 94   :     /* Firmware console I/O stays on the original firmware stack. */
-; 95   :     if (SystemTable->ConOut != NULL &&
+; 128  :         gTransitionStack.UsableTop,
+; 129  :         WinOSAltStackContinuation,
+; 130  :         &gKernelLoad,
+; 131  :         &gTransitionStack.OldFirmwareStackPointer);
+; 132  : 
+; 133  :     /*
+; 134  :      * A failed FreePool inside the continuation leaves the exact file-buffer
+; 135  :      * ownership record intact. Retry cleanup only after the trampoline has
+; 136  :      * restored the original firmware stack.
+; 137  :      */
+; 138  :     if (gKernelLoad.FileBytes != NULL) {
 
-  000d9	48 8b 4b 40	 mov	 rcx, QWORD PTR [rbx+64]
-  000dd	48 8b f8	 mov	 rdi, rax
-  000e0	48 85 c9	 test	 rcx, rcx
-  000e3	74 a1		 je	 SHORT $LN7@UefiMain
-  000e5	4c 8b 41 08	 mov	 r8, QWORD PTR [rcx+8]
-  000e9	4d 85 c0	 test	 r8, r8
-  000ec	74 98		 je	 SHORT $LN7@UefiMain
+  00124	48 83 3d 18 00
+	00 00 00	 cmp	 QWORD PTR gKernelLoad+24, 0
+  0012c	48 8b d8	 mov	 rbx, rax
+  0012f	74 23		 je	 SHORT $LN11@UefiMain
 
-; 96   :         SystemTable->ConOut->OutputString != NULL) {
-; 97   :         if (EFI_ERROR(status)) {
-; 98   :             SystemTable->ConOut->OutputString(
+; 139  :         EFI_STATUS release_status = WinOSAltReleaseKernelFile(
 
-  000ee	48 8d 15 00 00
-	00 00		 lea	 rdx, OFFSET FLAT:??_C@_1GG@MHENLFGJ@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAT?$AAR@
-  000f5	48 85 c0	 test	 rax, rax
-  000f8	78 07		 js	 SHORT $LN14@UefiMain
+  00131	48 8b 4f 60	 mov	 rcx, QWORD PTR [rdi+96]
+  00135	4c 8d 05 20 00
+	00 00		 lea	 r8, OFFSET FLAT:gKernelLoad+32
+  0013c	48 8d 15 18 00
+	00 00		 lea	 rdx, OFFSET FLAT:gKernelLoad+24
+  00143	e8 00 00 00 00	 call	 WinOSAltReleaseKernelFile
 
-; 99   :                 SystemTable->ConOut,
-; 100  :                 L"WinOS-AltEFI: TRANSITION STACK VALIDATION FAILED\r\n");
-; 101  :         } else {
-; 102  :             SystemTable->ConOut->OutputString(
+; 140  :             SystemTable->BootServices,
+; 141  :             &gKernelLoad.FileBytes,
+; 142  :             &gKernelLoad.FileSize);
+; 143  :         if (!EFI_ERROR(status) && EFI_ERROR(release_status))
 
-  000fa	48 8d 15 00 00
-	00 00		 lea	 rdx, OFFSET FLAT:??_C@_1FO@EEBMNDOO@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAO?$AAW@
-$LN14@UefiMain:
+  00148	48 85 db	 test	 rbx, rbx
+  0014b	78 07		 js	 SHORT $LN11@UefiMain
+  0014d	48 85 c0	 test	 rax, rax
+  00150	48 0f 48 d8	 cmovs	 rbx, rax
+$LN11@UefiMain:
 
-; 103  :                 SystemTable->ConOut,
-; 104  :                 L"WinOS-AltEFI: OWNED TRANSITION STACK REACHED\r\n");
-; 105  :         }
-; 106  :     }
-; 107  : 
-; 108  :     return status;
+; 144  :             status = release_status;
+; 145  :     }
+; 146  : 
+; 147  :     /* Firmware console I/O stays on the original firmware stack. */
+; 148  :     if (SystemTable->ConOut != NULL &&
 
-  00101	41 ff d0	 call	 r8
-  00104	eb 80		 jmp	 SHORT $LN7@UefiMain
+  00154	48 8b 4f 40	 mov	 rcx, QWORD PTR [rdi+64]
+  00158	48 85 c9	 test	 rcx, rcx
+  0015b	0f 84 61 ff ff
+	ff		 je	 $LN7@UefiMain
+  00161	48 8b 41 08	 mov	 rax, QWORD PTR [rcx+8]
+  00165	48 85 c0	 test	 rax, rax
+  00168	0f 84 54 ff ff
+	ff		 je	 $LN7@UefiMain
+
+; 149  :         SystemTable->ConOut->OutputString != NULL) {
+; 150  :         if (EFI_ERROR(status)) {
+; 151  :             SystemTable->ConOut->OutputString(
+
+  0016e	48 8d 15 00 00
+	00 00		 lea	 rdx, OFFSET FLAT:??_C@_1GA@JBDJIIPH@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@
+  00175	48 85 db	 test	 rbx, rbx
+  00178	78 07		 js	 SHORT $LN16@UefiMain
+
+; 152  :                 SystemTable->ConOut,
+; 153  :                 L"WinOS-AltEFI: KERNEL DISCOVERY/PE LOAD FAILED\r\n");
+; 154  :         } else {
+; 155  :             SystemTable->ConOut->OutputString(
+
+  0017a	48 8d 15 00 00
+	00 00		 lea	 rdx, OFFSET FLAT:??_C@_1GC@NMOKEKGP@?$AAW?$AAi?$AAn?$AAO?$AAS?$AA?9?$AAA?$AAl?$AAt?$AAE?$AAF?$AAI?$AA?3?$AA?5?$AAK?$AAE@
+$LN16@UefiMain:
+
+; 156  :                 SystemTable->ConOut,
+; 157  :                 L"WinOS-AltEFI: KERNEL PE LOADED; IMAGE RETAINED\r\n");
+; 158  :         }
+; 159  :     }
+; 160  : 
+; 161  :     return status;
+
+  00181	ff d0		 call	 rax
+  00183	e9 3a ff ff ff	 jmp	 $LN7@UefiMain
 $LN3@UefiMain:
 
-; 54   :         return EFI_INVALID_PARAMETER;
+; 92   :         ImageHandle == NULL)
+; 93   :         return EFI_INVALID_PARAMETER;
 
-  00106	48 b8 02 00 00
+  00188	48 b8 02 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775806 ; 8000000000000002H
 $LN1@UefiMain:
 
-; 109  : }
+; 162  : }
 
-  00110	48 8b 5c 24 30	 mov	 rbx, QWORD PTR [rsp+48]
-  00115	48 8b 74 24 38	 mov	 rsi, QWORD PTR [rsp+56]
-  0011a	48 83 c4 20	 add	 rsp, 32			; 00000020H
-  0011e	5f		 pop	 rdi
-  0011f	c3		 ret	 0
+  00192	48 8b 5c 24 30	 mov	 rbx, QWORD PTR [rsp+48]
+  00197	48 83 c4 20	 add	 rsp, 32			; 00000020H
+  0019b	5f		 pop	 rdi
+  0019c	c3		 ret	 0
 UefiMain ENDP
 _TEXT	ENDS
 END

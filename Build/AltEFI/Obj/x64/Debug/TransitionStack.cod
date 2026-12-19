@@ -10,7 +10,7 @@ PUBLIC	WinOSAltValidateTransitionStack
 PUBLIC	WinOSAltReleaseTransitionStack
 pdata	SEGMENT
 $pdata$WinOSAltAllocateTransitionStack DD imagerel $LN14
-	DD	imagerel $LN14+665
+	DD	imagerel $LN14+662
 	DD	imagerel $unwind$WinOSAltAllocateTransitionStack
 $pdata$WinOSAltValidateTransitionStack DD imagerel $LN9
 	DD	imagerel $LN9+413
@@ -78,7 +78,7 @@ $LN14:
 
   0001b	48 b8 02 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775806 ; 8000000000000002H
-  00025	e9 6a 02 00 00	 jmp	 $LN1@WinOSAltAl
+  00025	e9 67 02 00 00	 jmp	 $LN1@WinOSAltAl
 $LN2@WinOSAltAl:
 
 ; 47   : 
@@ -115,7 +115,7 @@ $LN4@WinOSAltAl:
 
   0006a	48 b8 02 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775806 ; 8000000000000002H
-  00074	e9 1b 02 00 00	 jmp	 $LN1@WinOSAltAl
+  00074	e9 18 02 00 00	 jmp	 $LN1@WinOSAltAl
 $LN3@WinOSAltAl:
 
 ; 56   :     }
@@ -137,271 +137,271 @@ $LN6@WinOSAltAl:
 
   0008a	48 b8 09 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775799 ; 8000000000000009H
-  00094	e9 fb 01 00 00	 jmp	 $LN1@WinOSAltAl
+  00094	e9 f8 01 00 00	 jmp	 $LN1@WinOSAltAl
 $LN5@WinOSAltAl:
 
 ; 63   :     }
 ; 64   : 
 ; 65   :     /*
-; 66   :      * AllocateMaxAddress constrains the complete contiguous extent.
-; 67   :      * UEFI's AllocateMaxAddress input bounds the allocation base. Subtract
-; 68   :      * the full extent so every page remains below the exclusive limit.
-; 69   :      */
-; 70   :     allocation_base = effective_limit - WINOS_ALT_STACK_ALLOCATION_SIZE;
+; 66   :      * UEFI AllocateMaxAddress takes an inclusive upper bound for the
+; 67   :      * complete allocated range, not a maximum allocation base. Because
+; 68   :      * effective_limit is exclusive, pass effective_limit - 1. The returned
+; 69   :      * base and complete extent are independently checked below.
+; 70   :      */
+; 71   :     allocation_base = effective_limit - 1ULL;
 
   00099	48 8b 44 24 30	 mov	 rax, QWORD PTR effective_limit$[rsp]
-  0009e	48 2d 00 20 04
-	00		 sub	 rax, 270336		; 00042000H
-  000a4	48 89 44 24 20	 mov	 QWORD PTR allocation_base$[rsp], rax
+  0009e	48 ff c8	 dec	 rax
+  000a1	48 89 44 24 20	 mov	 QWORD PTR allocation_base$[rsp], rax
 
-; 71   :     status = BootServices->AllocatePages(
+; 72   :     status = BootServices->AllocatePages(
 
-  000a9	4c 8d 4c 24 20	 lea	 r9, QWORD PTR allocation_base$[rsp]
-  000ae	41 b8 42 00 00
+  000a6	4c 8d 4c 24 20	 lea	 r9, QWORD PTR allocation_base$[rsp]
+  000ab	41 b8 42 00 00
 	00		 mov	 r8d, 66			; 00000042H
-  000b4	ba 02 00 00 00	 mov	 edx, 2
-  000b9	b9 01 00 00 00	 mov	 ecx, 1
-  000be	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
-  000c3	ff 50 28	 call	 QWORD PTR [rax+40]
-  000c6	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
+  000b1	ba 02 00 00 00	 mov	 edx, 2
+  000b6	b9 01 00 00 00	 mov	 ecx, 1
+  000bb	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
+  000c0	ff 50 28	 call	 QWORD PTR [rax+40]
+  000c3	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
 
-; 72   :         AllocateMaxAddress,
-; 73   :         EfiLoaderData,
-; 74   :         (UINTN)WINOS_ALT_STACK_TOTAL_PAGES,
-; 75   :         &allocation_base);
-; 76   : 
-; 77   :     if (EFI_ERROR(status))
+; 73   :         AllocateMaxAddress,
+; 74   :         EfiLoaderData,
+; 75   :         (UINTN)WINOS_ALT_STACK_TOTAL_PAGES,
+; 76   :         &allocation_base);
+; 77   : 
+; 78   :     if (EFI_ERROR(status))
 
-  000cb	48 83 7c 24 28
+  000c8	48 83 7c 24 28
 	00		 cmp	 QWORD PTR status$[rsp], 0
-  000d1	7d 0a		 jge	 SHORT $LN7@WinOSAltAl
+  000ce	7d 0a		 jge	 SHORT $LN7@WinOSAltAl
 
-; 78   :         return status;
+; 79   :         return status;
 
-  000d3	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
-  000d8	e9 b7 01 00 00	 jmp	 $LN1@WinOSAltAl
+  000d0	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
+  000d5	e9 b7 01 00 00	 jmp	 $LN1@WinOSAltAl
 $LN7@WinOSAltAl:
 
-; 79   : 
-; 80   :     if ((allocation_base & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-; 81   :         allocation_base >= effective_limit ||
+; 80   : 
+; 81   :     if ((allocation_base & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
+; 82   :         allocation_base >= effective_limit ||
 
-  000dd	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
-  000e2	48 25 ff 0f 00
+  000da	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
+  000df	48 25 ff 0f 00
 	00		 and	 rax, 4095		; 00000fffH
-  000e8	48 85 c0	 test	 rax, rax
-  000eb	75 24		 jne	 SHORT $LN9@WinOSAltAl
-  000ed	48 8b 44 24 30	 mov	 rax, QWORD PTR effective_limit$[rsp]
-  000f2	48 39 44 24 20	 cmp	 QWORD PTR allocation_base$[rsp], rax
-  000f7	73 18		 jae	 SHORT $LN9@WinOSAltAl
-  000f9	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
-  000fe	48 8b 4c 24 30	 mov	 rcx, QWORD PTR effective_limit$[rsp]
-  00103	48 2b c8	 sub	 rcx, rax
-  00106	48 8b c1	 mov	 rax, rcx
-  00109	48 3d 00 20 04
+  000e5	48 85 c0	 test	 rax, rax
+  000e8	75 24		 jne	 SHORT $LN9@WinOSAltAl
+  000ea	48 8b 44 24 30	 mov	 rax, QWORD PTR effective_limit$[rsp]
+  000ef	48 39 44 24 20	 cmp	 QWORD PTR allocation_base$[rsp], rax
+  000f4	73 18		 jae	 SHORT $LN9@WinOSAltAl
+  000f6	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
+  000fb	48 8b 4c 24 30	 mov	 rcx, QWORD PTR effective_limit$[rsp]
+  00100	48 2b c8	 sub	 rcx, rax
+  00103	48 8b c1	 mov	 rax, rcx
+  00106	48 3d 00 20 04
 	00		 cmp	 rax, 270336		; 00042000H
-  0010f	73 69		 jae	 SHORT $LN8@WinOSAltAl
+  0010c	73 69		 jae	 SHORT $LN8@WinOSAltAl
 $LN9@WinOSAltAl:
 
-; 82   :         WINOS_ALT_STACK_ALLOCATION_SIZE > effective_limit - allocation_base) {
-; 83   :         status = BootServices->FreePages(
+; 83   :         WINOS_ALT_STACK_ALLOCATION_SIZE > effective_limit - allocation_base) {
+; 84   :         status = BootServices->FreePages(
 
-  00111	ba 42 00 00 00	 mov	 edx, 66			; 00000042H
-  00116	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  0011b	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
-  00120	ff 50 30	 call	 QWORD PTR [rax+48]
-  00123	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
+  0010e	ba 42 00 00 00	 mov	 edx, 66			; 00000042H
+  00113	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  00118	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
+  0011d	ff 50 30	 call	 QWORD PTR [rax+48]
+  00120	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
 
-; 84   :             allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
-; 85   :         if (EFI_ERROR(status)) {
+; 85   :             allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+; 86   :         if (EFI_ERROR(status)) {
 
-  00128	48 83 7c 24 28
+  00125	48 83 7c 24 28
 	00		 cmp	 QWORD PTR status$[rsp], 0
-  0012e	7d 3b		 jge	 SHORT $LN10@WinOSAltAl
+  0012b	7d 3b		 jge	 SHORT $LN10@WinOSAltAl
 
-; 86   :             /* Keep the exact firmware-returned ownership for explicit cleanup. */
-; 87   :             Stack->AllocationBase = allocation_base;
+; 87   :             /* Keep the exact firmware-returned ownership for explicit cleanup. */
+; 88   :             Stack->AllocationBase = allocation_base;
 
-  00130	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00135	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  0013a	48 89 08	 mov	 QWORD PTR [rax], rcx
+  0012d	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00132	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  00137	48 89 08	 mov	 QWORD PTR [rax], rcx
 
-; 88   :             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
+; 89   :             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
 
-  0013d	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00142	48 c7 40 08 42
+  0013a	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0013f	48 c7 40 08 42
 	00 00 00	 mov	 QWORD PTR [rax+8], 66	; 00000042H
 
-; 89   :             Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
+; 90   :             Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
 
-  0014a	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  0014f	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
-  00154	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
+  00147	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0014c	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
+  00151	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
 
-; 90   :             Stack->AllocationOwned = TRUE;
+; 91   :             Stack->AllocationOwned = TRUE;
 
-  00158	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  0015d	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
+  00155	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0015a	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
 
-; 91   :             return status;
+; 92   :             return status;
 
-  00161	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
-  00166	e9 29 01 00 00	 jmp	 $LN1@WinOSAltAl
+  0015e	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
+  00163	e9 29 01 00 00	 jmp	 $LN1@WinOSAltAl
 $LN10@WinOSAltAl:
 
-; 92   :         }
-; 93   :         return EFI_COMPROMISED_DATA;
+; 93   :         }
+; 94   :         return EFI_COMPROMISED_DATA;
 
-  0016b	48 b8 21 00 00
+  00168	48 b8 21 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775775 ; 8000000000000021H
-  00175	e9 1a 01 00 00	 jmp	 $LN1@WinOSAltAl
+  00172	e9 1a 01 00 00	 jmp	 $LN1@WinOSAltAl
 $LN8@WinOSAltAl:
 
-; 94   :     }
-; 95   : 
-; 96   :     Stack->AllocationBase = allocation_base;
+; 95   :     }
+; 96   : 
+; 97   :     Stack->AllocationBase = allocation_base;
 
-  0017a	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  0017f	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  00184	48 89 08	 mov	 QWORD PTR [rax], rcx
+  00177	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0017c	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  00181	48 89 08	 mov	 QWORD PTR [rax], rcx
 
-; 97   :     Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
+; 98   :     Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
 
-  00187	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  0018c	48 c7 40 08 42
+  00184	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00189	48 c7 40 08 42
 	00 00 00	 mov	 QWORD PTR [rax+8], 66	; 00000042H
 
-; 98   :     Stack->LowerGuardPhysicalBase = allocation_base;
+; 99   :     Stack->LowerGuardPhysicalBase = allocation_base;
 
-  00194	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00199	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  0019e	48 89 48 28	 mov	 QWORD PTR [rax+40], rcx
+  00191	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00196	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  0019b	48 89 48 28	 mov	 QWORD PTR [rax+40], rcx
 
-; 99   :     Stack->UsablePhysicalBase = allocation_base + WINOS_ALT_STACK_PAGE_SIZE;
+; 100  :     Stack->UsablePhysicalBase = allocation_base + WINOS_ALT_STACK_PAGE_SIZE;
 
-  001a2	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
-  001a7	48 05 00 10 00
+  0019f	48 8b 44 24 20	 mov	 rax, QWORD PTR allocation_base$[rsp]
+  001a4	48 05 00 10 00
 	00		 add	 rax, 4096		; 00001000H
-  001ad	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  001b2	48 89 41 10	 mov	 QWORD PTR [rcx+16], rax
+  001aa	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  001af	48 89 41 10	 mov	 QWORD PTR [rcx+16], rax
 
-; 100  :     Stack->UsableSize = WINOS_ALT_STACK_USABLE_SIZE;
+; 101  :     Stack->UsableSize = WINOS_ALT_STACK_USABLE_SIZE;
 
-  001b6	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  001bb	48 c7 40 18 00
+  001b3	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  001b8	48 c7 40 18 00
 	00 04 00	 mov	 QWORD PTR [rax+24], 262144 ; 00040000H
 
-; 101  :     Stack->UsableTop = Stack->UsablePhysicalBase + Stack->UsableSize;
+; 102  :     Stack->UsableTop = Stack->UsablePhysicalBase + Stack->UsableSize;
 
-  001c3	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  001c8	48 8b 40 10	 mov	 rax, QWORD PTR [rax+16]
-  001cc	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  001d1	48 03 41 18	 add	 rax, QWORD PTR [rcx+24]
-  001d5	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  001da	48 89 41 20	 mov	 QWORD PTR [rcx+32], rax
+  001c0	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  001c5	48 8b 40 10	 mov	 rax, QWORD PTR [rax+16]
+  001c9	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  001ce	48 03 41 18	 add	 rax, QWORD PTR [rcx+24]
+  001d2	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  001d7	48 89 41 20	 mov	 QWORD PTR [rcx+32], rax
 
-; 102  :     Stack->UpperGuardPhysicalBase = Stack->UsableTop;
+; 103  :     Stack->UpperGuardPhysicalBase = Stack->UsableTop;
 
-  001de	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  001e3	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  001e8	48 8b 49 20	 mov	 rcx, QWORD PTR [rcx+32]
-  001ec	48 89 48 30	 mov	 QWORD PTR [rax+48], rcx
+  001db	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  001e0	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  001e5	48 8b 49 20	 mov	 rcx, QWORD PTR [rcx+32]
+  001e9	48 89 48 30	 mov	 QWORD PTR [rax+48], rcx
 
-; 103  :     Stack->OldFirmwareStackPointer = 0;
+; 104  :     Stack->OldFirmwareStackPointer = 0;
 
-  001f0	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  001f5	48 c7 40 38 00
+  001ed	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  001f2	48 c7 40 38 00
 	00 00 00	 mov	 QWORD PTR [rax+56], 0
 
-; 104  :     Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
+; 105  :     Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
 
-  001fd	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00202	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
-  00207	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
+  001fa	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  001ff	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
+  00204	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
 
-; 105  :     Stack->AllocationOwned = TRUE;
+; 106  :     Stack->AllocationOwned = TRUE;
 
-  0020b	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00210	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
+  00208	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0020d	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
 
-; 106  : 
-; 107  :     if (!WinOSAltValidateTransitionStack(Stack)) {
+; 107  : 
+; 108  :     if (!WinOSAltValidateTransitionStack(Stack)) {
 
-  00214	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  00219	e8 00 00 00 00	 call	 WinOSAltValidateTransitionStack
-  0021e	0f b6 c0	 movzx	 eax, al
-  00221	85 c0		 test	 eax, eax
-  00223	75 6d		 jne	 SHORT $LN11@WinOSAltAl
+  00211	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  00216	e8 00 00 00 00	 call	 WinOSAltValidateTransitionStack
+  0021b	0f b6 c0	 movzx	 eax, al
+  0021e	85 c0		 test	 eax, eax
+  00220	75 6d		 jne	 SHORT $LN11@WinOSAltAl
 
-; 108  :         status = BootServices->FreePages(
+; 109  :         status = BootServices->FreePages(
 
-  00225	ba 42 00 00 00	 mov	 edx, 66			; 00000042H
-  0022a	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  0022f	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
-  00234	ff 50 30	 call	 QWORD PTR [rax+48]
-  00237	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
+  00222	ba 42 00 00 00	 mov	 edx, 66			; 00000042H
+  00227	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  0022c	48 8b 44 24 50	 mov	 rax, QWORD PTR BootServices$[rsp]
+  00231	ff 50 30	 call	 QWORD PTR [rax+48]
+  00234	48 89 44 24 28	 mov	 QWORD PTR status$[rsp], rax
 
-; 109  :             allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
-; 110  :         if (EFI_ERROR(status)) {
+; 110  :             allocation_base, (UINTN)WINOS_ALT_STACK_TOTAL_PAGES);
+; 111  :         if (EFI_ERROR(status)) {
 
-  0023c	48 83 7c 24 28
+  00239	48 83 7c 24 28
 	00		 cmp	 QWORD PTR status$[rsp], 0
-  00242	7d 38		 jge	 SHORT $LN12@WinOSAltAl
+  0023f	7d 38		 jge	 SHORT $LN12@WinOSAltAl
 
-; 111  :             /* Preserve ownership even when post-allocation rollback fails. */
-; 112  :             Stack->AllocationBase = allocation_base;
+; 112  :             /* Preserve ownership even when post-allocation rollback fails. */
+; 113  :             Stack->AllocationBase = allocation_base;
 
-  00244	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00249	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
-  0024e	48 89 08	 mov	 QWORD PTR [rax], rcx
+  00241	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00246	48 8b 4c 24 20	 mov	 rcx, QWORD PTR allocation_base$[rsp]
+  0024b	48 89 08	 mov	 QWORD PTR [rax], rcx
 
-; 113  :             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
+; 114  :             Stack->AllocationPages = (UINTN)WINOS_ALT_STACK_TOTAL_PAGES;
 
-  00251	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00256	48 c7 40 08 42
+  0024e	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00253	48 c7 40 08 42
 	00 00 00	 mov	 QWORD PTR [rax+8], 66	; 00000042H
 
-; 114  :             Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
+; 115  :             Stack->PhysicalAddressLimitExclusive = PhysicalAddressLimitExclusive;
 
-  0025e	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00263	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
-  00268	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
+  0025b	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  00260	48 8b 4c 24 58	 mov	 rcx, QWORD PTR PhysicalAddressLimitExclusive$[rsp]
+  00265	48 89 48 40	 mov	 QWORD PTR [rax+64], rcx
 
-; 115  :             Stack->AllocationOwned = TRUE;
+; 116  :             Stack->AllocationOwned = TRUE;
 
-  0026c	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
-  00271	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
+  00269	48 8b 44 24 60	 mov	 rax, QWORD PTR Stack$[rsp]
+  0026e	c6 40 48 01	 mov	 BYTE PTR [rax+72], 1
 
-; 116  :             return status;
+; 117  :             return status;
 
-  00275	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
-  0027a	eb 18		 jmp	 SHORT $LN1@WinOSAltAl
+  00272	48 8b 44 24 28	 mov	 rax, QWORD PTR status$[rsp]
+  00277	eb 18		 jmp	 SHORT $LN1@WinOSAltAl
 $LN12@WinOSAltAl:
 
-; 117  :         }
-; 118  :         WinOSAltZeroStackDescriptor(Stack);
+; 118  :         }
+; 119  :         WinOSAltZeroStackDescriptor(Stack);
 
-  0027c	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
-  00281	e8 00 00 00 00	 call	 WinOSAltZeroStackDescriptor
+  00279	48 8b 4c 24 60	 mov	 rcx, QWORD PTR Stack$[rsp]
+  0027e	e8 00 00 00 00	 call	 WinOSAltZeroStackDescriptor
 
-; 119  :         return EFI_COMPROMISED_DATA;
+; 120  :         return EFI_COMPROMISED_DATA;
 
-  00286	48 b8 21 00 00
+  00283	48 b8 21 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775775 ; 8000000000000021H
-  00290	eb 02		 jmp	 SHORT $LN1@WinOSAltAl
+  0028d	eb 02		 jmp	 SHORT $LN1@WinOSAltAl
 $LN11@WinOSAltAl:
 
-; 120  :     }
-; 121  : 
-; 122  :     return EFI_SUCCESS;
+; 121  :     }
+; 122  : 
+; 123  :     return EFI_SUCCESS;
 
-  00292	33 c0		 xor	 eax, eax
+  0028f	33 c0		 xor	 eax, eax
 $LN1@WinOSAltAl:
 
-; 123  : }
+; 124  : }
 
-  00294	48 83 c4 48	 add	 rsp, 72			; 00000048H
-  00298	c3		 ret	 0
+  00291	48 83 c4 48	 add	 rsp, 72			; 00000048H
+  00295	c3		 ret	 0
 WinOSAltAllocateTransitionStack ENDP
 _TEXT	ENDS
 ; Function compile flags: /Odtp
@@ -413,28 +413,28 @@ allocation_end$ = 48
 Stack$ = 80
 WinOSAltValidateTransitionStack PROC
 
-; 127  : {
+; 128  : {
 
 $LN9:
   00000	48 89 4c 24 08	 mov	 QWORD PTR [rsp+8], rcx
   00005	48 83 ec 48	 sub	 rsp, 72			; 00000048H
 
-; 128  :     UINT64 allocation_end;
-; 129  :     UINT64 usable_end;
-; 130  :     UINT64 effective_limit;
-; 131  : 
-; 132  :     if (Stack == NULL ||
-; 133  :         !Stack->AllocationOwned ||
-; 134  :         Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES ||
-; 135  :         Stack->UsableSize != WINOS_ALT_STACK_USABLE_SIZE ||
-; 136  :         !WinOSAltGetEffectiveLimit(
-; 137  :             Stack->PhysicalAddressLimitExclusive, &effective_limit) ||
-; 138  :         (Stack->AllocationBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-; 139  :         (Stack->UsablePhysicalBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-; 140  :         (Stack->UsableTop & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
-; 141  :         Stack->AllocationBase > WINOS_ALT_UINT64_MAX -
-; 142  :             WINOS_ALT_STACK_ALLOCATION_SIZE ||
-; 143  :         Stack->AllocationBase >= effective_limit ||
+; 129  :     UINT64 allocation_end;
+; 130  :     UINT64 usable_end;
+; 131  :     UINT64 effective_limit;
+; 132  : 
+; 133  :     if (Stack == NULL ||
+; 134  :         !Stack->AllocationOwned ||
+; 135  :         Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES ||
+; 136  :         Stack->UsableSize != WINOS_ALT_STACK_USABLE_SIZE ||
+; 137  :         !WinOSAltGetEffectiveLimit(
+; 138  :             Stack->PhysicalAddressLimitExclusive, &effective_limit) ||
+; 139  :         (Stack->AllocationBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
+; 140  :         (Stack->UsablePhysicalBase & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
+; 141  :         (Stack->UsableTop & (WINOS_ALT_STACK_PAGE_SIZE - 1ULL)) != 0 ||
+; 142  :         Stack->AllocationBase > WINOS_ALT_UINT64_MAX -
+; 143  :             WINOS_ALT_STACK_ALLOCATION_SIZE ||
+; 144  :         Stack->AllocationBase >= effective_limit ||
 
   00009	48 83 7c 24 50
 	00		 cmp	 QWORD PTR Stack$[rsp], 0
@@ -497,17 +497,17 @@ $LN9:
   000d4	73 07		 jae	 SHORT $LN2@WinOSAltVa
 $LN3@WinOSAltVa:
 
-; 144  :         WINOS_ALT_STACK_ALLOCATION_SIZE >
-; 145  :             effective_limit - Stack->AllocationBase) {
-; 146  :         return FALSE;
+; 145  :         WINOS_ALT_STACK_ALLOCATION_SIZE >
+; 146  :             effective_limit - Stack->AllocationBase) {
+; 147  :         return FALSE;
 
   000d6	32 c0		 xor	 al, al
   000d8	e9 bb 00 00 00	 jmp	 $LN1@WinOSAltVa
 $LN2@WinOSAltVa:
 
-; 147  :     }
-; 148  : 
-; 149  :     allocation_end = Stack->AllocationBase +
+; 148  :     }
+; 149  : 
+; 150  :     allocation_end = Stack->AllocationBase +
 
   000dd	48 8b 44 24 50	 mov	 rax, QWORD PTR Stack$[rsp]
   000e2	48 8b 00	 mov	 rax, QWORD PTR [rax]
@@ -515,10 +515,10 @@ $LN2@WinOSAltVa:
 	00		 add	 rax, 270336		; 00042000H
   000eb	48 89 44 24 30	 mov	 QWORD PTR allocation_end$[rsp], rax
 
-; 150  :         WINOS_ALT_STACK_ALLOCATION_SIZE;
-; 151  :     if (Stack->LowerGuardPhysicalBase != Stack->AllocationBase ||
-; 152  :         Stack->UsablePhysicalBase !=
-; 153  :             Stack->AllocationBase + WINOS_ALT_STACK_PAGE_SIZE ||
+; 151  :         WINOS_ALT_STACK_ALLOCATION_SIZE;
+; 152  :     if (Stack->LowerGuardPhysicalBase != Stack->AllocationBase ||
+; 153  :         Stack->UsablePhysicalBase !=
+; 154  :             Stack->AllocationBase + WINOS_ALT_STACK_PAGE_SIZE ||
 
   000f0	48 8b 44 24 50	 mov	 rax, QWORD PTR Stack$[rsp]
   000f5	48 8b 4c 24 50	 mov	 rcx, QWORD PTR Stack$[rsp]
@@ -542,16 +542,16 @@ $LN2@WinOSAltVa:
   00138	76 04		 jbe	 SHORT $LN4@WinOSAltVa
 $LN5@WinOSAltVa:
 
-; 154  :         Stack->UsablePhysicalBase > WINOS_ALT_UINT64_MAX - Stack->UsableSize) {
-; 155  :         return FALSE;
+; 155  :         Stack->UsablePhysicalBase > WINOS_ALT_UINT64_MAX - Stack->UsableSize) {
+; 156  :         return FALSE;
 
   0013a	32 c0		 xor	 al, al
   0013c	eb 5a		 jmp	 SHORT $LN1@WinOSAltVa
 $LN4@WinOSAltVa:
 
-; 156  :     }
-; 157  : 
-; 158  :     usable_end = Stack->UsablePhysicalBase + Stack->UsableSize;
+; 157  :     }
+; 158  : 
+; 159  :     usable_end = Stack->UsablePhysicalBase + Stack->UsableSize;
 
   0013e	48 8b 44 24 50	 mov	 rax, QWORD PTR Stack$[rsp]
   00143	48 8b 40 10	 mov	 rax, QWORD PTR [rax+16]
@@ -559,9 +559,9 @@ $LN4@WinOSAltVa:
   0014c	48 03 41 18	 add	 rax, QWORD PTR [rcx+24]
   00150	48 89 44 24 20	 mov	 QWORD PTR usable_end$[rsp], rax
 
-; 159  :     if (Stack->UsableTop != usable_end ||
-; 160  :         Stack->UpperGuardPhysicalBase != usable_end ||
-; 161  :         usable_end > WINOS_ALT_UINT64_MAX - WINOS_ALT_STACK_PAGE_SIZE ||
+; 160  :     if (Stack->UsableTop != usable_end ||
+; 161  :         Stack->UpperGuardPhysicalBase != usable_end ||
+; 162  :         usable_end > WINOS_ALT_UINT64_MAX - WINOS_ALT_STACK_PAGE_SIZE ||
 
   00155	48 8b 44 24 50	 mov	 rax, QWORD PTR Stack$[rsp]
   0015a	48 8b 4c 24 20	 mov	 rcx, QWORD PTR usable_end$[rsp]
@@ -581,21 +581,21 @@ $LN4@WinOSAltVa:
   00190	74 04		 je	 SHORT $LN6@WinOSAltVa
 $LN7@WinOSAltVa:
 
-; 162  :         usable_end + WINOS_ALT_STACK_PAGE_SIZE != allocation_end) {
-; 163  :         return FALSE;
+; 163  :         usable_end + WINOS_ALT_STACK_PAGE_SIZE != allocation_end) {
+; 164  :         return FALSE;
 
   00192	32 c0		 xor	 al, al
   00194	eb 02		 jmp	 SHORT $LN1@WinOSAltVa
 $LN6@WinOSAltVa:
 
-; 164  :     }
-; 165  : 
-; 166  :     return TRUE;
+; 165  :     }
+; 166  : 
+; 167  :     return TRUE;
 
   00196	b0 01		 mov	 al, 1
 $LN1@WinOSAltVa:
 
-; 167  : }
+; 168  : }
 
   00198	48 83 c4 48	 add	 rsp, 72			; 00000048H
   0019c	c3		 ret	 0
@@ -609,17 +609,17 @@ BootServices$ = 64
 Stack$ = 72
 WinOSAltReleaseTransitionStack PROC
 
-; 172  : {
+; 173  : {
 
 $LN6:
   00000	48 89 54 24 10	 mov	 QWORD PTR [rsp+16], rdx
   00005	48 89 4c 24 08	 mov	 QWORD PTR [rsp+8], rcx
   0000a	48 83 ec 38	 sub	 rsp, 56			; 00000038H
 
-; 173  :     EFI_STATUS status;
-; 174  : 
-; 175  :     if (BootServices == NULL || BootServices->FreePages == NULL ||
-; 176  :         Stack == NULL || !Stack->AllocationOwned ||
+; 174  :     EFI_STATUS status;
+; 175  : 
+; 176  :     if (BootServices == NULL || BootServices->FreePages == NULL ||
+; 177  :         Stack == NULL || !Stack->AllocationOwned ||
 
   0000e	48 83 7c 24 40
 	00		 cmp	 QWORD PTR BootServices$[rsp], 0
@@ -639,17 +639,17 @@ $LN6:
   00041	74 0c		 je	 SHORT $LN2@WinOSAltRe
 $LN3@WinOSAltRe:
 
-; 177  :         Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES) {
-; 178  :         return EFI_INVALID_PARAMETER;
+; 178  :         Stack->AllocationPages != (UINTN)WINOS_ALT_STACK_TOTAL_PAGES) {
+; 179  :         return EFI_INVALID_PARAMETER;
 
   00043	48 b8 02 00 00
 	00 00 00 00 80	 mov	 rax, -9223372036854775806 ; 8000000000000002H
   0004d	eb 36		 jmp	 SHORT $LN1@WinOSAltRe
 $LN2@WinOSAltRe:
 
-; 179  :     }
-; 180  : 
-; 181  :     status = BootServices->FreePages(
+; 180  :     }
+; 181  : 
+; 182  :     status = BootServices->FreePages(
 
   0004f	48 8b 44 24 48	 mov	 rax, QWORD PTR Stack$[rsp]
   00054	48 8b 50 08	 mov	 rdx, QWORD PTR [rax+8]
@@ -659,27 +659,27 @@ $LN2@WinOSAltRe:
   00065	ff 50 30	 call	 QWORD PTR [rax+48]
   00068	48 89 44 24 20	 mov	 QWORD PTR status$[rsp], rax
 
-; 182  :         Stack->AllocationBase, Stack->AllocationPages);
-; 183  :     if (!EFI_ERROR(status))
+; 183  :         Stack->AllocationBase, Stack->AllocationPages);
+; 184  :     if (!EFI_ERROR(status))
 
   0006d	48 83 7c 24 20
 	00		 cmp	 QWORD PTR status$[rsp], 0
   00073	7c 0b		 jl	 SHORT $LN4@WinOSAltRe
 
-; 184  :         WinOSAltZeroStackDescriptor(Stack);
+; 185  :         WinOSAltZeroStackDescriptor(Stack);
 
   00075	48 8b 4c 24 48	 mov	 rcx, QWORD PTR Stack$[rsp]
   0007a	e8 00 00 00 00	 call	 WinOSAltZeroStackDescriptor
   0007f	90		 npad	 1
 $LN4@WinOSAltRe:
 
-; 185  : 
-; 186  :     return status;
+; 186  : 
+; 187  :     return status;
 
   00080	48 8b 44 24 20	 mov	 rax, QWORD PTR status$[rsp]
 $LN1@WinOSAltRe:
 
-; 187  : }
+; 188  : }
 
   00085	48 83 c4 38	 add	 rsp, 56			; 00000038H
   00089	c3		 ret	 0
