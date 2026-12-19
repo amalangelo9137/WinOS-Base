@@ -16,6 +16,7 @@
 #include "ExternalTableStoreUefi.h"
 #include "PageTableBuilder.h"
 #include "PageTableVerifier.h"
+#include "FinalMemoryMap.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -48,6 +49,8 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
     UINTN InitialDescriptorSize;
     UINT32 InitialDescriptorVersion;
     WINOS_ALT_MEMORY_MAP_SIZING MemoryMapSizing;
+    EFI_PHYSICAL_ADDRESS ProducerImageBase;
+    UINTN ProducerImagePages;
 } WINOS_ALT_KERNEL_LOAD_CONTEXT;
 
 /* These records must outlive UefiMain's firmware-stack frame. */
@@ -58,6 +61,11 @@ static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gExternalTableAllocation;
 static WINOS_ALT_X64_EXTERNAL_TABLE_PAGE gExternalTableInventory[WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY];
 static UINT8 gPageTableOwnershipBitmap[(WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY + 7U) / 8U];
+static WINOS_ALT_BOOTSTRAP_ROOT_PAGE gPageTableRoot;
+static WINOS_ALT_X64_EXTERNAL_TABLE_STORE gPageTableExternalStore;
+static WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST gPageTableBuildRequest;
+static WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT gPageTableBuildResult;
+static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[2];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
 
@@ -317,6 +325,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     if (producer_image == NULL || producer_image->ImageBase == NULL ||
         producer_image->ImageSize == 0 ||
         producer_image->ImageSize > (UINT64)(~(UINTN)0))
+        return EFI_COMPROMISED_DATA;
+    load->ProducerImageBase = (EFI_PHYSICAL_ADDRESS)(UINTN)producer_image->ImageBase;
+    load->ProducerImagePages = (UINTN)((producer_image->ImageSize + WINOS_ALT_X64_PAGE_SIZE - 1ULL) / WINOS_ALT_X64_PAGE_SIZE);
+    if (load->ProducerImagePages == 0 ||
+        load->ProducerImagePages > (UINTN)(~(UINTN)0) / (UINTN)WINOS_ALT_X64_PAGE_SIZE)
         return EFI_COMPROMISED_DATA;
 
     {
