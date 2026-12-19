@@ -314,7 +314,7 @@ EFI_STATUS EFIAPI UefiMain(
                 SystemTable->ConOut,
                 (CHAR16*)gFailureStage);
             SystemTable->ConOut->OutputString(
-                SystemTable->ConOut, L"\\r\\n");
+                SystemTable->ConOut, L"\r\n");
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
