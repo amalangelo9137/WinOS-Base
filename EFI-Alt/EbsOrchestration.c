@@ -127,7 +127,8 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
     WinOSAltEbsStateInitialize(&Result->State);
 
     if (Operations == NULL || Operations->GetMemoryMap == NULL ||
-        Operations->ExitBootServices == NULL || MapBuffer == NULL ||
+        Operations->ExitBootServices == NULL ||
+        Operations->ValidateSnapshot == NULL || MapBuffer == NULL ||
         Arena == NULL || ExternalStore == NULL || MaxExitAttempts == 0 ||
         !MapBuffer->Active.Owned ||
         MapBuffer->Active.ExitBootServicesAttempted ||
@@ -202,6 +203,20 @@ EFI_STATUS EFIAPI WinOSAltRunEbsOrchestration(
         status = WinOSAltValidateMapBufferReservation(
             map, map_size, descriptor_size, &MapBuffer->Active,
             Arena, ExternalStore);
+        if (EFI_ERROR(status)) {
+            (void)WinOSAltEbsFail(&Result->State);
+            return status;
+        }
+
+        
+        /*
+         * Validate every producer-owned range and the built hierarchy against
+         * this exact snapshot. This callback must not call firmware, allocate,
+         * free, or log.
+         */
+        status = Operations->ValidateSnapshot(
+            Operations->ValidationContext,
+            map, map_size, descriptor_size, descriptor_version);
         if (EFI_ERROR(status)) {
             (void)WinOSAltEbsFail(&Result->State);
             return status;
