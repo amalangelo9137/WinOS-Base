@@ -18,6 +18,9 @@
     <ClCompile Include="KernelFile.c" />
     <ClCompile Include="PeImage.c" />
     <ClCompile Include="X64PageTables.c" />
+    <ClCompile Include="MapBufferPreparation.c" />
+    <ClCompile Include="MapBufferUefi.c" />
+    <ClCompile Include="MemoryMapSizing.c" />
     <ClCompile Include="PeLoader.c" />
   </ItemGroup>
   <ItemGroup>
@@ -32,6 +35,9 @@
     <ClInclude Include="PeLoader.h" />
     <ClInclude Include="TransitionStack.h" />
     <ClInclude Include="KernelFile.h" />
+    <ClInclude Include="MapBufferPreparation.h" />
+    <ClInclude Include="MapBufferUefi.h" />
+    <ClInclude Include="MemoryMapSizing.h" />
     <ClInclude Include="PeImage.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
