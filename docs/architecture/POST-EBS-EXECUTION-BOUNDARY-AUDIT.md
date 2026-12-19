@@ -1,6 +1,6 @@
 # Post-EBS Execution Boundary Audit
 
-**Status:** Updated source audit — handoff prerequisites present in the current EFI-Alt source; one-way kernel-entry implementation remains pending.
+**Status:** One-way kernel-entry source implementation added; owner build and QEMU end-to-end validation pending.
 **Baseline:** `main` at the 11F-3L-6 protocol-v3 consistency validator integration.
 **Scope:** Current EFI-Alt mapping construction, populated protocol-v3 handoff, exact EBS snapshot validation, and the existing x86-64 kernel entry contract.
 
@@ -8,7 +8,7 @@
 
 The live producer path acquires a fresh memory-map snapshot, validates it, and passes that exact snapshot through protocol-v3 population and independent consistency validation before the EBS attempt. The orchestration loop repeats the same process after a stale map key. It freezes the preallocated map buffer and uses only the permitted GetMemoryMap/ExitBootServices retry sequence after the attempt latch.
 
-After EBS success, current code emits direct QEMU debugcon markers and halts on the owned transition stack. It does not call Boot Services, Runtime Services, UEFI ConOut, allocate, or free. This is the boundary to replace with the one-way kernel entry call.
+After EBS success, current code emits direct QEMU debugcon markers and calls the loaded kernel PE entry point from the owned transition stack. It does not call Boot Services, Runtime Services, UEFI ConOut, allocate, or free. If the kernel entry unexpectedly returns, EFI-Alt emits a terminal diagnostic and halts.
 
 ## 2. Current mapping inventory — source audit
 
@@ -47,21 +47,40 @@ The kernel PE entrypoint is `KernelMain`, not `KernelStartV2`. Its Microsoft x64
 
 `KernelMain` forwards these four values without dereferencing boot-info. `KernelStartV2` validates scalar values and supported CPU paging state, disables interrupts, installs the producer root in CR3, validates the recursive root and required identity mappings/permissions, and only then enters the dedicated kernel stack and `KernelMainV2`.
 
-EFI-Alt must therefore call the loaded kernel PE's configured `AddressOfEntryPoint` using a normal Microsoft x64 call. The producer must not perform a separate CR3 switch. The call must preserve the transition stack until `KernelStartV2` has safely switched to the dedicated kernel stack. The four arguments must come from producer-owned validated records, not by dereferencing untrusted boot-info after EBS.
+EFI-Alt now calls the loaded kernel PE's configured `AddressOfEntryPoint` using a typed `EFIAPI` function pointer, which uses the Microsoft x64 ABI on x64. The call passes the four values from producer-owned validated records. `WinOSAltValidateKernelEntryEnvelope` now preflights the loaded entry address, selected identity root, boot-info page, dedicated-stack allocation shape/top, and recursive index before the final no-grow snapshot. The producer does not perform a separate CR3 switch. The call remains on the mapped transition stack until `KernelStartV2` validates the handoff and switches to the dedicated kernel stack.
 
-## 5. Remaining implementation
+## 5. Implemented transfer and remaining validation
 
-The next bounded change is the one-way post-EBS transfer:
+The current EFI-Alt/main.c now:
 
-1. Retain the validated kernel entry address and producer-owned argument values through the EBS boundary.
-2. On successful EBS only, call the kernel PE `AddressOfEntryPoint` with RCX/RDX/R8/R9 as specified.
-3. Ensure the call site satisfies Microsoft x64 shadow-space and stack-alignment requirements. A typed Microsoft x64 function pointer or a dedicated assembly trampoline may be used; do not invent a second ABI.
-4. Do not return to firmware cleanup, console, or Boot Services paths. If the kernel entry unexpectedly returns, halt using a local CPU-only terminal path.
-5. Keep a QEMU-only direct debugcon marker immediately before transfer, and add a distinct marker at kernel entry for diagnosis.
-6. Do not count reaching `KernelMain` as acceptance. Require the existing kernel boot-preflight, PMM/VMM, memory-permission, framebuffer, and six-pixel completion markers.
+1. Declares a typed EFIAPI kernel-entry function pointer with the four private ABI arguments.
+2. Validates the loaded entry address is within the loaded kernel image.
+3. Validates the selected producer root is nonzero, page-aligned, and identity-addressed.
+4. Validates the boot-info page is nonzero and page-aligned.
+5. Validates the dedicated kernel stack has the exact 66-page allocation shape and derives its exclusive top immediately below the upper guard page.
+6. Validates the stack top is 16-byte aligned and the recursive slot is in range.
+7. On successful EBS only, calls the loaded PE AddressOfEntryPoint with RCX=boot-info, RDX=producer root, R8=dedicated stack top, and R9=recursive index 509.
+8. Emits WINOS_ALT_KERNEL_TRANSFER: BEGIN immediately before the call. If the non-returning kernel entry unexpectedly returns, emits WINOS_ALT_KERNEL_RETURNED_UNEXPECTEDLY and halts.
 
-No standalone EFI-Alt CR3 write is authorized: CR3 activation belongs to the existing `KernelStartV2` implementation.
+A separate assembly trampoline is not required: the typed Microsoft x64 function-pointer call provides the ABI's shadow space and call-site alignment. The existing transition-stack assembly keeps the C continuation on the retained stack; no old firmware stack is restored after EBS.
 
+**Not yet demonstrated:** local Debug/Release build success for this change, actual execution of the kernel PE entry, kernel CR3 activation, mapping verification, dedicated-stack switch, or end-to-end startup completion.
+
+### Owner validation gate
+
+Run:
+
+```bat
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+
+The QEMU debugcon log must show the existing EBS markers followed by WINOS_ALT_KERNEL_TRANSFER: BEGIN, then kernel markers. A successful acceptance run must reach the existing boot/VMM verification, PMM/VMM initialization, memory-permission audit, framebuffer/graphics initialization, and final six-pixel completion marker. Reaching KM:ENTRY alone is not sufficient.
+
+If it fails, capture the complete log from WINOS_ALT_EBS_SUCCESS onward. Do not run on physical hardware.
+
+No standalone EFI-Alt CR3 write is authorized: CR3 activation belongs to the existing KernelStartV2 implementation.
 ## 6. Explicit non-claims
 
 This audit does not claim that EFI-Alt has called the kernel, that the kernel has consumed the handoff, or that end-to-end QEMU acceptance has passed. It does not authorize protocol-v4 activation, change the v3 ABI, modify the original EFI producer, or change PMM reclamation policy.
