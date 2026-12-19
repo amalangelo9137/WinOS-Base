@@ -1540,6 +1540,6 @@ Build-AltEFI.cmd Debug
 Build-AltEFI.cmd Release
 Run-AltEFI-QEMU.cmd
 ```
-The validation harness must pass in both configurations. Confirm the default EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log still contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+The validation harness must pass in both configurations. Confirm the default EFI SHA-256 remains unchanged and the disposable QEMU/OVMF log contains both `WINOS_ALT_V3_HANDOFF_POPULATED: PROTOCOL_V3_READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
 
 **Next:** after owner validation, review the populated v3 handoff in QEMU and close 11F-3L-5. Framebuffer availability/mapping and the separately gated CR3/kernel-entry transition remain outstanding.
