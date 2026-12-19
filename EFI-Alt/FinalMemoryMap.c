@@ -92,7 +92,7 @@ EFI_STATUS EFIAPI WinOSAltValidateFinalMemoryMapOwnedRanges(
 
             if (descriptor->PhysicalStart > range->PhysicalBase ||
                 descriptor_end < range_end ||
-                descriptor->Type != range->ExpectedType)
+                (UINT32)descriptor->Type != (UINT32)range->ExpectedType)
                 return EFI_COMPROMISED_DATA;
 
             ++containing_count;
