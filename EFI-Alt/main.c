@@ -71,6 +71,7 @@ static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_HANDOFF_RESOURCES gHandoffResources;
 static WINOS_ALT_GOP_SNAPSHOT gFramebufferSnapshot;
+static WINOS_ALT_GCD_MMIO_SNAPSHOT gFramebufferGcdSnapshot;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 #define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
 #define WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES 64ULL
@@ -228,37 +229,36 @@ static VOID WinOSAltWriteDebugHex(const CHAR8* Label, UINT64 Value)
     buffer[16] = 0;
     WinOSAltWriteDebugCon(buffer);
 }
-static VOID WinOSAltDumpFramebufferGcdDescriptors(
+static EFI_STATUS WinOSAltCaptureFramebufferGcdSnapshot(
     EFI_BOOT_SERVICES* BootServices)
 {
     EFI_DXE_SERVICES* dxe_services = NULL;
     EFI_GCD_MEMORY_SPACE_DESCRIPTOR* descriptors = NULL;
     EFI_STATUS status;
+    EFI_STATUS free_status = EFI_SUCCESS;
     UINTN descriptor_count = 0;
     UINTN index;
     UINTN overlap_count = 0;
     UINT64 framebuffer_base = gFramebufferSnapshot.PhysicalBase;
     UINT64 framebuffer_end;
-    UINT64 cursor;
-    BOOLEAN fully_covered = FALSE;
+    WINOS_ALT_GCD_MMIO_SNAPSHOT candidate;
+
+    ZeroMem(&candidate, sizeof(candidate));
+    ZeroMem(&gFramebufferGcdSnapshot, sizeof(gFramebufferGcdSnapshot));
 
     if (BootServices == NULL || BootServices->FreePool == NULL ||
-        gFramebufferSnapshot.Size == 0 ||
-        framebuffer_base > (~(UINT64)0 - gFramebufferSnapshot.Size))
-        return;
+        gFramebufferSnapshot.MappingSize == 0 ||
+        framebuffer_base > (~(UINT64)0 - gFramebufferSnapshot.MappingSize))
+        return EFI_INVALID_PARAMETER;
 
-    framebuffer_end = framebuffer_base + gFramebufferSnapshot.Size;
+    framebuffer_end = framebuffer_base + gFramebufferSnapshot.MappingSize;
     status = EfiGetSystemConfigurationTable(
         &gWinOSAltDxeServicesTableGuid, (VOID**)&dxe_services);
     WinOSAltWriteDebugHex("FB_GCD_TABLE_STATUS=0x", status);
-    if (EFI_ERROR(status) || dxe_services == NULL) {
-        WinOSAltWriteDebugCon("FB_GCD_TABLE_UNAVAILABLE");
-        return;
-    }
-    if (dxe_services->GetMemorySpaceMap == NULL) {
-        WinOSAltWriteDebugCon("FB_GCD_GET_MAP_UNAVAILABLE");
-        return;
-    }
+    if (EFI_ERROR(status) || dxe_services == NULL)
+        return EFI_ERROR(status) ? status : EFI_NOT_FOUND;
+    if (dxe_services->GetMemorySpaceMap == NULL)
+        return EFI_UNSUPPORTED;
 
     status = dxe_services->GetMemorySpaceMap(
         &descriptor_count, &descriptors);
@@ -266,12 +266,10 @@ static VOID WinOSAltDumpFramebufferGcdDescriptors(
     if (EFI_ERROR(status)) {
         if (descriptors != NULL)
             BootServices->FreePool(descriptors);
-        return;
+        return status;
     }
-    if (descriptors == NULL && descriptor_count != 0) {
-        WinOSAltWriteDebugCon("FB_GCD_MAP_INVALID_RESULT");
-        return;
-    }
+    if (descriptors == NULL || descriptor_count == 0)
+        return EFI_COMPROMISED_DATA;
 
     WinOSAltWriteDebugHex(
         "FB_GCD_DESCRIPTOR_COUNT=0x", descriptor_count);
@@ -283,8 +281,10 @@ static VOID WinOSAltDumpFramebufferGcdDescriptors(
 
         if (descriptor->Length == 0 ||
             descriptor->BaseAddress >
-                (~(UINT64)0 - descriptor->Length))
-            continue;
+                (~(UINT64)0 - descriptor->Length)) {
+            status = EFI_COMPROMISED_DATA;
+            goto cleanup;
+        }
         descriptor_end = descriptor->BaseAddress + descriptor->Length;
         if (descriptor->BaseAddress < framebuffer_end &&
             descriptor_end > framebuffer_base) {
@@ -302,44 +302,41 @@ static VOID WinOSAltDumpFramebufferGcdDescriptors(
             WinOSAltWriteDebugHex(
                 "FB_GCD_OVERLAP_CAPABILITIES=0x",
                 descriptor->Capabilities);
+            if (overlap_count == 1) {
+                candidate.Base = descriptor->BaseAddress;
+                candidate.Length = descriptor->Length;
+                candidate.MemoryType = (UINT32)descriptor->GcdMemoryType;
+                candidate.Attributes = descriptor->Attributes;
+                candidate.Capabilities = descriptor->Capabilities;
+            }
         }
     }
 
-    cursor = framebuffer_base;
-    while (cursor < framebuffer_end) {
-        UINT64 best_end = cursor;
-
-        for (index = 0; index < descriptor_count; ++index) {
-            const EFI_GCD_MEMORY_SPACE_DESCRIPTOR* descriptor =
-                &descriptors[index];
-            UINT64 descriptor_end;
-
-            if (descriptor->Length == 0 ||
-                descriptor->BaseAddress >
-                    (~(UINT64)0 - descriptor->Length))
-                continue;
-            descriptor_end =
-                descriptor->BaseAddress + descriptor->Length;
-            if (descriptor->BaseAddress <= cursor &&
-                descriptor_end > best_end)
-                best_end = descriptor_end;
-        }
-
-        if (best_end == cursor)
-            break;
-        cursor = best_end < framebuffer_end ? best_end : framebuffer_end;
+    WinOSAltWriteDebugHex("FB_GCD_OVERLAP_COUNT=0x", overlap_count);
+    if (overlap_count != 1 ||
+        candidate.MemoryType !=
+            (UINT32)EfiGcdMemoryTypeMemoryMappedIo ||
+        (candidate.Base & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        (candidate.Length & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        candidate.Base > framebuffer_base ||
+        candidate.Length > (~(UINT64)0 - candidate.Base) ||
+        candidate.Base + candidate.Length < framebuffer_end) {
+        status = EFI_UNSUPPORTED;
+        goto cleanup;
     }
-    fully_covered = (cursor == framebuffer_end);
 
-    WinOSAltWriteDebugHex(
-        "FB_GCD_OVERLAP_COUNT=0x", overlap_count);
-    WinOSAltWriteDebugHex(
-        "FB_GCD_FULL_COVERAGE=0x", fully_covered ? 1U : 0U);
+    candidate.Valid = TRUE;
+    status = EFI_SUCCESS;
 
-    if (descriptors != NULL) {
-        status = BootServices->FreePool(descriptors);
-        WinOSAltWriteDebugHex("FB_GCD_MAP_FREE_STATUS=0x", status);
-    }
+cleanup:
+    if (descriptors != NULL)
+        free_status = BootServices->FreePool(descriptors);
+    WinOSAltWriteDebugHex("FB_GCD_MAP_FREE_STATUS=0x", free_status);
+    if (EFI_ERROR(free_status))
+        return free_status;
+    if (!EFI_ERROR(status))
+        gFramebufferGcdSnapshot = candidate;
+    return status;
 }
 
 #define WINOS_ALT_STACK_WATERMARK_PATTERN 0xA5U
@@ -1089,9 +1086,10 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     gSnapshotFailureStage = "FRAMEBUFFER_MEMORY_MAP";
     gSnapshotFailureStage = "FRAMEBUFFER_MEMORY_MAP";
     gSnapshotUncoveredAddress = 0;
-    status = WinOSAltValidateFramebufferMemoryMapEx(
+    status = WinOSAltValidateFramebufferMemoryMapWithGcdEx(
         MemoryMap, MemoryMapSize, DescriptorSize,
-        &gFramebufferSnapshot, framebuffer_forbidden,
+        &gFramebufferSnapshot, &gFramebufferGcdSnapshot,
+        framebuffer_forbidden,
         sizeof(framebuffer_forbidden) / sizeof(framebuffer_forbidden[0]),
         &gSnapshotUncoveredAddress);
     if (EFI_ERROR(status)) {
@@ -1187,7 +1185,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     if (EFI_ERROR(status) || !gFramebufferSnapshot.Valid)
         return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
 
-    WinOSAltDumpFramebufferGcdDescriptors(load->BootServices);
+    status = WinOSAltCaptureFramebufferGcdSnapshot(load->BootServices);
+    if (EFI_ERROR(status)) {
+        gFailureStage = L"framebuffer GCD MMIO snapshot";
+        return status;
+    }
 
     gFailureStage = L"producer loaded-image protocol";
     status = load->BootServices->HandleProtocol(
