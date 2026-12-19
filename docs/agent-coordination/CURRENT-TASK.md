@@ -1381,3 +1381,27 @@ Both validation harness configurations and both EFI-Alt builds must pass. Confir
 **Runtime boundary:** after a successful EBS call, EFI-Alt deliberately remains in a non-returning owned-stack checkpoint because CR3 activation and kernel entry are not yet part of this task. A stale-key retry or terminal EBS failure also remains fail-closed on the owned stack. QEMU runtime acceptance remains open and needs a dedicated observable checkpoint before it can be claimed; build and host-harness validation alone do not prove live firmware EBS success.
 
 **Next:** 11F-3J-2 — add a minimal post-EBS QEMU diagnostic checkpoint that does not call UEFI services, then verify the real EBS transition in the disposable AltEFI QEMU image. Do not switch CR3 or enter the kernel in this subtask.
+## 11F-3J-2 — post-EBS diagnostic checkpoint
+
+Implemented on `main`; owner validation pending.
+
+- Added a minimal MSVC `__outbyte` debug-conduit writer using QEMU debugcon port `0xE9`. It performs direct port I/O only and does not call UEFI or another firmware service.
+- After the live EBS orchestration returns with `WinOSAltEbsOutcomeExited`, EFI-Alt emits `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` to the configured debugcon, then halts on the owned transition stack.
+- A terminal failure after the irreversible attempt latch emits `WINOS_ALT_EBS_TERMINAL_FAILURE`, then halts on the owned stack. Pre-attempt validation failures retain the existing firmware-stack cleanup/console path.
+- Updated `Run-AltEFI-QEMU.cmd` to point out `Build\\AltEFI\\QemuRun\\kernel-debug.log`; QEMU already routes debugcon port `0xE9` to this file.
+- Tightened the orchestration latch order: mark the monotonic EBS attempt state first, then freeze the map-buffer allocation record, then invoke ExitBootServices. If buffer-latch recording unexpectedly fails after the attempt state is committed, the caller still remains fail-closed and cannot return to UefiMain.
+- No CR3 switch, page-table activation, kernel entry, protocol-v3 change, or v4 activation.
+
+**Owner validation required:**
+```bat
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Debug
+Tests\\EbsOrchestrationValidation\\Run-EbsOrchestrationValidation.cmd Release
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QEMU/OVMF environment. After the VM halts, close QEMU and inspect `Build\\AltEFI\\QemuRun\\kernel-debug.log`.
+
+**Success criterion:** the log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`.
+
+**Failure criterion:** the log contains `WINOS_ALT_EBS_TERMINAL_FAILURE`, or no success marker appears. Do not infer success merely from a frozen VM; report the marker/log result. Do not launch on physical hardware.
