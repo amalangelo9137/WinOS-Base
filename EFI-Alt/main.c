@@ -82,9 +82,54 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             (const UINT8*)producer_image->ImageBase,
             (size_t)producer_image->ImageSize,
             &load->ProducerInspectionPlan);
-        if (producer_result != WINOS_ALT_PE_OK ||
-            load->ProducerInspectionPlan.SizeOfImage > producer_image->ImageSize)
+        if (producer_result != WINOS_ALT_PE_OK) {
+            switch (producer_result) {
+            case WINOS_ALT_PE_INVALID_ARGUMENT:
+                gFailureStage = L"producer PE: invalid argument";
+                break;
+            case WINOS_ALT_PE_TRUNCATED_DOS_HEADER:
+                gFailureStage = L"producer PE: truncated DOS header";
+                break;
+            case WINOS_ALT_PE_BAD_DOS_SIGNATURE:
+                gFailureStage = L"producer PE: bad DOS signature";
+                break;
+            case WINOS_ALT_PE_INVALID_NT_OFFSET:
+                gFailureStage = L"producer PE: invalid NT offset";
+                break;
+            case WINOS_ALT_PE_TRUNCATED_NT_HEADERS:
+                gFailureStage = L"producer PE: truncated NT headers";
+                break;
+            case WINOS_ALT_PE_BAD_NT_SIGNATURE:
+                gFailureStage = L"producer PE: bad NT signature";
+                break;
+            case WINOS_ALT_PE_UNSUPPORTED_MACHINE:
+                gFailureStage = L"producer PE: unsupported machine";
+                break;
+            case WINOS_ALT_PE_INVALID_OPTIONAL_HEADER:
+                gFailureStage = L"producer PE: invalid optional header";
+                break;
+            case WINOS_ALT_PE_INVALID_IMAGE_LAYOUT:
+                gFailureStage = L"producer PE: invalid image layout";
+                break;
+            case WINOS_ALT_PE_INVALID_SECTION_TABLE:
+                gFailureStage = L"producer PE: invalid section table";
+                break;
+            case WINOS_ALT_PE_INVALID_SECTION:
+                gFailureStage = L"producer PE: invalid section";
+                break;
+            case WINOS_ALT_PE_INVALID_ENTRY_POINT:
+                gFailureStage = L"producer PE: invalid entry point";
+                break;
+            default:
+                gFailureStage = L"producer PE: unknown inspection result";
+                break;
+            }
             return EFI_COMPROMISED_DATA;
+        }
+        if (load->ProducerInspectionPlan.SizeOfImage > producer_image->ImageSize) {
+            gFailureStage = L"producer PE: image exceeds firmware extent";
+            return EFI_COMPROMISED_DATA;
+        }
 
         gFailureStage = L"producer mapping-range construction";
         producer_result = WinOSAltPeBuildMappingRanges(
