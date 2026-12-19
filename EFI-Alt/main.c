@@ -685,6 +685,27 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     owned_ranges[7].AllocationPages = gHandoffResources.KernelStack.AllocationPages;
     owned_ranges[7].ExpectedType = EfiLoaderData;
 
+    for (framebuffer_forbidden_index = 0;
+         framebuffer_forbidden_index < 8; ++framebuffer_forbidden_index) {
+        if (owned_ranges[framebuffer_forbidden_index].AllocationPages >
+                (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+        framebuffer_forbidden[framebuffer_forbidden_index].Base =
+            owned_ranges[framebuffer_forbidden_index].PhysicalBase;
+        framebuffer_forbidden[framebuffer_forbidden_index].Length =
+            (UINT64)owned_ranges[framebuffer_forbidden_index].AllocationPages *
+                WINOS_ALT_X64_PAGE_SIZE;
+    }
+    framebuffer_forbidden[8].Base = gBootstrapArena.PhysicalBase;
+    framebuffer_forbidden[8].Length = gBootstrapArena.Plan.TotalSize;
+    framebuffer_forbidden[9].Base = gExternalTableAllocation.PhysicalBase;
+    if (gExternalTableAllocation.AllocationPages >
+            (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+        return EFI_COMPROMISED_DATA;
+    framebuffer_forbidden[9].Length =
+        (UINT64)gExternalTableAllocation.AllocationPages *
+            WINOS_ALT_X64_PAGE_SIZE;
+
     status = WinOSAltValidateFinalMemoryMapOwnedRanges(
         (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
         map_size, descriptor_size, owned_ranges,
@@ -773,6 +794,13 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     if (EFI_ERROR(status))
         return status;
 
+    status = WinOSAltValidateFramebufferMemoryMap(
+        MemoryMap, MemoryMapSize, DescriptorSize,
+        &gFramebufferSnapshot, framebuffer_forbidden,
+        sizeof(framebuffer_forbidden) / sizeof(framebuffer_forbidden[0]));
+    if (EFI_ERROR(status))
+        return status;
+
     verify_request.BuildRequest = &gPageTableBuildRequest;
     verify_request.BuildResult = &gPageTableBuildResult;
     verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
@@ -804,7 +832,7 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
         status = WinOSAltPopulateProtocolV3Handoff(
             MemoryMap, MemoryMapSize, DescriptorSize, DescriptorVersion,
             &gBootstrapArena, &gPageTableRoot, &gTransitionStack,
-            &gHandoffResources, regions,
+            &gHandoffResources, &gFramebufferSnapshot, regions,
             gHandoffResources.MemoryMapDescriptorCapacity,
             boot_info, architecture_state, &region_count);
         if (EFI_ERROR(status) ||
@@ -1120,6 +1148,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     if (!EFI_ERROR(status)) {
         gFailureStage = L"protocol-v3 handoff resource mapping inventory";
         status = WinOSAltAppendHandoffMappings(load);
+    }
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"framebuffer cache-disabled identity mapping";
+        status = WinOSAltAppendFramebufferMapping(load);
     }
     if (!EFI_ERROR(status) &&
         WinOSAltX64AnalyzeMappingPlan(
