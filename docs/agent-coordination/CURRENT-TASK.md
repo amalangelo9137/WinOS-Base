@@ -1549,6 +1549,33 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 **Owner validation:** PASSED. The owner reports Debug and Release snapshot harnesses, EFI-Alt Debug and Release builds, QEMU/OVMF execution, the GOP snapshot marker, successful ExitBootServices marker, and unchanged original EFI SHA-256.
 
 
-**Next:** 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 framebuffer descriptor population. CR3 activation and kernel entry remain blocked until that slice and its independent validation pass.
+## 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 descriptor population
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Added `EFI-Alt/FramebufferMap.h/.c`. The validator proves the complete page-rounded GOP framebuffer extent is covered by one or more `EfiMemoryMappedIO` descriptors in the exact EFI memory-map snapshot.
+- The validator rejects gaps, invalid/overflowing descriptors, non-MMIO overlaps, and page overlap with any supplied independently owned producer range.
+- Wired the proof into the EBS snapshot callback. Each initial attempt and stale-key retry rechecks the framebuffer against that exact snapshot and against the map buffer, transition stack, kernel image, producer image, boot-info, architecture state, memory-map storage, kernel stack, bootstrap arena, and external page-table store.
+- Added a dedicated identity mapping for the page-rounded framebuffer extent with `PRESENT | WRITABLE | NX | PCD`. PCD matches the existing EFI producer and the kernel's pre-VMM framebuffer contract; PWT is not set.
+- Extended the independent mapping inventory check to require exactly one framebuffer mapping with those flags. The page-table builder/verifier therefore checks the actual hierarchy against the framebuffer range and cache policy.
+- Extended protocol-v3 population to fill physical/virtual address, byte size, dimensions, pixel stride, pixel format, masks, and `PRESENT | MAPPED | WRITABLE` flags from the validated GOP snapshot. The public v3 ABI is unchanged.
+- Added `Tests/FramebufferMapValidation` for exact/containing/adjacent MMIO coverage, missing extent, wrong descriptor type, forbidden-range overlap and adjacency, and invalid map/snapshot input. Updated `HandoffPopulationValidation` to assert the populated framebuffer descriptor.
+- The original EFI producer remains unchanged. No CR3 activation or kernel entry is included in this slice.
+
+**Owner validation:** pending. Run:
+```bat
+Tests\FramebufferMapValidation\Run-FramebufferMapValidation.cmd Debug
+Tests\FramebufferMapValidation\Run-FramebufferMapValidation.cmd Release
+Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Debug
+Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Release
+Build-AltEFI.cmd Debug
+Build-AltEFI.cmd Release
+Run-AltEFI-QEMU.cmd
+```
+Confirm the original EFI SHA-256 remains unchanged. QEMU must reach both `WINOS_ALT_GOP_SNAPSHOT: READY` and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. If it fails before EBS, capture the failure stage/status; if it succeeds, the current marker still only proves EBS, not CR3/kernel entry. Do not run on physical hardware. Reply `pass` or paste the failure output.
+
+**Next:** after owner validation, perform an independent source audit of framebuffer ownership, exact map coverage, PCD leaf flags, and v3 descriptor consistency before authorizing any CR3/kernel-entry work.
+
+
 
 
