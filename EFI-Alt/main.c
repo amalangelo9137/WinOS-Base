@@ -80,6 +80,7 @@ static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
         __outbyte(0x00E9U, (unsigned char)*Text);
         ++Text;
     }
+    __outbyte(0x00E9U, 0x0AU);
 }
 
 #define WINOS_ALT_STACK_WATERMARK_PATTERN 0xA5U
@@ -855,10 +856,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             if (status == EFI_SUCCESS &&
                 result.State.Outcome == WinOSAltEbsOutcomeExited) {
                 WinOSAltWriteDebugCon(
-                    "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED\\r\\n");
+                    "WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED");
             } else {
                 WinOSAltWriteDebugCon(
-                    "WINOS_ALT_EBS_TERMINAL_FAILURE\\r\\n");
+                    "WINOS_ALT_EBS_TERMINAL_FAILURE");
             }
             CpuDeadLoop();
         }
