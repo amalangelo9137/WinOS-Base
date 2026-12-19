@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "HandoffPopulation.h"
+#include "X64PageTables.h"
 
 static UINTN gFailures;
 
@@ -148,7 +149,7 @@ int main(void)
         boot_info.BootstrapMemory.PageTablePoolSize == arena.Plan.PageTablePoolSize);
     CHECK("publishes architecture-state reference",
         boot_info.ArchitectureDataAddress == resources.ArchitectureState.PhysicalBase &&
-        boot_info.ArchitectureDataSize == sizeof(WINOS_BOOT_X86_64_STATE));
+        boot_info.ArchitectureDataSize == (UINT32)sizeof(WINOS_BOOT_X86_64_STATE));
     CHECK("leaves framebuffer unavailable and zeroed",
         boot_info.Framebuffer.Flags == 0 &&
         boot_info.Framebuffer.PhysicalAddress == 0 &&
