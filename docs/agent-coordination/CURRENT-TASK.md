@@ -1551,7 +1551,7 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 ## 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 descriptor population
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: IMPLEMENTED — Debug/Release owner host validation passed; integrated QEMU runtime gates passed; original EFI hash confirmation pending.**
 
 - Added `EFI-Alt/FramebufferMap.h/.c`. The validator proves the complete page-rounded GOP framebuffer extent is covered by one or more `EfiMemoryMappedIO` descriptors in the exact EFI memory-map snapshot.
 - The validator rejects gaps, invalid/overflowing descriptors, non-MMIO overlaps, and page overlap with any supplied independently owned producer range.
@@ -1560,21 +1560,15 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 - Extended the independent mapping inventory check to require exactly one framebuffer mapping with those flags. The page-table builder/verifier therefore checks the actual hierarchy against the framebuffer range and cache policy.
 - Extended protocol-v3 population to fill physical/virtual address, byte size, dimensions, pixel stride, pixel format, masks, and `PRESENT | MAPPED | WRITABLE` flags from the validated GOP snapshot. The public v3 ABI is unchanged.
 - Added `Tests/FramebufferMapValidation` for exact/containing/adjacent MMIO coverage, missing extent, wrong descriptor type, forbidden-range overlap and adjacency, and invalid map/snapshot input. Updated `HandoffPopulationValidation` to assert the populated framebuffer descriptor.
-- The original EFI producer remains unchanged. No CR3 activation or kernel entry is included in this slice.
+- Owner-reported Debug and Release runs passed for both `FramebufferMapValidation` and `HandoffPopulationValidation`, each with zero failures.
+- The subsequent integrated EFI-Alt QEMU serial run reached kernel entry, PMM/VMM initialization, VMM ownership switch and active audit, framebuffer/pixel checks, and `KM:CPU:FAULTTEST:COMPLETE`.
+- The original EFI producer remains unchanged by design. The user has not yet supplied a post-run SHA-256 comparison against the recorded baseline.
 
-**Owner validation:** pending. Run:
-```bat
-Tests\FramebufferMapValidation\Run-FramebufferMapValidation.cmd Debug
-Tests\FramebufferMapValidation\Run-FramebufferMapValidation.cmd Release
-Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Debug
-Tests\HandoffPopulationValidation\Run-HandoffPopulationValidation.cmd Release
-Build-AltEFI.cmd Debug
-Build-AltEFI.cmd Release
-Run-AltEFI-QEMU.cmd
-```
-Confirm the original EFI SHA-256 remains unchanged. QEMU must reach `WINOS_ALT_GOP_SNAPSHOT: READY`, `WINOS_ALT_FRAMEBUFFER_HANDOFF: VALIDATED`, and `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` in that order. If it fails before EBS, capture the failure stage/status; if it succeeds, the current marker still only proves EBS, not CR3/kernel entry. Do not run on physical hardware. Reply `pass` or paste the failure output.
+**Owner validation:** host harness validation and integrated QEMU runtime validation reported passed. Remaining evidence: compare the original EFI binary against its recorded SHA-256 baseline. Do not run on physical hardware.
 
-**Next:** after owner validation, perform an independent source audit of framebuffer ownership, exact map coverage, PCD leaf flags, and v3 descriptor consistency before authorizing any CR3/kernel-entry work.
+**Independent source audit:** reviewed framebuffer memory-map validation, GCD/MMIO evidence, producer-range overlap rejection, framebuffer mapping flags, protocol-v3 descriptor population, recursive NX policy, and kernel-side handoff verification. No blocking defect identified. A harmless duplicate failure-stage assignment was observed; no source change warranted.
+
+**Next:** obtain the original EFI SHA-256 comparison, then proceed with the scheduled independent major-change review before closing the broader 11F-3M integration.
 
 
 
