@@ -91,6 +91,21 @@ static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
     __outbyte(0x00E9U, 0x0AU);
 }
 
+static VOID WinOSAltWriteDebugHex(const CHAR8* Label, UINT64 Value)
+{
+    static const CHAR8 digits[] = "0123456789ABCDEF";
+    CHAR8 buffer[17];
+    UINTN index;
+
+    if (Label != NULL)
+        WinOSAltWriteDebugCon(Label);
+    for (index = 0; index < 16; ++index) {
+        UINTN shift = (15U - index) * 4U;
+        buffer[index] = digits[(Value >> shift) & 0xFULL];
+    }
+    buffer[16] = 0;
+    WinOSAltWriteDebugCon(buffer);
+}
 #define WINOS_ALT_STACK_WATERMARK_PATTERN 0xA5U
 #define WINOS_ALT_STACK_MAX_MEASURED_USE (128ULL * 1024ULL)
 
@@ -1249,6 +1264,16 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             &gExternalTableAllocation,
             4,
             &result);
+
+        if (EFI_ERROR(status) && !result.State.Attempted) {
+            WinOSAltWriteDebugCon("WINOS_ALT_EBS_ORCHESTRATION_FAILURE");
+            WinOSAltWriteDebugCon(result.FailureStage);
+            WinOSAltWriteDebugHex("STATUS=0x", (UINT64)result.FailureStatus);
+            WinOSAltWriteDebugHex("MAP_SNAPSHOTS=0x", (UINT64)result.MapSnapshots);
+            WinOSAltWriteDebugHex("EXIT_ATTEMPTS=0x", (UINT64)result.ExitAttempts);
+            WinOSAltWriteDebugHex("DESCRIPTOR_SIZE=0x", (UINT64)result.DescriptorSize);
+            WinOSAltWriteDebugHex("DESCRIPTOR_VERSION=0x", (UINT64)result.DescriptorVersion);
+        }
 
         /*
          * After the first EBS attempt, neither success nor failure may return
