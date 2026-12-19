@@ -74,8 +74,7 @@ int main(void)
     resources.KernelStack.AllocationPages = 65;
     CHECK("rejects incorrect guarded kernel-stack extent",
         WinOSAltValidateHandoffResources(&resources, forbidden, 1) ==
-            EFI_SUCCESS);
-    /* The allocator's layout gate enforces 66 pages; validator checks extents. */
+            EFI_COMPROMISED_DATA);
     resources.KernelStack.AllocationPages = 66;
 
     resources.MemoryMapBytes = 9000;
