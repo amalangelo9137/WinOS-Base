@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D now adds the owned transition stack to the combined mapping inventory and recalculates the table budget; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E now inspects the loaded EFI-Alt image and adds its code/data section mappings so the producer remains executable after a future CR3 switch; owner validation is pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -22,9 +22,21 @@
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
-## 11F-3D — combined kernel and transition-stack mapping plan
+## 11F-3E — producer-image mapping inventory
 
 Implemented on `main`; owner validation pending.
+
+- Added `WinOSAltPeInspectLoadedImage`, a bounded PE32+ AMD64 inspector for an image already loaded in memory. It validates DOS/NT headers, machine/type, optional-header layout, image/header extents, section table bounds, section alignment, entry-point containment in an executable section, section overlap, and W^X.
+- The EFI-Alt entry path obtains its own `EFI_LOADED_IMAGE_PROTOCOL` record, inspects the loaded image, and derives identity-backed section mappings using the same permission rules as the independently loaded kernel PE.
+- The producer's mapping ranges are appended to the kernel ranges, followed by the owned transition stack's usable RW/NX extent. The combined analyzer rejects capacity overflow, address conflicts, invalid aliases, W^X, or recursive-slot conflicts.
+- This closes an important post-CR3 dependency: producer code/data needed to complete the transfer must remain mapped until the kernel entry is reached.
+- Expected success marker: `WinOS-AltEFI: PRODUCER + KERNEL + STACK MAPPING PLAN READY`. Failure marker: `WinOS-AltEFI: PRODUCER/KERNEL/STACK MAPPING PLAN FAILED`.
+- Owner action: build Debug and Release, verify the default EFI SHA-256 is unchanged, then run the disposable QEMU launcher and report the marker.
+- This still does not allocate the arena/table store or write page tables; no ExitBootServices or kernel entry occurs.
+
+## 11F-3D — combined kernel and transition-stack mapping plan
+
+Owner-validated: Debug/Release builds and disposable QEMU confirmed the expected combined mapping-plan marker.
 
 - Retains the independently inspected PE header/section mapping ranges.
 - Adds the complete usable transition-stack extent as an identity-mapped PRESENT|WRITABLE|NX range. The lower and upper guard pages remain excluded.
