@@ -13,6 +13,7 @@
   <ItemGroup>
     <ClCompile Include="main.c" />
     <ClCompile Include="CpuState.c" />
+    <ClCompile Include="CrtMemory.c" />
     <ClCompile Include="TransitionStack.c" />
     <ClCompile Include="KernelFile.c" />
     <ClCompile Include="PeImage.c" />
