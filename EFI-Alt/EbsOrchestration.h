@@ -42,6 +42,10 @@ typedef struct {
 typedef struct {
     UINTN ExitAttempts;
     UINTN MapSnapshots;
+    UINTN DescriptorSize;
+    UINT32 DescriptorVersion;
+    EFI_STATUS FailureStatus;
+    const CHAR8* FailureStage;
     WINOS_ALT_EBS_ATTEMPT_STATE State;
 } WINOS_ALT_EBS_ORCHESTRATION_RESULT;
 
