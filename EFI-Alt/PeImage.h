@@ -66,6 +66,17 @@ WINOS_ALT_PE_RESULT WinOSAltPeInspectFile(
     WINOS_ALT_PE_IMAGE_PLAN* Plan);
 
 /*
+ * Inspects an already-loaded PE32+ AMD64 image in memory. This is used for
+ * the EFI-Alt image itself so its code/data sections can be retained with
+ * their original W^X permissions after the producer installs its own CR3.
+ * ImageSize is the firmware-reported loaded extent; no file offsets are read.
+ */
+WINOS_ALT_PE_RESULT WinOSAltPeInspectLoadedImage(
+    const uint8_t* ImageBytes,
+    size_t ImageSize,
+    WINOS_ALT_PE_IMAGE_PLAN* Plan);
+
+/*
  * Applies only IMAGE_REL_BASED_DIR64 relocations. The operation validates the
  * complete relocation stream before changing any target, so malformed input
  * cannot leave a partially relocated image.
