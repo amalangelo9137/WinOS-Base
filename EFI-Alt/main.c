@@ -82,6 +82,7 @@ static const CHAR8* gSnapshotFailureStage = "NOT_RUN";
 static EFI_STATUS gSnapshotFailureStatus = EFI_SUCCESS;
 static UINTN gSnapshotDescriptorCount = 0;
 static UINTN gSnapshotDescriptorCapacity = 0;
+static UINT64 gSnapshotUncoveredAddress = 0;
 
 static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
 {
@@ -853,10 +854,13 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     }
 
     gSnapshotFailureStage = "FRAMEBUFFER_MEMORY_MAP";
-    status = WinOSAltValidateFramebufferMemoryMap(
+    gSnapshotFailureStage = "FRAMEBUFFER_MEMORY_MAP";
+    gSnapshotUncoveredAddress = 0;
+    status = WinOSAltValidateFramebufferMemoryMapEx(
         MemoryMap, MemoryMapSize, DescriptorSize,
         &gFramebufferSnapshot, framebuffer_forbidden,
-        sizeof(framebuffer_forbidden) / sizeof(framebuffer_forbidden[0]));
+        sizeof(framebuffer_forbidden) / sizeof(framebuffer_forbidden[0]),
+        &gSnapshotUncoveredAddress);
     if (EFI_ERROR(status)) {
         gSnapshotFailureStatus = status;
         return status;
@@ -1316,6 +1320,9 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             WinOSAltWriteDebugHex("SNAPSHOT_STATUS=0x", (UINT64)gSnapshotFailureStatus);
             WinOSAltWriteDebugHex("SNAPSHOT_DESCRIPTORS=0x", (UINT64)gSnapshotDescriptorCount);
             WinOSAltWriteDebugHex("SNAPSHOT_CAPACITY=0x", (UINT64)gSnapshotDescriptorCapacity);
+            WinOSAltWriteDebugHex("FB_BASE=0x", (UINT64)gFramebufferSnapshot.PhysicalBase);
+            WinOSAltWriteDebugHex("FB_LENGTH=0x", (UINT64)gFramebufferSnapshot.MappingSize);
+            WinOSAltWriteDebugHex("FB_UNCOVERED_ADDRESS=0x", gSnapshotUncoveredAddress);
         }
 
         /*
