@@ -598,7 +598,9 @@ static BOOLEAN WinOSAltValidateHandoffMappingInventory(
             gBootstrapArena.Plan.TotalSize, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX) &&
         WinOSAltHasExactIdentityMapping(
             Load, gTransitionStack.UsablePhysicalBase,
-            gTransitionStack.UsableSize, WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX);
+            gTransitionStack.UsableSize,
+            WINOS_ALT_X64_PTE_PRESENT | WINOS_ALT_X64_PTE_WRITABLE |
+                WINOS_ALT_X64_PTE_NX) &&
         WinOSAltHasExactIdentityMapping(
             Load, gFramebufferSnapshot.PhysicalBase,
             gFramebufferSnapshot.MappingSize,
