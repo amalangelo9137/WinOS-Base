@@ -83,6 +83,50 @@ static EFI_STATUS gSnapshotFailureStatus = EFI_SUCCESS;
 static UINTN gSnapshotDescriptorCount = 0;
 static UINTN gSnapshotDescriptorCapacity = 0;
 static UINT64 gSnapshotUncoveredAddress = 0;
+static const VOID* gSnapshotMemoryMap = NULL;
+static UINTN gSnapshotDescriptorSize = 0;
+
+static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
+{
+    const UINT8* bytes = (const UINT8*)gSnapshotMemoryMap;
+    UINTN index;
+    UINTN matches = 0;
+    const UINT64 window_base = 0x7F000000ULL;
+    const UINT64 window_end = 0x81000000ULL;
+
+    if (bytes == NULL || gSnapshotDescriptorSize <
+            sizeof(EFI_MEMORY_DESCRIPTOR))
+        return;
+
+    for (index = 0; index < gSnapshotDescriptorCount; ++index) {
+        const EFI_MEMORY_DESCRIPTOR* descriptor =
+            (const EFI_MEMORY_DESCRIPTOR*)(
+                bytes + index * gSnapshotDescriptorSize);
+        UINT64 length;
+        UINT64 end;
+
+        if (descriptor->NumberOfPages == 0 ||
+            descriptor->NumberOfPages >
+                (~0ULL / WINOS_ALT_X64_PAGE_SIZE))
+            continue;
+        length = descriptor->NumberOfPages * WINOS_ALT_X64_PAGE_SIZE;
+        if (descriptor->PhysicalStart > (~0ULL - length))
+            continue;
+        end = descriptor->PhysicalStart + length;
+        if (descriptor->PhysicalStart >= window_end || end <= window_base)
+            continue;
+
+        ++matches;
+        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_TYPE=0x",
+            (UINT64)descriptor->Type);
+        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_START=0x",
+            (UINT64)descriptor->PhysicalStart);
+        WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_PAGES=0x",
+            descriptor->NumberOfPages);
+    }
+
+    WinOSAltWriteDebugHex("FB_NEAR_DESCRIPTOR_COUNT=0x", matches);
+}
 
 static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
 {
@@ -771,6 +815,8 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     gSnapshotFailureStatus = EFI_INVALID_PARAMETER;
     gSnapshotDescriptorCount = 0;
     gSnapshotDescriptorCapacity = gHandoffResources.MemoryMapDescriptorCapacity;
+    gSnapshotMemoryMap = MemoryMap;
+    gSnapshotDescriptorSize = DescriptorSize;
     if (load == NULL || MemoryMap == NULL ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
@@ -1323,6 +1369,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             WinOSAltWriteDebugHex("FB_BASE=0x", (UINT64)gFramebufferSnapshot.PhysicalBase);
             WinOSAltWriteDebugHex("FB_LENGTH=0x", (UINT64)gFramebufferSnapshot.MappingSize);
             WinOSAltWriteDebugHex("FB_UNCOVERED_ADDRESS=0x", gSnapshotUncoveredAddress);
+            WinOSAltDumpFramebufferMapDescriptors();
         }
 
         /*
