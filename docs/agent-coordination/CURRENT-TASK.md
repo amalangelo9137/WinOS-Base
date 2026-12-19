@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F integrates a preliminary EFI memory-map snapshot, validates descriptor extents/overlaps/physical limits, and derives the PMM bitmap logical size; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G integrates bootstrap arena allocation and verifies bitmap coverage against a refreshed EFI map; owner validation is pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -22,9 +22,30 @@
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
-## 11F-3F — preliminary EFI memory-map sizing
+## 11F-3G — bootstrap arena allocation and bitmap-coverage validation
 
 Implemented on `main`; owner Debug/Release and QEMU validation pending.
+
+- Added `EFI-Alt/BootstrapArenaSizing.h/.c` to derive the checked arena layout from the latest memory-map sizing and the combined producer/kernel/stack page-table budget.
+- Applies the established bootstrap-pool policy: Debug adds the 30-page startup-test reserve; Release adds zero early-growth reserve. The external page-table store remains separate and is not allocated by this task.
+- Integrates the existing `WinOSAltAllocateBootstrapArena` allocator into EFI-Alt. The arena is retained in persistent producer state.
+- After allocation, obtains a fresh EFI memory-map snapshot using the owned map buffer. If capacity is insufficient, grows the buffer transactionally and retries with a bounded limit.
+- Recalculates bitmap sizing from that refreshed map. If the arena bitmap does not cover the complete observed physical extent, releases the arena and retries planning/allocation using the updated sizing. Convergence is bounded to three arena attempts; failure is closed.
+- Requires the complete arena to appear in exactly one `EfiLoaderData` descriptor in the same refreshed snapshot used for bitmap-coverage validation.
+- On pre-EBS failure, retries cleanup of owned arena/map-buffer allocations and halts if firmware refuses cleanup, preserving ownership rather than continuing with leaked/unknown state.
+- Added `Tests/BootstrapArenaSizingValidation` for plan sizing, Debug reserve inclusion, exact page totals, coverage success/failure, arithmetic overflow, and invalid sizing.
+- Expected QEMU success marker: `WinOS-AltEFI: BOOTSTRAP ARENA ALLOCATED; BITMAP COVERAGE VERIFIED`.
+- No external table store is allocated, no page tables are written, no CR3 switch or EBS attempt occurs, and the kernel is not entered.
+
+Owner validation:
+1. Run `Tests\\BootstrapArenaSizingValidation\\Run-BootstrapArenaSizingValidation.cmd Debug` and `... Release`.
+2. Run `Tests\\MemoryMapSizingValidation\\Run-MemoryMapSizingValidation.cmd Debug` and `... Release`.
+3. Run `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`.
+4. Verify the default EFI SHA-256 remains unchanged and run `Run-AltEFI-QEMU.cmd`.
+5. Report only `pass` or `failed`, plus the failure marker if it fails.
+## 11F-3F — preliminary EFI memory-map sizing
+
+Owner validation CLOSED. Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker.
 
 - Added `EFI-Alt/MemoryMapSizing.h/.c`, a pure validator/calculator for a complete EFI memory-map snapshot.
 - It checks descriptor stride/alignment, nonzero page extents, checked physical end arithmetic, the validated CPU physical-address limit, and rejects overlapping descriptors without assuming descriptor order.
