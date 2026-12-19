@@ -663,7 +663,7 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     verify_request.BuildRequest = &gPageTableBuildRequest;
     verify_request.BuildResult = &gPageTableBuildResult;
     verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
-    verify_request.ForbiddenRangeCount = 2;
+    verify_request.ForbiddenRangeCount = 4;
     verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
     if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
