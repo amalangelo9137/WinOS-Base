@@ -2,6 +2,7 @@
 
 #include "MemoryMapSizing.h"
 #include "X64PageTables.h"
+#include "GopSnapshot.h"
 
 #define WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE 4096ULL
 #define WINOS_ALT_HANDOFF_POPULATION_CANONICAL_LIMIT 0x0000800000000000ULL
@@ -170,6 +171,7 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     const WINOS_ALT_BOOTSTRAP_ROOT_PAGE* Root,
     const WINOS_ALT_TRANSITION_STACK* TransitionStack,
     const WINOS_ALT_HANDOFF_RESOURCES* Resources,
+    const WINOS_ALT_GOP_SNAPSHOT* Framebuffer,
     WINOS_MEMORY_REGION* Regions,
     UINTN RegionCapacity,
     WINOS_BOOT_INFO* BootInfo,
@@ -179,13 +181,14 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     WINOS_ALT_MEMORY_MAP_SIZING sizing;
     WINOS_BOOT_INFO boot_info = { 0 };
     WINOS_BOOT_X86_64_STATE architecture_state = { 0 };
+    WINOS_ALT_GOP_SNAPSHOT framebuffer_snapshot;
     const UINT8* map_bytes = (const UINT8*)MemoryMap;
     UINTN index;
 
     if (RegionCount != NULL)
         *RegionCount = 0;
 
-    if (MemoryMap == NULL || Regions == NULL || BootInfo == NULL ||
+    if (MemoryMap == NULL || Framebuffer == NULL || Regions == NULL || BootInfo == NULL ||
         ArchitectureState == NULL || RegionCount == NULL ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
@@ -196,6 +199,13 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
         return EFI_INVALID_PARAMETER;
 
     if (MemoryMapSize == 0 || MemoryMapSize % DescriptorSize != 0)
+        return EFI_COMPROMISED_DATA;
+
+    framebuffer_snapshot = *Framebuffer;
+    if (EFI_ERROR(WinOSAltValidateGopSnapshot(
+            &framebuffer_snapshot,
+            Resources->PhysicalAddressLimitExclusive)) ||
+        !framebuffer_snapshot.Valid)
         return EFI_COMPROMISED_DATA;
 
     if (EFI_ERROR(WinOSAltCalculateMemoryMapSizing(
@@ -232,6 +242,31 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     boot_info.MemoryMapAddress = Resources->MemoryMap.PhysicalBase;
     boot_info.MemoryMapCount = sizing.DescriptorCount;
     boot_info.MemoryMapEntrySize = (UINT32)sizeof(WINOS_MEMORY_REGION);
+    boot_info.Framebuffer.PhysicalAddress = framebuffer_snapshot.PhysicalBase;
+    boot_info.Framebuffer.VirtualAddress = framebuffer_snapshot.PhysicalBase;
+    boot_info.Framebuffer.Size = framebuffer_snapshot.Size;
+    boot_info.Framebuffer.Width = framebuffer_snapshot.Width;
+    boot_info.Framebuffer.Height = framebuffer_snapshot.Height;
+    boot_info.Framebuffer.PixelsPerScanLine = framebuffer_snapshot.PixelsPerScanLine;
+    switch (framebuffer_snapshot.PixelFormat) {
+    case PixelRedGreenBlueReserved8BitPerColor:
+        boot_info.Framebuffer.PixelFormat = WINOS_PIXEL_FORMAT_RGB_RESERVED_8;
+        break;
+    case PixelBlueGreenRedReserved8BitPerColor:
+        boot_info.Framebuffer.PixelFormat = WINOS_PIXEL_FORMAT_BGR_RESERVED_8;
+        break;
+    case PixelBitMask:
+        boot_info.Framebuffer.PixelFormat = WINOS_PIXEL_FORMAT_BIT_MASK;
+        break;
+    default:
+        return EFI_UNSUPPORTED;
+    }
+    boot_info.Framebuffer.Flags = WINOS_FRAMEBUFFER_PRESENT |
+        WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE;
+    boot_info.Framebuffer.RedMask = framebuffer_snapshot.RedMask;
+    boot_info.Framebuffer.GreenMask = framebuffer_snapshot.GreenMask;
+    boot_info.Framebuffer.BlueMask = framebuffer_snapshot.BlueMask;
+    boot_info.Framebuffer.ReservedMask = framebuffer_snapshot.ReservedMask;
     boot_info.BootstrapMemory.PhysicalAddress = Arena->PhysicalBase;
     boot_info.BootstrapMemory.VirtualAddress = Arena->PhysicalBase;
     boot_info.BootstrapMemory.Size = Arena->Plan.TotalSize;
