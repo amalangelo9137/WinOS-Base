@@ -389,7 +389,7 @@ static EFI_STATUS WinOSAltAllocateProtocolHandoffResources(
     WINOS_ALT_HANDOFF_FORBIDDEN_RANGE forbidden[4];
     if (Load == NULL || !Load->InitialMapBuffer.Active.Owned ||
         Load->InitialMapBuffer.Active.DescriptorSize == 0 ||
-        Load->LoadedImage.AllocationPages == 0 || Load->ProducerImagePages == 0 ||
+        Load->LoadedImage.AllocationPages == 0 ||
         Load->ProducerImagePages == 0)
         return EFI_INVALID_PARAMETER;
     if (!WinOSAltPlanHandoffLayout(
@@ -572,7 +572,7 @@ static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
     verify_request.BuildRequest = &gPageTableBuildRequest;
     verify_request.BuildResult = &gPageTableBuildResult;
     verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
-    verify_request.ForbiddenRangeCount = 2;
+    verify_request.ForbiddenRangeCount = 4;
     verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
     if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
