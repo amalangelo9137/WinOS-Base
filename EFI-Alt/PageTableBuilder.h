@@ -74,8 +74,11 @@ typedef enum WINOS_ALT_X64_BUILD_STATUS {
  * preflight checks pass.
  *
  * The recursive PML4 entry uses RecursiveIndex and points to the root itself.
- * Parent entries are PRESENT|WRITABLE, supervisor, non-large, and executable
- * at the parent level (NX clear); leaf entries use the exact analyzed flags.
+ * Ordinary parent entries are PRESENT|WRITABLE, supervisor, non-large, and
+ * NX-clear so leaf entries can define code/data execution policy. The special
+ * recursive entry is PRESENT|WRITABLE|NX: its self-referential walk also makes
+ * the root page a leaf mapping, so it must not create a writable-executable
+ * alias of page-table memory.
  * No large pages are emitted.
  *
  * Construction is deterministic and bounded by the analyzed page budget.
