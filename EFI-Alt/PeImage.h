@@ -91,8 +91,9 @@ WINOS_ALT_PE_RESULT WinOSAltPeApplyRelocations(
  * Builds an array of mapping ranges suitable for WinOSAltX64AnalyzeMappingPlan
  * from a validated PE image plan.
  *
- * The caller provides a validated WINOS_ALT_PE_IMAGE_PLAN (from
- * WinOSAltPeInspectFile), the virtual base where the image is loaded, and
+ * The caller provides a validated WINOS_ALT_PE_IMAGE_PLAN (from either
+ * WinOSAltPeInspectFile or WinOSAltPeInspectLoadedImage), the virtual base
+ * where the image is loaded, and
  * the physical base where the image is loaded. The function produces
  * WINOS_ALT_X64_MAPPING_RANGE entries for:
  *   1. Headers range: [0, AlignUp(SizeOfHeaders, PAGE_SIZE)) — PRESENT | NX
