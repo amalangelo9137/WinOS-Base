@@ -23,6 +23,7 @@
 #include "HandoffResources.h"
 #include "HandoffPopulation.h"
 #include "GopSnapshot.h"
+#include "FramebufferMap.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -412,10 +413,11 @@ static EFI_STATUS WinOSAltAllocateProtocolHandoffResources(
         &layout, forbidden, 4, &gHandoffResources);
 }
 
-static EFI_STATUS WinOSAltAppendIdentityMapping(
+static EFI_STATUS WinOSAltAppendIdentityMappingWithFlags(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* Load,
     EFI_PHYSICAL_ADDRESS Base,
-    UINT64 Length)
+    UINT64 Length,
+    UINT64 LeafFlags)
 {
     WINOS_ALT_X64_MAPPING_RANGE* range;
     if (Load == NULL || Length == 0 ||
@@ -425,16 +427,48 @@ static EFI_STATUS WinOSAltAppendIdentityMapping(
         (UINT64)Base >= gCpuState.PhysicalAddressLimitExclusive ||
         Length > gCpuState.PhysicalAddressLimitExclusive - (UINT64)Base ||
         (UINT64)Base >= 0x0000800000000000ULL ||
-        Length > 0x0000800000000000ULL - (UINT64)Base)
+        Length > 0x0000800000000000ULL - (UINT64)Base ||
+        (LeafFlags & ~WINOS_ALT_X64_PTE_ALLOWED) != 0 ||
+        (LeafFlags & WINOS_ALT_X64_PTE_PRESENT) == 0 ||
+        (LeafFlags & WINOS_ALT_X64_PTE_USER) != 0 ||
+        ((LeafFlags & WINOS_ALT_X64_PTE_WRITABLE) != 0 &&
+            (LeafFlags & WINOS_ALT_X64_PTE_NX) == 0))
         return EFI_COMPROMISED_DATA;
 
     range = &Load->MappingRanges[Load->MappingRangeCount++];
     range->VirtualBase = (UINT64)Base;
     range->PhysicalBase = (UINT64)Base;
     range->Length = Length;
-    range->LeafFlags = WINOS_ALT_X64_PTE_PRESENT |
-        WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX;
+    range->LeafFlags = LeafFlags;
     return EFI_SUCCESS;
+}
+
+static EFI_STATUS WinOSAltAppendIdentityMapping(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load,
+    EFI_PHYSICAL_ADDRESS Base,
+    UINT64 Length)
+{
+    return WinOSAltAppendIdentityMappingWithFlags(
+        Load, Base, Length,
+        WINOS_ALT_X64_PTE_PRESENT |
+            WINOS_ALT_X64_PTE_WRITABLE | WINOS_ALT_X64_PTE_NX);
+}
+
+static EFI_STATUS WinOSAltAppendFramebufferMapping(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    if (!gFramebufferSnapshot.Valid ||
+        gFramebufferSnapshot.MappingSize == 0)
+        return EFI_COMPROMISED_DATA;
+
+    return WinOSAltAppendIdentityMappingWithFlags(
+        Load,
+        (EFI_PHYSICAL_ADDRESS)gFramebufferSnapshot.PhysicalBase,
+        gFramebufferSnapshot.MappingSize,
+        WINOS_ALT_X64_PTE_PRESENT |
+            WINOS_ALT_X64_PTE_WRITABLE |
+            WINOS_ALT_X64_PTE_NX |
+            WINOS_ALT_X64_PTE_PCD);
 }
 
 static EFI_STATUS WinOSAltAppendHandoffMappings(
