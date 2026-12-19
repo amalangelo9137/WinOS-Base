@@ -1461,7 +1461,7 @@ Both configurations must report zero failures. No QEMU run is required for this 
 
 ## 11F-3L-3 — final memory-map ownership integration
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: CLOSED — owner-validated.**
 
 - EFI-Alt now allocates the four protocol-v3 handoff resources after the current producer page-table hierarchy has been built and verified, while still before the final no-grow memory-map snapshot.
 - Allocation planning uses the owned EFI memory-map buffer capacity and descriptor stride. The new extents are checked against the map buffer, transition stack, kernel PE, producer PE, bootstrap arena, and external page-table store before allocation is accepted.
