@@ -5,17 +5,17 @@
 
 static BOOLEAN WinOSAltFinalMapGetExtent(
     EFI_PHYSICAL_ADDRESS Base,
-    UINTN Pages,
+    UINT64 Pages,
     UINT64* End)
 {
     UINT64 size;
 
     if (End == NULL || Pages == 0 ||
         (Base & WINOS_ALT_FINAL_MAP_PAGE_MASK) != 0 ||
-        (UINT64)Pages > (~0ULL / WINOS_ALT_FINAL_MAP_PAGE_SIZE))
+        Pages > (~0ULL / WINOS_ALT_FINAL_MAP_PAGE_SIZE))
         return FALSE;
 
-    size = (UINT64)Pages * WINOS_ALT_FINAL_MAP_PAGE_SIZE;
+    size = Pages * WINOS_ALT_FINAL_MAP_PAGE_SIZE;
     if (size > (~0ULL - Base))
         return FALSE;
 
@@ -82,9 +82,8 @@ EFI_STATUS EFIAPI WinOSAltValidateFinalMemoryMapOwnedRanges(
                 (const EFI_MEMORY_DESCRIPTOR*)(bytes + descriptor_index * DescriptorSize);
             UINT64 descriptor_end;
 
-            if (descriptor->NumberOfPages > (UINTN)~(UINTN)0 ||
-                !WinOSAltFinalMapGetExtent(descriptor->PhysicalStart,
-                    (UINTN)descriptor->NumberOfPages, &descriptor_end))
+            if (!WinOSAltFinalMapGetExtent(descriptor->PhysicalStart,
+                    descriptor->NumberOfPages, &descriptor_end))
                 return EFI_COMPROMISED_DATA;
 
             if (!WinOSAltFinalRangesOverlap(range->PhysicalBase, range_end,
