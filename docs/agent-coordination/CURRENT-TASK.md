@@ -1287,7 +1287,7 @@ The assembly trampoline now:
 
 `UefiMain` performs the success/failure ConOut call only after the trampoline has restored the firmware stack. The 66-page allocation remains owned and live; no EBS, CR3 write, page-table publication, or kernel entry is introduced.
 
-**Owner validation required:** build Debug and Release with `Build-AltEFI.cmd`, confirm the default EFI SHA-256 remains unchanged, then run the alternate EFI only in the disposable QEMU/OVMF setup. Confirm the exact marker `WinOS-AltEFI: OWNED TRANSITION STACK REACHED`. Upload the refreshed Debug/Release `.cod` listings and map files so the changed continuation/trampoline path can be re-audited. Do not use physical hardware.
+**Owner validation completed:** build Debug and Release with `Build-AltEFI.cmd`, confirm the default EFI SHA-256 remains unchanged, then run the alternate EFI only in the disposable QEMU/OVMF setup. Confirm the exact marker `WinOS-AltEFI: OWNED TRANSITION STACK REACHED`. Upload the refreshed Debug/Release `.cod` listings and map files so the changed continuation/trampoline path can be re-audited. Do not use physical hardware.
 
 **Stack-budget boundary:** this removes the opaque firmware console call from the transition-stack call path. It does not close the eventual pre-EBS 128 KiB stack-budget gate; that full call graph must be measured again after real pre-EBS orchestration is integrated.
 
@@ -1357,7 +1357,7 @@ Implemented on `main`; owner validation pending.
 **Next:** 11F-3J — final ExitBootServices orchestration integration and audit. Before the first EBS attempt, freeze all producer allocations and validate the final snapshot. After the monotonic attempt latch is set, no allocation, free, console I/O, or other Boot Services call is permitted; only the specified memory-map/EBS retry sequence may execute. CR3 activation and kernel entry remain separate later gates.
 ## 11F-3J-1 — live ExitBootServices orchestration wiring
 
-Implemented on `main`; owner validation pending.
+**Status: CLOSED — owner-validated.**
 
 - Linked the existing `EbsAttemptState.c` and `EbsOrchestration.c` into the isolated EFI-Alt application.
 - Connected the real `BootServices->GetMemoryMap` and `BootServices->ExitBootServices` function pointers to the bounded orchestration loop.
@@ -1378,4 +1378,6 @@ Build-AltEFI.cmd Release
 ```
 Both validation harness configurations and both EFI-Alt builds must pass. Confirm the default EFI SHA-256 remains unchanged. Do not launch on physical hardware.
 
-**Runtime boundary:** after a successful EBS call, EFI-Alt deliberately remains in a non-returning owned-stack checkpoint because CR3 activation and kernel entry are not yet part of this task. A stale-key retry or terminal EBS failure also remains fail-closed on the owned stack. QEMU runtime acceptance needs a dedicated observable checkpoint before it can be claimed; build and host-harness validation alone do not prove live firmware EBS success.
+**Runtime boundary:** after a successful EBS call, EFI-Alt deliberately remains in a non-returning owned-stack checkpoint because CR3 activation and kernel entry are not yet part of this task. A stale-key retry or terminal EBS failure also remains fail-closed on the owned stack. QEMU runtime acceptance remains open and needs a dedicated observable checkpoint before it can be claimed; build and host-harness validation alone do not prove live firmware EBS success.
+
+**Next:** 11F-3J-2 — add a minimal post-EBS QEMU diagnostic checkpoint that does not call UEFI services, then verify the real EBS transition in the disposable AltEFI QEMU image. Do not switch CR3 or enter the kernel in this subtask.
