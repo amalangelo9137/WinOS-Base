@@ -298,3 +298,133 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
     *RegionCount = sizing.DescriptorCount;
     return EFI_SUCCESS;
 }
+
+EFI_STATUS EFIAPI WinOSAltValidatePopulatedProtocolV3Handoff(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    UINT32 DescriptorVersion,
+    const WINOS_ALT_BOOTSTRAP_ARENA* Arena,
+    const WINOS_ALT_BOOTSTRAP_ROOT_PAGE* Root,
+    const WINOS_ALT_TRANSITION_STACK* TransitionStack,
+    const WINOS_ALT_HANDOFF_RESOURCES* Resources,
+    const WINOS_ALT_GOP_SNAPSHOT* Framebuffer,
+    const WINOS_MEMORY_REGION* Regions,
+    UINTN RegionCount,
+    const WINOS_BOOT_INFO* BootInfo,
+    const WINOS_BOOT_X86_64_STATE* ArchitectureState)
+{
+    WINOS_ALT_MEMORY_MAP_SIZING sizing;
+    WINOS_ALT_GOP_SNAPSHOT fb;
+    const UINT8* map_bytes = (const UINT8*)MemoryMap;
+    UINT32 pixel_format;
+    UINTN index;
+    UINT64 kernel_stack_base;
+
+    if (MemoryMap == NULL || Arena == NULL || Root == NULL ||
+        TransitionStack == NULL || Resources == NULL || Framebuffer == NULL ||
+        Regions == NULL || BootInfo == NULL || ArchitectureState == NULL ||
+        DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
+        DescriptorSize < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        (DescriptorSize % sizeof(UINT64)) != 0 ||
+        MemoryMapSize == 0 || MemoryMapSize % DescriptorSize != 0 ||
+        !WinOSAltValidatePopulationInputs(
+            Arena, Root, TransitionStack, Resources))
+        return EFI_INVALID_PARAMETER;
+
+    fb = *Framebuffer;
+    if (EFI_ERROR(WinOSAltValidateGopSnapshot(
+            &fb, Resources->PhysicalAddressLimitExclusive)) || !fb.Valid)
+        return EFI_COMPROMISED_DATA;
+    if (EFI_ERROR(WinOSAltCalculateMemoryMapSizing(
+            MemoryMap, MemoryMapSize, DescriptorSize,
+            Resources->PhysicalAddressLimitExclusive, &sizing)) ||
+        sizing.DescriptorCount == 0 || RegionCount != sizing.DescriptorCount ||
+        RegionCount > Resources->MemoryMapDescriptorCapacity ||
+        Resources->MemoryMapBytes !=
+            Resources->MemoryMapDescriptorCapacity * sizeof(WINOS_MEMORY_REGION))
+        return EFI_COMPROMISED_DATA;
+
+    switch (fb.PixelFormat) {
+    case PixelRedGreenBlueReserved8BitPerColor:
+        pixel_format = WINOS_PIXEL_FORMAT_RGB_RESERVED_8;
+        break;
+    case PixelBlueGreenRedReserved8BitPerColor:
+        pixel_format = WINOS_PIXEL_FORMAT_BGR_RESERVED_8;
+        break;
+    case PixelBitMask:
+        pixel_format = WINOS_PIXEL_FORMAT_BIT_MASK;
+        break;
+    default:
+        return EFI_UNSUPPORTED;
+    }
+
+    if (BootInfo->Magic != WINOS_BOOT_PROTOCOL_MAGIC ||
+        BootInfo->Version != WINOS_BOOT_PROTOCOL_VERSION ||
+        BootInfo->HeaderSize != sizeof(WINOS_BOOT_INFO) ||
+        BootInfo->Architecture != WINOS_BOOT_ARCH_X86_64 ||
+        BootInfo->Flags != 0 || BootInfo->Reserved != 0 ||
+        BootInfo->MemoryMapAddress != Resources->MemoryMap.PhysicalBase ||
+        BootInfo->MemoryMapCount != sizing.DescriptorCount ||
+        BootInfo->MemoryMapEntrySize != sizeof(WINOS_MEMORY_REGION) ||
+        BootInfo->Framebuffer.PhysicalAddress != fb.PhysicalBase ||
+        BootInfo->Framebuffer.VirtualAddress != fb.PhysicalBase ||
+        BootInfo->Framebuffer.Size != fb.Size ||
+        BootInfo->Framebuffer.Width != fb.Width ||
+        BootInfo->Framebuffer.Height != fb.Height ||
+        BootInfo->Framebuffer.PixelsPerScanLine != fb.PixelsPerScanLine ||
+        BootInfo->Framebuffer.PixelFormat != pixel_format ||
+        BootInfo->Framebuffer.Flags != (WINOS_FRAMEBUFFER_PRESENT |
+            WINOS_FRAMEBUFFER_MAPPED | WINOS_FRAMEBUFFER_WRITABLE) ||
+        BootInfo->Framebuffer.Reserved != 0 ||
+        BootInfo->Framebuffer.RedMask != fb.RedMask ||
+        BootInfo->Framebuffer.GreenMask != fb.GreenMask ||
+        BootInfo->Framebuffer.BlueMask != fb.BlueMask ||
+        BootInfo->Framebuffer.ReservedMask != fb.ReservedMask ||
+        BootInfo->BootstrapMemory.PhysicalAddress != Arena->PhysicalBase ||
+        BootInfo->BootstrapMemory.VirtualAddress != Arena->PhysicalBase ||
+        BootInfo->BootstrapMemory.Size != Arena->Plan.TotalSize ||
+        BootInfo->BootstrapMemory.BitmapOffset != Arena->Plan.BitmapOffset ||
+        BootInfo->BootstrapMemory.BitmapSize != Arena->Plan.BitmapSize ||
+        BootInfo->BootstrapMemory.PageTablePoolOffset !=
+            Arena->Plan.PageTablePoolOffset ||
+        BootInfo->BootstrapMemory.PageTablePoolSize !=
+            Arena->Plan.PageTablePoolSize ||
+        BootInfo->ArchitectureDataAddress !=
+            Resources->ArchitectureState.PhysicalBase ||
+        BootInfo->ArchitectureDataSize != sizeof(WINOS_BOOT_X86_64_STATE))
+        return EFI_COMPROMISED_DATA;
+
+    kernel_stack_base = Resources->KernelStack.PhysicalBase +
+        WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE;
+    if (ArchitectureState->PageTableRootPhysicalAddress != Root->RootPhysicalAddress ||
+        ArchitectureState->PageTableRootVirtualAddress != Root->RootVirtualAddress ||
+        ArchitectureState->StackBase != TransitionStack->UsablePhysicalBase ||
+        ArchitectureState->StackSize != TransitionStack->UsableSize ||
+        ArchitectureState->KernelStackBase != kernel_stack_base ||
+        ArchitectureState->KernelStackSize !=
+            64ULL * WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE ||
+        ArchitectureState->RecursiveMappingIndex != WINOS_ALT_X64_RECURSIVE_INDEX ||
+        ArchitectureState->Flags != 0)
+        return EFI_COMPROMISED_DATA;
+
+    for (index = 0; index < RegionCount; ++index) {
+        const EFI_MEMORY_DESCRIPTOR* descriptor =
+            (const EFI_MEMORY_DESCRIPTOR*)(map_bytes + index * DescriptorSize);
+        const WINOS_MEMORY_REGION* region = &Regions[index];
+        UINT64 length;
+
+        if (descriptor->NumberOfPages >
+            (~0ULL / WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+        length = descriptor->NumberOfPages *
+            WINOS_ALT_HANDOFF_POPULATION_PAGE_SIZE;
+        if (region->Base != descriptor->PhysicalStart ||
+            region->Length != length ||
+            region->Type != WinOSAltTranslateMemoryType(descriptor->Type) ||
+            region->Reserved != 0 || region->Attributes != 0)
+            return EFI_COMPROMISED_DATA;
+    }
+
+    return EFI_SUCCESS;
+}
