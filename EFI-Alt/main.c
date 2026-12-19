@@ -40,6 +40,17 @@ static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
+\nstatic UINT16 WinOSAltReadU16(const UINT8* Bytes)
+{
+    return (UINT16)((UINT16)Bytes[0] | ((UINT16)Bytes[1] << 8));
+}
+
+static UINT32 WinOSAltReadU32(const UINT8* Bytes)
+{
+    return (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
+        ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+}
+
 
 EFI_STATUS EFIAPI UefiUnload(VOID)
 {
@@ -105,9 +116,28 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             case WINOS_ALT_PE_UNSUPPORTED_MACHINE:
                 gFailureStage = L"producer PE: unsupported machine";
                 break;
-            case WINOS_ALT_PE_INVALID_OPTIONAL_HEADER:
-                gFailureStage = L"producer PE: invalid optional header";
+            case WINOS_ALT_PE_INVALID_OPTIONAL_HEADER: {
+                const UINT8* image_bytes = (const UINT8*)producer_image->ImageBase;
+                const UINT32 nt_offset = WinOSAltReadU32(image_bytes + 0x3CU);
+                const UINT8* file_header = image_bytes + nt_offset + 4U;
+                const UINT16 section_count = WinOSAltReadU16(file_header + 2U);
+                const UINT16 optional_size = WinOSAltReadU16(file_header + 16U);
+                const UINT16 characteristics = WinOSAltReadU16(file_header + 18U);
+                const UINT8* optional = file_header + 20U;
+                if (section_count == 0 || section_count > WINOS_ALT_PE_MAX_SECTIONS)
+                    gFailureStage = L"producer PE: invalid section count";
+                else if ((characteristics & 0x0002U) == 0)
+                    gFailureStage = L"producer PE: executable flag absent";
+                else if ((characteristics & 0x2000U) != 0)
+                    gFailureStage = L"producer PE: image marked DLL";
+                else if (optional_size < 240U)
+                    gFailureStage = L"producer PE: optional header too small";
+                else if (WinOSAltReadU16(optional) != 0x020BU)
+                    gFailureStage = L"producer PE: optional header is not PE32+";
+                else
+                    gFailureStage = L"producer PE: unclassified optional-header rejection";
                 break;
+            }
             case WINOS_ALT_PE_INVALID_IMAGE_LAYOUT:
                 gFailureStage = L"producer PE: invalid image layout";
                 break;
