@@ -56,6 +56,7 @@ static BOOLEAN WinOSAltValidatePopulationInputs(
     if (Arena == NULL || Root == NULL || TransitionStack == NULL ||
         Resources == NULL ||
         EFI_ERROR(WinOSAltValidateHandoffResources(Resources, NULL, 0)) ||
+        EFI_ERROR(WinOSAltValidateProducerRootPage(Arena, Root)) ||
         !Root->Selected ||
         Arena->Plan.TotalPages == 0 ||
         Arena->Plan.TotalPages > (UINT64)(~(UINTN)0) ||
@@ -226,11 +227,11 @@ EFI_STATUS EFIAPI WinOSAltPopulateProtocolV3Handoff(
 
     boot_info.Magic = WINOS_BOOT_PROTOCOL_MAGIC;
     boot_info.Version = WINOS_BOOT_PROTOCOL_VERSION;
-    boot_info.HeaderSize = sizeof(WINOS_BOOT_INFO);
+    boot_info.HeaderSize = (UINT32)sizeof(WINOS_BOOT_INFO);
     boot_info.Architecture = WINOS_BOOT_ARCH_X86_64;
     boot_info.MemoryMapAddress = Resources->MemoryMap.PhysicalBase;
     boot_info.MemoryMapCount = sizing.DescriptorCount;
-    boot_info.MemoryMapEntrySize = sizeof(WINOS_MEMORY_REGION);
+    boot_info.MemoryMapEntrySize = (UINT32)sizeof(WINOS_MEMORY_REGION);
     boot_info.BootstrapMemory.PhysicalAddress = Arena->PhysicalBase;
     boot_info.BootstrapMemory.VirtualAddress = Arena->PhysicalBase;
     boot_info.BootstrapMemory.Size = Arena->Plan.TotalSize;
