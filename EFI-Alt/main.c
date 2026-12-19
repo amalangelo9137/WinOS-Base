@@ -743,6 +743,8 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     WINOS_ALT_KERNEL_LOAD_CONTEXT* load =
         (WINOS_ALT_KERNEL_LOAD_CONTEXT*)Context;
     WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[8];
+    WINOS_ALT_PHYSICAL_RANGE framebuffer_forbidden[10];
+    UINTN framebuffer_forbidden_index;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
     EFI_STATUS status;
 
