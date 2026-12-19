@@ -4,6 +4,15 @@
 #include <Uefi.h>
 #include "GopSnapshot.h"
 
+typedef struct WINOS_ALT_GCD_MMIO_SNAPSHOT {
+    UINT64 Base;
+    UINT64 Length;
+    UINT64 Attributes;
+    UINT64 Capabilities;
+    UINT32 MemoryType;
+    BOOLEAN Valid;
+} WINOS_ALT_GCD_MMIO_SNAPSHOT;
+
 typedef struct WINOS_ALT_PHYSICAL_RANGE {
     UINT64 Base;
     UINT64 Length;
@@ -19,6 +28,16 @@ EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMapEx(
     UINTN MemoryMapSize,
     UINTN DescriptorSize,
     const WINOS_ALT_GOP_SNAPSHOT* Snapshot,
+    const WINOS_ALT_PHYSICAL_RANGE* ForbiddenRanges,
+    UINTN ForbiddenRangeCount,
+    UINT64* UncoveredAddress);
+
+EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMapWithGcdEx(
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    const WINOS_ALT_GOP_SNAPSHOT* Snapshot,
+    const WINOS_ALT_GCD_MMIO_SNAPSHOT* GcdSnapshot,
     const WINOS_ALT_PHYSICAL_RANGE* ForbiddenRanges,
     UINTN ForbiddenRangeCount,
     UINT64* UncoveredAddress);
