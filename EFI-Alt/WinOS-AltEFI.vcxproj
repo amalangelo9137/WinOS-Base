@@ -28,6 +28,7 @@
     <ClCompile Include="ExternalTableStoreUefi.c" />
     <ClCompile Include="PageTableBuilder.c" />
     <ClCompile Include="PageTableVerifier.c" />
+    <ClCompile Include="FinalMemoryMap.c" />
     <ClCompile Include="PeLoader.c" />
   </ItemGroup>
   <ItemGroup>
@@ -39,6 +40,7 @@
     <ClInclude Include="EbsOrchestration.h" />
     <ClInclude Include="PageTableBuilder.h" />
     <ClInclude Include="PageTableVerifier.h" />
+    <ClInclude Include="FinalMemoryMap.h" />
     <ClInclude Include="PeLoader.h" />
     <ClInclude Include="TransitionStack.h" />
     <ClInclude Include="KernelFile.h" />
