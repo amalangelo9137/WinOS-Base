@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C now independently inspects the PE, validates its loaded descriptor, and derives/analyzes the PE mapping inventory; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D now adds the owned transition stack to the combined mapping inventory and recalculates the table budget; owner validation is pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -22,17 +22,28 @@
 - **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
 - Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
 
-## 11F-3C — independent PE inspection and mapping-plan integration
+## 11F-3D — combined kernel and transition-stack mapping plan
 
 Implemented on `main`; owner validation pending.
 
+- Retains the independently inspected PE header/section mapping ranges.
+- Adds the complete usable transition-stack extent as an identity-mapped PRESENT|WRITABLE|NX range. The lower and upper guard pages remain excluded.
+- Rejects missing, zero-sized, unaligned, or capacity-overflowing stack ranges before table analysis.
+- Re-runs `WinOSAltX64AnalyzeMappingPlan` over the combined PE + transition-stack inventory and stores the resulting exact table budget in persistent producer state.
+- Expected success marker: `WinOS-AltEFI: PE + TRANSITION STACK MAPPING PLAN READY`. Failure marker: `WinOS-AltEFI: PE/STACK MAPPING PLAN FAILED`.
+- Owner action: build Debug and Release, verify the default EFI SHA-256 is unchanged, then run the disposable QEMU launcher and report the marker.
+- This checkpoint still does not allocate the bootstrap arena/external table store or write page tables. Those allocations require the final mapping inventory and bitmap sizing to be integrated in the next slice; no ExitBootServices or kernel entry occurs.
+
+## 11F-3C — independent PE inspection and mapping-plan integration
+
+Implemented on `main`; owner Debug/Release build and disposable QEMU validation passed.
+
 - The owned-stack continuation independently re-inspects the source PE after loading and validates the loaded allocation descriptor against the fresh inspection metadata: image size, preferred base, entry RVA/address, page count, and allocation extent.
 - It derives page-aligned identity mapping ranges for PE headers and sections using `WinOSAltPeBuildMappingRanges`.
-- It analyzes those ranges with `WinOSAltX64AnalyzeMappingPlan`, enforcing canonicality, physical-address limits, W^X, recursive-slot exclusion, and table-budget calculation. The resulting range inventory and table budget remain in persistent producer state for the next integration stage.
-- The temporary source-file buffer is released only after the inspection and mapping inventory are complete.
-- Expected success marker: `WinOS-AltEFI: PE MAPPING PLAN READY; IMAGE RETAINED`. Failure marker: `WinOS-AltEFI: PE MAPPING PLAN FAILED`.
-- Owner action: run `Build-AltEFI.cmd Debug`, `Build-AltEFI.cmd Release`, confirm the default EFI SHA-256 is unchanged, then run `Run-AltEFI-QEMU.cmd`. Report the success marker. No physical-machine test.
-- This checkpoint does not write page tables, allocate the bootstrap arena/external table store, create v3 metadata, call ExitBootServices, or enter the kernel.
+- It analyzes those ranges with `WinOSAltX64AnalyzeMappingPlan`, enforcing canonicality, physical-address limits, W^X, recursive-slot exclusion, and table-budget calculation.
+- The loaded PE allocation and its mapping inventory remain in persistent producer state.
+- Owner confirmed Debug/Release builds and disposable QEMU success marker `KERNEL PE LOADED; IMAGE RETAINED`.
+- This checkpoint did not allocate or write page tables.
 
 ## 11F-3B — owned-stack kernel discovery and PE load
 
