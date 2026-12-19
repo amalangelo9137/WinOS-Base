@@ -8,6 +8,8 @@
 #include "PeLoader.h"
 #include "TransitionStack.h"
 #include "X64PageTables.h"
+#include "MapBufferUefi.h"
+#include "MemoryMapSizing.h"
 
 static EFI_GUID gWinOSAltLoadedImageProtocolGuid = {
     0x5B1B31A1, 0x9562, 0x11D2,
@@ -34,6 +36,12 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
     WINOS_ALT_X64_MAPPING_RANGE MappingRanges[WINOS_ALT_X64_MAX_MAPPING_RANGES];
     UINTN MappingRangeCount;
     WINOS_ALT_X64_TABLE_BUDGET TableBudget;
+    WINOS_ALT_MAP_BUFFER_ALLOCATION InitialMapBuffer;
+    UINTN InitialMapSize;
+    UINTN InitialMapKey;
+    UINTN InitialDescriptorSize;
+    UINT32 InitialDescriptorVersion;
+    WINOS_ALT_MEMORY_MAP_SIZING MemoryMapSizing;
 } WINOS_ALT_KERNEL_LOAD_CONTEXT;
 
 /* These records must outlive UefiMain's firmware-stack frame. */
@@ -62,6 +70,47 @@ static BOOLEAN WinOSAltIsPowerOfTwo(UINT32 Value)
 EFI_STATUS EFIAPI UefiUnload(VOID)
 {
     return EFI_SUCCESS;
+}
+
+static EFI_STATUS WinOSAltAcquireInitialMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    UINTN required_bytes = 0, map_key = 0, descriptor_size = 0;
+    UINT32 descriptor_version = 0;
+    WINOS_ALT_MAP_BUFFER_PLAN plan;
+    UINTN attempt;
+    if (Load == NULL || Load->BootServices == NULL || Load->BootServices->GetMemoryMap == NULL)
+        return EFI_INVALID_PARAMETER;
+    status = Load->BootServices->GetMemoryMap(&required_bytes, NULL, &map_key, &descriptor_size, &descriptor_version);
+    if (status != EFI_BUFFER_TOO_SMALL || required_bytes == 0 || descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) || (descriptor_size % sizeof(UINT64)) != 0)
+        return EFI_COMPROMISED_DATA;
+    status = WinOSAltCalculateMapBufferPlan(required_bytes, descriptor_size, 32, &plan);
+    if (EFI_ERROR(status)) return status;
+    status = WinOSAltAllocateMapBuffer(Load->BootServices, gCpuState.PhysicalAddressLimitExclusive, &plan, &Load->InitialMapBuffer);
+    if (EFI_ERROR(status)) return status;
+    for (attempt = 0; attempt < 4; ++attempt) {
+        required_bytes = Load->InitialMapBuffer.Active.CapacityBytes;
+        descriptor_size = Load->InitialMapBuffer.Active.DescriptorSize;
+        status = Load->BootServices->GetMemoryMap(&required_bytes, (EFI_MEMORY_DESCRIPTOR*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, &map_key, &descriptor_size, &descriptor_version);
+        if (status == EFI_BUFFER_TOO_SMALL) {
+            status = WinOSAltCalculateMapBufferPlan(required_bytes, descriptor_size, 32, &plan);
+            if (EFI_ERROR(status)) return status;
+            status = WinOSAltGrowMapBuffer(Load->BootServices, &plan, &Load->InitialMapBuffer);
+            if (EFI_ERROR(status)) return status;
+            continue;
+        }
+        if (EFI_ERROR(status)) return status;
+        status = WinOSAltValidateOwnedMapBufferResult(&Load->InitialMapBuffer, required_bytes, descriptor_size);
+        if (EFI_ERROR(status)) return status;
+        status = WinOSAltCalculateMemoryMapSizing((const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, required_bytes, descriptor_size, gCpuState.PhysicalAddressLimitExclusive, &Load->MemoryMapSizing);
+        if (EFI_ERROR(status)) return status;
+        Load->InitialMapSize = required_bytes;
+        Load->InitialMapKey = map_key;
+        Load->InitialDescriptorSize = descriptor_size;
+        Load->InitialDescriptorVersion = descriptor_version;
+        return EFI_SUCCESS;
+    }
+    return EFI_ABORTED;
 }
 
 static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
@@ -342,6 +391,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         }
     }
 
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"initial EFI memory-map sizing";
+        status = WinOSAltAcquireInitialMemoryMap(load);
+    }
+
     /*
      * The loaded PE allocation remains owned for the later mapping/handoff
      * stages. The temporary source-file buffer is no longer needed.
@@ -386,6 +440,11 @@ EFI_STATUS EFIAPI UefiMain(
     gKernelLoad.MappingRangeCount = 0;
     gFailureStage = L"initialization";
     gKernelLoad.ProducerMappingRangeCount = 0;
+    WinOSAltMapBufferAllocationInitialize(&gKernelLoad.InitialMapBuffer);
+    gKernelLoad.InitialMapSize = 0;
+    gKernelLoad.InitialMapKey = 0;
+    gKernelLoad.InitialDescriptorSize = 0;
+    gKernelLoad.InitialDescriptorVersion = 0;
 
     gFailureStage = L"transition-stack allocation";
     status = WinOSAltAllocateTransitionStack(
@@ -446,7 +505,7 @@ EFI_STATUS EFIAPI UefiMain(
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PRODUCER + KERNEL + STACK MAPPING PLAN READY\r\n");
+                L"WinOS-AltEFI: MEMORY MAP SIZED; BITMAP SIZE READY\r\n");
         }
     }
 
