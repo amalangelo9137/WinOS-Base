@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. 11F-3I-1 final no-grow map and retained-allocation proof is implemented; owner validation pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. 11F-3I-1 final no-grow map and retained-allocation proof is owner-validated. 11F-3L-1 through 11F-3L-4 are closed; 11F-3L-4 mapping inventory passed owner Debug/Release, EFI-Alt Debug/Release, unchanged-default-EFI-hash, and disposable QEMU/OVMF EBS-marker validation. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -1496,7 +1496,7 @@ Verify the default EFI SHA-256 remains unchanged. In the disposable QEMU/OVMF lo
 
 ## 11F-3L-4 — bootstrap arena and protocol-v3 handoff mapping inventory
 
-**Status: IMPLEMENTED — owner validation pending.**
+**Status: CLOSED — owner-validated.**
 
 - Moved the four protocol-v3 handoff allocations ahead of bootstrap-arena sizing so their actual identity addresses and extents are present in the mapping inventory before page-table capacity is selected.
 - Added identity RW/NX mappings for boot info, x86-64 architecture state, final WinOS memory-map storage, and the dedicated kernel stack's 64 usable pages. Both kernel-stack guard pages remain unmapped.
@@ -1515,6 +1515,6 @@ Build-AltEFI.cmd Debug
 Build-AltEFI.cmd Release
 Run-AltEFI-QEMU.cmd
 ```
-The validation runner must pass in Debug and Release. Confirm the default EFI SHA-256 is unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. Reply `pass` or `failed`.
+The validation runner must pass in Debug and Release. Confirm the default EFI SHA-256 is unchanged and the disposable QEMU/OVMF log contains `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`. Do not run on physical hardware. **Owner result:** `pass`. The owner confirmed the validation runner, EFI-Alt Debug/Release builds, unchanged default EFI SHA-256, and the disposable QEMU/OVMF `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` marker.
 
 **Next:** 11F-3L-5 — populate the protocol-v3 boot-info and architecture-state records, convert the exact EFI descriptor snapshot into the final WinOS memory-map array, and validate every handoff field against the mapped resources. Framebuffer policy remains a separate later slice; CR3 activation and kernel entry remain blocked.
