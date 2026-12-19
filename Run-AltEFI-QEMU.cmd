@@ -54,6 +54,8 @@ echo Separate AltEFI virtual drive: "%RUN_DRIVE%"
 echo Default EFI in Build\VirtualDrive is untouched.
 echo AltEFI is installed as the drive default: EFI\BOOT\BOOTX64.EFI
 echo QEMU should boot it directly from the separate drive.
+echo Post-EBS diagnostic log: "%RUN_ROOT%\kernel-debug.log"
+echo After the VM halts, close QEMU and inspect that log for WINOS_ALT_EBS_SUCCESS.
 echo.
 
 "%QEMU%" -machine q35 -m 1024 -bios "%RUN_ROOT%\OVMF_X64.fd" -drive "format=raw,file=fat:rw:%RUN_DRIVE%" -boot order=c,menu=on -debugcon "file:%RUN_ROOT%\kernel-debug.log" -global isa-debugcon.iobase=0xe9
