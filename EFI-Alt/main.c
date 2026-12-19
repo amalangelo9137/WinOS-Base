@@ -39,6 +39,7 @@ typedef struct WINOS_ALT_KERNEL_LOAD_CONTEXT {
 static WINOS_ALT_CPU_STATE gCpuState;
 static WINOS_ALT_TRANSITION_STACK gTransitionStack;
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
+static CONST CHAR16* gFailureStage = L"not set";
 
 EFI_STATUS EFIAPI UefiUnload(VOID)
 {
@@ -55,12 +56,14 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     EFI_LOADED_IMAGE_PROTOCOL* producer_image = NULL;
     size_t producer_mapping_count = 0;
 
+    gFailureStage = L"transition-stack continuation validation";
     if (load == NULL || load->BootServices == NULL ||
         load->ImageHandle == NULL ||
         probe_address < gTransitionStack.UsablePhysicalBase ||
         probe_address >= gTransitionStack.UsableTop)
         return EFI_COMPROMISED_DATA;
 
+    gFailureStage = L"producer loaded-image protocol";
     status = load->BootServices->HandleProtocol(
         load->ImageHandle,
         &gWinOSAltLoadedImageProtocolGuid,
@@ -73,7 +76,9 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         return EFI_COMPROMISED_DATA;
 
     {
-        WINOS_ALT_PE_RESULT producer_result = WinOSAltPeInspectLoadedImage(
+        gFailureStage = L"producer PE inspection";
+        WINOS_ALT_PE_RESULT producer_result = WinOS_ALT_PE_OK;
+        producer_result = WinOSAltPeInspectLoadedImage(
             (const UINT8*)producer_image->ImageBase,
             (size_t)producer_image->ImageSize,
             &load->ProducerInspectionPlan);
@@ -81,6 +86,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             load->ProducerInspectionPlan.SizeOfImage > producer_image->ImageSize)
             return EFI_COMPROMISED_DATA;
 
+        gFailureStage = L"producer mapping-range construction";
         producer_result = WinOSAltPeBuildMappingRanges(
             &load->ProducerInspectionPlan,
             (UINT64)(UINTN)producer_image->ImageBase,
@@ -96,6 +102,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         load->ProducerMappingRangeCount = (UINTN)producer_mapping_count;
     }
 
+    gFailureStage = L"kernel file discovery/read";
     status = WinOSAltReadKernelFile(
         load->BootServices,
         load->ImageHandle,
@@ -104,6 +111,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     if (EFI_ERROR(status))
         return status;
 
+    gFailureStage = L"kernel PE load";
     status = WinOSAltPeLoadImage(
         load->BootServices,
         load->FileBytes,
@@ -114,6 +122,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
     /* Independently inspect the source again before deriving PE mappings. */
     if (!EFI_ERROR(status)) {
         size_t mapping_count = 0;
+        gFailureStage = L"kernel PE inspection";
         WINOS_ALT_PE_RESULT pe_result = WinOSAltPeInspectFile(
             load->FileBytes, load->FileSize, &load->InspectionPlan);
 
@@ -134,6 +143,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             load->InspectionPlan.SizeOfImage > load->LoadedImage.AllocationSize) {
             status = EFI_COMPROMISED_DATA;
         } else {
+            gFailureStage = L"kernel mapping-range construction";
             pe_result = WinOSAltPeBuildMappingRanges(
                 &load->InspectionPlan,
                 (UINT64)load->LoadedImage.AllocationBase,
@@ -147,6 +157,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
              * kernel image. The new CR3 must not strand this continuation
              * before it transfers control to the kernel entry point.
              */
+            gFailureStage = L"combined mapping-range capacity";
             if (pe_result != WINOS_ALT_PE_OK || mapping_count == 0 ||
                 load->ProducerMappingRangeCount == 0 ||
                 load->ProducerMappingRangeCount >
@@ -167,6 +178,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
              * stack after any future CR3 switch. Add the complete usable
              * stack as identity-mapped RW/NX; guard pages remain absent.
              */
+            gFailureStage = L"transition-stack mapping range";
             if (EFI_ERROR(status) || mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES ||
                 gTransitionStack.UsablePhysicalBase == 0 ||
                 (gTransitionStack.UsablePhysicalBase &
@@ -188,6 +200,7 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     WINOS_ALT_X64_PTE_NX;
                 ++mapping_count;
 
+                gFailureStage = L"combined x64 mapping-plan analysis";
                 if (WinOSAltX64AnalyzeMappingPlan(
                         load->MappingRanges, mapping_count,
                         gCpuState.PhysicalAddressLimitExclusive,
@@ -243,8 +256,10 @@ EFI_STATUS EFIAPI UefiMain(
     gKernelLoad.FileBytes = NULL;
     gKernelLoad.FileSize = 0;
     gKernelLoad.MappingRangeCount = 0;
+    gFailureStage = L"initialization";
     gKernelLoad.ProducerMappingRangeCount = 0;
 
+    gFailureStage = L"transition-stack allocation";
     status = WinOSAltAllocateTransitionStack(
         SystemTable->BootServices,
         gCpuState.PhysicalAddressLimitExclusive,
@@ -267,6 +282,7 @@ EFI_STATUS EFIAPI UefiMain(
         return EFI_COMPROMISED_DATA;
     }
 
+    gFailureStage = L"transition-stack continuation";
     status = WinOSAltEnterTransitionStack(
         gTransitionStack.UsableTop,
         WinOSAltStackContinuation,
@@ -293,7 +309,7 @@ EFI_STATUS EFIAPI UefiMain(
         if (EFI_ERROR(status)) {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
-                L"WinOS-AltEFI: PRODUCER/KERNEL/STACK MAPPING PLAN FAILED\r\n");
+                L"WinOS-AltEFI: MAPPING PLAN FAILED AT: "\r\n                L"(see gFailureStage in debugger)\r\n");
         } else {
             SystemTable->ConOut->OutputString(
                 SystemTable->ConOut,
