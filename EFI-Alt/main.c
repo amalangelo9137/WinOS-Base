@@ -864,6 +864,9 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
             region_count == 0 ||
             !WinOSAltValidateHandoffMappingInventory(load))
             return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+
+        WinOSAltWriteDebugCon(
+            "WINOS_ALT_FRAMEBUFFER_HANDOFF: VALIDATED");
     }
 
     return EFI_SUCCESS;
