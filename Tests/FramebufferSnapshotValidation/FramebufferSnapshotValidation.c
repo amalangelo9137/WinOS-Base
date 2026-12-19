@@ -7,8 +7,8 @@
 static UINTN gFailures;
 
 #define CHECK(Name, Expr) do { \
-    if (Expr) printf("PASS: %s\\n", Name); \
-    else { printf("FAIL: %s\\n", Name); ++gFailures; } \
+    if (Expr) printf("PASS: %s\n", Name); \
+    else { printf("FAIL: %s\n", Name); ++gFailures; } \
 } while (0)
 
 static WINOS_ALT_GOP_SNAPSHOT ValidSnapshot(VOID)
@@ -107,7 +107,7 @@ int main(void)
     status = WinOSAltValidateGopSnapshot(&snapshot, 1ULL << 52);
     CHECK("rejects pixel-storage multiplication overflow", status == EFI_COMPROMISED_DATA);
 
-    printf("FramebufferSnapshotValidation: %s (%llu failures)\\n",
+    printf("FramebufferSnapshotValidation: %s (%llu failures)\n",
         gFailures == 0 ? "PASS" : "FAIL",
         (unsigned long long)gFailures);
     return gFailures == 0 ? 0 : 1;
