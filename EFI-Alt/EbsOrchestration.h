@@ -19,6 +19,14 @@ typedef EFI_STATUS (EFIAPI *WINOS_ALT_EXIT_BOOT_SERVICES_OPERATION)(
     EFI_HANDLE ImageHandle,
     UINTN MapKey);
 
+/* Pure producer-side validation; must not call firmware or allocate. */
+typedef EFI_STATUS (EFIAPI *WINOS_ALT_EBS_VALIDATE_SNAPSHOT_OPERATION)(
+    VOID* Context,
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    UINT32 DescriptorVersion);
+
 /*
  * Deliberately exposes only the two firmware operations permitted by the
  * orchestration loop. Allocation, logging, console, and other Boot Services
@@ -27,6 +35,8 @@ typedef EFI_STATUS (EFIAPI *WINOS_ALT_EXIT_BOOT_SERVICES_OPERATION)(
 typedef struct {
     WINOS_ALT_GET_MEMORY_MAP_OPERATION GetMemoryMap;
     WINOS_ALT_EXIT_BOOT_SERVICES_OPERATION ExitBootServices;
+    WINOS_ALT_EBS_VALIDATE_SNAPSHOT_OPERATION ValidateSnapshot;
+    VOID* ValidationContext;
 } WINOS_ALT_EBS_FIRMWARE_OPERATIONS;
 
 typedef struct {
