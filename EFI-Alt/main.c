@@ -78,6 +78,10 @@ static WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT gPageTableBuildResult;
 static WINOS_ALT_X64_FORBIDDEN_RANGE gPageTableForbiddenRanges[4];
 static WINOS_ALT_KERNEL_LOAD_CONTEXT gKernelLoad;
 static CONST CHAR16* gFailureStage = L"not set";
+static const CHAR8* gSnapshotFailureStage = "NOT_RUN";
+static EFI_STATUS gSnapshotFailureStatus = EFI_SUCCESS;
+static UINTN gSnapshotDescriptorCount = 0;
+static UINTN gSnapshotDescriptorCapacity = 0;
 
 static VOID WinOSAltWriteDebugCon(const CHAR8* Text)
 {
@@ -762,6 +766,10 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     UINTN framebuffer_forbidden_index;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
     EFI_STATUS status;
+    gSnapshotFailureStage = "CALLBACK_INPUT_VALIDATION";
+    gSnapshotFailureStatus = EFI_INVALID_PARAMETER;
+    gSnapshotDescriptorCount = 0;
+    gSnapshotDescriptorCapacity = gHandoffResources.MemoryMapDescriptorCapacity;
     if (load == NULL || MemoryMap == NULL ||
         DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION ||
         load->ProducerImageBase == 0 || load->ProducerImagePages == 0 ||
@@ -771,14 +779,22 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
             &gHandoffResources, NULL, 0)))
         return EFI_INVALID_PARAMETER;
 
+    gSnapshotFailureStage = "MEMORY_MAP_SIZING";
     status = WinOSAltCalculateMemoryMapSizing(
         MemoryMap, MemoryMapSize, DescriptorSize,
         gCpuState.PhysicalAddressLimitExclusive,
         &load->MemoryMapSizing);
-    if (EFI_ERROR(status) ||
-        !WinOSAltBootstrapArenaCoversMemoryMap(
-            &gBootstrapArena.Plan, &load->MemoryMapSizing))
-        return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+    if (EFI_ERROR(status)) {
+        gSnapshotFailureStatus = status;
+        return status;
+    }
+    gSnapshotDescriptorCount = load->MemoryMapSizing.DescriptorCount;
+    if (!WinOSAltBootstrapArenaCoversMemoryMap(
+            &gBootstrapArena.Plan, &load->MemoryMapSizing)) {
+        gSnapshotFailureStage = "BOOTSTRAP_ARENA_COVERAGE";
+        gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
+        return EFI_COMPROMISED_DATA;
+    }
 
     owned_ranges[0].PhysicalBase = load->InitialMapBuffer.Active.PhysicalBase;
     owned_ranges[0].AllocationPages = load->InitialMapBuffer.Active.AllocationPages;
@@ -826,19 +842,25 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
         (UINT64)gExternalTableAllocation.AllocationPages *
             WINOS_ALT_X64_PAGE_SIZE;
 
+    gSnapshotFailureStage = "FINAL_OWNED_RANGES";
     status = WinOSAltValidateFinalMemoryMapOwnedRanges(
         MemoryMap, MemoryMapSize, DescriptorSize,
         owned_ranges, sizeof(owned_ranges) / sizeof(owned_ranges[0]),
         &gBootstrapArena, &gExternalTableAllocation);
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        gSnapshotFailureStatus = status;
         return status;
+    }
 
+    gSnapshotFailureStage = "FRAMEBUFFER_MEMORY_MAP";
     status = WinOSAltValidateFramebufferMemoryMap(
         MemoryMap, MemoryMapSize, DescriptorSize,
         &gFramebufferSnapshot, framebuffer_forbidden,
         sizeof(framebuffer_forbidden) / sizeof(framebuffer_forbidden[0]));
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        gSnapshotFailureStatus = status;
         return status;
+    }
 
     verify_request.BuildRequest = &gPageTableBuildRequest;
     verify_request.BuildResult = &gPageTableBuildResult;
@@ -846,9 +868,12 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
     verify_request.ForbiddenRangeCount = 4;
     verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
+    gSnapshotFailureStage = "PAGE_TABLE_HIERARCHY";
     if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
-        WINOS_ALT_X64_VERIFY_OK)
+        WINOS_ALT_X64_VERIFY_OK) {
+        gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
         return EFI_COMPROMISED_DATA;
+    }
 
     {
         WINOS_BOOT_INFO* boot_info =
@@ -868,17 +893,31 @@ static EFI_STATUS EFIAPI WinOSAltValidateEbsSnapshot(
                 (UINT64)gHandoffResources.MemoryMap.PhysicalBase)
             return EFI_COMPROMISED_DATA;
 
+        gSnapshotFailureStage = "V3_HANDOFF_POPULATION";
+        gSnapshotDescriptorCount = MemoryMapSize / DescriptorSize;
         status = WinOSAltPopulateProtocolV3Handoff(
             MemoryMap, MemoryMapSize, DescriptorSize, DescriptorVersion,
             &gBootstrapArena, &gPageTableRoot, &gTransitionStack,
             &gHandoffResources, &gFramebufferSnapshot, regions,
             gHandoffResources.MemoryMapDescriptorCapacity,
             boot_info, architecture_state, &region_count);
-        if (EFI_ERROR(status) ||
-            region_count == 0 ||
-            !WinOSAltValidateHandoffMappingInventory(load))
-            return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+        if (EFI_ERROR(status)) {
+            gSnapshotFailureStatus = status;
+            return status;
+        }
+        if (region_count == 0) {
+            gSnapshotFailureStage = "V3_HANDOFF_EMPTY_REGION_MAP";
+            gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
+            return EFI_COMPROMISED_DATA;
+        }
+        gSnapshotFailureStage = "HANDOFF_MAPPING_INVENTORY";
+        if (!WinOSAltValidateHandoffMappingInventory(load)) {
+            gSnapshotFailureStatus = EFI_COMPROMISED_DATA;
+            return EFI_COMPROMISED_DATA;
+        }
 
+        gSnapshotFailureStage = "NONE";
+        gSnapshotFailureStatus = EFI_SUCCESS;
         WinOSAltWriteDebugCon(
             "WINOS_ALT_FRAMEBUFFER_HANDOFF: VALIDATED");
     }
@@ -1273,6 +1312,10 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             WinOSAltWriteDebugHex("EXIT_ATTEMPTS=0x", (UINT64)result.ExitAttempts);
             WinOSAltWriteDebugHex("DESCRIPTOR_SIZE=0x", (UINT64)result.DescriptorSize);
             WinOSAltWriteDebugHex("DESCRIPTOR_VERSION=0x", (UINT64)result.DescriptorVersion);
+            WinOSAltWriteDebugCon(gSnapshotFailureStage);
+            WinOSAltWriteDebugHex("SNAPSHOT_STATUS=0x", (UINT64)gSnapshotFailureStatus);
+            WinOSAltWriteDebugHex("SNAPSHOT_DESCRIPTORS=0x", (UINT64)gSnapshotDescriptorCount);
+            WinOSAltWriteDebugHex("SNAPSHOT_CAPACITY=0x", (UINT64)gSnapshotDescriptorCapacity);
         }
 
         /*
