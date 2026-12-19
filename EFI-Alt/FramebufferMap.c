@@ -60,6 +60,30 @@ EFI_STATUS EFIAPI WinOSAltValidateFramebufferMemoryMap(
     }
 
     descriptor_count = MemoryMapSize / DescriptorSize;
+    for (index = 0; index < descriptor_count; ++index) {
+        const EFI_MEMORY_DESCRIPTOR* descriptor =
+            (const EFI_MEMORY_DESCRIPTOR*)(
+                bytes + index * DescriptorSize);
+        UINT64 descriptor_size;
+        UINT64 descriptor_end;
+
+        if (descriptor->NumberOfPages == 0 ||
+            descriptor->NumberOfPages >
+                (~0ULL / WINOS_ALT_FB_PAGE_SIZE))
+            return EFI_COMPROMISED_DATA;
+        descriptor_size =
+            descriptor->NumberOfPages * WINOS_ALT_FB_PAGE_SIZE;
+        if (!WinOSAltFramebufferAdd(
+                descriptor->PhysicalStart, descriptor_size,
+                &descriptor_end))
+            return EFI_COMPROMISED_DATA;
+        if (WinOSAltFramebufferOverlap(
+                Snapshot->PhysicalBase, framebuffer_end,
+                descriptor->PhysicalStart, descriptor_end) &&
+            (UINT32)descriptor->Type != (UINT32)EfiMemoryMappedIO)
+            return EFI_UNSUPPORTED;
+    }
+
     cursor = Snapshot->PhysicalBase;
 
     while (cursor < framebuffer_end) {
