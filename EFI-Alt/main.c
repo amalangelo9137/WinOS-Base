@@ -211,12 +211,7 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
 static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
     EFI_STATUS status;
-    WINOS_ALT_BOOTSTRAP_ROOT_PAGE root;
-    WINOS_ALT_X64_EXTERNAL_TABLE_STORE external_store;
-    WINOS_ALT_X64_PAGE_TABLE_BUILD_REQUEST build_request;
-    WINOS_ALT_X64_PAGE_TABLE_BUILD_RESULT build_result;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
-    WINOS_ALT_X64_FORBIDDEN_RANGE forbidden_ranges[2];
 
     if (Load == NULL || Load->BootServices == NULL ||
         Load->MappingRangeCount == 0 ||
@@ -235,7 +230,6 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     if (EFI_ERROR(status))
         return status;
 
-    /* Reacquire one map snapshot containing both producer-owned extents. */
     status = WinOSAltRefreshMemoryMap(Load);
     if (EFI_ERROR(status))
         return status;
@@ -255,37 +249,40 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     if (EFI_ERROR(status))
         return status;
 
-    status = WinOSAltSelectProducerRootPage(&gBootstrapArena, &root);
+    status = WinOSAltSelectProducerRootPage(
+        &gBootstrapArena, &gPageTableRoot);
     if (EFI_ERROR(status))
         return status;
 
-    external_store.Pages = gExternalTableInventory;
-    external_store.PageCount = gExternalTableAllocation.AllocationPages;
+    gPageTableExternalStore.Pages = gExternalTableInventory;
+    gPageTableExternalStore.PageCount =
+        gExternalTableAllocation.AllocationPages;
 
-    build_request.Arena = &gBootstrapArena;
-    build_request.Root = &root;
-    build_request.MappingRanges = Load->MappingRanges;
-    build_request.MappingRangeCount = Load->MappingRangeCount;
-    build_request.PhysicalAddressLimitExclusive =
+    gPageTableBuildRequest.Arena = &gBootstrapArena;
+    gPageTableBuildRequest.Root = &gPageTableRoot;
+    gPageTableBuildRequest.MappingRanges = Load->MappingRanges;
+    gPageTableBuildRequest.MappingRangeCount = Load->MappingRangeCount;
+    gPageTableBuildRequest.PhysicalAddressLimitExclusive =
         gCpuState.PhysicalAddressLimitExclusive;
-    build_request.RecursiveIndex = WINOS_ALT_X64_RECURSIVE_INDEX;
-    build_request.ExternalStore = &external_store;
+    gPageTableBuildRequest.RecursiveIndex = WINOS_ALT_X64_RECURSIVE_INDEX;
+    gPageTableBuildRequest.ExternalStore = &gPageTableExternalStore;
 
     gFailureStage = L"producer page-table hierarchy construction";
     if (WinOSAltBuildPageTableHierarchy(
-            &build_request, &build_result) != WINOS_ALT_X64_BUILD_OK)
+            &gPageTableBuildRequest, &gPageTableBuildResult) !=
+        WINOS_ALT_X64_BUILD_OK)
         return EFI_COMPROMISED_DATA;
 
-    forbidden_ranges[0].VirtualBase =
+    gPageTableForbiddenRanges[0].VirtualBase =
         (UINT64)gTransitionStack.LowerGuardPhysicalBase;
-    forbidden_ranges[0].Length = WINOS_ALT_X64_PAGE_SIZE;
-    forbidden_ranges[1].VirtualBase =
+    gPageTableForbiddenRanges[0].Length = WINOS_ALT_X64_PAGE_SIZE;
+    gPageTableForbiddenRanges[1].VirtualBase =
         (UINT64)gTransitionStack.UpperGuardPhysicalBase;
-    forbidden_ranges[1].Length = WINOS_ALT_X64_PAGE_SIZE;
+    gPageTableForbiddenRanges[1].Length = WINOS_ALT_X64_PAGE_SIZE;
 
-    verify_request.BuildRequest = &build_request;
-    verify_request.BuildResult = &build_result;
-    verify_request.ForbiddenRanges = forbidden_ranges;
+    verify_request.BuildRequest = &gPageTableBuildRequest;
+    verify_request.BuildResult = &gPageTableBuildResult;
+    verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
     verify_request.ForbiddenRangeCount = 2;
     verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
@@ -295,6 +292,97 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         WINOS_ALT_X64_VERIFY_OK)
         return EFI_COMPROMISED_DATA;
 
+    return EFI_SUCCESS;
+}
+
+static EFI_STATUS WinOSAltFinalizeHandoffPreparation(
+    WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
+{
+    EFI_STATUS status;
+    UINTN map_size, map_key = 0, descriptor_size;
+    UINT32 descriptor_version = 0;
+    WINOS_ALT_FINAL_OWNED_RANGE owned_ranges[4];
+    WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
+
+    if (Load == NULL || Load->BootServices == NULL ||
+        Load->BootServices->GetMemoryMap == NULL ||
+        !Load->InitialMapBuffer.Active.Owned ||
+        Load->ProducerImageBase == 0 || Load->ProducerImagePages == 0 ||
+        Load->LoadedImage.AllocationPages == 0 ||
+        !WinOSAltValidateTransitionStack(&gTransitionStack))
+        return EFI_INVALID_PARAMETER;
+
+    /* No-grow final snapshot: allocation is forbidden from this point. */
+    map_size = Load->InitialMapBuffer.Active.CapacityBytes;
+    descriptor_size = Load->InitialMapBuffer.Active.DescriptorSize;
+    status = Load->BootServices->GetMemoryMap(
+        &map_size,
+        (EFI_MEMORY_DESCRIPTOR*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        &map_key, &descriptor_size, &descriptor_version);
+    if (EFI_ERROR(status))
+        return status == EFI_BUFFER_TOO_SMALL ? EFI_OUT_OF_RESOURCES : status;
+
+    status = WinOSAltValidateOwnedMapBufferResult(
+        &Load->InitialMapBuffer, map_size, descriptor_size);
+    if (EFI_ERROR(status) ||
+        descriptor_version != EFI_MEMORY_DESCRIPTOR_VERSION)
+        return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+
+    status = WinOSAltCalculateMemoryMapSizing(
+        (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        map_size, descriptor_size,
+        gCpuState.PhysicalAddressLimitExclusive,
+        &Load->MemoryMapSizing);
+    if (EFI_ERROR(status) ||
+        !WinOSAltBootstrapArenaCoversMemoryMap(
+            &gBootstrapArena.Plan, &Load->MemoryMapSizing))
+        return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+
+    status = WinOSAltValidateFinalMemoryMapReservations(
+        (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        map_size, descriptor_size,
+        &gBootstrapArena, &gExternalTableAllocation);
+    if (EFI_ERROR(status))
+        return status;
+
+    owned_ranges[0].PhysicalBase = Load->InitialMapBuffer.Active.PhysicalBase;
+    owned_ranges[0].AllocationPages = Load->InitialMapBuffer.Active.AllocationPages;
+    owned_ranges[0].ExpectedType = EfiLoaderData;
+
+    owned_ranges[1].PhysicalBase = gTransitionStack.AllocationBase;
+    owned_ranges[1].AllocationPages = gTransitionStack.AllocationPages;
+    owned_ranges[1].ExpectedType = EfiLoaderData;
+
+    owned_ranges[2].PhysicalBase = Load->LoadedImage.AllocationBase;
+    owned_ranges[2].AllocationPages = Load->LoadedImage.AllocationPages;
+    owned_ranges[2].ExpectedType = EfiLoaderData;
+
+    owned_ranges[3].PhysicalBase = Load->ProducerImageBase;
+    owned_ranges[3].AllocationPages = Load->ProducerImagePages;
+    owned_ranges[3].ExpectedType = EfiLoaderCode;
+
+    status = WinOSAltValidateFinalMemoryMapOwnedRanges(
+        (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+        map_size, descriptor_size, owned_ranges,
+        sizeof(owned_ranges) / sizeof(owned_ranges[0]),
+        &gBootstrapArena, &gExternalTableAllocation);
+    if (EFI_ERROR(status))
+        return status;
+
+    verify_request.BuildRequest = &gPageTableBuildRequest;
+    verify_request.BuildResult = &gPageTableBuildResult;
+    verify_request.ForbiddenRanges = gPageTableForbiddenRanges;
+    verify_request.ForbiddenRangeCount = 2;
+    verify_request.OwnershipBitmap = gPageTableOwnershipBitmap;
+    verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
+    if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
+        WINOS_ALT_X64_VERIFY_OK)
+        return EFI_COMPROMISED_DATA;
+
+    Load->InitialMapSize = map_size;
+    Load->InitialMapKey = map_key;
+    Load->InitialDescriptorSize = descriptor_size;
+    Load->InitialDescriptorVersion = descriptor_version;
     return EFI_SUCCESS;
 }
 
@@ -327,7 +415,9 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         producer_image->ImageSize > (UINT64)(~(UINTN)0))
         return EFI_COMPROMISED_DATA;
     load->ProducerImageBase = (EFI_PHYSICAL_ADDRESS)(UINTN)producer_image->ImageBase;
-    load->ProducerImagePages = (UINTN)((producer_image->ImageSize + WINOS_ALT_X64_PAGE_SIZE - 1ULL) / WINOS_ALT_X64_PAGE_SIZE);
+    load->ProducerImagePages = (UINTN)(producer_image->ImageSize / WINOS_ALT_X64_PAGE_SIZE);
+    if ((producer_image->ImageSize % WINOS_ALT_X64_PAGE_SIZE) != 0)
+        ++load->ProducerImagePages;
     if (load->ProducerImagePages == 0 ||
         load->ProducerImagePages > (UINTN)(~(UINTN)0) / (UINTN)WINOS_ALT_X64_PAGE_SIZE)
         return EFI_COMPROMISED_DATA;
@@ -603,6 +693,11 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             load->BootServices, &load->FileBytes, &load->FileSize);
         if (!EFI_ERROR(status) && EFI_ERROR(release_status))
             status = release_status;
+    }
+
+    if (!EFI_ERROR(status)) {
+        gFailureStage = L"final memory map and owned-range proof";
+        status = WinOSAltFinalizeHandoffPreparation(load);
     }
 
     return status;
