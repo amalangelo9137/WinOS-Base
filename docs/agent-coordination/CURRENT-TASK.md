@@ -1425,3 +1425,23 @@ Confirm the default EFI SHA-256 remains unchanged. Run only in the disposable QE
 - Protocol v3 remains active; v4 remains validation-only.
 
 **Next:** 11F-3L — construct and validate the complete protocol-v3 handoff resources and mappings (metadata, final WinOS memory map, dedicated kernel stack, bootstrap arena, and framebuffer availability policy). This is preparation only; CR3 activation and kernel entry remain separately gated.
+
+
+## 11F-3L-1 — protocol-v3 handoff resource layout planner
+
+**Status: IMPLEMENTED — owner validation pending.**
+
+- Added `EFI-Alt/HandoffLayout.h/.c`, a pure checked planner for page-isolated v3 handoff resources.
+- Plans one page each for `WINOS_BOOT_INFO` and `WINOS_BOOT_X86_64_STATE`.
+- Derives memory-map array capacity from the already-owned EFI map buffer capacity and descriptor stride, then sizes a contiguous array of `WINOS_MEMORY_REGION` entries with checked multiplication and page rounding.
+- Defines a dedicated kernel stack as 64 usable pages with one guard page at each end. The guards are reserved in the allocation but must remain absent from the page-table mapping plan.
+- Uses checked addition for the aggregate allocation-page count. The planner allocates nothing and does not alter the current EBS path, mapping plan, CR3, or kernel entry.
+- Added `Tests/HandoffLayoutValidation` with ten assertions covering valid sizing, descriptor-capacity conversion, stack guard layout, aggregate page count, malformed descriptor sizes, insufficient map-buffer capacity, and null input.
+- This is only the sizing contract. A subsequent subtask must implement failure-atomic UEFI allocation/cleanup, final-map reservation proof, metadata population, and mapping-plan integration before the hierarchy can be considered handoff-ready.
+
+**Owner validation:** run:
+```bat
+Tests\HandoffLayoutValidation\Run-HandoffLayoutValidation.cmd Debug
+Tests\HandoffLayoutValidation\Run-HandoffLayoutValidation.cmd Release
+```
+Both configurations must report zero failures. No QEMU run is required for this pure planner.
