@@ -21,6 +21,8 @@ static WINOS_ALT_BOOTSTRAP_ARENA gArena;
 static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gStore;
 static UINTN gMapCalls;
 static UINTN gExitCalls;
+static UINTN gSnapshotCalls;
+static BOOLEAN gForceSnapshotFailure;
 static UINTN gStaleResponses;
 static UINTN gCallTrace[16];
 static UINTN gTraceCount;
@@ -137,6 +139,22 @@ static EFI_STATUS EFIAPI MockExitBootServices(
     return gOtherExitStatus;
 }
 
+static EFI_STATUS EFIAPI MockValidateSnapshot(
+    VOID* Context,
+    const VOID* MemoryMap,
+    UINTN MemoryMapSize,
+    UINTN DescriptorSize,
+    UINT32 DescriptorVersion)
+{
+    (void)Context;
+    ++gSnapshotCalls;
+    if (MemoryMap == NULL || MemoryMapSize == 0 ||
+        DescriptorSize != sizeof(EFI_MEMORY_DESCRIPTOR) ||
+        DescriptorVersion != EFI_MEMORY_DESCRIPTOR_VERSION)
+        return EFI_COMPROMISED_DATA;
+    return gForceSnapshotFailure ? EFI_COMPROMISED_DATA : EFI_SUCCESS;
+}
+
 static BOOLEAN PrepareFixtures(void)
 {
     WINOS_ALT_BOOTSTRAP_ARENA_PLAN arena_plan;
@@ -191,6 +209,8 @@ static void ResetMocks(void)
     memset(gCallTrace, 0, sizeof(gCallTrace));
     gMapCalls = 0;
     gExitCalls = 0;
+    gSnapshotCalls = 0;
+    gForceSnapshotFailure = FALSE;
     gStaleResponses = 0;
     gTraceCount = 0;
     gFirmwareLatchObserved = FALSE;
@@ -314,6 +334,8 @@ int main(void)
     TestFinalOwnedRangeValidation();
     operations.GetMemoryMap = MockGetMemoryMap;
     operations.ExitBootServices = MockExitBootServices;
+    operations.ValidateSnapshot = MockValidateSnapshot;
+    operations.ValidationContext = NULL;
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
@@ -325,6 +347,8 @@ int main(void)
     CHECK("each stale response triggers a fresh map snapshot",
         gMapCalls == 3 && gExitCalls == 3 &&
         result.MapSnapshots == 3 && result.ExitAttempts == 3);
+    CHECK("full snapshot validator runs before every EBS attempt",
+        gSnapshotCalls == 3);
     CHECK("buffer is frozen before every ExitBootServices call",
         buffer.Active.ExitBootServicesAttempted &&
         gBufferWasFrozenBeforeEveryExit);
@@ -352,6 +376,18 @@ int main(void)
         gMapCalls == 2 && gExitCalls == 2 &&
         result.ExitAttempts == 2 &&
         result.State.Outcome == WinOSAltEbsOutcomeFailed);
+
+    ResetMocks();
+    PrepareMapBuffer(&buffer);
+    gForceSnapshotFailure = TRUE;
+    status = WinOSAltRunEbsOrchestration(
+        (EFI_HANDLE)(UINTN)1, &operations, &buffer,
+        &gArena, &gStore, 3, &result);
+    CHECK("full producer snapshot failure blocks EBS",
+        status == EFI_COMPROMISED_DATA);
+    CHECK("snapshot failure occurs before first EBS attempt",
+        gSnapshotCalls == 1 && gExitCalls == 0 &&
+        !buffer.Active.ExitBootServicesAttempted);
 
     ResetMocks();
     PrepareMapBuffer(&buffer);
