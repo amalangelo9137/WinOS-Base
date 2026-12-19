@@ -18,6 +18,7 @@
     <ClCompile Include="HandoffLayout.c" />
     <ClCompile Include="HandoffResources.c" />
     <ClCompile Include="HandoffPopulation.c" />
+    <ClCompile Include="GopSnapshot.c" />
     <ClCompile Include="KernelFile.c" />
     <ClCompile Include="PeImage.c" />
     <ClCompile Include="X64PageTables.c" />
@@ -52,6 +53,7 @@
     <ClInclude Include="HandoffLayout.h" />
     <ClInclude Include="HandoffResources.h" />
     <ClInclude Include="HandoffPopulation.h" />
+    <ClInclude Include="GopSnapshot.h" />
     <ClInclude Include="KernelFile.h" />
     <ClInclude Include="MapBufferPreparation.h" />
     <ClInclude Include="MapBufferUefi.h" />
