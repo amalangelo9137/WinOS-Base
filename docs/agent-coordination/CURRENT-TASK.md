@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G integrates bootstrap arena allocation and verifies bitmap coverage against a refreshed EFI map; owner validation is pending. EFI-Alt is not yet a complete producer.
+**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H integrates the external page-table store and verified hierarchy; owner validation is pending. EFI-Alt is not yet a complete producer.
 
 ## Current authorization and immediate next step
 
@@ -1299,3 +1299,31 @@ Repository review found that the transition-stack allocator had been passing `ef
 Corrected `EFI-Alt/TransitionStack.c` to pass `effective_limit - 1`, while retaining independent checks that the returned base is aligned and the entire allocation ends at or below the exclusive limit. Updated `Tests/TransitionStackValidation` to assert the exact inclusive ceiling.
 
 **Owner validation required:** rerun `Tests\\TransitionStackValidation\\Run-TransitionStackValidation.cmd`, then `Build-AltEFI.cmd Debug` and `Build-AltEFI.cmd Release`, verify the default EFI hash is unchanged, and rerun the disposable QEMU/OVMF transition-stack test. This correction changes only the requested maximum ceiling; it does not change the 66-page layout or stack-switch ABI.
+
+
+## 11F-3G — bootstrap arena allocation and bitmap-coverage validation
+
+**Status: CLOSED — owner-validated.** Owner reported the Debug and Release BootstrapArenaSizingValidation and MemoryMapSizingValidation harnesses passed, both EFI-Alt configurations built, and disposable QEMU reached:
+
+`WinOS-AltEFI: BOOTSTRAP ARENA ALLOCATED; BITMAP COVERAGE VERIFIED`
+
+## 11F-3H — external table store and page-table hierarchy
+
+Implemented on `main`; owner validation pending.
+
+- Added the external table-store allocator to EFI-Alt. Its inventory is caller-owned persistent producer storage; the external table pages remain a separate allocation from the bootstrap arena.
+- After allocating the external store, EFI-Alt refreshes the memory map and verifies the arena and complete external store against that same snapshot. It rechecks bitmap coverage after the refreshed map.
+- Selects bootstrap pool page zero as the producer PML4 root.
+- Builds the four-level, 4 KiB-leaf hierarchy from the combined producer/kernel/transition-stack mapping plan using recursive slot 509. The root remains in the bootstrap pool; all non-root tables come from the external store.
+- Independently verifies the completed hierarchy, including exact translations and permissions, table-page ownership/accounting, unused reserve pages, and both unmapped transition-stack guard pages.
+- On pre-EBS failure, the external store is released before the bootstrap arena. On success both allocations remain owned.
+- No CR3 write, ExitBootServices call, protocol-v3 change, v4 activation, or kernel entry is introduced.
+- The isolated EFI-Alt project now compiles the root selector, external-store allocator, page-table builder, and independent verifier.
+
+**Owner validation:** build Debug and Release with `Build-AltEFI.cmd`, verify the default EFI SHA-256 remains unchanged, then run `Run-AltEFI-QEMU.cmd` in the disposable QEMU/OVMF setup. Expected marker:
+
+`WinOS-AltEFI: PAGE-TABLE HIERARCHY BUILT AND VERIFIED`
+
+Reply only `pass` or `failed`. If failed, the displayed `MAPPING PLAN FAILED AT` stage is enough to start diagnosis.
+
+**Boundary:** this validates construction and independent verification before handoff. It does not authorize CR3 activation, EBS, or kernel entry.
