@@ -1,10 +1,26 @@
-﻿  main.c
+﻿  Assembling TransitionStackTrampoline.asm...
+  main.c
   CpuState.c
   CrtMemory.c
   TransitionStack.c
   KernelFile.c
   PeImage.c
+  X64PageTables.c
+  MapBufferPreparation.c
+  MapBufferUefi.c
+  MemoryMapSizing.c
+  BootstrapArena.c
+  BootstrapArenaSizing.c
+  BootstrapArenaUefi.c
+  BootstrapRoot.c
+  ExternalTableStoreUefi.c
+  PageTableBuilder.c
+  PageTableVerifier.c
+  FinalMemoryMap.c
   PeLoader.c
   Generating Code...
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeLoader.c(1,1): error C1083: Cannot open compiler generated file: 'C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\..\Build\AltEFI\Obj\x64\Release\PeLoader.cod': Invalid argument
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\PeLoader.c : fatal  error C1083: Cannot open compiler generated file: 'C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\..\Build\AltEFI\Obj\x64\Release\PeLoader.cod': Invalid argument
+  UefiApplicationEntryPoint.lib(ApplicationEntryPoint.obj) : MSIL .netmodule or module compiled with /GL found; restarting link with /LTCG; add /LTCG to the link command line to improve linker performance
+  Generating code
+  Finished generating code
+LINK : warning LNK4281: undesirable base address 0x0 for x64 image; set base address above 4GB for best ASLR optimization
+  WinOS-AltEFI.vcxproj -> C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\AltEFI\Out\x64\Release\WinOS-AltEFI.efi
