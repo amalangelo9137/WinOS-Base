@@ -985,3 +985,14 @@ These are known scope limitations, not Phase 0 blockers:
 - Removed the dormant `Kernel/Drivers/Audio/AudioDriver.h` HDA driver header and its `Kernel/WinOS-Kernel.vcxproj` project entry. The header was not included by any translation unit and was not validated as a working driver.
 - `Kernel/CrucialInternals/PCI.h` was referenced only by the removed HDA header in the audited source search. Its remaining status and whether PCI enumeration belongs in a generic kernel hardware service are Phase 2 audit items; do not silently classify it as a device driver or remove it without reviewing consumers.
 - Historical Phase 0 notes describing the dormant HDA header are retained as historical audit records; this entry supersedes their statements about current repository state.
+
+
+## Phase 2 architecture rule — no in-kernel device drivers — 2026-12-21 (expanded cleanup)
+
+- WinOS-Kernel must not contain device-specific driver implementations. All device drivers are separate WDLL modules managed through the kernel's Driver Manager and WDLL runtime.
+- Kernel-resident code may provide hardware-independent infrastructure required by drivers, including memory mapping, interrupt infrastructure, bus/device enumeration, resource arbitration, and authorization. Such infrastructure must not implement a specific device driver.
+- Removed `Kernel/Drivers/Audio/AudioDriver.h` and its project entry. The dormant HDA header was not included by a translation unit and was not validated as a working driver.
+- Removed the in-kernel PS/2 keyboard/mouse implementation `Kernel/HIDs/Drivers.cpp` and its public declarations `Kernel/HIDs/HIDs.h`, plus both project entries. Removed the dedicated keyboard/mouse IRQ stubs and IDT gates; CPU exception entry/dispatch remains intact.
+- `Kernel/CrucialInternals/PCI.h` remains pending a separate infrastructure review. PCI enumeration/configuration access may belong to a generic kernel bus service, but it must not be coupled to any device-specific driver.
+- Historical Phase 0 notes describing these dormant driver implementations are retained as historical audit records; this entry supersedes their statements about current repository state.
+- Build and QEMU/OVMF validation are required after this cleanup; no successful build or runtime validation is claimed by this documentation update.
