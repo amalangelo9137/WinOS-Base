@@ -118,3 +118,9 @@ The isolated trampoline harness has now been built and executed under QEMU/OVMF.
 Next task, per §6 step 3: implement the alternate producer's owned transition-stack allocation and one-way stack-switch path, keeping it separate from the existing EFI producer. Integrated stack-usage/call-path analysis remains required before implementation review.
 
 No current EFI producer, kernel, v3 ABI, PMM policy, or v4 activation changes are part of this audit.
+
+## 7. Current implementation follow-up — 2026-12-21
+
+The earlier statement that integrated stack sizing was not demonstrated is superseded by task 11F-3I-2 in `CURRENT-TASK.md`: owner-reported Debug/Release linked disassembly review found approximately 10 KiB / 9.3 KiB deepest known internal paths, and an integrated runtime watermark fails closed above 128 KiB on the 256 KiB usable stack. Treat this as owner-reported integrated evidence, not a universal bound on every firmware implementation.
+
+The current implementation still has separate design-review gaps: the bootstrap pool's extra 64 pages are a fixed constant without a committed derivation from kernel VMM growth requirements; the two §7.3 capacity worksheets are not present in this audit; and the isolated trampoline test was launched as a temporary default boot application rather than via UEFI Shell. The final second-architect review must explicitly address these items. The full Release runtime, six-pixel visual readback, live forced map-buffer growth, live stale-key EBS retry, explicit relocation trace, and toolchain/version/hash evidence also remain required as listed in the current task.
