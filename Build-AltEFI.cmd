@@ -6,18 +6,19 @@ set "PROJECT=%ROOT%EFI-Alt\WinOS-AltEFI.vcxproj"
 set "DEFAULT_EFI=%ROOT%Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI"
 set "CONFIG=%~1"
 if "%CONFIG%"=="" set "CONFIG=Debug"
-set "GROWTH_TEST=%~2"
-set "GROWTH_PROPERTY="
+set "TEST_MODE=%~2"
+set "TEST_PROPERTY="
 
 if /I not "%CONFIG%"=="Debug" if /I not "%CONFIG%"=="Release" (
-    echo Usage: Build-AltEFI.cmd [Debug^|Release] [GrowthTest]
+    echo Usage: Build-AltEFI.cmd [Debug^|Release] [GrowthTest^|EbsRetryTest]
     exit /b 2
 )
-if not "%GROWTH_TEST%"=="" if /I not "%GROWTH_TEST%"=="GrowthTest" (
-    echo Usage: Build-AltEFI.cmd [Debug^|Release] [GrowthTest]
+if not "%TEST_MODE%"=="" if /I not "%TEST_MODE%"=="GrowthTest" if /I not "%TEST_MODE%"=="EbsRetryTest" (
+    echo Usage: Build-AltEFI.cmd [Debug^|Release] [GrowthTest^|EbsRetryTest]
     exit /b 2
 )
-if /I "%GROWTH_TEST%"=="GrowthTest" set "GROWTH_PROPERTY=/p:WinOSAltForceMemoryMapGrowth=true"
+if /I "%TEST_MODE%"=="GrowthTest" set "TEST_PROPERTY=/p:WinOSAltForceMemoryMapGrowth=true"
+if /I "%TEST_MODE%"=="EbsRetryTest" set "TEST_PROPERTY=/p:WinOSAltForceEbsStaleKey=true"
 
 if not exist "%PROJECT%" (
     echo ERROR: EFI-Alt project not found: "%PROJECT%"
@@ -54,7 +55,7 @@ if not defined EFI_HASH_BEFORE (
 )
 
 echo Building isolated WinOS-AltEFI - %CONFIG%^|x64
-"%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=%CONFIG% /p:Platform=x64 /p:BuildProjectReferences=false %GROWTH_PROPERTY%
+"%MSBUILD%" "%PROJECT%" /m /t:Build /p:Configuration=%CONFIG% /p:Platform=x64 /p:BuildProjectReferences=false %TEST_PROPERTY%
 if errorlevel 1 exit /b %errorlevel%
 
 set "ALT_OUTPUT=%ROOT%Build\AltEFI\Out\x64\%CONFIG%\WinOS-AltEFI.efi"
@@ -88,11 +89,16 @@ echo Alternate EFI build: PASS
 echo Default EFI SHA-256 unchanged: %EFI_HASH_AFTER%
 echo Alternate EFI SHA-256: %ALT_HASH%
 echo Package: %ALT_PACKAGE%
-if /I "%GROWTH_TEST%"=="GrowthTest" (
+if /I "%TEST_MODE%"=="GrowthTest" (
     echo EFI-Alt forced memory-map growth test: ENABLED
     echo QEMU/OVMF must show both:
     echo WINOS_ALT_TEST_MEMORY_MAP_GROWTH: INJECTED
     echo WINOS_ALT_TEST_MEMORY_MAP_GROWTH: FRESH_MAP_CONFIRMED
+) else if /I "%TEST_MODE%"=="EbsRetryTest" (
+    echo EFI-Alt forced stale ExitBootServices key test: ENABLED
+    echo QEMU/OVMF must show both:
+    echo WINOS_ALT_TEST_EBS_STALE_KEY: REAL_FIRMWARE_REJECTED
+    echo WINOS_ALT_TEST_EBS_STALE_KEY: FRESH_KEY_RETRY_SUCCEEDED
 ) else (
     echo NOTE: This is the owned transition-stack integration checkpoint; runtime validation is still required.
 )
