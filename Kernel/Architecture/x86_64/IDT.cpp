@@ -2,9 +2,6 @@
 
 #include "IDT.h"
 
-extern "C" void isr33(); // Keyboard IRQ stub
-extern "C" void isr44(); // Mouse IRQ stub
-
 extern "C" void ExceptionISR0();
 extern "C" void ExceptionISR1();
 extern "C" void ExceptionISR2();
@@ -109,10 +106,6 @@ extern "C" void InitIDT()
     SetIDTGate(ExceptionISR29, 29, 0x8E, 0x08);
     SetIDTGate(ExceptionISR30, 30, 0x8E, 0x08);
     SetIDTGate(ExceptionISR31, 31, 0x8E, 0x08);
-
-    // External IRQ gates are retained, but IRQ delivery is not enabled here.
-    SetIDTGate(isr33, 33, 0x8E, 0x08);
-    SetIDTGate(isr44, 44, 0x8E, 0x08);
 
     LoadIDT(&idtr);
 }
