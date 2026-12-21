@@ -36,3 +36,19 @@ BOOLEAN EFIAPI WinOSAltBootstrapArenaCoversMemoryMap(
 
     return Plan->BitmapSize >= MemoryMapSizing->BitmapLogicalSize;
 }
+
+BOOLEAN EFIAPI WinOSAltBootstrapArenaPoolCoversBudget(
+    const WINOS_ALT_BOOTSTRAP_ARENA_PLAN* Plan,
+    const WINOS_ALT_X64_TABLE_BUDGET* TableBudget)
+{
+    UINT64 pool_pages;
+
+    if (Plan == NULL || TableBudget == NULL ||
+        Plan->PageTablePoolSize == 0 ||
+        (Plan->PageTablePoolSize & (WINOS_ALT_X64_PAGE_SIZE - 1ULL)) != 0 ||
+        TableBudget->BootstrapPoolMinimumPages == 0)
+        return FALSE;
+
+    pool_pages = Plan->PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE;
+    return pool_pages >= TableBudget->BootstrapPoolMinimumPages;
+}
