@@ -125,3 +125,34 @@ The source inspected here does not show that the additional 64 external pages ar
 - `Kernel/Architecture/x86_64/VirtualMemoryManager.cpp`: `EnsureTable`, `MapPage`, clone and address-space activation.
 - `Kernel/Boot/KernelEntryV2.cpp`: kernel initialization order and Debug-only post-switch VMM tests.
 - `Kernel/Drivers/Audio/AudioDriver.h`: an MMIO `MapPage` call; initialization reachability remains unproven in this audit.
+
+
+## 10. Follow-up: reachable post-activation growth paths
+
+A second pass traced the current kernel entry sequence and the actual mapping call sites.
+
+### 10.1 Current startup ordering
+
+KernelEntryV2.cpp performs the Debug VMM startup-preflight tests **before** BuildKernelOwnedAddressSpace and ActivateKernelOwnedAddressSpace. Those tests create their test mappings in the producer-supplied hierarchy. The clone then copies those already-created table pages into the kernel pool.
+
+After the CR3 switch, Debug runs the smoke test and repeats the mapping/edge/range-unmap/alias/basic/large-page checks. The relevant test virtual-address hierarchies were already created by the pre-switch tests and are present in the cloned hierarchy. Repeating the same tests therefore does not require new intermediate page-table pages, assuming the pre-switch test suite and post-switch suite continue using the same address constants (as the current source does).
+
+Release excludes WINOS_DEBUG_RUN_STARTUP_PREFLIGHT_TESTS; it does not run these post-switch test mapping paths.
+
+### 10.2 Non-test MapPage call-site result
+
+The repository search found the VMM implementation and the Debug test call sites. The only other concrete MapPage call found was AudioDriver.h, which is a dormant header and is not included by any current translation unit; the repository's development context explicitly records that qualification. It is therefore not a reachable Phase 1 startup mapping workload.
+
+No currently reachable production post-activation MapPage call was identified in the inspected kernel entry path. This is a bounded statement about the current source/configuration, not a promise about future drivers or dynamically loaded components.
+
+### 10.3 Refined reserve conclusion
+
+For the current Phase 1 startup path:
+
+- **Debug bootstrap pool:** the 30-page Debug reserve accounts for the 15 pre-clone test-created source tables plus 15 clone destinations. The post-switch repetition does not add another 30 pages because those hierarchies are already cloned.
+- **Release bootstrap pool:** the current startup path has no identified post-activation production mapping workload. The source-defined early-growth reserve is zero. The fixed extra 64 pages are therefore not justified by the current Release startup call graph.
+- **External producer store:** it is used to build the producer hierarchy from the analyzed mapping plan. The inspected flow does not identify a post-analysis producer mapping workload that would consume 64 extra pages. The existing max(4, ceil(E/4)) reserve remains the only source-derived external reserve.
+
+This narrows the remaining uncertainty: a future-driver quota is a future kernel policy question, not a demonstrated Phase 1 boot requirement. It should not be silently charged to the current independent producer.
+
+**Still do not change the constant in this audit.** Before changing it, inspect the exact allocation and page-table-builder call ordering around WinOSAltBuildAndVerifyPageTables, confirm no producer mappings are appended after the final analyzer invocation, and run the focused Debug/Release plan and EFI-Alt QEMU gates after any eventual code change.
