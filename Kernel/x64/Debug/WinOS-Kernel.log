@@ -1,4 +1,7 @@
-﻿cl : command line  warning D9025: overriding '/sdl' with '/GS-'
+﻿  Assembling Architecture\x86_64\GDT-assembly.asm...
+  Assembling Architecture\x86_64\IDT-assembly.asm...
+  Assembling Architecture\x86_64\Stack.asm...
+cl : command line  warning D9025: overriding '/sdl' with '/GS-'
   Bits.cpp
   Math.cpp
   Memory.cpp
@@ -12,9 +15,12 @@ C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\CrucialInternals\MathFuncti
   VirtualMemoryManager.cpp
   KernelEntryV2.cpp
   main.cpp
+  Running Code Analysis for C/C++...
   Generating Code...
 Bits.obj : warning LNK4075: ignoring '/EDITANDCONTINUE' due to '/INCREMENTAL:NO' specification
 LINK : warning LNK4216: Exported entry point KernelMain
      Creating library C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.lib and object C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.exp
   WinOS-Kernel.vcxproj -> C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-Kernel.bin
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Boot\KernelEntryV2.cpp(531): warning C6386: Buffer overrun while writing to 'SyntheticPreVmmTables.Pt':  the writable size is '4096' bytes, but '4104' bytes might be written.
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Kernel\Boot\KernelEntryV2.cpp(1896): warning C28182: Dereferencing NULL pointer. 'boot_info' contains the same NULL value as 'boot_info_address' did. 
           1 file(s) copied.

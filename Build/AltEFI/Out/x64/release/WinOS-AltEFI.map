@@ -1,11 +1,11 @@
  WinOS-AltEFI
 
- Timestamp is 6b266941 (Sat Dec 19 16:53:45 2026)
+ Timestamp is 6b267133 (Sat Dec 19 17:27:39 2026)
 
  Preferred load address is 0000000000000000
 
  Start         Length     Name                   Class
- 0001:00000000 0001156eH .text$mn                CODE
+ 0001:00000000 0001157eH .text$mn                CODE
  0002:00000000 00004738H .rdata                  DATA
  0002:00004738 00000018H .rdata$voltmd           DATA
  0002:00004750 00000120H .rdata$zzzdbg           DATA
@@ -390,20 +390,20 @@
  0001:0000f090       WinOSAltReleaseExternalTableStore 0000000000010090 f   ExternalTableStoreUefi.obj
  0001:0000f28c       WinOSAltValidateExternalTableStoreMemoryMap 000000000001028c f   ExternalTableStoreUefi.obj
  0001:0000f570       WinOSAltBuildPageTableHierarchy 0000000000010570 f   PageTableBuilder.obj
- 0001:0000fb40       WinOSAltVerifyPageTableHierarchy 0000000000010b40 f   PageTableVerifier.obj
- 0001:000104f0       WinOSAltValidateFinalMemoryMapOwnedRanges 00000000000114f0 f   FinalMemoryMap.obj
- 0001:00010738       WinOSAltValidateFinalMemoryMapReservations 0000000000011738 f   FinalMemoryMap.obj
- 0001:00010858       WinOSAltEbsBeginExitAttempt 0000000000011858 f   EbsAttemptState.obj
- 0001:00010888       WinOSAltEbsCanGetMemoryMap 0000000000011888 f   EbsAttemptState.obj
- 0001:000108ac       WinOSAltEbsCompleteExitAttempt 00000000000118ac f   EbsAttemptState.obj
- 0001:00010904       WinOSAltEbsFail            0000000000011904 f   EbsAttemptState.obj
- 0001:00010928       WinOSAltEbsMarkMapValidated 0000000000011928 f   EbsAttemptState.obj
- 0001:00010950       WinOSAltEbsRecordMemoryMap 0000000000011950 f   EbsAttemptState.obj
- 0001:0001098c       WinOSAltEbsStateInitialize 000000000001198c f   EbsAttemptState.obj
- 0001:000109a0       WinOSAltRunEbsOrchestration 00000000000119a0 f   EbsOrchestration.obj
- 0001:000111dc       WinOSAltPeLoadImage        00000000000121dc f   PeLoader.obj
- 0001:00011414       WinOSAltPeReleaseImage     0000000000012414 f   PeLoader.obj
- 0001:00011530       WinOSAltEnterTransitionStack 0000000000012530 f   TransitionStackTrampoline.obj
+ 0001:0000fb48       WinOSAltVerifyPageTableHierarchy 0000000000010b48 f   PageTableVerifier.obj
+ 0001:00010500       WinOSAltValidateFinalMemoryMapOwnedRanges 0000000000011500 f   FinalMemoryMap.obj
+ 0001:00010748       WinOSAltValidateFinalMemoryMapReservations 0000000000011748 f   FinalMemoryMap.obj
+ 0001:00010868       WinOSAltEbsBeginExitAttempt 0000000000011868 f   EbsAttemptState.obj
+ 0001:00010898       WinOSAltEbsCanGetMemoryMap 0000000000011898 f   EbsAttemptState.obj
+ 0001:000108bc       WinOSAltEbsCompleteExitAttempt 00000000000118bc f   EbsAttemptState.obj
+ 0001:00010914       WinOSAltEbsFail            0000000000011914 f   EbsAttemptState.obj
+ 0001:00010938       WinOSAltEbsMarkMapValidated 0000000000011938 f   EbsAttemptState.obj
+ 0001:00010960       WinOSAltEbsRecordMemoryMap 0000000000011960 f   EbsAttemptState.obj
+ 0001:0001099c       WinOSAltEbsStateInitialize 000000000001199c f   EbsAttemptState.obj
+ 0001:000109b0       WinOSAltRunEbsOrchestration 00000000000119b0 f   EbsOrchestration.obj
+ 0001:000111ec       WinOSAltPeLoadImage        00000000000121ec f   PeLoader.obj
+ 0001:00011424       WinOSAltPeReleaseImage     0000000000012424 f   PeLoader.obj
+ 0001:00011540       WinOSAltEnterTransitionStack 0000000000012540 f   TransitionStackTrampoline.obj
  0002:00000000       _gUefiDriverRevision       0000000000013000     main.obj
  0002:00000030       ??_C@_0N@BNEIGPDI@WinOS?9AltEFI@ 0000000000013030     main.obj
  0002:00000040       ??_C@_1BA@CGGEHCFD@?$AAn?$AAo?$AAt?$AA?5?$AAs?$AAe?$AAt@ 0000000000013040     main.obj
@@ -926,13 +926,13 @@
  0001:0000f0f4       WinOSAltStoreRangesOverlap 00000000000100f4 f   ExternalTableStoreUefi.obj
  0001:0000f12c       WinOSAltStoreValidateArena 000000000001012c f   ExternalTableStoreUefi.obj
  0001:0000f19c       WinOSAltStoreValidateBudget 000000000001019c f   ExternalTableStoreUefi.obj
- 0001:0000f964       WinOSAltValidateExternalStore 0000000000010964 f   PageTableBuilder.obj
- 0001:0000fa5c       VerifyClaimTablePage       0000000000010a5c f   PageTableVerifier.obj
- 0001:0000fad8       VerifyExpectedPage         0000000000010ad8 f   PageTableVerifier.obj
- 0001:000104b0       WinOSAltFinalMapGetExtent  00000000000114b0 f   FinalMemoryMap.obj
- 0001:00011020       WinOSAltAllocateImage      0000000000012020 f   PeLoader.obj
- 0001:00011468       WinOSAltValidateCopyPlan   0000000000012468 f   PeLoader.obj
- 0001:00011530       $$000000                   0000000000012530     TransitionStackTrampoline.obj
+ 0001:0000f96c       WinOSAltValidateExternalStore 000000000001096c f   PageTableBuilder.obj
+ 0001:0000fa64       VerifyClaimTablePage       0000000000010a64 f   PageTableVerifier.obj
+ 0001:0000fae0       VerifyExpectedPage         0000000000010ae0 f   PageTableVerifier.obj
+ 0001:000104c0       WinOSAltFinalMapGetExtent  00000000000114c0 f   FinalMemoryMap.obj
+ 0001:00011030       WinOSAltAllocateImage      0000000000012030 f   PeLoader.obj
+ 0001:00011478       WinOSAltValidateCopyPlan   0000000000012478 f   PeLoader.obj
+ 0001:00011540       $$000000                   0000000000012540     TransitionStackTrampoline.obj
  0002:00000008       ?prefix@?9??WinOSAltDumpFramebufferMapDescriptors@@9@9 0000000000013008     main.obj
  0002:00000018       ?digits@?1??WinOSAltWriteDebugHex@@9@9 0000000000013018     main.obj
  0002:000026e0       EncodingTable              00000000000156e0     BaseLib:String.obj

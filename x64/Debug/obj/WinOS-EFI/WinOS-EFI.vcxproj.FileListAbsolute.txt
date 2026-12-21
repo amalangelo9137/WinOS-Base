@@ -1,0 +1,2 @@
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\WinOS-EFI.efi.lastcodeanalysissucceeded
+C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\x64\Debug\obj\WinOS-EFI\NativeCodeAnalysis.read.1.tlog

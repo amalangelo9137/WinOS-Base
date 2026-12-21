@@ -1,0 +1,702 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.5.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "ruleId": "C6386",
+          "message": {
+            "text": "Buffer overrun while writing to 'SyntheticPreVmmTables.Pt':  the writable size is '4096' bytes, but '4104' bytes might be written."
+          },
+          "analysisTarget": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/boot/kernelentryv2.cpp"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                },
+                "region": {
+                  "startLine": 531,
+                  "startColumn": 42
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "`anonymous-namespace'::ResetSyntheticPreVmmTables",
+                  "decoratedName": "?ResetSyntheticPreVmmTables@?A0xe1cd365e@@YAX_K@Z",
+                  "kind": "function"
+                }
+              ]
+            }
+          ],
+          "codeFlows": [
+            {
+              "threadFlows": [
+                {
+                  "locations": [
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 17
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 26
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 507,
+                            "startColumn": 34
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 508,
+                            "startColumn": 34
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 509,
+                            "startColumn": 32
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 510,
+                            "startColumn": 32
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 33
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 26
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 507,
+                            "startColumn": 34
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 508,
+                            "startColumn": 34
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 509,
+                            "startColumn": 32
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 510,
+                            "startColumn": 32
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 33
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 505,
+                            "startColumn": 26
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 512,
+                            "startColumn": 18
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 514,
+                            "startColumn": 18
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 516,
+                            "startColumn": 18
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 518,
+                            "startColumn": 18
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 520,
+                            "startColumn": 55
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 522,
+                            "startColumn": 42
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 524,
+                            "startColumn": 42
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 526,
+                            "startColumn": 38
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 528,
+                            "startColumn": 38
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 531,
+                            "startColumn": 42
+                          }
+                        },
+                        "message": {
+                          "text": "Invalid write to 'SyntheticPreVmmTables.Pt[512]', (writable range is 0 to 511)"
+                        }
+                      },
+                      "kinds": [
+                        "usage"
+                      ],
+                      "importance": "essential"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "C28182",
+          "message": {
+            "text": "Dereferencing NULL pointer. 'boot_info' contains the same NULL value as 'boot_info_address' did. "
+          },
+          "analysisTarget": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/boot/kernelentryv2.cpp"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                },
+                "region": {
+                  "startLine": 1896,
+                  "startColumn": 26
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "`anonymous-namespace'::ValidateBootTransitionInputs",
+                  "decoratedName": "?ValidateBootTransitionInputs@?A0xe1cd365e@@YA_NPEBUWINOS_BOOT_INFO@@_K1_N@Z",
+                  "kind": "function"
+                }
+              ]
+            }
+          ],
+          "codeFlows": [
+            {
+              "threadFlows": [
+                {
+                  "locations": [
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1870,
+                            "startColumn": 12
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1871,
+                            "startColumn": 7
+                          }
+                        },
+                        "message": {
+                          "text": "Skip this branch, (assume '<branch condition>' is false)"
+                        }
+                      },
+                      "kinds": [
+                        "branch"
+                      ]
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1875,
+                            "startColumn": 22
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1876,
+                            "startColumn": 22
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1877,
+                            "startColumn": 22
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1879,
+                            "startColumn": 17
+                          }
+                        },
+                        "message": {
+                          "text": "Skip this branch, (assume 'boot_info==0' is false)"
+                        }
+                      },
+                      "kinds": [
+                        "branch"
+                      ]
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1882,
+                            "startColumn": 18
+                          }
+                        }
+                      },
+                      "importance": "unimportant"
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1887,
+                            "startColumn": 73
+                          }
+                        },
+                        "message": {
+                          "text": "Skip this branch, (assume '<branch condition>' is false)"
+                        }
+                      },
+                      "kinds": [
+                        "branch"
+                      ]
+                    },
+                    {
+                      "location": {
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "file:///C:/Users/AJXS/Documents/VisualUefi/WinOS-Base/Kernel/Boot/KernelEntryV2.cpp"
+                          },
+                          "region": {
+                            "startLine": 1896,
+                            "startColumn": 26
+                          }
+                        },
+                        "message": {
+                          "text": "'boot_info' is dereferenced, but may still be NULL"
+                        }
+                      },
+                      "kinds": [
+                        "usage"
+                      ],
+                      "importance": "essential"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "PREfast",
+          "fullName": "MSVC Code Analysis",
+          "version": "14.52.37032.0",
+          "informationUri": "https://aka.ms/cpp/ca",
+          "rules": [
+            {
+              "id": "C6386",
+              "name": "Write overrun",
+              "shortDescription": {
+                "text": "Write overrun"
+              },
+              "helpUri": "https://aka.ms/cpp/warnings/C6386"
+            },
+            {
+              "id": "C28182",
+              "name": "Dereferencing a copy of a null pointer",
+              "shortDescription": {
+                "text": "Dereferencing a copy of a null pointer"
+              },
+              "helpUri": "https://aka.ms/cpp/warnings/C28182"
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "artifacts": [
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/boot/kernelentryv2.cpp"
+          },
+          "roles": [
+            "analysisTarget",
+            "resultFile"
+          ],
+          "hashes": {
+            "sha-256": "e33f63e7721186626a6aa2809e2dc6c7139dbfd24a44a1eec9b97bc04dac2364"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/boot/winosbootprotocol.h"
+          },
+          "hashes": {
+            "sha-256": "7ae2ae7cccb12d8930f3555670bda7d2e7c5000526527c623e7eb5e7daf831e0"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/architecture/x86_64/virtualmemorymanager.h"
+          },
+          "hashes": {
+            "sha-256": "ba22964e288e5c45e0bb7cd8b4404ae665f7bfd9f3971613ea9731804bcd658a"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/architecture/x86_64/physicaladdresspolicy.h"
+          },
+          "hashes": {
+            "sha-256": "f4cd72862bcee61aa387396166ade2001e9febf80a8c0149fbef28bc5cfd448b"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/memory/physicalmemorymanager.h"
+          },
+          "hashes": {
+            "sha-256": "90336e3454b9f11c18b3398c92887b45fe52f7e9f1be57eec8fec21c6409a882"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/memory/bootstrapmemorylayout.h"
+          },
+          "hashes": {
+            "sha-256": "fb198d0d391a4333d9d97f9c8d1b44563305744ffdadcd57053560b3e368ac94"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/graphics/graphics.h"
+          },
+          "hashes": {
+            "sha-256": "1b9d9f3feb098e18c8f8766e8223f8636beac3bc142dc1e1378119de0b451ee6"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/sdk/include/winos/graphics/graphics.h"
+          },
+          "hashes": {
+            "sha-256": "8e4fff25195d2ab05bec8857439b4971c417407a495b04e4bc6bf0c036d58ed5"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/sdk/include/winos/graphics/framebuffer.h"
+          },
+          "hashes": {
+            "sha-256": "c021ec52032dc88fc59fc150f9cd3f4873d28586d80ec5194a445b3957fe352f"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/architecture/x86_64/gdt.h"
+          },
+          "hashes": {
+            "sha-256": "509b690d7e6e61233f625476a948feac81d8cf3f98de749565e7bd9ef15bcc71"
+          }
+        },
+        {
+          "location": {
+            "uri": "file:///c:/users/ajxs/documents/visualuefi/winos-base/kernel/architecture/x86_64/idt.h"
+          },
+          "hashes": {
+            "sha-256": "1b702521b22239f131065573f0c68ab5797bc3cca3e4e17c1d92b607924a55e4"
+          }
+        }
+      ]
+    }
+  ]
+}

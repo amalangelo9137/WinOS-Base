@@ -18,7 +18,8 @@
         "runtime": {
           "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.dll": {
             "assemblyVersion": "6.3.1.120",
-            "fileVersion": "6.3.1.120"
+            "fileVersion": "6.3.1.120",
+            "localPath": "ICSharpCode.AvalonEdit.dll"
           }
         }
       }

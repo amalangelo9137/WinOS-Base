@@ -1,0 +1,16 @@
+﻿25cd047 Fix EFI debug flags import path separator
+96ea049 Fix freestanding EFI Debug compiler flags
+696e808 build: preserve EFI Debug library settings after shared defaults
+efa73b5 build: import shared Debug Flags page into EFI project
+0f0833f build: wire EFI debug startup-test flag
+4c741f8 build: add Debug configuration and shared EFI debug flag
+8bd83a0 build(efi): expose memory map growth test switch
+216f56c Remove legacy boot header from project
+03d96d4 Add legacy boot payload header to EFI project
+acf4d18 Harden EFI virtual-drive post-build copy
+0947143 Include x86-64 paging helper in EFI project
+68aef2c Add boot protocol header to EFI project
+3025657 Remove stale EFI header project reference
+89311ae removing WinOS documentation
+7e015da deltas again
+f78f867 test
