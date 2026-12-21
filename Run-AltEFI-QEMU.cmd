@@ -45,14 +45,16 @@ if errorlevel 8 (
     exit /b 1
 )
 
-if not exist "%RUN_DRIVE%\EFI\BOOT" mkdir "%RUN_DRIVE%\EFI\BOOT"
-copy /y "%ALT_EFI%" "%RUN_DRIVE%\EFI\BOOT\BOOTX64.EFI" >nul
+if not exist "%RUN_DRIVE%\EFI\WinOSAlt" mkdir "%RUN_DRIVE%\EFI\WinOSAlt"
+copy /y "%ALT_EFI%" "%RUN_DRIVE%\EFI\WinOSAlt\BOOTX64.EFI" >nul
 if errorlevel 1 exit /b 1
 
 echo.
 echo Separate AltEFI virtual drive: "%RUN_DRIVE%"
 echo Default EFI in Build\VirtualDrive is untouched.
-echo AltEFI is installed as the drive default: EFI\BOOT\BOOTX64.EFI
+echo AltEFI is installed at: EFI\WinOSAlt\BOOTX64.EFI
+echo The existing EFI\BOOT\BOOTX64.EFI is preserved.
+echo At the UEFI Shell, launch: fs0:\EFI\WinOSAlt\BOOTX64.EFI
 echo QEMU should boot it directly from the separate drive.
 echo Post-EBS diagnostic log: "%RUN_ROOT%\kernel-debug.log"
 echo After the VM halts, close QEMU and inspect that log for WINOS_ALT_EBS_SUCCESS.
