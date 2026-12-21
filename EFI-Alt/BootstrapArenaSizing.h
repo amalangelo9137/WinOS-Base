@@ -19,4 +19,9 @@ BOOLEAN EFIAPI WinOSAltBootstrapArenaCoversMemoryMap(
     const WINOS_ALT_BOOTSTRAP_ARENA_PLAN* Plan,
     const WINOS_ALT_MEMORY_MAP_SIZING* MemoryMapSizing);
 
+/* True when the allocated arena's page-table pool covers the final mapping budget. */
+BOOLEAN EFIAPI WinOSAltBootstrapArenaPoolCoversBudget(
+    const WINOS_ALT_BOOTSTRAP_ARENA_PLAN* Plan,
+    const WINOS_ALT_X64_TABLE_BUDGET* TableBudget);
+
 #endif
