@@ -35,6 +35,18 @@ int main(void)
     CHECK("initial map covered",
         WinOSAltBootstrapArenaCoversMemoryMap(&plan, &sizing));
 
+    budget.BootstrapPoolMinimumPages = 25;
+    plan.PageTablePoolSize = 9ULL * 4096ULL;
+    CHECK("self-map growth rejects undersized existing pool",
+        !WinOSAltBootstrapArenaPoolCoversBudget(&plan, &budget));
+    plan.PageTablePoolSize = 25ULL * 4096ULL;
+    CHECK("self-map retry accepts recalculated pool",
+        WinOSAltBootstrapArenaPoolCoversBudget(&plan, &budget));
+    CHECK("debug reserve remains additive after self-map growth",
+        WinOSAltCalculateBootstrapArenaPlan(&sizing, &budget, 30, &plan)
+            == EFI_SUCCESS &&
+        plan.PageTablePoolSize == 55ULL * 4096ULL);
+
     sizing.BitmapLogicalSize = 8193;
     CHECK("insufficient bitmap coverage rejected",
         !WinOSAltBootstrapArenaCoversMemoryMap(&plan, &sizing));
