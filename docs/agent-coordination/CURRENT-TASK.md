@@ -30,8 +30,11 @@ The approved design requires more than one successful Debug kernel boot. The che
 3. Demonstrate a live EFI-Alt pre-EBS `EFI_BUFFER_TOO_SMALL` map-buffer growth path, not only host-harness sizing/growth coverage.
 4. Demonstrate a live EFI-Alt `EFI_INVALID_PARAMETER` ExitBootServices retry with a fresh map/key and the same frozen buffer. The Debug/Release mocked orchestration harness is closed, but it is not a live firmware retry.
 5. Preserve explicit evidence of the forced PE fallback/relocation. The current QEMU entry address implies the kernel was loaded away from its preferred base; add a clear relocation/base/delta marker or retain an equivalent trace with the acceptance package.
-6. Complete the final second-architect review against the actual alternate source, Debug/Release runtime evidence, retry/relocation evidence, and visual readback.
-7. Physical-machine validation remains a separate Phase 1 closeout gate; do not run it until the QEMU acceptance set is complete and explicitly authorized.
+6. Close the two page-table capacity worksheets required by design §7.3. The current code adds a fixed `WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES = 64` to the bootstrap pool and external store, but the bootstrap pool's kernel VMM growth reserve is not derived in a committed worksheet from the actual kernel-side capacity requirement. The external mapping/count/reserve worksheet also needs to be retained. Do not treat the 64-page constant as justified merely because QEMU passes.
+7. Record QEMU and OVMF versions, the same kernel PE SHA-256 for the producer comparison, and original EFI SHA-256 before and after alternate build/boot. The alternate build script checks the default EFI before/after build; the full acceptance record must also cover the boot run.
+8. Resolve the isolated trampoline test's launch-method deviation: the recorded firmware/ABI test was launched as a temporary default `BOOTX64.EFI` application, not through the UEFI Shell path specified in design §7.3. The test results are useful; the final reviewer must explicitly accept or close the deviation.
+9. Complete the final second-architect review against the actual alternate source, Debug/Release runtime evidence, retry/relocation evidence, capacity worksheets, and visual readback.
+10. Physical-machine validation remains a separate Phase 1 closeout gate; do not run it until the QEMU acceptance set is complete and explicitly authorized.
 
 Do not repeat already-passed host harnesses or the successful Debug QEMU run unless a specific new finding requires it. The next work is evidence closure and any narrowly scoped test instrumentation needed to satisfy the approved acceptance criteria.
 
