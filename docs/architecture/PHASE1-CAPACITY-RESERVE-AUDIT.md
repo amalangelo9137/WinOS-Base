@@ -1,0 +1,127 @@
+# Phase 1 — Capacity Reserve Audit
+
+**Status:** Source audit in progress. No capacity constant or allocator policy is changed by this document.
+
+## 1. Scope
+
+This audit examines the fixed 64-page addition in `EFI-Alt/main.c` and the source-derived table requirements used by the independent producer. It does not change protocol v3, activate protocol v4, change PMM reclamation, or modify the original EFI producer.
+
+## 2. Existing source-derived producer table budget
+
+`WinOSAltX64AnalyzeMappingPlan` in `EFI-Alt/X64PageTables.c` counts distinct page-table ancestor intervals across the supplied mapping ranges:
+
+- `PdptPagesRequired`: distinct PML4-index intervals, i.e. required PDPT pages.
+- `PdPagesRequired`: distinct PDPT-path intervals, i.e. required PD pages.
+- `PtPagesRequired`: distinct PD-path intervals, i.e. required PT pages.
+
+Let:
+
+```text
+E = PdptPagesRequired + PdPagesRequired + PtPagesRequired
+```
+
+The current external producer-table budget is:
+
+```text
+ExternalReservePages   = max(4, ceil(E / 4))
+ExternalCapacityPages  = E + ExternalReservePages
+```
+
+The kernel clone minimum is:
+
+```text
+KernelClonePagesRequired = E
+BootstrapPoolMinimumPages = 2 + E
+```
+
+The two additional bootstrap pages are the producer root and the candidate kernel root. One further destination page is required for every non-root producer table copied by `CloneTable`.
+
+The planner's own comment explicitly says a separate future-growth reserve must be added by final pool policy. This means the clone minimum is not a proof of future runtime-growth capacity.
+
+## 3. What the 64-page constant actually does
+
+In `EFI-Alt/main.c`:
+
+- `WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES` is fixed at 64.
+- `WinOSAltAllocateAndVerifyBootstrapArena` adds it to the selected bootstrap-pool reserve.
+- `WinOSAltBuildAndVerifyPageTables` adds it to both `ExternalReservePages` and `ExternalCapacityPages`.
+- The external inventory is statically limited to 512 entries, and the code rejects a resulting external capacity above that limit.
+
+Therefore the effective budgets are:
+
+```text
+BootstrapPoolPages = 2 + E + DebugStartupReserve + 64
+ExternalCapacity   = E + max(4, ceil(E / 4)) + 64
+```
+
+The Debug startup reserve is 30 pages; the Release early-growth reserve constant is 0 pages.
+
+The source inspected in this audit does not derive the value 64 from:
+- a maximum number of post-activation mappings,
+- a maximum number of new PML4/PDPT/PD regions,
+- a defined driver bring-up workload,
+- a bounded number of future map operations, or
+- a measured worst-case table allocation trace.
+
+The constant is consequently a policy allowance, not a proven capacity bound. Its name does not establish its adequacy.
+
+## 4. Existing mapping-plan coverage
+
+Before the producer hierarchy is built, the combined mapping plan includes:
+1. Kernel PE headers and section ranges.
+2. EFI-Alt producer PE headers and section ranges, because the producer continues executing after CR3 activation.
+3. The usable transition stack (guard pages excluded).
+4. Protocol-v3 BootInfo, architecture state, memory-map allocation, and usable kernel stack.
+5. The framebuffer mapping with cache-disable policy.
+6. The complete bootstrap arena identity mapping.
+
+The combined plan is analyzed after handoff and framebuffer ranges are appended, then analyzed again after the bootstrap arena mapping is appended. Thus the page-table counts include these boot-time mappings. The 64 pages are not needed merely to make room for those ranges: their table hierarchy is already included in the analyzer's (E).
+
+## 5. Runtime-growth mechanics
+
+`VirtualMemoryManager::MapPage` calls `EnsureTable` for the PDPT, PD, and PT levels. Each missing intermediate level consumes one page from the bootstrap page-table pool. A mapping in a completely new PML4 region can therefore consume up to three new table pages. If some ancestors already exist, it consumes fewer; mapping another page inside an existing PT consumes none.
+
+This gives a structural upper bound of three pages per newly introduced PML4 region, but it does not give a total workload bound. A finite reserve requires an explicit limit on how many new regions may be introduced after the pool is handed to the kernel.
+
+The inspected kernel entry path builds and activates the kernel-owned address space before the Debug post-switch VMM test suite. Those tests deliberately exercise mapping operations. The Release path excludes the Debug startup preflight suite. The AudioDriver source contains a `MapPage` call for MMIO, but this audit has not established that the driver is initialized by the current kernel entry path or established a bounded set of future driver mappings.
+
+Consequently, counting all test call sites as permanent production demand would overstate Release requirements, while ignoring all post-activation growth would understate Debug and future driver demand.
+
+## 6. External table-store reserve is a separate question
+
+The external table store holds the producer's non-root page-table pages and has a 25% reserve (minimum four pages) above the analyzer's exact (E). The kernel's clone destinations are allocated from the bootstrap pool, not from the external producer store.
+
+The source inspected here does not show that the additional 64 external pages are consumed by kernel cloning or by post-activation `MapPage` growth. A defensible external-store reserve must instead be derived from producer-side hierarchy construction and any documented producer allocations beyond the analyzed mapping plan. No such 64-page workload derivation was found in the inspected paths.
+
+## 7. Capacity conclusion
+
+| Item | Source-backed conclusion |
+|---|---|
+| Exact producer hierarchy | Derived by distinct-interval counting in `WinOSAltX64AnalyzeMappingPlan` |
+| External base reserve | `max(4, ceil(E / 4))` |
+| Kernel clone minimum | `2 + E` |
+| Debug startup-test reserve | 30 pages, documented as Debug-only |
+| Release early-growth reserve constant | 0 pages |
+| Additional fixed handoff reserve | 64 pages added to both allocations; no source-derived workload bound found |
+| Maximum per new PML4 region | At most 3 intermediate table pages, if all three levels are absent |
+| Total future-growth requirement | Not derivable until the post-activation mapping workload/region limit is specified |
+
+**Decision:** retain the existing 64-page behavior for now; do not reduce or increase it based on guesswork. It remains an open acceptance item, not a proven reserve. A change requires (a) a bounded post-activation mapping workload for the bootstrap pool and (b) a separate producer-side justification for the external-store addition.
+
+## 8. Evidence still required
+
+1. Enumerate all non-test post-activation mapping call paths reachable in the intended Phase 1 kernel configuration.
+2. Identify which paths are actually initialized in the current entry flow versus merely declared or implemented.
+3. For each bounded mapping workload, calculate newly introduced PML4, PDPT, and PD indices against the initial mapping inventory; do not simply multiply page count by three.
+4. Establish whether the external producer hierarchy can grow after its final mapping-plan analysis. If it cannot, document that and derive its capacity from (E) and the existing reserve policy.
+5. Add a worksheet/test that checks the resulting capacity against the 512-entry external inventory limit and bootstrap pool size arithmetic.
+6. Only then decide whether the 64-page addition is justified, needs a different bound, or should be removed from one or both allocations.
+
+## 9. Source locations reviewed
+
+- `EFI-Alt/X64PageTables.c`: `WinOSAltX64AnalyzeMappingPlan`, distinct interval counts, external reserve, clone minimum.
+- `EFI-Alt/X64PageTables.h`: mapping-range limit and Debug/Release startup reserve constants.
+- `EFI-Alt/main.c`: fixed 64-page constant, bootstrap reserve addition, external capacity addition, mapping-range construction, handoff/framebuffer/bootstrap mapping append.
+- `Kernel/Architecture/x86_64/VirtualMemoryManager.cpp`: `EnsureTable`, `MapPage`, clone and address-space activation.
+- `Kernel/Boot/KernelEntryV2.cpp`: kernel initialization order and Debug-only post-switch VMM tests.
+- `Kernel/Drivers/Audio/AudioDriver.h`: an MMIO `MapPage` call; initialization reachability remains unproven in this audit.
