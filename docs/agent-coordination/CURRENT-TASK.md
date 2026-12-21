@@ -3,7 +3,7 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status (2026-12-21):** The independent EFI-Alt producer has completed 11F-3M-2 framebuffer handoff integration and 11F-3M-3 one-way kernel entry. Owner-reported Debug/Release host validation and EFI-Alt builds passed; the retained QEMU/OVMF evidence covers Release runtime, Debug/Release framebuffer readback, memory-map growth and stale-key retry tests, PE relocation, and kernel handoff through PMM/VMM and ownership/permission audits. The independent source audit and final second-architect review are **APPROVED**, with zero blockers. Acceptance gates 1–9 below are closed; gate 7 retains the documented unknown OVMF upstream-version limitation. **Physical-machine validation is the only remaining separately tracked qualification gate and has not been authorized or performed.**
+**Status (2026-12-21): PHASE 1 COMPLETE.** The independent EFI-Alt producer has completed 11F-3M-2 framebuffer handoff integration and 11F-3M-3 one-way kernel entry. Owner-reported Debug and Release builds and QEMU/OVMF validation passed, including framebuffer readback, memory-map growth, stale-key retry, PE relocation, and kernel handoff through PMM/VMM and ownership/permission audits. The owner has additionally confirmed successful **Release validation on a physical machine**. The independent source audit and final second-architect review are **APPROVED**, with zero blockers. All ten Phase 1 acceptance gates are closed. Gate 7 retains the documented unknown OVMF upstream-version limitation; this does not prevent the recorded Phase 1 completion.
 
 ## Current status and authorization
 
@@ -44,7 +44,7 @@ The numbered items below are the Phase 1 closeout checklist, not the historical 
    - Make the controlled memory-map-growth test's exact injected branch and assertions explicit in its test documentation.
    - Record the method used to establish the nonpreferred kernel load and negative relocation delta.
    - Consider a repeatable automated framebuffer pixel-content check for retained Debug/Release captures.
-10. **NOT PERFORMED — separate physical-machine qualification gate.** No physical-machine validation has occurred, and none is authorized by this tracker update. It remains distinct from the completed QEMU/OVMF acceptance evidence and must not be inferred from the closed gates above.
+10. **CLOSED — Release physical-machine validation (owner-reported, 2026-12-21).** The owner confirms that the Release configuration was successfully validated on a physical machine. This closes the final Phase 1 qualification gate. The report supplied for this closeout did not include the machine model, firmware details, exact test procedure, or a retained log/artifact; those details are therefore not inferred or fabricated. The result is recorded as owner-reported validation.
 
 The QEMU/OVMF acceptance evidence and architecture review are complete. Do not repeat already-passed host harnesses, rebuilds, or QEMU runs unless a specific new finding requires them. Any later physical-machine validation requires explicit authorization and a separately defined procedure.
 
@@ -447,8 +447,7 @@ The pre-VMM handoff verifier, PMM, and VMM now consume this shared layout result
 Added `RunBootstrapMemoryLayoutTests` with valid layout, unaligned bitmap offset, bitmap/pool overlap, pool outside arena, physical-limit overflow, bitmap rounding overflow, noncanonical range, and root-outside-pool cases. The suite is enabled only with the existing Debug startup-preflight option.
 
 Implementation commits:
-- `c03a920c08d653609a21c4af80e6277d1d6c1781` — shared layout contract
-- `2798718046088395db4d5c8b1b7aea042ba5a978` — PMM uses shared contract
+- `c03a920c08d653609a21c4af80e6277d1d6c1781` — shared layout contract- `2798718046088395db4d5c8b1b7aea042ba5a978` — PMM uses shared contract
 - `425c703fc5800a282c2105d03ba95e8270bb1a4e` — VMM uses shared contract
 - `ee39f13331525503dd6c6abf5c70e07ac4957d62` — pre-VMM verifier uses shared contract
 - `7dc14eb3f4284a9909202e465b8d34c748d75467` — synthetic layout preflight suite
@@ -898,7 +897,6 @@ The verifier now reports unexpected physical translations separately from leaf p
 **Closed — owner reported Debug and Release tests passed.**
 
 The updated PageTableBuilderValidation harness passed in both configurations. It exercises undersized ownership workspace, missing mappings, incorrect physical translations, incorrect leaf permissions, user parent permissions, large-page encodings, duplicate and unowned table references, incorrect recursive mapping, corrupted build accounting, and forbidden guard-page mapping. Each corruption is restored before the next case.
-
 The verifier now uses a caller-sized ownership bitmap and distinguishes translation failures from permission mismatches. Its scratch bitmap is checked against the bootstrap arena and external page-table pages before it is cleared. The page-table hierarchy remains read-only.
 
 **Boundary:** 11D-4 closes host-side builder/verifier validation only. It does not prove the UEFI producer can allocate the external store, assemble the complete handoff, or boot the kernel. The actual transition-stack guard ranges must be passed by the eventual producer.
@@ -1347,8 +1345,7 @@ Corrected `EFI-Alt/TransitionStack.c` to pass `effective_limit - 1`, while retai
 Implemented on `main`; owner validation pending.
 
 - Added the external table-store allocator to EFI-Alt. Its inventory is caller-owned persistent producer storage; the external table pages remain a separate allocation from the bootstrap arena.
-- After allocating the external store, EFI-Alt refreshes the memory map and verifies the arena and complete external store against that same snapshot. It rechecks bitmap coverage after the refreshed map.
-- Selects bootstrap pool page zero as the producer PML4 root.
+- After allocating the external store, EFI-Alt refreshes the memory map and verifies the arena and complete external store against that same snapshot. It rechecks bitmap coverage after the refreshed map.- Selects bootstrap pool page zero as the producer PML4 root.
 - Builds the four-level, 4 KiB-leaf hierarchy from the combined producer/kernel/transition-stack mapping plan using recursive slot 509. The root remains in the bootstrap pool; all non-root tables come from the external store.
 - Independently verifies the completed hierarchy, including exact translations and permissions, table-page ownership/accounting, unused reserve pages, and both unmapped transition-stack guard pages.
 - On pre-EBS failure, the external store is released before the bootstrap arena. On success both allocations remain owned.
