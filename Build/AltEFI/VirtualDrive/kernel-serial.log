@@ -1,101 +1,101 @@
 [2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
 BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
-WinOS isolated x64 stack trampoline test
-Stack base: 0x000000001E26D000
-Stack top: 0x000000001E2AD000
-Worker call-site RSP: 0x000000001E2ACFC0
-AllocatePages call-site RSP: 0x000000001E2ACE00
-GetMemoryMap sizing call-site RSP: 0x000000001E2ACDF0
-GetMemoryMap final call-site RSP: 0x000000001E2ACDF0
-Worker stack probe: 0x000000001E2ACE90
-Map size: 0x0000000000001650
-Descriptor size: 0x0000000000000030
-Descriptor version: 0x0000000000000001
-Map buffer: 0x000000001E259000
-Map buffer pages: 0x0000000000000014
-AllocatePages status: 0x0000000000000000
-GetMemoryMap sizing status: 0x8000000000000005
-GetMemoryMap final status: 0x0000000000000000
-Outer sentinel mask: 0x00000000000000FF
-AllocatePages sentinel mask: 0x00000000000000FF
-GetMemoryMap sizing sentinel mask: 0x00000000000000FF
-GetMemoryMap final sentinel mask: 0x00000000000000FF
-PASS: switched-stack AllocatePages and GetMemoryMap
-PASS: 16-byte call-site alignment and shadow space
-PASS: RBX/RBP/RDI/RSI/R12-R15 preserved
-PASS: 256 KiB owned stack remained active for firmware calls
-BdsDxe: loading Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
-BdsDxe: starting Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
-[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[019;064HEFI Firmware Setup[0m[37m[40m[1m[37m[44m[019;064HEFI Firmware Setup[1m[37m[40m[020;064HEFI Internal Shell[0m[37m[40m[1m[37m[44m[020;064HEFI Internal Shell[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m[2J[001;001HWinOS isolated x64 stack trampoline test
-Stack base: 0x000000001E259000
-Stack top: 0x000000001E299000
-Worker call-site RSP: 0x000000001E298FC0
-AllocatePages call-site RSP: 0x000000001E298E00
-GetMemoryMap sizing call-site RSP: 0x000000001E298DF0
-GetMemoryMap final call-site RSP: 0x000000001E298DF0
-Worker stack probe: 0x000000001E298E90
-Map size: 0x0000000000001680
-Descriptor size: 0x0000000000000030
-Descriptor version: 0x0000000000000001
-Map buffer: 0x000000001E245000
-Map buffer pages: 0x0000000000000014
-AllocatePages status: 0x0000000000000000
-GetMemoryMap sizing status: 0x8000000000000005
-GetMemoryMap final status: 0x0000000000000000
-Outer sentinel mask: 0x00000000000000FF
-AllocatePages sentinel mask: 0x00000000000000FF
-GetMemoryMap sizing sentinel mask: 0x00000000000000FF
-GetMemoryMap final sentinel mask: 0x00000000000000FF
-PASS: switched-stack AllocatePages and GetMemoryMap
-PASS: 16-byte call-site alignment and shadow space
-PASS: RBX/RBP/RDI/RSI/R12-R15 preserved
-PASS: 256 KiB owned stack remained active for firmware calls
-[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m[1m[37m[44m[021;064HUEFI QEMU HARDDISK QM00001 [1m[37m[40m[019;064HEFI Firmware Setup[0m[37m[40m[1m[37m[44m[019;064HEFI Firmware Setup[1m[37m[40m[020;064HEFI Internal Shell[0m[37m[40m[1m[37m[44m[020;064HEFI Internal Shell[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m[2J[001;001HWinOS isolated x64 stack trampoline test
-Stack base: 0x000000001E259000
-Stack top: 0x000000001E299000
-Worker call-site RSP: 0x000000001E298FC0
-AllocatePages call-site RSP: 0x000000001E298E00
-GetMemoryMap sizing call-site RSP: 0x000000001E298DF0
-GetMemoryMap final call-site RSP: 0x000000001E298DF0
-Worker stack probe: 0x000000001E298E90
-Map size: 0x0000000000001710
-Descriptor size: 0x0000000000000030
-Descriptor version: 0x0000000000000001
-Map buffer: 0x000000001E245000
-Map buffer pages: 0x0000000000000014
-AllocatePages status: 0x0000000000000000
-GetMemoryMap sizing status: 0x8000000000000005
-GetMemoryMap final status: 0x0000000000000000
-Outer sentinel mask: 0x00000000000000FF
-AllocatePages sentinel mask: 0x00000000000000FF
-GetMemoryMap sizing sentinel mask: 0x00000000000000FF
-GetMemoryMap final sentinel mask: 0x00000000000000FF
-PASS: switched-stack AllocatePages and GetMemoryMap
-PASS: 16-byte call-site alignment and shadow space
-PASS: RBX/RBP/RDI/RSI/R12-R15 preserved
-PASS: 256 KiB owned stack remained active for firmware calls
-[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m[1m[37m[44m[021;064HUEFI QEMU HARDDISK QM00001 [1m[37m[40m[019;064HEFI Firmware Setup[0m[37m[40m[1m[37m[44m[019;064HEFI Firmware Setup[1m[37m[40m[020;064HEFI Internal Shell[0m[37m[40m[1m[37m[44m[020;064HEFI Internal Shell[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m[2J[001;001HWinOS isolated x64 stack trampoline test
-Stack base: 0x000000001E259000
-Stack top: 0x000000001E299000
-Worker call-site RSP: 0x000000001E298FC0
-AllocatePages call-site RSP: 0x000000001E298E00
-GetMemoryMap sizing call-site RSP: 0x000000001E298DF0
-GetMemoryMap final call-site RSP: 0x000000001E298DF0
-Worker stack probe: 0x000000001E298E90
-Map size: 0x0000000000001680
-Descriptor size: 0x0000000000000030
-Descriptor version: 0x0000000000000001
-Map buffer: 0x000000001E245000
-Map buffer pages: 0x0000000000000014
-AllocatePages status: 0x0000000000000000
-GetMemoryMap sizing status: 0x8000000000000005
-GetMemoryMap final status: 0x0000000000000000
-Outer sentinel mask: 0x00000000000000FF
-AllocatePages sentinel mask: 0x00000000000000FF
-GetMemoryMap sizing sentinel mask: 0x00000000000000FF
-GetMemoryMap final sentinel mask: 0x00000000000000FF
-PASS: switched-stack AllocatePages and GetMemoryMap
-PASS: 16-byte call-site alignment and shadow space
-PASS: RBX/RBP/RDI/RSI/R12-R15 preserved
-PASS: 256 KiB owned stack remained active for firmware calls
-[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[021;064HUEFI QEMU HARDDISK QM00001 [0m[37m[40m
+[2J[001;001H[i] WinOS-EFI/main.c/UefiMain()/1531> Detected x86-64 physical address limit: 0x10000000000.
+[i] WinOS-EFI/main.c/UefiMain()/1533> ==> WinOS UEFI Loader v1.4.2 <==
+[i] WinOS-EFI/main.c/UefiMain()/1555> GOP located at 1EA89038, Framebuffer at 80000000. EFI reported resolution [1280 Ã— 800], Pixels per scan line = 1280.
+[i] WinOS-EFI/main.c/UefiMain()/1576> Loaded Image Protocol located. Loaded Image: 1EA896C0, Device Handle: 1E841998.
+[i] WinOS-EFI/main.c/UefiMain()/1596> Simple File System Protocol located @ 1E833030
+[i] WinOS-EFI/main.c/UefiMain()/1614> Filesystem volume opened. Root @ 1E3A56A0
+[i] WinOS-EFI/main.c/UefiMain()/1632> Root directory position reset!
+[i] WinOS-EFI/main.c/UefiMain()/1640> Loading kernel @ \KERNEL
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1305> Opened file @ \KERNEL.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1379> File information retrieved @ \KERNEL, 47616 bytes :D
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1402> Calculated memory requirements - File size: 47616 bytes, Page size: 4096 bytes (hardcoded), Pages required: 12
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1432> Allocated file buffer @ 1E2A5000, 12 pages and 49152 bytes capacity.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1493> File loaded successfully @ \KERNEL, buffer @ 1E2A5000, 47616 bytes expected, 47616 bytes loaded and 12 pages used.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1497> LoadedSize output: 47616
+[i] WinOS-EFI/main.c/UefiMain()/1660> Kernel loaded @ 1E2A5000, 47616 bytes large.
+[i] WinOS-EFI/main.c/UefiMain()/1680> Checking DOS headers...
+[i] WinOS-EFI/main.c/UefiMain()/1723> NT header located @ 1E2A50C0, offsetted &u, signature: 0xC0.
+[i] WinOS-EFI/main.c/UefiMain()/1761> PE headers look valid :)
+
+> Kernel memory requirements <
+
+			Preferred ImageBase: 140000000
+			SizeOfImage: 81920 bytes
+			Pages required: 20
+			Sections :  5
+EntryPoint RVA : 0xAA20
+
+[!] WinOS-EFI/main.c/UefiMain()/1823> Preferred kernel address unavailable (140000000, 20 pages requested)! Not Found
+[i] WinOS-EFI/main.c/UefiMain()/1846> Kernel allocated at fallback address.
+[i] WinOS-EFI/main.c/UefiMain()/1853> Kernel base @ 1E285000, 20 pages.
+[i] WinOS-EFI/main.c/UefiMain()/1901> Copying kernel sections...
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 0 - Virtual address @ 0x1000, raw offset 0x400 and raw size 40448 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 1 - Virtual address @ 0xB000, raw offset 0xA200 and raw size 4096 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 2 - Virtual address @ 0xC000, raw offset 0xB200 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 3 - Virtual address @ 0x12000, raw offset 0xB400 and raw size 1024 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 4 - Virtual address @ 0x13000, raw offset 0xB800 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1917> Kernel sections copied!
+
+> PE relocation diagnostics <
+
+			Preferred ImageBase: 140000000
+			Actual KernelBase: 1E285000
+			Relocation delta: 0xFFFFFFFEDE285000
+			NumberOfRvaAndSizes: 16
+			Relocation RVA: 0x13000
+			Relocation size: 12
+			COFF characteristics: 0x22
+			DLL characteristics: 0x60
+
+[i] WinOS-EFI/main.c/UefiMain()/1944> Kernel relocations applied.
+[i] WinOS-EFI/main.c/UefiMain()/1964> Kernel entry point prepared. Kernel base @ 1E285000, entry point rva @ 0xAA20 and kernel init 1E28FA20.
+[i] WinOS-EFI/main.c/UefiMain()/2002> Querying memory map size...
+[i] WinOS-EFI/main.c/UefiMain()/2032> Memory map size obtained - required size 6576 bytes, descriptor size 48 bytes and descriptor version 0x1.
+[i] WinOS-EFI/main.c/UefiMain()/2052> Allocating memory map buffer - buffer size 10672 bytes and safety buffer 4096 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/2126> Memory map buffer allocated @ 1E39F018, capacity 10672 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/2161> Memory map retrieved @ 1E39F018, 5760 bytes used, descriptor size 48 bytes, descriptor version 0x1 and map key 1578.
+[i] WinOS-EFI/main.c/UefiMain()/2213> Released consumed kernel PE staging allocation (12 pages).
+[i] WinOS-EFI/main.c/UefiMain()/2266> Validated 11 boot resource descriptors; protocol v3 remains active.
+[i] WinOS-EFI/main.c/UefiMain()/2274> Preparing to exit Boot Services...
+KM:KERNELSTART:ENTER\nKM:KERNELSTART:SCALARS:BEFORE\nKM:KERNELSTART:SCALARS:OK\nKM:KERNELSTART:CR3:BEFORE\nKM:KERNELSTART:CR3:OK\nKM:KERNELSTART:HANDOFF:BEFORE\nKM:KERNELSTART:HANDOFF:OK\nKM:BOOTVMM:VERIFIED\nKM:KERNELSTART:STACKSWITCH:BEFORE\nKM:ENTRY
+KM:GRAPHICS:SDK:OK
+KM:GDT:BEFORE
+KM:GDT:OK
+KM:IDT:BEFORE
+KM:IDT:OK
+KM:CPU:PERMISSIONS:BEFORE
+KM:CPU:PERMISSIONS:PASS CR0.WP
+KM:CPU:PERMISSIONS:PASS EFER.NXE
+KM:CPU:PERMISSIONS:OK
+KM:PMM:BEFORE
+KM:CPU:PHYSADDR:OK
+KM:PMM:OK
+KM:VMM:BEFORE
+KM:VMM:OK
+KM:MEMPERM:BEFORE
+KM:MEMPERM:PASS kernel-code
+KM:MEMPERM:PASS kernel-read-only-data
+KM:MEMPERM:PASS kernel-writable-data
+KM:MEMPERM:PASS active-kernel-stack
+KM:MEMPERM:PASS boot-info
+KM:MEMPERM:PASS memory-map
+KM:MEMPERM:PASS architecture-state
+KM:MEMPERM:PASS bootstrap-arena
+KM:MEMPERM:PASS firmware-stack
+KM:MEMPERM:PASS dedicated-kernel-stack
+KM:MEMPERM:PASS framebuffer
+KM:MEMPERM:OK
+KM:VMM:OWNERSHIP:BEFORE
+KM:VMM:OWNERSHIP:BUILT
+KM:VMM:OWNERSHIP:VALIDATED
+KM:VMM:OWNERSHIP:SWITCH:BEFORE
+KM:VMM:OWNERSHIP:SWITCHED
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS
+KM:FB:BEFORE
+KM:FB:OK
+KM:PIXEL:BEFORE
+KM:PIXEL:AFTER
+KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED

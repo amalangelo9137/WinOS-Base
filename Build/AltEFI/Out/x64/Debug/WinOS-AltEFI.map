@@ -1,18 +1,18 @@
  WinOS-AltEFI
 
- Timestamp is 6b28fedc (Mon Dec 21 15:56:36 2026)
+ Timestamp is 6b29025c (Mon Dec 21 16:11:32 2026)
 
  Preferred load address is 0000000000000000
 
  Start         Length     Name                   Class
- 0001:00000000 0001abbeH .text$mn                CODE
+ 0001:00000000 0001ac8eH .text$mn                CODE
  0002:00000000 00002aa8H .rdata                  DATA
  0002:00002aa8 00000018H .rdata$voltmd           DATA
  0002:00002ac0 00000120H .rdata$zzzdbg           DATA
  0002:00002be0 00000a3cH .xdata                  DATA
  0002:0000361c 00000000H .edata                  DATA
- 0003:00000000 00002570H .data                   DATA
- 0003:00002570 000056e8H .bss                    DATA
+ 0003:00000000 000025d0H .data                   DATA
+ 0003:000025d0 000056e8H .bss                    DATA
  0004:00000000 00000c84H .pdata                  DATA
 
   Address         Publics by Value              Rva+Base               Lib:Object
@@ -337,75 +337,75 @@
  0001:000069f4       GetDebugPrintErrorLevel    00000000000079f4 f   BaseDebugPrintErrorLevelLib:BaseDebugPrintErrorLevelLib.obj
  0001:000069fc       SetDebugPrintErrorLevel    00000000000079fc f   BaseDebugPrintErrorLevelLib:BaseDebugPrintErrorLevelLib.obj
  0001:000071f0       UefiUnload                 00000000000081f0 f   main.obj
- 0001:0000b1c0       UefiMain                   000000000000c1c0 f   main.obj
- 0001:0000bc20       WinOSAltCpuReadAndValidate 000000000000cc20 f   CpuState.obj
- 0001:0000bda0       WinOSAltCpuValidateState   000000000000cda0 f   CpuState.obj
- 0001:0000bfc0       memcpy                     000000000000cfc0 f   CrtMemory.obj
- 0001:0000c040       memset                     000000000000d040 f   CrtMemory.obj
- 0001:0000c0b0       WinOSAltAllocateTransitionStack 000000000000d0b0 f   TransitionStack.obj
- 0001:0000c350       WinOSAltValidateTransitionStack 000000000000d350 f   TransitionStack.obj
- 0001:0000c500       WinOSAltReleaseTransitionStack 000000000000d500 f   TransitionStack.obj
- 0001:0000c690       WinOSAltPlanHandoffLayout  000000000000d690 f   HandoffLayout.obj
- 0001:0000c8e0       WinOSAltAllocateHandoffResources 000000000000d8e0 f   HandoffResources.obj
- 0001:0000cc50       WinOSAltValidateHandoffResources 000000000000dc50 f   HandoffResources.obj
- 0001:0000d020       WinOSAltReleaseHandoffResources 000000000000e020 f   HandoffResources.obj
- 0001:0000d590       WinOSAltPopulateProtocolV3Handoff 000000000000e590 f   HandoffPopulation.obj
- 0001:0000db90       WinOSAltValidatePopulatedProtocolV3Handoff 000000000000eb90 f   HandoffPopulation.obj
- 0001:0000e900       WinOSAltValidateGopSnapshot 000000000000f900 f   GopSnapshot.obj
- 0001:0000eb60       WinOSAltCaptureGopSnapshot 000000000000fb60 f   GopSnapshot.obj
- 0001:0000ed50       WinOSAltValidateFramebufferMemoryMapEx 000000000000fd50 f   FramebufferMap.obj
- 0001:0000f280       WinOSAltValidateFramebufferMemoryMapWithGcdEx 0000000000010280 f   FramebufferMap.obj
- 0001:0000f6d0       WinOSAltValidateFramebufferMemoryMap 00000000000106d0 f   FramebufferMap.obj
- 0001:0000f7e0       WinOSAltReadKernelFile     00000000000107e0 f   KernelFile.obj
- 0001:0000fe50       WinOSAltReleaseKernelFile  0000000000010e50 f   KernelFile.obj
- 0001:0000ff20       WinOSAltPeInspectFile      0000000000010f20 f   PeImage.obj
- 0001:00010b00       WinOSAltPeInspectLoadedImage 0000000000011b00 f   PeImage.obj
- 0001:00011360       WinOSAltPeApplyRelocations 0000000000012360 f   PeImage.obj
- 0001:000114a0       WinOSAltPeBuildMappingRanges 00000000000124a0 f   PeImage.obj
- 0001:00012740       WinOSAltX64CalculateBootstrapPoolPages 0000000000013740 f   X64PageTables.obj
- 0001:000127b0       WinOSAltX64AnalyzeMappingPlan 00000000000137b0 f   X64PageTables.obj
- 0001:00013560       WinOSAltCalculateMapBufferPlan 0000000000014560 f   MapBufferPreparation.obj
- 0001:00013770       WinOSAltMapBufferInitialize 0000000000014770 f   MapBufferPreparation.obj
- 0001:000137a0       WinOSAltAdoptMapBuffer     00000000000147a0 f   MapBufferPreparation.obj
- 0001:00013960       WinOSAltMapBufferCanReplace 0000000000014960 f   MapBufferPreparation.obj
- 0001:000139b0       WinOSAltValidateMapBufferResult 00000000000149b0 f   MapBufferPreparation.obj
- 0001:00013a90       WinOSAltMapBufferMarkExitAttempted 0000000000014a90 f   MapBufferPreparation.obj
- 0001:00013ad0       WinOSAltMapBufferCanRelease 0000000000014ad0 f   MapBufferPreparation.obj
- 0001:00013b20       WinOSAltMapBufferRecordReleased 0000000000014b20 f   MapBufferPreparation.obj
- 0001:00013c60       WinOSAltMapBufferAllocationInitialize 0000000000014c60 f   MapBufferUefi.obj
- 0001:00013c90       WinOSAltAllocateMapBuffer  0000000000014c90 f   MapBufferUefi.obj
- 0001:00013d80       WinOSAltGrowMapBuffer      0000000000014d80 f   MapBufferUefi.obj
- 0001:00013f60       WinOSAltValidateOwnedMapBufferResult 0000000000014f60 f   MapBufferUefi.obj
- 0001:00013fb0       WinOSAltMapBufferAllocationMarkExitAttempted 0000000000014fb0 f   MapBufferUefi.obj
- 0001:00013ff0       WinOSAltReleaseMapBufferAllocation 0000000000014ff0 f   MapBufferUefi.obj
- 0001:000145c0       WinOSAltCalculateMemoryMapSizing 00000000000155c0 f   MemoryMapSizing.obj
- 0001:000149b0       WinOSAltPlanBootstrapArena 00000000000159b0 f   BootstrapArena.obj
- 0001:00014ad0       WinOSAltCalculateBootstrapArenaPlan 0000000000015ad0 f   BootstrapArenaSizing.obj
- 0001:00014ba0       WinOSAltBootstrapArenaCoversMemoryMap 0000000000015ba0 f   BootstrapArenaSizing.obj
- 0001:00014c30       WinOSAltBootstrapArenaPoolCoversBudget 0000000000015c30 f   BootstrapArenaSizing.obj
- 0001:00014cc0       WinOSAltAllocateBootstrapArena 0000000000015cc0 f   BootstrapArenaUefi.obj
- 0001:00014ef0       WinOSAltValidateBootstrapArenaMemoryMap 0000000000015ef0 f   BootstrapArenaUefi.obj
- 0001:00015210       WinOSAltReleaseBootstrapArena 0000000000016210 f   BootstrapArenaUefi.obj
- 0001:000154c0       WinOSAltSelectProducerRootPage 00000000000164c0 f   BootstrapRoot.obj
- 0001:00015590       WinOSAltValidateProducerRootPage 0000000000016590 f   BootstrapRoot.obj
- 0001:00015990       WinOSAltAllocateExternalTableStore 0000000000016990 f   ExternalTableStoreUefi.obj
- 0001:00015e50       WinOSAltValidateExternalTableStoreMemoryMap 0000000000016e50 f   ExternalTableStoreUefi.obj
- 0001:00016370       WinOSAltReleaseExternalTableStore 0000000000017370 f   ExternalTableStoreUefi.obj
- 0001:00016960       WinOSAltBuildPageTableHierarchy 0000000000017960 f   PageTableBuilder.obj
- 0001:00017360       WinOSAltVerifyPageTableHierarchy 0000000000018360 f   PageTableVerifier.obj
- 0001:000187c0       WinOSAltValidateFinalMemoryMapReservations 00000000000197c0 f   FinalMemoryMap.obj
- 0001:00018970       WinOSAltValidateFinalMemoryMapOwnedRanges 0000000000019970 f   FinalMemoryMap.obj
- 0001:00018e40       WinOSAltEbsStateInitialize 0000000000019e40 f   EbsAttemptState.obj
- 0001:00018ea0       WinOSAltEbsCanGetMemoryMap 0000000000019ea0 f   EbsAttemptState.obj
- 0001:00018f00       WinOSAltEbsRecordMemoryMap 0000000000019f00 f   EbsAttemptState.obj
- 0001:00018fa0       WinOSAltEbsMarkMapValidated 0000000000019fa0 f   EbsAttemptState.obj
- 0001:00019000       WinOSAltEbsBeginExitAttempt 000000000001a000 f   EbsAttemptState.obj
- 0001:00019080       WinOSAltEbsCompleteExitAttempt 000000000001a080 f   EbsAttemptState.obj
- 0001:00019160       WinOSAltEbsFail            000000000001a160 f   EbsAttemptState.obj
- 0001:00019210       WinOSAltRunEbsOrchestration 000000000001a210 f   EbsOrchestration.obj
- 0001:0001a0a0       WinOSAltPeLoadImage        000000000001b0a0 f   PeLoader.obj
- 0001:0001a420       WinOSAltPeReleaseImage     000000000001b420 f   PeLoader.obj
- 0001:0001ab80       WinOSAltEnterTransitionStack 000000000001bb80 f   TransitionStackTrampoline.obj
+ 0001:0000b290       UefiMain                   000000000000c290 f   main.obj
+ 0001:0000bcf0       WinOSAltCpuReadAndValidate 000000000000ccf0 f   CpuState.obj
+ 0001:0000be70       WinOSAltCpuValidateState   000000000000ce70 f   CpuState.obj
+ 0001:0000c090       memcpy                     000000000000d090 f   CrtMemory.obj
+ 0001:0000c110       memset                     000000000000d110 f   CrtMemory.obj
+ 0001:0000c180       WinOSAltAllocateTransitionStack 000000000000d180 f   TransitionStack.obj
+ 0001:0000c420       WinOSAltValidateTransitionStack 000000000000d420 f   TransitionStack.obj
+ 0001:0000c5d0       WinOSAltReleaseTransitionStack 000000000000d5d0 f   TransitionStack.obj
+ 0001:0000c760       WinOSAltPlanHandoffLayout  000000000000d760 f   HandoffLayout.obj
+ 0001:0000c9b0       WinOSAltAllocateHandoffResources 000000000000d9b0 f   HandoffResources.obj
+ 0001:0000cd20       WinOSAltValidateHandoffResources 000000000000dd20 f   HandoffResources.obj
+ 0001:0000d0f0       WinOSAltReleaseHandoffResources 000000000000e0f0 f   HandoffResources.obj
+ 0001:0000d660       WinOSAltPopulateProtocolV3Handoff 000000000000e660 f   HandoffPopulation.obj
+ 0001:0000dc60       WinOSAltValidatePopulatedProtocolV3Handoff 000000000000ec60 f   HandoffPopulation.obj
+ 0001:0000e9d0       WinOSAltValidateGopSnapshot 000000000000f9d0 f   GopSnapshot.obj
+ 0001:0000ec30       WinOSAltCaptureGopSnapshot 000000000000fc30 f   GopSnapshot.obj
+ 0001:0000ee20       WinOSAltValidateFramebufferMemoryMapEx 000000000000fe20 f   FramebufferMap.obj
+ 0001:0000f350       WinOSAltValidateFramebufferMemoryMapWithGcdEx 0000000000010350 f   FramebufferMap.obj
+ 0001:0000f7a0       WinOSAltValidateFramebufferMemoryMap 00000000000107a0 f   FramebufferMap.obj
+ 0001:0000f8b0       WinOSAltReadKernelFile     00000000000108b0 f   KernelFile.obj
+ 0001:0000ff20       WinOSAltReleaseKernelFile  0000000000010f20 f   KernelFile.obj
+ 0001:0000fff0       WinOSAltPeInspectFile      0000000000010ff0 f   PeImage.obj
+ 0001:00010bd0       WinOSAltPeInspectLoadedImage 0000000000011bd0 f   PeImage.obj
+ 0001:00011430       WinOSAltPeApplyRelocations 0000000000012430 f   PeImage.obj
+ 0001:00011570       WinOSAltPeBuildMappingRanges 0000000000012570 f   PeImage.obj
+ 0001:00012810       WinOSAltX64CalculateBootstrapPoolPages 0000000000013810 f   X64PageTables.obj
+ 0001:00012880       WinOSAltX64AnalyzeMappingPlan 0000000000013880 f   X64PageTables.obj
+ 0001:00013630       WinOSAltCalculateMapBufferPlan 0000000000014630 f   MapBufferPreparation.obj
+ 0001:00013840       WinOSAltMapBufferInitialize 0000000000014840 f   MapBufferPreparation.obj
+ 0001:00013870       WinOSAltAdoptMapBuffer     0000000000014870 f   MapBufferPreparation.obj
+ 0001:00013a30       WinOSAltMapBufferCanReplace 0000000000014a30 f   MapBufferPreparation.obj
+ 0001:00013a80       WinOSAltValidateMapBufferResult 0000000000014a80 f   MapBufferPreparation.obj
+ 0001:00013b60       WinOSAltMapBufferMarkExitAttempted 0000000000014b60 f   MapBufferPreparation.obj
+ 0001:00013ba0       WinOSAltMapBufferCanRelease 0000000000014ba0 f   MapBufferPreparation.obj
+ 0001:00013bf0       WinOSAltMapBufferRecordReleased 0000000000014bf0 f   MapBufferPreparation.obj
+ 0001:00013d30       WinOSAltMapBufferAllocationInitialize 0000000000014d30 f   MapBufferUefi.obj
+ 0001:00013d60       WinOSAltAllocateMapBuffer  0000000000014d60 f   MapBufferUefi.obj
+ 0001:00013e50       WinOSAltGrowMapBuffer      0000000000014e50 f   MapBufferUefi.obj
+ 0001:00014030       WinOSAltValidateOwnedMapBufferResult 0000000000015030 f   MapBufferUefi.obj
+ 0001:00014080       WinOSAltMapBufferAllocationMarkExitAttempted 0000000000015080 f   MapBufferUefi.obj
+ 0001:000140c0       WinOSAltReleaseMapBufferAllocation 00000000000150c0 f   MapBufferUefi.obj
+ 0001:00014690       WinOSAltCalculateMemoryMapSizing 0000000000015690 f   MemoryMapSizing.obj
+ 0001:00014a80       WinOSAltPlanBootstrapArena 0000000000015a80 f   BootstrapArena.obj
+ 0001:00014ba0       WinOSAltCalculateBootstrapArenaPlan 0000000000015ba0 f   BootstrapArenaSizing.obj
+ 0001:00014c70       WinOSAltBootstrapArenaCoversMemoryMap 0000000000015c70 f   BootstrapArenaSizing.obj
+ 0001:00014d00       WinOSAltBootstrapArenaPoolCoversBudget 0000000000015d00 f   BootstrapArenaSizing.obj
+ 0001:00014d90       WinOSAltAllocateBootstrapArena 0000000000015d90 f   BootstrapArenaUefi.obj
+ 0001:00014fc0       WinOSAltValidateBootstrapArenaMemoryMap 0000000000015fc0 f   BootstrapArenaUefi.obj
+ 0001:000152e0       WinOSAltReleaseBootstrapArena 00000000000162e0 f   BootstrapArenaUefi.obj
+ 0001:00015590       WinOSAltSelectProducerRootPage 0000000000016590 f   BootstrapRoot.obj
+ 0001:00015660       WinOSAltValidateProducerRootPage 0000000000016660 f   BootstrapRoot.obj
+ 0001:00015a60       WinOSAltAllocateExternalTableStore 0000000000016a60 f   ExternalTableStoreUefi.obj
+ 0001:00015f20       WinOSAltValidateExternalTableStoreMemoryMap 0000000000016f20 f   ExternalTableStoreUefi.obj
+ 0001:00016440       WinOSAltReleaseExternalTableStore 0000000000017440 f   ExternalTableStoreUefi.obj
+ 0001:00016a30       WinOSAltBuildPageTableHierarchy 0000000000017a30 f   PageTableBuilder.obj
+ 0001:00017430       WinOSAltVerifyPageTableHierarchy 0000000000018430 f   PageTableVerifier.obj
+ 0001:00018890       WinOSAltValidateFinalMemoryMapReservations 0000000000019890 f   FinalMemoryMap.obj
+ 0001:00018a40       WinOSAltValidateFinalMemoryMapOwnedRanges 0000000000019a40 f   FinalMemoryMap.obj
+ 0001:00018f10       WinOSAltEbsStateInitialize 0000000000019f10 f   EbsAttemptState.obj
+ 0001:00018f70       WinOSAltEbsCanGetMemoryMap 0000000000019f70 f   EbsAttemptState.obj
+ 0001:00018fd0       WinOSAltEbsRecordMemoryMap 0000000000019fd0 f   EbsAttemptState.obj
+ 0001:00019070       WinOSAltEbsMarkMapValidated 000000000001a070 f   EbsAttemptState.obj
+ 0001:000190d0       WinOSAltEbsBeginExitAttempt 000000000001a0d0 f   EbsAttemptState.obj
+ 0001:00019150       WinOSAltEbsCompleteExitAttempt 000000000001a150 f   EbsAttemptState.obj
+ 0001:00019230       WinOSAltEbsFail            000000000001a230 f   EbsAttemptState.obj
+ 0001:000192e0       WinOSAltRunEbsOrchestration 000000000001a2e0 f   EbsOrchestration.obj
+ 0001:0001a170       WinOSAltPeLoadImage        000000000001b170 f   PeLoader.obj
+ 0001:0001a4f0       WinOSAltPeReleaseImage     000000000001b4f0 f   PeLoader.obj
+ 0001:0001ac50       WinOSAltEnterTransitionStack 000000000001bc50 f   TransitionStackTrampoline.obj
  0002:00000000       _gUefiDriverRevision       000000000001c000     main.obj
  0002:00000030       ??_C@_0BK@PPOBBAMB@TableGuid?5?$CB?$DN?5?$CI?$CIvoid?5?$CK?$CJ?50?$CJ@ 000000000001c030     UefiLib:UefiLib.obj
  0002:00000050       ??_C@_0EJ@JLCNILBI@C?3?2Users?2AJXS?2Documents?2VisualUe@ 000000000001c050     UefiLib:UefiLib.obj
@@ -715,49 +715,49 @@
  0002:00002a00       ??_C@_0FE@GIHADNOG@C?3?2Users?2AJXS?2Documents?2VisualUe@ 000000000001ea00     BaseLib:DivU64x32Remainder.obj
  0002:00002aa8       __volatile_metadata        000000000001eaa8     <linker-defined>
  0003:00000000       gEfiCallerBaseName         0000000000020000     main.obj
- 0003:00002450       mEfiColors                 0000000000022450     UefiLib:UefiLibPrint.obj
- 0003:00002490       gEfiGlobalVariableGuid     0000000000022490     GlueLib:guid.obj
- 0003:000024a0       gEfiSimpleFileSystemProtocolGuid 00000000000224a0     GlueLib:guid.obj
- 0003:000024b0       gEfiSimpleTextOutProtocolGuid 00000000000224b0     GlueLib:guid.obj
- 0003:000024c0       gEfiGraphicsOutputProtocolGuid 00000000000224c0     GlueLib:guid.obj
- 0003:000024d0       gEfiUgaDrawProtocolGuid    00000000000224d0     GlueLib:guid.obj
- 0003:000024e0       gEfiHiiFontProtocolGuid    00000000000224e0     GlueLib:guid.obj
- 0003:000024f0       gEfiDevicePathProtocolGuid 00000000000224f0     GlueLib:guid.obj
- 0003:00002500       gEfiDevicePathToTextProtocolGuid 0000000000022500     GlueLib:guid.obj
- 0003:00002510       gEfiDevicePathUtilitiesProtocolGuid 0000000000022510     GlueLib:guid.obj
- 0003:00002520       gEfiDevicePathFromTextProtocolGuid 0000000000022520     GlueLib:guid.obj
- 0003:00002530       gEfiHiiConfigRoutingProtocolGuid 0000000000022530     GlueLib:guid.obj
- 0003:00002540       gEfiHiiImageProtocolGuid   0000000000022540     GlueLib:guid.obj
- 0003:00002550       gEfiHiiDatabaseProtocolGuid 0000000000022550     GlueLib:guid.obj
- 0003:00002560       gEfiHiiStringProtocolGuid  0000000000022560     GlueLib:guid.obj
- 0003:00007bd8       mDevicePathLibDevicePathFromText 0000000000027bd8     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:00007be0       mDevicePathLibDevicePathToText 0000000000027be0     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:00007be8       mDevicePathLibDevicePathUtilities 0000000000027be8     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
- 0003:00007bf0       gHiiString                 0000000000027bf0     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:00007bf8       gHiiFont                   0000000000027bf8     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:00007c00       gHiiConfigRouting          0000000000027c00     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:00007c08       gHiiImage                  0000000000027c08     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:00007c10       gHiiDatabase               0000000000027c10     UefiHiiServicesLib:UefiHiiServicesLib.obj
- 0003:00007c18       gST                        0000000000027c18     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00007c20       gImageHandle               0000000000027c20     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00007c28       gBS                        0000000000027c28     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
- 0003:00007c30       gRT                        0000000000027c30     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
- 0003:00007c38       _PCD_GET_MODE_32_PcdMaximumDevicePathNodeCount 0000000000027c38     GlueLib:pcd.obj
- 0003:00007c3c       _PCD_GET_MODE_8_PcdDebugPropertyMask 0000000000027c3c     GlueLib:pcd.obj
- 0003:00007c3d       _PCD_GET_MODE_8_PcdPerformanceLibraryPropertyMask 0000000000027c3d     GlueLib:pcd.obj
- 0003:00007c3e       _PCD_GET_MODE_BOOL_PcdUefiVariableDefaultLangDeprecate 0000000000027c3e     GlueLib:pcd.obj
- 0003:00007c3f       _PCD_GET_MODE_BOOL_PcdValidateOrderedCollection 0000000000027c3f     GlueLib:pcd.obj
- 0003:00007c40       _PCD_GET_MODE_BOOL_PcdDriverDiagnosticsDisable 0000000000027c40     GlueLib:pcd.obj
- 0003:00007c41       _PCD_GET_MODE_BOOL_PcdDriverDiagnostics2Disable 0000000000027c41     GlueLib:pcd.obj
- 0003:00007c42       _PCD_GET_MODE_BOOL_PcdComponentNameDisable 0000000000027c42     GlueLib:pcd.obj
- 0003:00007c43       _PCD_GET_MODE_BOOL_PcdVerifyNodeInList 0000000000027c43     GlueLib:pcd.obj
- 0003:00007c44       _PCD_GET_MODE_8_PcdPostCodePropertyMask 0000000000027c44     GlueLib:pcd.obj
- 0003:00007c45       _PCD_GET_MODE_8_PcdDefaultTerminalType 0000000000027c45     GlueLib:pcd.obj
- 0003:00007c46       _PCD_GET_MODE_BOOL_PcdShellLibAutoInitialize 0000000000027c46     GlueLib:pcd.obj
- 0003:00007c47       _PCD_GET_MODE_BOOL_PcdComponentName2Disable 0000000000027c47     GlueLib:pcd.obj
- 0003:00007c48       _PCD_GET_MODE_16_PcdHardwareErrorRecordLevel 0000000000027c48     GlueLib:pcd.obj
- 0003:00007c4a       _PCD_GET_MODE_8_PcdReportStatusCodePropertyMask 0000000000027c4a     GlueLib:pcd.obj
- 0003:00007c50       gNullVaList                0000000000027c50     <common>
+ 0003:000024b0       mEfiColors                 00000000000224b0     UefiLib:UefiLibPrint.obj
+ 0003:000024f0       gEfiGlobalVariableGuid     00000000000224f0     GlueLib:guid.obj
+ 0003:00002500       gEfiSimpleFileSystemProtocolGuid 0000000000022500     GlueLib:guid.obj
+ 0003:00002510       gEfiSimpleTextOutProtocolGuid 0000000000022510     GlueLib:guid.obj
+ 0003:00002520       gEfiGraphicsOutputProtocolGuid 0000000000022520     GlueLib:guid.obj
+ 0003:00002530       gEfiUgaDrawProtocolGuid    0000000000022530     GlueLib:guid.obj
+ 0003:00002540       gEfiHiiFontProtocolGuid    0000000000022540     GlueLib:guid.obj
+ 0003:00002550       gEfiDevicePathProtocolGuid 0000000000022550     GlueLib:guid.obj
+ 0003:00002560       gEfiDevicePathToTextProtocolGuid 0000000000022560     GlueLib:guid.obj
+ 0003:00002570       gEfiDevicePathUtilitiesProtocolGuid 0000000000022570     GlueLib:guid.obj
+ 0003:00002580       gEfiDevicePathFromTextProtocolGuid 0000000000022580     GlueLib:guid.obj
+ 0003:00002590       gEfiHiiConfigRoutingProtocolGuid 0000000000022590     GlueLib:guid.obj
+ 0003:000025a0       gEfiHiiImageProtocolGuid   00000000000225a0     GlueLib:guid.obj
+ 0003:000025b0       gEfiHiiDatabaseProtocolGuid 00000000000225b0     GlueLib:guid.obj
+ 0003:000025c0       gEfiHiiStringProtocolGuid  00000000000225c0     GlueLib:guid.obj
+ 0003:00007c38       mDevicePathLibDevicePathFromText 0000000000027c38     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00007c40       mDevicePathLibDevicePathToText 0000000000027c40     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00007c48       mDevicePathLibDevicePathUtilities 0000000000027c48     UefiDevicePathLibDevicePathProtocol:UefiDevicePathLib.obj
+ 0003:00007c50       gHiiString                 0000000000027c50     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00007c58       gHiiFont                   0000000000027c58     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00007c60       gHiiConfigRouting          0000000000027c60     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00007c68       gHiiImage                  0000000000027c68     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00007c70       gHiiDatabase               0000000000027c70     UefiHiiServicesLib:UefiHiiServicesLib.obj
+ 0003:00007c78       gST                        0000000000027c78     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00007c80       gImageHandle               0000000000027c80     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00007c88       gBS                        0000000000027c88     UefiBootServicesTableLib:UefiBootServicesTableLib.obj
+ 0003:00007c90       gRT                        0000000000027c90     UefiRuntimeServicesTableLib:UefiRuntimeServicesTableLib.obj
+ 0003:00007c98       _PCD_GET_MODE_32_PcdMaximumDevicePathNodeCount 0000000000027c98     GlueLib:pcd.obj
+ 0003:00007c9c       _PCD_GET_MODE_8_PcdDebugPropertyMask 0000000000027c9c     GlueLib:pcd.obj
+ 0003:00007c9d       _PCD_GET_MODE_8_PcdPerformanceLibraryPropertyMask 0000000000027c9d     GlueLib:pcd.obj
+ 0003:00007c9e       _PCD_GET_MODE_BOOL_PcdUefiVariableDefaultLangDeprecate 0000000000027c9e     GlueLib:pcd.obj
+ 0003:00007c9f       _PCD_GET_MODE_BOOL_PcdValidateOrderedCollection 0000000000027c9f     GlueLib:pcd.obj
+ 0003:00007ca0       _PCD_GET_MODE_BOOL_PcdDriverDiagnosticsDisable 0000000000027ca0     GlueLib:pcd.obj
+ 0003:00007ca1       _PCD_GET_MODE_BOOL_PcdDriverDiagnostics2Disable 0000000000027ca1     GlueLib:pcd.obj
+ 0003:00007ca2       _PCD_GET_MODE_BOOL_PcdComponentNameDisable 0000000000027ca2     GlueLib:pcd.obj
+ 0003:00007ca3       _PCD_GET_MODE_BOOL_PcdVerifyNodeInList 0000000000027ca3     GlueLib:pcd.obj
+ 0003:00007ca4       _PCD_GET_MODE_8_PcdPostCodePropertyMask 0000000000027ca4     GlueLib:pcd.obj
+ 0003:00007ca5       _PCD_GET_MODE_8_PcdDefaultTerminalType 0000000000027ca5     GlueLib:pcd.obj
+ 0003:00007ca6       _PCD_GET_MODE_BOOL_PcdShellLibAutoInitialize 0000000000027ca6     GlueLib:pcd.obj
+ 0003:00007ca7       _PCD_GET_MODE_BOOL_PcdComponentName2Disable 0000000000027ca7     GlueLib:pcd.obj
+ 0003:00007ca8       _PCD_GET_MODE_16_PcdHardwareErrorRecordLevel 0000000000027ca8     GlueLib:pcd.obj
+ 0003:00007caa       _PCD_GET_MODE_8_PcdReportStatusCodePropertyMask 0000000000027caa     GlueLib:pcd.obj
+ 0003:00007cb0       gNullVaList                0000000000027cb0     <common>
 
  entry point at        0001:00000130
 
@@ -773,110 +773,110 @@
  0001:000071b0       WinOSAltIsPowerOfTwo       00000000000081b0 f   main.obj
  0001:00007200       WinOSAltAcquireInitialMemoryMap 0000000000008200 f   main.obj
  0001:00007570       WinOSAltRefreshMemoryMap   0000000000008570 f   main.obj
- 0001:000077e0       WinOSAltAllocateAndVerifyBootstrapArena 00000000000087e0 f   main.obj
- 0001:00007ca0       WinOSAltBuildAndVerifyPageTables 0000000000008ca0 f   main.obj
- 0001:000082f0       WinOSAltAllocateProtocolHandoffResources 00000000000092f0 f   main.obj
- 0001:000084b0       WinOSAltAppendIdentityMappingWithFlags 00000000000094b0 f   main.obj
- 0001:00008660       WinOSAltAppendIdentityMapping 0000000000009660 f   main.obj
- 0001:000086a0       WinOSAltAppendFramebufferMapping 00000000000096a0 f   main.obj
- 0001:00008700       WinOSAltAppendHandoffMappings 0000000000009700 f   main.obj
- 0001:00008830       WinOSAltHandoffMapCapacityCovers 0000000000009830 f   main.obj
- 0001:000088a0       WinOSAltAppendBootstrapArenaMapping 00000000000098a0 f   main.obj
- 0001:000088d0       WinOSAltHasExactIdentityMapping 00000000000098d0 f   main.obj
- 0001:000089d0       WinOSAltValidateHandoffMappingInventory 00000000000099d0 f   main.obj
- 0001:00008b90       WinOSAltValidateKernelEntryEnvelope 0000000000009b90 f   main.obj
- 0001:00008ce0       WinOSAltFinalizeHandoffPreparation 0000000000009ce0 f   main.obj
- 0001:00009430       WinOSAltValidateEbsSnapshot 000000000000a430 f   main.obj
- 0001:00009de0       WinOSAltStackContinuation  000000000000ade0 f   main.obj
- 0001:0000b184       $LN114                     000000000000c184     main.obj
- 0001:0000b6f0       WinOSAltDumpFramebufferMapDescriptors 000000000000c6f0 f   main.obj
- 0001:0000bf70       WinOSAltZeroCpuState       000000000000cf70 f   CpuState.obj
- 0001:0000c590       WinOSAltGetEffectiveLimit  000000000000d590 f   TransitionStack.obj
- 0001:0000c640       WinOSAltZeroStackDescriptor 000000000000d640 f   TransitionStack.obj
- 0001:0000c840       WinOSAltMultiplyNoOverflow 000000000000d840 f   HandoffLayout.obj
- 0001:0000c890       WinOSAltAddNoOverflow      000000000000d890 f   HandoffLayout.obj
- 0001:0000d180       WinOSAltHandoffClearResources 000000000000e180 f   HandoffResources.obj
- 0001:0000d1b0       WinOSAltHandoffGetEffectiveLimit 000000000000e1b0 f   HandoffResources.obj
- 0001:0000d270       WinOSAltHandoffGetExtent   000000000000e270 f   HandoffResources.obj
- 0001:0000d300       WinOSAltHandoffOverlap     000000000000e300 f   HandoffResources.obj
- 0001:0000d350       WinOSAltHandoffAllocateOne 000000000000e350 f   HandoffResources.obj
- 0001:0000d4f0       WinOSAltHandoffReleaseOne  000000000000e4f0 f   HandoffResources.obj
- 0001:0000d550       WinOSAltHandoffClearBytes  000000000000e550 f   HandoffResources.obj
- 0001:0000e2f0       WinOSAltPopulationExtentValid 000000000000f2f0 f   HandoffPopulation.obj
- 0001:0000e3a0       WinOSAltValidatePopulationInputs 000000000000f3a0 f   HandoffPopulation.obj
- 0001:0000e870       WinOSAltTranslateMemoryType 000000000000f870 f   HandoffPopulation.obj
- 0001:0000e8d4       $LN13                      000000000000f8d4     HandoffPopulation.obj
- 0001:0000f730       WinOSAltFramebufferOverlap 0000000000010730 f   FramebufferMap.obj
- 0001:0000f780       WinOSAltFramebufferAdd     0000000000010780 f   FramebufferMap.obj
- 0001:0000fee0       WinOSAltClearFileOutputs   0000000000010ee0 f   KernelFile.obj
- 0001:00011c20       ReadU32                    0000000000012c20 f   PeImage.obj
- 0001:00011c90       ReadU64                    0000000000012c90 f   PeImage.obj
- 0001:00011ce0       WriteU64                   0000000000012ce0 f   PeImage.obj
- 0001:00011d30       RangeFits                  0000000000012d30 f   PeImage.obj
- 0001:00011da0       AddU32                     0000000000012da0 f   PeImage.obj
- 0001:00011df0       IsPowerOfTwoU32            0000000000012df0 f   PeImage.obj
- 0001:00011e50       AlignUpU32                 0000000000012e50 f   PeImage.obj
- 0001:00011ec0       SectionPermissionsEqual    0000000000012ec0 f   PeImage.obj
- 0001:00011f30       WinOSAltPeTargetInSet      0000000000012f30 f   PeImage.obj
- 0001:00011f80       WinOSAltPeAddTarget        0000000000012f80 f   PeImage.obj
- 0001:00011fc0       WinOSAltPeClearSeenSet     0000000000012fc0 f   PeImage.obj
- 0001:00011fe0       ValidateRelocationStream   0000000000012fe0 f   PeImage.obj
- 0001:00012620       WinOSAltPeSectionLeafFlags 0000000000013620 f   PeImage.obj
- 0001:00012680       WinOSAltPeTryMergeRange    0000000000013680 f   PeImage.obj
- 0001:00012710       ReadU16                    0000000000013710 f   PeImage.obj
- 0001:00012e50       WinOSAltX64IsCanonicalRange 0000000000013e50 f   X64PageTables.obj
- 0001:00012f20       WinOSAltX64RangesOverlap   0000000000013f20 f   X64PageTables.obj
- 0001:00012fb0       WinOSAltX64PhysicalRangesOverlap 0000000000013fb0 f   X64PageTables.obj
- 0001:00013050       WinOSAltX64OverlapsAgree   0000000000014050 f   X64PageTables.obj
- 0001:000131a0       WinOSAltX64SortIntervals   00000000000141a0 f   X64PageTables.obj
- 0001:00013290       WinOSAltX64CountDistinctIntervals 0000000000014290 f   X64PageTables.obj
- 0001:000134d0       WinOSAltX64IsCanonical     00000000000144d0 f   X64PageTables.obj
- 0001:00013b60       WinOSAltMapMultiplyNoOverflow 0000000000014b60 f   MapBufferPreparation.obj
- 0001:00013bc0       WinOSAltMapClearBuffer     0000000000014bc0 f   MapBufferPreparation.obj
- 0001:00013c10       WinOSAltMapAddNoOverflow   0000000000014c10 f   MapBufferPreparation.obj
- 0001:00014110       WinOSAltMapUefiClearAllocationRecord 0000000000015110 f   MapBufferUefi.obj
- 0001:00014140       WinOSAltMapUefiValidateLimit 0000000000015140 f   MapBufferUefi.obj
- 0001:00014200       WinOSAltMapUefiValidatePlan 0000000000015200 f   MapBufferUefi.obj
- 0001:00014310       WinOSAltMapUefiAllocateOne 0000000000015310 f   MapBufferUefi.obj
- 0001:00014580       WinOSAltMapUefiClearBytes  0000000000015580 f   MapBufferUefi.obj
- 0001:000148e0       WinOSAltSizingGetExtent    00000000000158e0 f   MemoryMapSizing.obj
- 0001:000152a0       WinOSAltClearArenaDescriptor 00000000000162a0 f   BootstrapArenaUefi.obj
- 0001:000152f0       WinOSAltValidateArenaPlan  00000000000162f0 f   BootstrapArenaUefi.obj
- 0001:00015480       WinOSAltClearBytes         0000000000016480 f   BootstrapArenaUefi.obj
- 0001:000156c0       WinOSAltGetPoolBounds      00000000000166c0 f   BootstrapRoot.obj
- 0001:00015940       WinOSAltClearRootRecord    0000000000016940 f   BootstrapRoot.obj
- 0001:00016410       WinOSAltStoreClearAllocation 0000000000017410 f   ExternalTableStoreUefi.obj
- 0001:00016440       WinOSAltStoreAddNoOverflow 0000000000017440 f   ExternalTableStoreUefi.obj
- 0001:00016490       WinOSAltStoreRangesOverlap 0000000000017490 f   ExternalTableStoreUefi.obj
- 0001:00016530       WinOSAltStoreValidateArena 0000000000017530 f   ExternalTableStoreUefi.obj
- 0001:00016640       WinOSAltStoreValidateBudget 0000000000017640 f   ExternalTableStoreUefi.obj
- 0001:00016810       WinOSAltStoreValidateInventory 0000000000017810 f   ExternalTableStoreUefi.obj
- 0001:00016920       WinOSAltStoreClearBytes    0000000000017920 f   ExternalTableStoreUefi.obj
- 0001:00017050       WinOSAltIsZeroPage         0000000000018050 f   PageTableBuilder.obj
- 0001:000170b0       WinOSAltValidateExternalStore 00000000000180b0 f   PageTableBuilder.obj
- 0001:00017280       WinOSAltTablePointer       0000000000018280 f   PageTableBuilder.obj
- 0001:000172a0       WinOSAltAllocateTablePage  00000000000182a0 f   PageTableBuilder.obj
- 0001:00017310       WinOSAltZeroPage           0000000000018310 f   PageTableBuilder.obj
- 0001:00018330       VerifyRangesOverlap        0000000000019330 f   PageTableVerifier.obj
- 0001:000183d0       VerifyExpectedPage         00000000000193d0 f   PageTableVerifier.obj
- 0001:000184a0       VerifyFindExternalPage     00000000000194a0 f   PageTableVerifier.obj
- 0001:00018510       VerifyClaimTablePage       0000000000019510 f   PageTableVerifier.obj
- 0001:00018610       VerifyParentEntry          0000000000019610 f   PageTableVerifier.obj
- 0001:00018680       VerifyResolveTable         0000000000019680 f   PageTableVerifier.obj
- 0001:000186d0       VerifyForbidden            00000000000196d0 f   PageTableVerifier.obj
- 0001:00018770       VerifyAddNoOverflow        0000000000019770 f   PageTableVerifier.obj
- 0001:00018d60       WinOSAltFinalRangesOverlap 0000000000019d60 f   FinalMemoryMap.obj
- 0001:00018db0       WinOSAltFinalMapGetExtent  0000000000019db0 f   FinalMemoryMap.obj
- 0001:000191c0       WinOSAltEbsStateIsUsable   000000000001a1c0 f   EbsAttemptState.obj
- 0001:00019bc0       WinOSAltValidateMapBufferReservation 000000000001abc0 f   EbsOrchestration.obj
- 0001:0001a4b0       WinOSAltRangeFits          000000000001b4b0 f   PeLoader.obj
- 0001:0001a510       WinOSAltZeroBytes          000000000001b510 f   PeLoader.obj
- 0001:0001a550       WinOSAltCopyBytes          000000000001b550 f   PeLoader.obj
- 0001:0001a5b0       WinOSAltGetPhysicalLimit   000000000001b5b0 f   PeLoader.obj
- 0001:0001a630       WinOSAltValidateCopyPlan   000000000001b630 f   PeLoader.obj
- 0001:0001a7f0       WinOSAltAllocateImage      000000000001b7f0 f   PeLoader.obj
- 0001:0001ab30       WinOSAltClearLoadedImage   000000000001bb30 f   PeLoader.obj
- 0001:0001ab80       $$000000                   000000000001bb80     TransitionStackTrampoline.obj
+ 0001:000078b0       WinOSAltAllocateAndVerifyBootstrapArena 00000000000088b0 f   main.obj
+ 0001:00007d70       WinOSAltBuildAndVerifyPageTables 0000000000008d70 f   main.obj
+ 0001:000083c0       WinOSAltAllocateProtocolHandoffResources 00000000000093c0 f   main.obj
+ 0001:00008580       WinOSAltAppendIdentityMappingWithFlags 0000000000009580 f   main.obj
+ 0001:00008730       WinOSAltAppendIdentityMapping 0000000000009730 f   main.obj
+ 0001:00008770       WinOSAltAppendFramebufferMapping 0000000000009770 f   main.obj
+ 0001:000087d0       WinOSAltAppendHandoffMappings 00000000000097d0 f   main.obj
+ 0001:00008900       WinOSAltHandoffMapCapacityCovers 0000000000009900 f   main.obj
+ 0001:00008970       WinOSAltAppendBootstrapArenaMapping 0000000000009970 f   main.obj
+ 0001:000089a0       WinOSAltHasExactIdentityMapping 00000000000099a0 f   main.obj
+ 0001:00008aa0       WinOSAltValidateHandoffMappingInventory 0000000000009aa0 f   main.obj
+ 0001:00008c60       WinOSAltValidateKernelEntryEnvelope 0000000000009c60 f   main.obj
+ 0001:00008db0       WinOSAltFinalizeHandoffPreparation 0000000000009db0 f   main.obj
+ 0001:00009500       WinOSAltValidateEbsSnapshot 000000000000a500 f   main.obj
+ 0001:00009eb0       WinOSAltStackContinuation  000000000000aeb0 f   main.obj
+ 0001:0000b254       $LN114                     000000000000c254     main.obj
+ 0001:0000b7c0       WinOSAltDumpFramebufferMapDescriptors 000000000000c7c0 f   main.obj
+ 0001:0000c040       WinOSAltZeroCpuState       000000000000d040 f   CpuState.obj
+ 0001:0000c660       WinOSAltGetEffectiveLimit  000000000000d660 f   TransitionStack.obj
+ 0001:0000c710       WinOSAltZeroStackDescriptor 000000000000d710 f   TransitionStack.obj
+ 0001:0000c910       WinOSAltMultiplyNoOverflow 000000000000d910 f   HandoffLayout.obj
+ 0001:0000c960       WinOSAltAddNoOverflow      000000000000d960 f   HandoffLayout.obj
+ 0001:0000d250       WinOSAltHandoffClearResources 000000000000e250 f   HandoffResources.obj
+ 0001:0000d280       WinOSAltHandoffGetEffectiveLimit 000000000000e280 f   HandoffResources.obj
+ 0001:0000d340       WinOSAltHandoffGetExtent   000000000000e340 f   HandoffResources.obj
+ 0001:0000d3d0       WinOSAltHandoffOverlap     000000000000e3d0 f   HandoffResources.obj
+ 0001:0000d420       WinOSAltHandoffAllocateOne 000000000000e420 f   HandoffResources.obj
+ 0001:0000d5c0       WinOSAltHandoffReleaseOne  000000000000e5c0 f   HandoffResources.obj
+ 0001:0000d620       WinOSAltHandoffClearBytes  000000000000e620 f   HandoffResources.obj
+ 0001:0000e3c0       WinOSAltPopulationExtentValid 000000000000f3c0 f   HandoffPopulation.obj
+ 0001:0000e470       WinOSAltValidatePopulationInputs 000000000000f470 f   HandoffPopulation.obj
+ 0001:0000e940       WinOSAltTranslateMemoryType 000000000000f940 f   HandoffPopulation.obj
+ 0001:0000e9a4       $LN13                      000000000000f9a4     HandoffPopulation.obj
+ 0001:0000f800       WinOSAltFramebufferOverlap 0000000000010800 f   FramebufferMap.obj
+ 0001:0000f850       WinOSAltFramebufferAdd     0000000000010850 f   FramebufferMap.obj
+ 0001:0000ffb0       WinOSAltClearFileOutputs   0000000000010fb0 f   KernelFile.obj
+ 0001:00011cf0       ReadU32                    0000000000012cf0 f   PeImage.obj
+ 0001:00011d60       ReadU64                    0000000000012d60 f   PeImage.obj
+ 0001:00011db0       WriteU64                   0000000000012db0 f   PeImage.obj
+ 0001:00011e00       RangeFits                  0000000000012e00 f   PeImage.obj
+ 0001:00011e70       AddU32                     0000000000012e70 f   PeImage.obj
+ 0001:00011ec0       IsPowerOfTwoU32            0000000000012ec0 f   PeImage.obj
+ 0001:00011f20       AlignUpU32                 0000000000012f20 f   PeImage.obj
+ 0001:00011f90       SectionPermissionsEqual    0000000000012f90 f   PeImage.obj
+ 0001:00012000       WinOSAltPeTargetInSet      0000000000013000 f   PeImage.obj
+ 0001:00012050       WinOSAltPeAddTarget        0000000000013050 f   PeImage.obj
+ 0001:00012090       WinOSAltPeClearSeenSet     0000000000013090 f   PeImage.obj
+ 0001:000120b0       ValidateRelocationStream   00000000000130b0 f   PeImage.obj
+ 0001:000126f0       WinOSAltPeSectionLeafFlags 00000000000136f0 f   PeImage.obj
+ 0001:00012750       WinOSAltPeTryMergeRange    0000000000013750 f   PeImage.obj
+ 0001:000127e0       ReadU16                    00000000000137e0 f   PeImage.obj
+ 0001:00012f20       WinOSAltX64IsCanonicalRange 0000000000013f20 f   X64PageTables.obj
+ 0001:00012ff0       WinOSAltX64RangesOverlap   0000000000013ff0 f   X64PageTables.obj
+ 0001:00013080       WinOSAltX64PhysicalRangesOverlap 0000000000014080 f   X64PageTables.obj
+ 0001:00013120       WinOSAltX64OverlapsAgree   0000000000014120 f   X64PageTables.obj
+ 0001:00013270       WinOSAltX64SortIntervals   0000000000014270 f   X64PageTables.obj
+ 0001:00013360       WinOSAltX64CountDistinctIntervals 0000000000014360 f   X64PageTables.obj
+ 0001:000135a0       WinOSAltX64IsCanonical     00000000000145a0 f   X64PageTables.obj
+ 0001:00013c30       WinOSAltMapMultiplyNoOverflow 0000000000014c30 f   MapBufferPreparation.obj
+ 0001:00013c90       WinOSAltMapClearBuffer     0000000000014c90 f   MapBufferPreparation.obj
+ 0001:00013ce0       WinOSAltMapAddNoOverflow   0000000000014ce0 f   MapBufferPreparation.obj
+ 0001:000141e0       WinOSAltMapUefiClearAllocationRecord 00000000000151e0 f   MapBufferUefi.obj
+ 0001:00014210       WinOSAltMapUefiValidateLimit 0000000000015210 f   MapBufferUefi.obj
+ 0001:000142d0       WinOSAltMapUefiValidatePlan 00000000000152d0 f   MapBufferUefi.obj
+ 0001:000143e0       WinOSAltMapUefiAllocateOne 00000000000153e0 f   MapBufferUefi.obj
+ 0001:00014650       WinOSAltMapUefiClearBytes  0000000000015650 f   MapBufferUefi.obj
+ 0001:000149b0       WinOSAltSizingGetExtent    00000000000159b0 f   MemoryMapSizing.obj
+ 0001:00015370       WinOSAltClearArenaDescriptor 0000000000016370 f   BootstrapArenaUefi.obj
+ 0001:000153c0       WinOSAltValidateArenaPlan  00000000000163c0 f   BootstrapArenaUefi.obj
+ 0001:00015550       WinOSAltClearBytes         0000000000016550 f   BootstrapArenaUefi.obj
+ 0001:00015790       WinOSAltGetPoolBounds      0000000000016790 f   BootstrapRoot.obj
+ 0001:00015a10       WinOSAltClearRootRecord    0000000000016a10 f   BootstrapRoot.obj
+ 0001:000164e0       WinOSAltStoreClearAllocation 00000000000174e0 f   ExternalTableStoreUefi.obj
+ 0001:00016510       WinOSAltStoreAddNoOverflow 0000000000017510 f   ExternalTableStoreUefi.obj
+ 0001:00016560       WinOSAltStoreRangesOverlap 0000000000017560 f   ExternalTableStoreUefi.obj
+ 0001:00016600       WinOSAltStoreValidateArena 0000000000017600 f   ExternalTableStoreUefi.obj
+ 0001:00016710       WinOSAltStoreValidateBudget 0000000000017710 f   ExternalTableStoreUefi.obj
+ 0001:000168e0       WinOSAltStoreValidateInventory 00000000000178e0 f   ExternalTableStoreUefi.obj
+ 0001:000169f0       WinOSAltStoreClearBytes    00000000000179f0 f   ExternalTableStoreUefi.obj
+ 0001:00017120       WinOSAltIsZeroPage         0000000000018120 f   PageTableBuilder.obj
+ 0001:00017180       WinOSAltValidateExternalStore 0000000000018180 f   PageTableBuilder.obj
+ 0001:00017350       WinOSAltTablePointer       0000000000018350 f   PageTableBuilder.obj
+ 0001:00017370       WinOSAltAllocateTablePage  0000000000018370 f   PageTableBuilder.obj
+ 0001:000173e0       WinOSAltZeroPage           00000000000183e0 f   PageTableBuilder.obj
+ 0001:00018400       VerifyRangesOverlap        0000000000019400 f   PageTableVerifier.obj
+ 0001:000184a0       VerifyExpectedPage         00000000000194a0 f   PageTableVerifier.obj
+ 0001:00018570       VerifyFindExternalPage     0000000000019570 f   PageTableVerifier.obj
+ 0001:000185e0       VerifyClaimTablePage       00000000000195e0 f   PageTableVerifier.obj
+ 0001:000186e0       VerifyParentEntry          00000000000196e0 f   PageTableVerifier.obj
+ 0001:00018750       VerifyResolveTable         0000000000019750 f   PageTableVerifier.obj
+ 0001:000187a0       VerifyForbidden            00000000000197a0 f   PageTableVerifier.obj
+ 0001:00018840       VerifyAddNoOverflow        0000000000019840 f   PageTableVerifier.obj
+ 0001:00018e30       WinOSAltFinalRangesOverlap 0000000000019e30 f   FinalMemoryMap.obj
+ 0001:00018e80       WinOSAltFinalMapGetExtent  0000000000019e80 f   FinalMemoryMap.obj
+ 0001:00019290       WinOSAltEbsStateIsUsable   000000000001a290 f   EbsAttemptState.obj
+ 0001:00019c90       WinOSAltValidateMapBufferReservation 000000000001ac90 f   EbsOrchestration.obj
+ 0001:0001a580       WinOSAltRangeFits          000000000001b580 f   PeLoader.obj
+ 0001:0001a5e0       WinOSAltZeroBytes          000000000001b5e0 f   PeLoader.obj
+ 0001:0001a620       WinOSAltCopyBytes          000000000001b620 f   PeLoader.obj
+ 0001:0001a680       WinOSAltGetPhysicalLimit   000000000001b680 f   PeLoader.obj
+ 0001:0001a700       WinOSAltValidateCopyPlan   000000000001b700 f   PeLoader.obj
+ 0001:0001a8c0       WinOSAltAllocateImage      000000000001b8c0 f   PeLoader.obj
+ 0001:0001ac00       WinOSAltClearLoadedImage   000000000001bc00 f   PeLoader.obj
+ 0001:0001ac50       $$000000                   000000000001bc50     TransitionStackTrampoline.obj
  0002:00000008       ?prefix@?9??WinOSAltDumpFramebufferMapDescriptors@@9@9 000000000001c008     main.obj
  0002:00000018       ?digits@?1??WinOSAltWriteDebugHex@@9@9 000000000001c018     main.obj
  0002:00000a50       EncodingTable              000000000001ca50     BaseLib:String.obj
@@ -1155,208 +1155,212 @@
  0003:00000040       gWinOSAltLoadedImageProtocolGuid 0000000000020040     main.obj
  0003:00000050       gFailureStage              0000000000020050     main.obj
  0003:00000058       gSnapshotFailureStage      0000000000020058     main.obj
- 0003:00000060       $SG44282                   0000000000020060     main.obj
- 0003:00000080       $SG44283                   0000000000020080     main.obj
- 0003:000000a0       $SG44284                   00000000000200a0     main.obj
- 0003:000000c0       $SG44286                   00000000000200c0     main.obj
- 0003:000000e0       $SG44287                   00000000000200e0     main.obj
- 0003:00000100       $SG44288                   0000000000020100     main.obj
- 0003:00000120       $SG44289                   0000000000020120     main.obj
- 0003:00000140       $SG44291                   0000000000020140     main.obj
- 0003:00000158       $SG44292                   0000000000020158     main.obj
- 0003:00000170       $SG44293                   0000000000020170     main.obj
- 0003:00000188       $SG44294                   0000000000020188     main.obj
- 0003:000001a0       $SG44376                   00000000000201a0     main.obj
- 0003:000001b8       $SG44380                   00000000000201b8     main.obj
- 0003:000001d0       $SG44386                   00000000000201d0     main.obj
- 0003:000001f0       $SG44388                   00000000000201f0     main.obj
- 0003:00000210       $SG44392                   0000000000020210     main.obj
- 0003:00000228       $SG44393                   0000000000020228     main.obj
- 0003:00000248       $SG44394                   0000000000020248     main.obj
- 0003:00000260       $SG44395                   0000000000020260     main.obj
- 0003:00000280       $SG44396                   0000000000020280     main.obj
- 0003:000002a0       $SG44398                   00000000000202a0     main.obj
- 0003:000002b8       $SG44402                   00000000000202b8     main.obj
- 0003:000002d8       $SG44597                   00000000000202d8     main.obj
- 0003:00000310       $SG44598                   0000000000020310     main.obj
- 0003:00000348       $SG44600                   0000000000020348     main.obj
- 0003:00000378       $SG44602                   0000000000020378     main.obj
- 0003:000003b0       $SG44641                   00000000000203b0     main.obj
- 0003:000003e0       $SG44643                   00000000000203e0     main.obj
- 0003:00000408       $SG44644                   0000000000020408     main.obj
- 0003:00000438       $SG44645                   0000000000020438     main.obj
- 0003:00000470       $SG44648                   0000000000020470     main.obj
- 0003:00000498       $SG44649                   0000000000020498     main.obj
- 0003:000004d0       $SG44650                   00000000000204d0     main.obj
- 0003:00000508       $SG44652                   0000000000020508     main.obj
- 0003:00000540       $SG44654                   0000000000020540     main.obj
- 0003:00000578       $SG44655                   0000000000020578     main.obj
- 0003:000005a8       $SG44657                   00000000000205a8     main.obj
- 0003:000005d8       $SG44659                   00000000000205d8     main.obj
- 0003:00000618       $SG44661                   0000000000020618     main.obj
- 0003:00000658       $SG44663                   0000000000020658     main.obj
- 0003:00000698       $SG44664                   0000000000020698     main.obj
- 0003:000006d0       $SG44666                   00000000000206d0     main.obj
- 0003:00000728       $SG44668                   0000000000020728     main.obj
- 0003:00000750       $SG44669                   0000000000020750     main.obj
- 0003:00000778       $SG44670                   0000000000020778     main.obj
- 0003:000007a0       $SG44671                   00000000000207a0     main.obj
- 0003:00000800       $SG44673                   0000000000020800     main.obj
- 0003:00000830       $SG44674                   0000000000020830     main.obj
- 0003:00000858       $SG44675                   0000000000020858     main.obj
- 0003:00000880       $SG44676                   0000000000020880     main.obj
- 0003:000008b0       $SG44678                   00000000000208b0     main.obj
- 0003:000008e8       $SG44679                   00000000000208e8     main.obj
- 0003:00000920       $SG44926                   0000000000020920     main.obj
- 0003:00000940       $SG44929                   0000000000020940     main.obj
- 0003:00000958       $SG44932                   0000000000020958     main.obj
- 0003:00000978       $SG44935                   0000000000020978     main.obj
- 0003:00000990       $SG44937                   0000000000020990     main.obj
- 0003:000009a8       $SG44938                   00000000000209a8     main.obj
- 0003:000009c0       $SG44940                   00000000000209c0     main.obj
- 0003:000009d8       $SG44944                   00000000000209d8     main.obj
- 0003:000009f0       $SG44947                   00000000000209f0     main.obj
- 0003:00000a10       $SG44948                   0000000000020a10     main.obj
- 0003:00000a28       $SG44950                   0000000000020a28     main.obj
- 0003:00000a44       $SG44952                   0000000000020a44     main.obj
- 0003:00000a50       $SG44953                   0000000000020a50     main.obj
- 0003:00000a80       $SG45113                   0000000000020a80     main.obj
- 0003:00000ae0       $SG45116                   0000000000020ae0     main.obj
- 0003:00000b30       $SG45120                   0000000000020b30     main.obj
- 0003:00000b70       $SG45121                   0000000000020b70     main.obj
- 0003:00000bb0       $SG45128                   0000000000020bb0     main.obj
- 0003:00000be0       $SG45131                   0000000000020be0     main.obj
- 0003:00000c20       $SG45133                   0000000000020c20     main.obj
- 0003:00000c68       $SG45135                   0000000000020c68     main.obj
- 0003:00000ca8       $SG45137                   0000000000020ca8     main.obj
- 0003:00000cf0       $SG45139                   0000000000020cf0     main.obj
- 0003:00000d38       $SG45141                   0000000000020d38     main.obj
- 0003:00000d80       $SG45143                   0000000000020d80     main.obj
- 0003:00000dd0       $SG45148                   0000000000020dd0     main.obj
- 0003:00000e20       $SG45151                   0000000000020e20     main.obj
- 0003:00000e68       $SG45154                   0000000000020e68     main.obj
- 0003:00000eb0       $SG45157                   0000000000020eb0     main.obj
- 0003:00000f00       $SG45160                   0000000000020f00     main.obj
- 0003:00000f60       $SG45161                   0000000000020f60     main.obj
- 0003:00000fd0       $SG45165                   0000000000020fd0     main.obj
- 0003:00001030       $SG45168                   0000000000021030     main.obj
- 0003:00001090       $SG45171                   0000000000021090     main.obj
- 0003:000010f0       $SG45175                   00000000000210f0     main.obj
- 0003:00001150       $SG45178                   0000000000021150     main.obj
- 0003:000011c0       $SG45181                   00000000000211c0     main.obj
- 0003:00001230       $SG45185                   0000000000021230     main.obj
- 0003:00001280       $SG45188                   0000000000021280     main.obj
- 0003:000012e0       $SG45191                   00000000000212e0     main.obj
- 0003:00001330       $SG45194                   0000000000021330     main.obj
- 0003:00001380       $SG45198                   0000000000021380     main.obj
- 0003:000013d0       $SG45201                   00000000000213d0     main.obj
- 0003:00001450       $SG45202                   0000000000021450     main.obj
- 0003:000014b0       $SG45205                   00000000000214b0     main.obj
- 0003:00001510       $SG45208                   0000000000021510     main.obj
- 0003:00001580       $SG45209                   0000000000021580     main.obj
- 0003:000015f0       $SG45211                   00000000000215f0     main.obj
- 0003:00001638       $SG45213                   0000000000021638     main.obj
- 0003:00001680       $SG45215                   0000000000021680     main.obj
- 0003:000016d0       $SG45217                   00000000000216d0     main.obj
- 0003:00001720       $SG45219                   0000000000021720     main.obj
- 0003:00001780       $SG45220                   0000000000021780     main.obj
- 0003:000017c8       $SG45223                   00000000000217c8     main.obj
- 0003:00001800       $SG45225                   0000000000021800     main.obj
- 0003:00001820       $SG45227                   0000000000021820     main.obj
- 0003:00001850       $SG45231                   0000000000021850     main.obj
- 0003:000018a0       $SG45232                   00000000000218a0     main.obj
- 0003:000018e0       $SG45236                   00000000000218e0     main.obj
- 0003:00001920       $SG45240                   0000000000021920     main.obj
- 0003:00001968       $SG45244                   0000000000021968     main.obj
- 0003:000019b0       $SG45246                   00000000000219b0     main.obj
- 0003:00001a00       $SG45248                   0000000000021a00     main.obj
- 0003:00001a60       $SG45250                   0000000000021a60     main.obj
- 0003:00001ac0       $SG45253                   0000000000021ac0     main.obj
- 0003:00001b20       $SG45255                   0000000000021b20     main.obj
- 0003:00001b80       $SG45258                   0000000000021b80     main.obj
- 0003:00001bd0       $SG45261                   0000000000021bd0     main.obj
- 0003:00001c20       $SG45264                   0000000000021c20     main.obj
- 0003:00001c60       $SG45266                   0000000000021c60     main.obj
- 0003:00001c88       $SG45267                   0000000000021c88     main.obj
- 0003:00001c98       $SG45268                   0000000000021c98     main.obj
- 0003:00001cb0       $SG45269                   0000000000021cb0     main.obj
- 0003:00001cc8       $SG45270                   0000000000021cc8     main.obj
- 0003:00001ce0       $SG45271                   0000000000021ce0     main.obj
- 0003:00001cf8       $SG45272                   0000000000021cf8     main.obj
- 0003:00001d10       $SG45273                   0000000000021d10     main.obj
- 0003:00001d28       $SG45274                   0000000000021d28     main.obj
- 0003:00001d40       $SG45275                   0000000000021d40     main.obj
- 0003:00001d50       $SG45276                   0000000000021d50     main.obj
- 0003:00001d60       $SG45277                   0000000000021d60     main.obj
- 0003:00001d78       $SG45281                   0000000000021d78     main.obj
- 0003:00001d98       $SG45282                   0000000000021d98     main.obj
- 0003:00001dd0       $SG45283                   0000000000021dd0     main.obj
- 0003:00001e00       $SG45284                   0000000000021e00     main.obj
- 0003:00001e20       $SG45285                   0000000000021e20     main.obj
- 0003:00001e40       $SG45286                   0000000000021e40     main.obj
- 0003:00001e68       $SG45289                   0000000000021e68     main.obj
- 0003:00001e98       $SG45290                   0000000000021e98     main.obj
- 0003:00001ec0       $SG45293                   0000000000021ec0     main.obj
- 0003:00001ef0       $SG45294                   0000000000021ef0     main.obj
- 0003:00001f18       $SG45295                   0000000000021f18     main.obj
- 0003:00001f48       $SG45296                   0000000000021f48     main.obj
- 0003:00001f70       $SG45297                   0000000000021f70     main.obj
- 0003:00001f90       $SG45298                   0000000000021f90     main.obj
- 0003:00001fb0       $SG45299                   0000000000021fb0     main.obj
- 0003:00001fd0       $SG45300                   0000000000021fd0     main.obj
- 0003:00001ff8       $SG45301                   0000000000021ff8     main.obj
- 0003:00002020       $SG45302                   0000000000022020     main.obj
- 0003:00002048       $SG45303                   0000000000022048     main.obj
- 0003:00002068       $SG45366                   0000000000022068     main.obj
- 0003:00002088       $SG45367                   0000000000022088     main.obj
- 0003:000020c0       $SG45373                   00000000000220c0     main.obj
- 0003:00002100       $SG45375                   0000000000022100     main.obj
- 0003:00002160       $SG45391                   0000000000022160     main.obj
- 0003:000021b0       $SG45392                   00000000000221b0     main.obj
- 0003:000021c0       $SG45393                   00000000000221c0     main.obj
- 0003:00002250       gWinOSAltGraphicsOutputProtocolGuid 0000000000022250     GopSnapshot.obj
- 0003:00002260       gWinOSAltLoadedImageProtocolGuid 0000000000022260     KernelFile.obj
- 0003:00002270       gWinOSAltSimpleFileSystemProtocolGuid 0000000000022270     KernelFile.obj
- 0003:00002280       gWinOSAltFileInfoGuid      0000000000022280     KernelFile.obj
- 0003:00002290       $SG15316                   0000000000022290     KernelFile.obj
- 0003:000022a0       $SG15608                   00000000000222a0     EbsOrchestration.obj
- 0003:000022b8       $SG15613                   00000000000222b8     EbsOrchestration.obj
- 0003:000022d8       $SG15615                   00000000000222d8     EbsOrchestration.obj
- 0003:000022f0       $SG15617                   00000000000222f0     EbsOrchestration.obj
- 0003:00002310       $SG15619                   0000000000022310     EbsOrchestration.obj
- 0003:00002320       $SG15622                   0000000000022320     EbsOrchestration.obj
- 0003:00002338       $SG15623                   0000000000022338     EbsOrchestration.obj
- 0003:00002350       $SG15625                   0000000000022350     EbsOrchestration.obj
- 0003:00002370       $SG15627                   0000000000022370     EbsOrchestration.obj
- 0003:00002388       $SG15629                   0000000000022388     EbsOrchestration.obj
- 0003:000023a0       $SG15632                   00000000000223a0     EbsOrchestration.obj
- 0003:000023c0       $SG15634                   00000000000223c0     EbsOrchestration.obj
- 0003:000023d8       $SG15636                   00000000000223d8     EbsOrchestration.obj
- 0003:000023f8       $SG15638                   00000000000223f8     EbsOrchestration.obj
- 0003:00002414       $SG15640                   0000000000022414     EbsOrchestration.obj
- 0003:00002420       $SG15642                   0000000000022420     EbsOrchestration.obj
- 0003:00002438       $SG15643                   0000000000022438     EbsOrchestration.obj
- 0003:00002570       gCpuState                  0000000000022570     main.obj
- 0003:000025a0       gTransitionStack           00000000000225a0     main.obj
- 0003:000025f0       gHandoffResources          00000000000225f0     main.obj
- 0003:00002668       gSnapshotFailureStatus     0000000000022668     main.obj
- 0003:00002670       gFramebufferSnapshot       0000000000022670     main.obj
- 0003:000026b0       gFramebufferGcdSnapshot    00000000000226b0     main.obj
- 0003:000026d8       gSnapshotDescriptorCount   00000000000226d8     main.obj
- 0003:000026e0       gBootstrapArena            00000000000226e0     main.obj
- 0003:00002728       gSnapshotDescriptorCapacity 0000000000022728     main.obj
- 0003:00002730       gExternalTableAllocation   0000000000022730     main.obj
- 0003:000027a8       gSnapshotUncoveredAddress  00000000000227a8     main.obj
- 0003:000027b0       gExternalTableInventory    00000000000227b0     main.obj
- 0003:000047b0       gPageTableOwnershipBitmap  00000000000247b0     main.obj
- 0003:000047f0       gPageTableRoot             00000000000247f0     main.obj
- 0003:00004828       gPageTableExternalStore    0000000000024828     main.obj
- 0003:00004838       gPageTableBuildRequest     0000000000024838     main.obj
- 0003:00004870       gPageTableBuildResult      0000000000024870     main.obj
- 0003:000048d8       gSnapshotMemoryMap         00000000000248d8     main.obj
- 0003:000048e0       gPageTableForbiddenRanges  00000000000248e0     main.obj
- 0003:00004920       gKernelLoad                0000000000024920     main.obj
- 0003:00007af8       gSnapshotDescriptorSize    0000000000027af8     main.obj
- 0003:00007b00       gTransitionStackHighWaterBytes 0000000000027b00     main.obj
- 0003:00007b10       WinOSAltPeSeenTargets      0000000000027b10     PeImage.obj
- 0003:00007bd0       WinOSAltPeSeenCount        0000000000027bd0     PeImage.obj
+ 0003:00000060       $SG44286                   0000000000020060     main.obj
+ 0003:00000080       $SG44287                   0000000000020080     main.obj
+ 0003:000000a0       $SG44288                   00000000000200a0     main.obj
+ 0003:000000c0       $SG44290                   00000000000200c0     main.obj
+ 0003:000000e0       $SG44291                   00000000000200e0     main.obj
+ 0003:00000100       $SG44292                   0000000000020100     main.obj
+ 0003:00000120       $SG44293                   0000000000020120     main.obj
+ 0003:00000140       $SG44295                   0000000000020140     main.obj
+ 0003:00000158       $SG44296                   0000000000020158     main.obj
+ 0003:00000170       $SG44297                   0000000000020170     main.obj
+ 0003:00000188       $SG44298                   0000000000020188     main.obj
+ 0003:000001a0       $SG44380                   00000000000201a0     main.obj
+ 0003:000001b8       $SG44384                   00000000000201b8     main.obj
+ 0003:000001d0       $SG44390                   00000000000201d0     main.obj
+ 0003:000001f0       $SG44392                   00000000000201f0     main.obj
+ 0003:00000210       $SG44396                   0000000000020210     main.obj
+ 0003:00000228       $SG44397                   0000000000020228     main.obj
+ 0003:00000248       $SG44398                   0000000000020248     main.obj
+ 0003:00000260       $SG44399                   0000000000020260     main.obj
+ 0003:00000280       $SG44400                   0000000000020280     main.obj
+ 0003:000002a0       $SG44402                   00000000000202a0     main.obj
+ 0003:000002b8       $SG44406                   00000000000202b8     main.obj
+ 0003:000002d8       $SG44550                   00000000000202d8     main.obj
+ 0003:00000308       $SG44552                   0000000000020308     main.obj
+ 0003:00000340       $SG44616                   0000000000020340     main.obj
+ 0003:00000378       $SG44617                   0000000000020378     main.obj
+ 0003:000003b0       $SG44619                   00000000000203b0     main.obj
+ 0003:000003e0       $SG44621                   00000000000203e0     main.obj
+ 0003:00000418       $SG44660                   0000000000020418     main.obj
+ 0003:00000448       $SG44662                   0000000000020448     main.obj
+ 0003:00000470       $SG44663                   0000000000020470     main.obj
+ 0003:000004a0       $SG44664                   00000000000204a0     main.obj
+ 0003:000004d8       $SG44667                   00000000000204d8     main.obj
+ 0003:00000500       $SG44668                   0000000000020500     main.obj
+ 0003:00000538       $SG44669                   0000000000020538     main.obj
+ 0003:00000570       $SG44671                   0000000000020570     main.obj
+ 0003:000005a8       $SG44673                   00000000000205a8     main.obj
+ 0003:000005e0       $SG44674                   00000000000205e0     main.obj
+ 0003:00000610       $SG44676                   0000000000020610     main.obj
+ 0003:00000640       $SG44678                   0000000000020640     main.obj
+ 0003:00000680       $SG44680                   0000000000020680     main.obj
+ 0003:000006c0       $SG44682                   00000000000206c0     main.obj
+ 0003:00000700       $SG44683                   0000000000020700     main.obj
+ 0003:00000730       $SG44685                   0000000000020730     main.obj
+ 0003:00000788       $SG44687                   0000000000020788     main.obj
+ 0003:000007b0       $SG44688                   00000000000207b0     main.obj
+ 0003:000007d8       $SG44689                   00000000000207d8     main.obj
+ 0003:00000800       $SG44690                   0000000000020800     main.obj
+ 0003:00000860       $SG44692                   0000000000020860     main.obj
+ 0003:00000890       $SG44693                   0000000000020890     main.obj
+ 0003:000008b8       $SG44694                   00000000000208b8     main.obj
+ 0003:000008e0       $SG44695                   00000000000208e0     main.obj
+ 0003:00000910       $SG44697                   0000000000020910     main.obj
+ 0003:00000948       $SG44698                   0000000000020948     main.obj
+ 0003:00000980       $SG44945                   0000000000020980     main.obj
+ 0003:000009a0       $SG44948                   00000000000209a0     main.obj
+ 0003:000009b8       $SG44951                   00000000000209b8     main.obj
+ 0003:000009d8       $SG44954                   00000000000209d8     main.obj
+ 0003:000009f0       $SG44956                   00000000000209f0     main.obj
+ 0003:00000a08       $SG44957                   0000000000020a08     main.obj
+ 0003:00000a20       $SG44959                   0000000000020a20     main.obj
+ 0003:00000a38       $SG44963                   0000000000020a38     main.obj
+ 0003:00000a50       $SG44966                   0000000000020a50     main.obj
+ 0003:00000a70       $SG44967                   0000000000020a70     main.obj
+ 0003:00000a88       $SG44969                   0000000000020a88     main.obj
+ 0003:00000aa4       $SG44971                   0000000000020aa4     main.obj
+ 0003:00000ab0       $SG44972                   0000000000020ab0     main.obj
+ 0003:00000ae0       $SG45132                   0000000000020ae0     main.obj
+ 0003:00000b40       $SG45135                   0000000000020b40     main.obj
+ 0003:00000b90       $SG45139                   0000000000020b90     main.obj
+ 0003:00000bd0       $SG45140                   0000000000020bd0     main.obj
+ 0003:00000c10       $SG45147                   0000000000020c10     main.obj
+ 0003:00000c40       $SG45150                   0000000000020c40     main.obj
+ 0003:00000c80       $SG45152                   0000000000020c80     main.obj
+ 0003:00000cc8       $SG45154                   0000000000020cc8     main.obj
+ 0003:00000d08       $SG45156                   0000000000020d08     main.obj
+ 0003:00000d50       $SG45158                   0000000000020d50     main.obj
+ 0003:00000d98       $SG45160                   0000000000020d98     main.obj
+ 0003:00000de0       $SG45162                   0000000000020de0     main.obj
+ 0003:00000e30       $SG45167                   0000000000020e30     main.obj
+ 0003:00000e80       $SG45170                   0000000000020e80     main.obj
+ 0003:00000ec8       $SG45173                   0000000000020ec8     main.obj
+ 0003:00000f10       $SG45176                   0000000000020f10     main.obj
+ 0003:00000f60       $SG45179                   0000000000020f60     main.obj
+ 0003:00000fc0       $SG45180                   0000000000020fc0     main.obj
+ 0003:00001030       $SG45184                   0000000000021030     main.obj
+ 0003:00001090       $SG45187                   0000000000021090     main.obj
+ 0003:000010f0       $SG45190                   00000000000210f0     main.obj
+ 0003:00001150       $SG45194                   0000000000021150     main.obj
+ 0003:000011b0       $SG45197                   00000000000211b0     main.obj
+ 0003:00001220       $SG45200                   0000000000021220     main.obj
+ 0003:00001290       $SG45204                   0000000000021290     main.obj
+ 0003:000012e0       $SG45207                   00000000000212e0     main.obj
+ 0003:00001340       $SG45210                   0000000000021340     main.obj
+ 0003:00001390       $SG45213                   0000000000021390     main.obj
+ 0003:000013e0       $SG45217                   00000000000213e0     main.obj
+ 0003:00001430       $SG45220                   0000000000021430     main.obj
+ 0003:000014b0       $SG45221                   00000000000214b0     main.obj
+ 0003:00001510       $SG45224                   0000000000021510     main.obj
+ 0003:00001570       $SG45227                   0000000000021570     main.obj
+ 0003:000015e0       $SG45228                   00000000000215e0     main.obj
+ 0003:00001650       $SG45230                   0000000000021650     main.obj
+ 0003:00001698       $SG45232                   0000000000021698     main.obj
+ 0003:000016e0       $SG45234                   00000000000216e0     main.obj
+ 0003:00001730       $SG45236                   0000000000021730     main.obj
+ 0003:00001780       $SG45238                   0000000000021780     main.obj
+ 0003:000017e0       $SG45239                   00000000000217e0     main.obj
+ 0003:00001828       $SG45242                   0000000000021828     main.obj
+ 0003:00001860       $SG45244                   0000000000021860     main.obj
+ 0003:00001880       $SG45246                   0000000000021880     main.obj
+ 0003:000018b0       $SG45250                   00000000000218b0     main.obj
+ 0003:00001900       $SG45251                   0000000000021900     main.obj
+ 0003:00001940       $SG45255                   0000000000021940     main.obj
+ 0003:00001980       $SG45259                   0000000000021980     main.obj
+ 0003:000019c8       $SG45263                   00000000000219c8     main.obj
+ 0003:00001a10       $SG45265                   0000000000021a10     main.obj
+ 0003:00001a60       $SG45267                   0000000000021a60     main.obj
+ 0003:00001ac0       $SG45269                   0000000000021ac0     main.obj
+ 0003:00001b20       $SG45272                   0000000000021b20     main.obj
+ 0003:00001b80       $SG45274                   0000000000021b80     main.obj
+ 0003:00001be0       $SG45277                   0000000000021be0     main.obj
+ 0003:00001c30       $SG45280                   0000000000021c30     main.obj
+ 0003:00001c80       $SG45283                   0000000000021c80     main.obj
+ 0003:00001cc0       $SG45285                   0000000000021cc0     main.obj
+ 0003:00001ce8       $SG45286                   0000000000021ce8     main.obj
+ 0003:00001cf8       $SG45287                   0000000000021cf8     main.obj
+ 0003:00001d10       $SG45288                   0000000000021d10     main.obj
+ 0003:00001d28       $SG45289                   0000000000021d28     main.obj
+ 0003:00001d40       $SG45290                   0000000000021d40     main.obj
+ 0003:00001d58       $SG45291                   0000000000021d58     main.obj
+ 0003:00001d70       $SG45292                   0000000000021d70     main.obj
+ 0003:00001d88       $SG45293                   0000000000021d88     main.obj
+ 0003:00001da0       $SG45294                   0000000000021da0     main.obj
+ 0003:00001db0       $SG45295                   0000000000021db0     main.obj
+ 0003:00001dc0       $SG45296                   0000000000021dc0     main.obj
+ 0003:00001dd8       $SG45300                   0000000000021dd8     main.obj
+ 0003:00001df8       $SG45301                   0000000000021df8     main.obj
+ 0003:00001e30       $SG45302                   0000000000021e30     main.obj
+ 0003:00001e60       $SG45303                   0000000000021e60     main.obj
+ 0003:00001e80       $SG45304                   0000000000021e80     main.obj
+ 0003:00001ea0       $SG45305                   0000000000021ea0     main.obj
+ 0003:00001ec8       $SG45308                   0000000000021ec8     main.obj
+ 0003:00001ef8       $SG45309                   0000000000021ef8     main.obj
+ 0003:00001f20       $SG45312                   0000000000021f20     main.obj
+ 0003:00001f50       $SG45313                   0000000000021f50     main.obj
+ 0003:00001f78       $SG45314                   0000000000021f78     main.obj
+ 0003:00001fa8       $SG45315                   0000000000021fa8     main.obj
+ 0003:00001fd0       $SG45316                   0000000000021fd0     main.obj
+ 0003:00001ff0       $SG45317                   0000000000021ff0     main.obj
+ 0003:00002010       $SG45318                   0000000000022010     main.obj
+ 0003:00002030       $SG45319                   0000000000022030     main.obj
+ 0003:00002058       $SG45320                   0000000000022058     main.obj
+ 0003:00002080       $SG45321                   0000000000022080     main.obj
+ 0003:000020a8       $SG45322                   00000000000220a8     main.obj
+ 0003:000020c8       $SG45385                   00000000000220c8     main.obj
+ 0003:000020e8       $SG45386                   00000000000220e8     main.obj
+ 0003:00002120       $SG45392                   0000000000022120     main.obj
+ 0003:00002160       $SG45394                   0000000000022160     main.obj
+ 0003:000021c0       $SG45410                   00000000000221c0     main.obj
+ 0003:00002210       $SG45411                   0000000000022210     main.obj
+ 0003:00002220       $SG45412                   0000000000022220     main.obj
+ 0003:000022b0       gWinOSAltGraphicsOutputProtocolGuid 00000000000222b0     GopSnapshot.obj
+ 0003:000022c0       gWinOSAltLoadedImageProtocolGuid 00000000000222c0     KernelFile.obj
+ 0003:000022d0       gWinOSAltSimpleFileSystemProtocolGuid 00000000000222d0     KernelFile.obj
+ 0003:000022e0       gWinOSAltFileInfoGuid      00000000000222e0     KernelFile.obj
+ 0003:000022f0       $SG15316                   00000000000222f0     KernelFile.obj
+ 0003:00002300       $SG15608                   0000000000022300     EbsOrchestration.obj
+ 0003:00002318       $SG15613                   0000000000022318     EbsOrchestration.obj
+ 0003:00002338       $SG15615                   0000000000022338     EbsOrchestration.obj
+ 0003:00002350       $SG15617                   0000000000022350     EbsOrchestration.obj
+ 0003:00002370       $SG15619                   0000000000022370     EbsOrchestration.obj
+ 0003:00002380       $SG15622                   0000000000022380     EbsOrchestration.obj
+ 0003:00002398       $SG15623                   0000000000022398     EbsOrchestration.obj
+ 0003:000023b0       $SG15625                   00000000000223b0     EbsOrchestration.obj
+ 0003:000023d0       $SG15627                   00000000000223d0     EbsOrchestration.obj
+ 0003:000023e8       $SG15629                   00000000000223e8     EbsOrchestration.obj
+ 0003:00002400       $SG15632                   0000000000022400     EbsOrchestration.obj
+ 0003:00002420       $SG15634                   0000000000022420     EbsOrchestration.obj
+ 0003:00002438       $SG15636                   0000000000022438     EbsOrchestration.obj
+ 0003:00002458       $SG15638                   0000000000022458     EbsOrchestration.obj
+ 0003:00002474       $SG15640                   0000000000022474     EbsOrchestration.obj
+ 0003:00002480       $SG15642                   0000000000022480     EbsOrchestration.obj
+ 0003:00002498       $SG15643                   0000000000022498     EbsOrchestration.obj
+ 0003:000025d0       gCpuState                  00000000000225d0     main.obj
+ 0003:00002600       gTransitionStack           0000000000022600     main.obj
+ 0003:00002650       gHandoffResources          0000000000022650     main.obj
+ 0003:000026c8       gMemoryMapGrowthTestInjected 00000000000226c8     main.obj
+ 0003:000026c9       gMemoryMapGrowthTestCompleted 00000000000226c9     main.obj
+ 0003:000026d0       gFramebufferSnapshot       00000000000226d0     main.obj
+ 0003:00002710       gFramebufferGcdSnapshot    0000000000022710     main.obj
+ 0003:00002738       gSnapshotFailureStatus     0000000000022738     main.obj
+ 0003:00002740       gBootstrapArena            0000000000022740     main.obj
+ 0003:00002788       gSnapshotDescriptorCount   0000000000022788     main.obj
+ 0003:00002790       gExternalTableAllocation   0000000000022790     main.obj
+ 0003:00002808       gSnapshotDescriptorCapacity 0000000000022808     main.obj
+ 0003:00002810       gExternalTableInventory    0000000000022810     main.obj
+ 0003:00004810       gPageTableOwnershipBitmap  0000000000024810     main.obj
+ 0003:00004850       gPageTableRoot             0000000000024850     main.obj
+ 0003:00004888       gPageTableExternalStore    0000000000024888     main.obj
+ 0003:00004898       gPageTableBuildRequest     0000000000024898     main.obj
+ 0003:000048d0       gPageTableBuildResult      00000000000248d0     main.obj
+ 0003:00004938       gSnapshotUncoveredAddress  0000000000024938     main.obj
+ 0003:00004940       gPageTableForbiddenRanges  0000000000024940     main.obj
+ 0003:00004980       gKernelLoad                0000000000024980     main.obj
+ 0003:00007b58       gSnapshotMemoryMap         0000000000027b58     main.obj
+ 0003:00007b60       gSnapshotDescriptorSize    0000000000027b60     main.obj
+ 0003:00007b68       gTransitionStackHighWaterBytes 0000000000027b68     main.obj
+ 0003:00007b70       WinOSAltPeSeenTargets      0000000000027b70     PeImage.obj
+ 0003:00007c30       WinOSAltPeSeenCount        0000000000027c30     PeImage.obj
