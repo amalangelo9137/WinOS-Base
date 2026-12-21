@@ -49,38 +49,35 @@ The kernel PE entrypoint is `KernelMain`, not `KernelStartV2`. Its Microsoft x64
 
 EFI-Alt now calls the loaded kernel PE's configured `AddressOfEntryPoint` using a typed `EFIAPI` function pointer, which uses the Microsoft x64 ABI on x64. The call passes the four values from producer-owned validated records. `WinOSAltValidateKernelEntryEnvelope` now preflights the loaded entry address, selected identity root, boot-info page, dedicated-stack allocation shape/top, and recursive index before the final no-grow snapshot. The producer does not perform a separate CR3 switch. The call remains on the mapped transition stack until `KernelStartV2` validates the handoff and switches to the dedicated kernel stack.
 
-## 5. Implemented transfer and remaining validation
+## 5. Implemented transfer and owner runtime validation
 
-The current EFI-Alt/main.c now:
+The current `EFI-Alt/main.c`:
 
 1. Declares a typed EFIAPI kernel-entry function pointer with the four private ABI arguments.
-2. Validates the loaded entry address is within the loaded kernel image.
+2. Validates that the loaded entry address is within the loaded kernel image.
 3. Validates the selected producer root is nonzero, page-aligned, and identity-addressed.
 4. Validates the boot-info page is nonzero and page-aligned.
-5. Validates the dedicated kernel stack has the exact 66-page allocation shape and derives its exclusive top immediately below the upper guard page.
-6. Validates the stack top is 16-byte aligned and the recursive slot is in range.
-7. On successful EBS only, calls the loaded PE AddressOfEntryPoint with RCX=boot-info, RDX=producer root, R8=dedicated stack top, and R9=recursive index 509.
-8. Emits WINOS_ALT_KERNEL_TRANSFER: BEGIN immediately before the call. If the non-returning kernel entry unexpectedly returns, emits WINOS_ALT_KERNEL_RETURNED_UNEXPECTEDLY and halts.
+5. Validates the dedicated kernel stack's exact 66-page allocation shape and derives its exclusive top immediately below the upper guard page.
+6. Validates stack-top alignment and recursive index 509.
+7. After successful ExitBootServices only, calls the loaded PE `AddressOfEntryPoint` with RCX=boot-info, RDX=producer root, R8=dedicated stack top, and R9=509.
+8. Emits `WINOS_ALT_KERNEL_TRANSFER: BEGIN` immediately before the call. An unexpected return emits a distinct marker and halts.
 
-A separate assembly trampoline is not required: the typed Microsoft x64 function-pointer call provides the ABI's shadow space and call-site alignment. The existing transition-stack assembly keeps the C continuation on the retained stack; no old firmware stack is restored after EBS.
+A separate assembly trampoline is not required: the typed Microsoft x64 function-pointer call supplies the ABI's home space and call-site alignment. The existing transition-stack assembly keeps the continuation on the retained owned stack. The producer does not write CR3; CR3 activation belongs to the existing kernel entry.
 
-**Not yet demonstrated:** local Debug/Release build success for this change, actual execution of the kernel PE entry, kernel CR3 activation, mapping verification, dedicated-stack switch, or end-to-end startup completion.
+**Owner validation: CLOSED for the implemented transfer.** Owner-reported Debug and Release EFI-Alt builds passed. The checked-in QEMU debugcon log records `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED` followed by `WINOS_ALT_KERNEL_TRANSFER: BEGIN`. The checked-in serial log then records successful scalar validation, CR3 activation, handoff validation, `KM:BOOTVMM:VERIFIED`, `KM:ENTRY`, PMM/VMM initialization, active VMM ownership audit, framebuffer initialization, pixel completion, and CPU permission fault-test completion.
 
-### Owner validation gate
+The QEMU entry address and current kernel PE headers imply a non-preferred kernel load base: logged entry `0x3E1F3F40`, PE entry RVA `0x1AF40`, inferred loaded base `0x3E1D9000`, versus preferred ImageBase `0x140000000`. This is consistent with the loader's fallback/relocation path. The log does not print the relocation delta directly.
 
-Run:
+## 6. Remaining full-design acceptance gates
 
-```bat
-Build-AltEFI.cmd Debug
-Build-AltEFI.cmd Release
-Run-AltEFI-QEMU.cmd
-```
+This source/runtime audit does **not** declare the whole independent-producer acceptance complete. The approved design separately requires:
 
-The QEMU debugcon log must show the existing EBS markers followed by WINOS_ALT_KERNEL_TRANSFER: BEGIN, then kernel markers. A successful acceptance run must reach the existing boot/VMM verification, PMM/VMM initialization, memory-permission audit, framebuffer/graphics initialization, and final six-pixel completion marker. Reaching KM:ENTRY alone is not sufficient.
+- A Release EFI-Alt QEMU/OVMF run reaching the normal kernel, PMM/VMM, ownership, permission, and framebuffer markers. The currently checked-in serial log is a Debug run.
+- QEMU screendump or equivalent framebuffer readback proving all six expected pixels for both Debug and Release. Serial `KM:PIXEL:AFTER` is not sufficient by itself.
+- A live EFI-Alt run forcing pre-EBS `EFI_BUFFER_TOO_SMALL` map-buffer growth. Existing host harness coverage is not a substitute for this live run.
+- A live EFI-Alt run forcing `EFI_INVALID_PARAMETER` from ExitBootServices, then obtaining a fresh map/key and retrying with the same frozen buffer. The Debug/Release mocked orchestration harness validates the state machine and operation ordering, but does not exercise real firmware retry behavior.
+- A retained explicit PE relocation/base/delta trace. Current QEMU entry and PE metadata imply a non-preferred load address, and the PE validation harness source covers a forced fallback; the runtime log does not explicitly print the relocation delta.
+- Final second-architect review of the alternate source together with Debug/Release logs, live retry/relocation evidence, and visual readback.
+- Physical-machine validation, which remains a separate Phase 1 closeout gate and has not been performed.
 
-If it fails, capture the complete log from WINOS_ALT_EBS_SUCCESS onward. Do not run on physical hardware.
-
-No standalone EFI-Alt CR3 write is authorized: CR3 activation belongs to the existing KernelStartV2 implementation.
-## 6. Explicit non-claims
-
-This audit does not claim that EFI-Alt has called the kernel, that the kernel has consumed the handoff, or that end-to-end QEMU acceptance has passed. It does not authorize protocol-v4 activation, change the v3 ABI, modify the original EFI producer, or change PMM reclamation policy.
+Protocol v3 remains the only active handoff; v4 remains validation-only. No v3 ABI, PMM reclamation policy, or original EFI producer source change is authorized by this audit.
