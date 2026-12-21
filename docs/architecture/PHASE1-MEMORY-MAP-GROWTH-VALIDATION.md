@@ -1,6 +1,6 @@
 # Phase 1 — EFI-Alt Memory-Map Growth Validation
 
-**Status:** Test hook implemented on `main`; Debug/Release build and QEMU/OVMF runtime validation pending.
+**Status: CLOSED — owner-reported Debug and Release QEMU/OVMF runtime validation passed (2026-12-21).**
 
 ## Purpose
 
@@ -39,6 +39,19 @@ Build-AltEFI.cmd Release GrowthTest
 ```
 
 The build script retains the original EFI artifact SHA-256 guard and packages the alternate image under `Build\\AltEFI\\Package\\EFI\\WinOSAlt\\BOOTX64.EFI`.
+
+## Owner runtime results — 2026-12-21
+
+The owner ran `Build-AltEFI.cmd Debug GrowthTest` and `Build-AltEFI.cmd Release GrowthTest`, then launched each image through the UEFI Shell under QEMU/OVMF. Both supplied logs contain the two required growth markers, in order:
+
+- `WINOS_ALT_TEST_MEMORY_MAP_GROWTH: INJECTED`
+- `WINOS_ALT_TEST_MEMORY_MAP_GROWTH: FRESH_MAP_CONFIRMED`
+
+Both runs then reached `WINOS_ALT_TABLE_DIAG: BUILD_AND_VERIFY_SUCCEEDED`, `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`, and `WINOS_ALT_KERNEL_TRANSFER: BEGIN`. The kernel serial output for both reached `KM:KERNELSTART:HANDOFF:OK`, `KM:PMM:OK`, `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`, `KM:FB:OK`, and `KM:PIXEL:AFTER`. No growth-test failure marker was present in the supplied output.
+
+The Debug log's arena self-map sizing converged after two retries to a 26-page bootstrap pool; the Release log converged to 25 pages. Both completed table build/verification successfully. `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED` in these GrowthTest runs is outside this test's acceptance criteria and does not invalidate the growth-path result.
+
+**Result:** the controlled pre-EBS growth-path gate is closed for the tested Debug and Release configurations. The test remains a controlled branch-injection validation, not proof that OVMF spontaneously generated `EFI_BUFFER_TOO_SMALL`.
 
 ## Acceptance boundary
 
