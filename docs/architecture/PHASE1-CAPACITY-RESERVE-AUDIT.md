@@ -193,3 +193,30 @@ EFI-Alt now emits explicit debugcon records immediately before kernel transfer:
 
 This makes the live relocation result directly auditable rather than inferred by subtracting the logged entry point from the PE entry-point RVA. The instrumentation is source-committed, but it is **not runtime-validated yet**: the EFI-Alt Debug and Release builds and QEMU runs must confirm the records appear and the delta agrees with the loaded entry point. The prior inferred relocation observation remains historical evidence only until that run.
 
+
+
+## 13. Owner-facing capacity worksheet and reserve correction (2026-12-21)
+
+The detailed, current worksheets are now in `docs/architecture/PHASE1-PAGE-TABLE-CAPACITY-WORKSHEETS.md`. That document supersedes the earlier provisional “retain 64 pages” decision above.
+
+The source-derived current-startup capacities are:
+
+- Bootstrap pool, Release: `2 + E`.
+- Bootstrap pool, Debug: `2 + E + 15 pre-clone test source tables + 15 clone destinations = 32 + E`.
+- External producer store: `E + max(4, ceil(E/4))`, bounded by the 512-entry inventory.
+
+The unexplained fixed 64-page increment was removed from both bootstrap and external-store sizing in commit `abd2532a73ea1ba33d1579dd5efe0b2d855d7367`. This keeps the Debug-only 30-page test allowance separate from the external store's 25%/minimum-four-page guard reserve. No future-driver quota is implied.
+
+**Validation remains pending.** Owner Debug/Release harnesses, EFI-Alt builds, and QEMU boots must pass with the corrected capacity before this acceptance gate is closed.
+
+## 14. Relocation trace runtime confirmation
+
+The checked-in Debug QEMU debugcon log now contains the explicit load-base, preferred-base, relocation-kind, and delta records emitted by EFI-Alt. The observed values are:
+
+- Actual load base: `0x3E1F5000`.
+- Preferred base: `0x140000000`.
+- Relocation: `APPLIED_NEGATIVE`.
+- Delta magnitude: `0x101E0B000`.
+- Entry point: `0x3E1FFA20`.
+
+This closes the explicit relocation-observability gate for the retained Debug trace. The source already emitted these records; no additional relocation instrumentation was required. The owner also confirmed the Release EbsRetryTest run reached kernel and framebuffer checks, but the retained numeric trace referenced above is the checked-in Debug run.
