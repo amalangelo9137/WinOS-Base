@@ -80,7 +80,6 @@ static WINOS_ALT_GOP_SNAPSHOT gFramebufferSnapshot;
 static WINOS_ALT_GCD_MMIO_SNAPSHOT gFramebufferGcdSnapshot;
 static WINOS_ALT_BOOTSTRAP_ARENA gBootstrapArena;
 #define WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY 512U
-#define WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES 64ULL
 static WINOS_ALT_EXTERNAL_TABLE_STORE_ALLOCATION gExternalTableAllocation;
 static WINOS_ALT_X64_EXTERNAL_TABLE_PAGE gExternalTableInventory[WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY];
 static UINT8 gPageTableOwnershipBitmap[(WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY + 7U) / 8U];
@@ -571,7 +570,6 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
 #else
     additional_reserve_pages = WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES;
 #endif
-    additional_reserve_pages += WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
     if (Load == NULL) return EFI_INVALID_PARAMETER;
     for (attempt = 0; attempt < 3; ++attempt) {
         WINOS_ALT_BOOTSTRAP_ARENA_PLAN plan;
@@ -612,19 +610,6 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         Load->MappingRangeCount > WINOS_ALT_X64_MAX_MAPPING_RANGES ||
         gBootstrapArena.AllocationPages == 0)
         return EFI_INVALID_PARAMETER;
-
-    if (Load->TableBudget.ExternalReservePages >
-            (~0ULL - WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES) ||
-        Load->TableBudget.ExternalCapacityPages >
-            (~0ULL - WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES) ||
-        Load->TableBudget.ExternalCapacityPages +
-            WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES >
-            WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY)
-        return EFI_OUT_OF_RESOURCES;
-    Load->TableBudget.ExternalReservePages +=
-        WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
-    Load->TableBudget.ExternalCapacityPages +=
-        WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES;
 
     if (Load->TableBudget.BootstrapPoolMinimumPages >
         gBootstrapArena.Plan.PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE)
