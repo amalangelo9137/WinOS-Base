@@ -1,7 +1,7 @@
 # Post-EBS Execution Boundary Audit
 
-**Status:** One-way kernel-entry source implementation added; owner build and QEMU end-to-end validation pending.
-**Baseline:** `main` at the 11F-3L-6 protocol-v3 consistency validator integration.
+**Status (2026-12-21):** One-way kernel-entry implementation and owner Debug/Release builds are closed; the checked-in Debug QEMU/OVMF run reaches the kernel and completes the recorded PMM/VMM, ownership/permission, framebuffer/pixel, and CPU fault-test markers. Full independent-producer design acceptance remains open.
+**Baseline:** current `main` after 11F-3M-3 and the 2026-12-21 documentation reconciliation.
 **Scope:** Current EFI-Alt mapping construction, populated protocol-v3 handoff, exact EBS snapshot validation, and the existing x86-64 kernel entry contract.
 
 ## 1. Post-EBS execution boundary
@@ -74,10 +74,13 @@ This source/runtime audit does **not** declare the whole independent-producer ac
 
 - A Release EFI-Alt QEMU/OVMF run reaching the normal kernel, PMM/VMM, ownership, permission, and framebuffer markers. The currently checked-in serial log is a Debug run.
 - QEMU screendump or equivalent framebuffer readback proving all six expected pixels for both Debug and Release. Serial `KM:PIXEL:AFTER` is not sufficient by itself.
-- A live EFI-Alt run forcing pre-EBS `EFI_BUFFER_TOO_SMALL` map-buffer growth. Existing host harness coverage is not a substitute for this live run.
+- A live EFI-Alt run forcing pre-EBS `EFI_BUFFER_TOO_SMALL` map-buffer growth. Existing host harness coverage and the earlier standalone trampoline's sizing call are not a substitute for an integrated producer growth run.
 - A live EFI-Alt run forcing `EFI_INVALID_PARAMETER` from ExitBootServices, then obtaining a fresh map/key and retrying with the same frozen buffer. The Debug/Release mocked orchestration harness validates the state machine and operation ordering, but does not exercise real firmware retry behavior.
 - A retained explicit PE relocation/base/delta trace. Current QEMU entry and PE metadata imply a non-preferred load address, and the PE validation harness source covers a forced fallback; the runtime log does not explicitly print the relocation delta.
-- Final second-architect review of the alternate source together with Debug/Release logs, live retry/relocation evidence, and visual readback.
+- Separate capacity worksheets for the bootstrap pool and external producer table store. In particular, the fixed 64-page bootstrap extra reserve is not yet justified from the kernel VMM's post-handoff growth requirement; passing runtime tests does not establish that this capacity is adequate or derived.
+- Record QEMU/OVMF versions, matching current/alternate kernel PE hashes, and original EFI hash before and after the alternate build/boot.
+- Resolve the isolated trampoline's recorded launch-method deviation: the owner launched it as a temporary default `BOOTX64.EFI` application rather than through UEFI Shell. Preserve the successful ABI/stack results but have the second architect explicitly accept or close this deviation.
+- Final second-architect review of the alternate source together with Debug/Release logs, live retry/relocation evidence, capacity worksheets, and visual readback.
 - Physical-machine validation, which remains a separate Phase 1 closeout gate and has not been performed.
 
 Protocol v3 remains the only active handoff; v4 remains validation-only. No v3 ABI, PMM reclamation policy, or original EFI producer source change is authorized by this audit.
