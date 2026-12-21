@@ -105,6 +105,43 @@ static BOOLEAN gMemoryMapGrowthTestInjected = FALSE;
 static BOOLEAN gMemoryMapGrowthTestCompleted = FALSE;
 #endif
 
+#if defined(WINOS_ALT_TEST_FORCE_EBS_STALE_KEY)
+static EFI_BOOT_SERVICES* gEbsRetryTestBootServices = NULL;
+static BOOLEAN gEbsRetryTestKeyInjected = FALSE;
+static BOOLEAN gEbsRetryTestFirmwareRejected = FALSE;
+
+static EFI_STATUS EFIAPI WinOSAltEbsRetryTestGetMemoryMap(
+    UINTN* MemoryMapSize,
+    EFI_MEMORY_DESCRIPTOR* MemoryMap,
+    UINTN* MapKey,
+    UINTN* DescriptorSize,
+    UINT32* DescriptorVersion)
+{
+    EFI_STATUS status;
+
+    status = gEbsRetryTestBootServices->GetMemoryMap(
+        MemoryMapSize, MemoryMap, MapKey,
+        DescriptorSize, DescriptorVersion);
+    if (status == EFI_SUCCESS && !gEbsRetryTestKeyInjected) {
+        *MapKey ^= ((UINTN)1 << (sizeof(UINTN) * 8 - 1));
+        gEbsRetryTestKeyInjected = TRUE;
+    }
+    return status;
+}
+
+static EFI_STATUS EFIAPI WinOSAltEbsRetryTestExitBootServices(
+    EFI_HANDLE ImageHandle,
+    UINTN MapKey)
+{
+    EFI_STATUS status = gEbsRetryTestBootServices->ExitBootServices(
+        ImageHandle, MapKey);
+
+    if (gEbsRetryTestKeyInjected && status == EFI_INVALID_PARAMETER)
+        gEbsRetryTestFirmwareRejected = TRUE;
+    return status;
+}
+#endif
+
 static VOID WinOSAltDumpFramebufferMapDescriptors(VOID)
 {
     const UINT8* bytes = (const UINT8*)gSnapshotMemoryMap;
@@ -1640,8 +1677,16 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
             WINOS_ALT_STACK_MAX_MEASURED_USE)
             return EFI_OUT_OF_RESOURCES;
 
+#if defined(WINOS_ALT_TEST_FORCE_EBS_STALE_KEY)
+        gEbsRetryTestBootServices = load->BootServices;
+        gEbsRetryTestKeyInjected = FALSE;
+        gEbsRetryTestFirmwareRejected = FALSE;
+        operations.GetMemoryMap = WinOSAltEbsRetryTestGetMemoryMap;
+        operations.ExitBootServices = WinOSAltEbsRetryTestExitBootServices;
+#else
         operations.GetMemoryMap = load->BootServices->GetMemoryMap;
         operations.ExitBootServices = load->BootServices->ExitBootServices;
+#endif
         operations.ValidateSnapshot = WinOSAltValidateEbsSnapshot;
         operations.ValidationContext = load;
 
@@ -1680,6 +1725,20 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
         if (result.State.Attempted) {
             if (status == EFI_SUCCESS &&
                 result.State.Outcome == WinOSAltEbsOutcomeExited) {
+#if defined(WINOS_ALT_TEST_FORCE_EBS_STALE_KEY)
+                if (gEbsRetryTestKeyInjected &&
+                    gEbsRetryTestFirmwareRejected &&
+                    result.ExitAttempts == 2 &&
+                    result.MapSnapshots == 2) {
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_TEST_EBS_STALE_KEY: REAL_FIRMWARE_REJECTED");
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_TEST_EBS_STALE_KEY: FRESH_KEY_RETRY_SUCCEEDED");
+                } else {
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_TEST_EBS_STALE_KEY: VALIDATION_FAILED");
+                }
+#endif
                 WinOSAltWriteDebugCon(
                     "WINOS_ALT_GOP_SNAPSHOT: READY");
                 WinOSAltWriteDebugCon(
