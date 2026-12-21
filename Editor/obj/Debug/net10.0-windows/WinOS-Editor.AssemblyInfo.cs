@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WinOS-Editor")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5534c57b43cf579ee5f780e7ddc4290ee6c36199")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c146cd5060a809f876be5cad854044f88a6009ba")]
 [assembly: System.Reflection.AssemblyProductAttribute("WinOS-Editor")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WinOS-Editor")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

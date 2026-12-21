@@ -1,207 +1,83 @@
-[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
-BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
-KM:KERNELSTART:ENTER\nKM:KERNELSTART:PREFLIGHT:BEFORE\nKM:BOOTPREFLIGHT:BEFORE
-KM:BOOTPREFLIGHT:PASS valid-contract
-KM:BOOTPREFLIGHT:PASS valid-contract-derived-transition-values
-KM:BOOTPREFLIGHT:PASS null-boot-info
-KM:BOOTPREFLIGHT:PASS unaligned-boot-info
-KM:BOOTPREFLIGHT:PASS noncanonical-boot-info
-KM:BOOTPREFLIGHT:PASS overflowing-boot-info-range
-KM:BOOTPREFLIGHT:PASS bad-magic
-KM:BOOTPREFLIGHT:PASS bad-version
-KM:BOOTPREFLIGHT:PASS short-header
-KM:BOOTPREFLIGHT:PASS wrong-architecture
-KM:BOOTPREFLIGHT:PASS reserved-boot-flags
-KM:BOOTPREFLIGHT:PASS reserved-header-field
-KM:BOOTPREFLIGHT:PASS null-architecture-state
-KM:BOOTPREFLIGHT:PASS unaligned-architecture-state
-KM:BOOTPREFLIGHT:PASS noncanonical-architecture-state
-KM:BOOTPREFLIGHT:PASS overflowing-architecture-state-range
-KM:BOOTPREFLIGHT:PASS short-architecture-state
-KM:BOOTPREFLIGHT:PASS reserved-architecture-flags
-KM:BOOTPREFLIGHT:PASS recursive-index-zero
-KM:BOOTPREFLIGHT:PASS recursive-index-out-of-range
-KM:BOOTPREFLIGHT:PASS root-argument-mismatch
-KM:BOOTPREFLIGHT:PASS unaligned-root-physical
-KM:BOOTPREFLIGHT:PASS root-physical-out-of-range
-KM:BOOTPREFLIGHT:PASS physical-address-limit-detected
-KM:BOOTPREFLIGHT:PASS root-at-cpu-physical-limit
-KM:BOOTPREFLIGHT:PASS unaligned-root-virtual
-KM:BOOTPREFLIGHT:PASS noncanonical-root-virtual
-KM:BOOTPREFLIGHT:PASS zero-firmware-stack-base
-KM:BOOTPREFLIGHT:PASS empty-firmware-stack
-KM:BOOTPREFLIGHT:PASS unaligned-firmware-stack
-KM:BOOTPREFLIGHT:PASS overflowing-firmware-stack
-KM:BOOTPREFLIGHT:PASS cross-half-firmware-stack
-KM:BOOTPREFLIGHT:PASS zero-kernel-stack-base
-KM:BOOTPREFLIGHT:PASS empty-kernel-stack
-KM:BOOTPREFLIGHT:PASS unaligned-kernel-stack
-KM:BOOTPREFLIGHT:PASS overflowing-kernel-stack
-KM:BOOTPREFLIGHT:PASS kernel-stack-top-mismatch
-KM:BOOTPREFLIGHT:PASS kernel-stack-top-unaligned
-KM:BOOTPREFLIGHT:PASS cross-half-kernel-stack
-KM:BOOTPREFLIGHT:COMPLETE
-KM:BOOTV4:PREFLIGHT:PASS valid-metadata
-KM:BOOTV4:PREFLIGHT:PASS null-boot-info
-KM:BOOTV4:PREFLIGHT:PASS zero-physical-limit
-KM:BOOTV4:PREFLIGHT:PASS metadata-memory-map-resource-alias
-KM:BOOTV4:PREFLIGHT:PASS metadata-memory-map-architecture-alias
-KM:BOOTV4:PREFLIGHT:PASS metadata-boot-info-resource-alias
-KM:BOOTV4:PREFLIGHT:PASS overlapping-memory-map-regions
-KM:BOOTV4:PREFLIGHT:PASS unsorted-memory-map-regions
-KM:BOOTV4:PREFLIGHT:PASS nonzero-memory-map-reserved
-KM:BOOTV4:PREFLIGHT:PASS unknown-memory-map-type
-KM:BOOTV4:PREFLIGHT:PASS zero-memory-map-region-size
-KM:BOOTV4:PREFLIGHT:PASS resource-overlaps-usable-memory
-KM:BOOTV4:PREFLIGHT:PASS resource-memory-map-classification-mismatch
-KM:BOOTV4:PREFLIGHT:PASS resource-memory-map-coverage-gap
-KM:BOOTV4:PREFLIGHT:PASS bad-magic
-KM:BOOTV4:PREFLIGHT:PASS bad-version
-KM:BOOTV4:PREFLIGHT:PASS short-header
-KM:BOOTV4:PREFLIGHT:PASS nonzero-header-flags
-KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-map-flags
-KM:BOOTV4:PREFLIGHT:PASS short-memory-map-stride
-KM:BOOTV4:PREFLIGHT:PASS memory-map-size-overflow
-KM:BOOTV4:PREFLIGHT:PASS null-resource-map
-KM:BOOTV4:PREFLIGHT:PASS empty-resource-map
-KM:BOOTV4:PREFLIGHT:PASS resource-count-overflow
-KM:BOOTV4:PREFLIGHT:PASS short-resource-descriptor
-KM:BOOTV4:PREFLIGHT:PASS unaligned-resource-physical-base
-KM:BOOTV4:PREFLIGHT:PASS zero-resource-size
-KM:BOOTV4:PREFLIGHT:PASS overflowing-resource-extent
-KM:BOOTV4:PREFLIGHT:PASS resource-beyond-physical-limit
-KM:BOOTV4:PREFLIGHT:PASS unknown-resource-kind
-KM:BOOTV4:PREFLIGHT:PASS unknown-resource-ownership
-KM:BOOTV4:PREFLIGHT:PASS unknown-release-condition
-KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-flags
-KM:BOOTV4:PREFLIGHT:PASS nonzero-resource-reserved
-KM:BOOTV4:PREFLIGHT:PASS overlapping-physical-resources
-KM:BOOTV4:PREFLIGHT:PASS overlapping-virtual-resources
-KM:BOOTV4:PREFLIGHT:PASS non-producer-automatic-release
-KM:BOOTV4:PREFLIGHT:PASS overflowing-resource-virtual-range
-KM:BOOTV4:PREFLIGHT:PASS noncanonical-resource-virtual-range
-KM:BOOTV4:PREFLIGHT:PASS nonzero-v4-header-reserved
-KM:BOOTV4:PREFLIGHT:COMPLETE
-KM:BOOTVMM:PREFLIGHT:BEFORE
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pml4-address
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pdpt-address
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pd-address
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pt-address
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pdpt-nonzero-index
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pd-nonzero-indices
-KM:BOOTVMM:PREFLIGHT:PASS recursive-pt-nonzero-indices
-KM:BOOTVMM:PREFLIGHT:PASS canonical-low-range
-KM:BOOTVMM:PREFLIGHT:PASS canonical-high-range
-KM:BOOTVMM:PREFLIGHT:PASS reject-noncanonical-range
-KM:BOOTVMM:PREFLIGHT:PASS reject-cross-half-range
-KM:BOOTVMM:PREFLIGHT:PASS reject-overflow-range
-KM:BOOTVMM:PREFLIGHT:PASS reject-misaligned-range
-KM:BOOTVMM:PREFLIGHT:COMPLETE
-KM:BOOTSTRAP:LAYOUT:BEFORE
-KM:BOOTSTRAP:LAYOUT:PASS valid-arena-layout
-KM:BOOTSTRAP:LAYOUT:PASS reject-unaligned-bitmap-offset
-KM:BOOTSTRAP:LAYOUT:PASS reject-bitmap-pool-overlap
-KM:BOOTSTRAP:LAYOUT:PASS reject-pool-outside-arena
-KM:BOOTSTRAP:LAYOUT:PASS reject-arena-beyond-physical-limit
-KM:BOOTSTRAP:LAYOUT:PASS reject-bitmap-rounding-overflow
-KM:BOOTSTRAP:LAYOUT:PASS reject-noncanonical-arena-range
-KM:BOOTSTRAP:LAYOUT:PASS reject-root-outside-pool
-KM:BOOTSTRAP:LAYOUT:COMPLETE
-KM:BOOTRANGE:PREFLIGHT:BEFORE
-KM:BOOTRANGE:PREFLIGHT:PASS accept-adjacent-ranges
-KM:BOOTRANGE:PREFLIGHT:PASS accept-page-boundary-adjacency
-KM:BOOTRANGE:PREFLIGHT:PASS reject-same-page-disjoint-objects
-KM:BOOTRANGE:PREFLIGHT:PASS reject-cross-page-backing-alias
-KM:BOOTRANGE:PREFLIGHT:PASS accept-canonical-half-boundary-separation
-KM:BOOTRANGE:PREFLIGHT:PASS reject-partial-overlap
-KM:BOOTRANGE:PREFLIGHT:PASS reject-contained-range
-KM:BOOTRANGE:PREFLIGHT:PASS reject-zero-sized-range
-KM:BOOTRANGE:PREFLIGHT:PASS reject-overflowing-range
-KM:BOOTRANGE:PREFLIGHT:COMPLETE
-KM:BOOTVMM:TABLETEST:BEFORE
-KM:BOOTVMM:TABLETEST:PASS valid-four-level-hierarchy
-KM:BOOTVMM:TABLETEST:PASS valid-nonzero-page-table-indices
-KM:BOOTVMM:TABLETEST:PASS reject-zero-intermediate-table-address
-KM:BOOTVMM:TABLETEST:PASS reject-unresolvable-intermediate-table
-KM:BOOTVMM:TABLETEST:PASS reject-intermediate-table-at-physical-limit
-KM:BOOTVMM:TABLETEST:PASS reject-nonpresent-pml4
-KM:BOOTVMM:TABLETEST:PASS reject-nonpresent-pdpt
-KM:BOOTVMM:TABLETEST:PASS reject-nonpresent-pd
-KM:BOOTVMM:TABLETEST:PASS reject-nonpresent-pt
-KM:BOOTVMM:TABLETEST:PASS reject-large-page-at-pml4
-KM:BOOTVMM:TABLETEST:PASS reject-large-page-at-pdpt
-KM:BOOTVMM:TABLETEST:PASS reject-large-page-at-pd
-KM:BOOTVMM:TABLETEST:PASS accept-producer-recursive-root-parent-flags
-KM:BOOTVMM:TABLETEST:PASS effective-readonly-from-pml4
-KM:BOOTVMM:TABLETEST:PASS effective-user-from-pdpt
-KM:BOOTVMM:TABLETEST:PASS effective-executable-only-when-all-levels-allow
-KM:BOOTVMM:TABLETEST:PASS reject-leaf-at-physical-limit
-KM:BOOTVMM:TABLETEST:PASS identity-range-valid-backing-and-policy
-KM:BOOTVMM:TABLETEST:PASS identity-range-rejects-backing-mismatch
-KM:BOOTVMM:TABLETEST:PASS identity-range-rejects-missing-framebuffer-pcd
-KM:BOOTVMM:TABLETEST:PASS identity-range-rejects-effective-readonly
-KM:BOOTVMM:TABLETEST:PASS identity-range-rejects-effective-user
-KM:BOOTVMM:TABLETEST:PASS identity-range-rejects-executable-page
-KM:BOOTVMM:TABLETEST:PASS reject-recursive-slot-target
-KM:BOOTVMM:TABLETEST:PASS resource-map-backing-valid-partial-boundary
-KM:BOOTVMM:TABLETEST:PASS resource-map-backing-rejects-second-page-mismatch
-KM:BOOTVMM:TABLETEST:PASS resource-map-backing-rejects-unmapped-second-page
-KM:BOOTVMM:TABLETEST:PASS resource-map-backing-rejects-count-overflow
-KM:BOOTVMM:TABLETEST:PASS resource-map-backing-rejects-invalid-stride
-KM:BOOTVMM:TABLETEST:PASS boot-info-backing-valid-page-boundary
-KM:BOOTVMM:TABLETEST:PASS boot-info-backing-rejects-second-page-mismatch
-KM:BOOTVMM:TABLETEST:PASS boot-info-backing-rejects-unmapped-second-page
-KM:BOOTVMM:TABLETEST:PASS boot-info-backing-rejects-short-object
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-valid-page-boundary
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-rejects-second-page-mismatch
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-rejects-unmapped-second-page
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-rejects-count-overflow
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-rejects-short-stride
-KM:BOOTVMM:TABLETEST:PASS memory-map-backing-rejects-empty-array
-KM:BOOTVMM:TABLETEST:COMPLETE
-KM:BOOTPRODUCER:FIXTURE:BEFORE
-KM:BOOTPRODUCER:FIXTURE:PASS accept-valid-external-metadata-layout
-KM:BOOTPRODUCER:FIXTURE:PASS reject-boot-info-unmapped-first-backing-page-before-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-boot-info-unmapped-second-backing-page-before-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-boot-info-mismatched-second-backing-page-before-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-unavailable-identity-root-before-metadata-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-malformed-recursive-root-before-metadata-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-state-backing-before-state-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-read-only-state-before-state-read
-KM:BOOTPRODUCER:FIXTURE:PASS reject-user-state-before-state-read
-KM:BOOTPRODUCER:FIXTURE:PASS accept-leaf-executable-when-parent-enforces-nx
-KM:BOOTPRODUCER:FIXTURE:PASS reject-memory-map-backing-before-map-consumption
-KM:BOOTPRODUCER:FIXTURE:PASS reject-memory-map-count-overflow-before-map-consumption
-KM:BOOTPRODUCER:FIXTURE:PASS reject-empty-memory-map-before-map-consumption
-KM:BOOTPRODUCER:FIXTURE:PASS reject-short-memory-map-stride-before-map-consumption
-KM:BOOTPRODUCER:FIXTURE:PASS reject-disjoint-objects-sharing-one-backing-page
-KM:BOOTPRODUCER:FIXTURE:PASS reject-invalid-transition-stack
-KM:BOOTPRODUCER:FIXTURE:PASS reject-invalid-bootstrap-arena
-KM:BOOTPRODUCER:FIXTURE:PASS reject-framebuffer-cache-policy
-KM:BOOTPRODUCER:FIXTURE:PASS producer-oracle-accepts-live-pages-as-reserved
-KM:BOOTPRODUCER:FIXTURE:PASS producer-oracle-rejects-live-pages-as-usable
-KM:BOOTPRODUCER:FIXTURE:COMPLETE
-KM:KERNELSTART:PREFLIGHT:OK\nKM:KERNELSTART:SCALARS:BEFORE\nKM:KERNELSTART:SCALARS:OK\nKM:KERNELSTART:CR3:BEFORE\nKM:KERNELSTART:CR3:OK\nKM:KERNELSTART:HANDOFF:BEFORE\nKM:KERNELSTART:HANDOFF:OK\nKM:BOOTVMM:VERIFIED\nKM:KERNELSTART:STACKSWITCH:BEFORE\nKM:ENTRY
-KM:FBPREFLIGHT:BEFORE
-KM:FBPREFLIGHT:PASS valid-descriptor
-KM:FBPREFLIGHT:PASS missing-present
-KM:FBPREFLIGHT:PASS missing-mapped
-KM:FBPREFLIGHT:PASS missing-writable
-KM:FBPREFLIGHT:PASS unknown-flags
-KM:FBPREFLIGHT:PASS reserved-field
-KM:FBPREFLIGHT:PASS zero-physical-address
-KM:FBPREFLIGHT:PASS zero-virtual-address
-KM:FBPREFLIGHT:PASS noncanonical-virtual-address
-KM:FBPREFLIGHT:PASS overflowing-virtual-range
-KM:FBPREFLIGHT:PASS zero-width
-KM:FBPREFLIGHT:PASS short-stride
-KM:FBPREFLIGHT:PASS undersized-buffer
-KM:FBPREFLIGHT:PASS unknown-pixel-format
-KM:FBPREFLIGHT:COMPLETE
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
+BdsDxe: starting Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
+[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[019;064HEFI Firmware Setup[0m[37m[40m[1m[37m[44m[019;064HEFI Firmware Setup[1m[37m[40m[020;064HEFI Internal Shell[0m[37m[40m[2J[001;001H[2J[001;001H[001;001HUEFI Interactive Shell v2.2
+EDK II
+UEFI v2.70 (EDK II, 0x00010000)
+[1m[33m[40mMapping table[0m[37m[40m
+[1m[33m[40m      FS0:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40mHD0a65535a1:;BLK1:
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)/HD(1,MBR,0xBE1AFDFA)
+[1m[33m[40m     BLK0:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40m
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+[1m[33m[40m     BLK2:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40m
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+[011;001HPress [1m[37m[40mESC[0m[37m[40m in 5 seconds to skip [1m[33m[40mstartup.nsh[0m[37m[40m or any other key to continue.[011;001HPress [1m[37m[40mESC[0m[37m[40m in 4 seconds to skip [1m[33m[40mstartup.nsh[0m[37m[40m or any other key to continue.
+[012;001H[1m[33m[40mShell> [0m[37m[40m[012;008Hf[012;009H[012;009Hs[012;010H[012;010HP[012;011H[012;010H [012;010H[012;010H0[012;011H[012;011H:[012;012H[012;012H
+[013;001H[1m[33m[40mFS0:\> [0m[37m[40m[013;008HE[013;009H[013;009HF[013;010H[013;010HI[013;011H[013;011H/[013;012H[013;012HB[013;013H[013;013HO[013;014H[013;014HO[013;015H[013;015HT[013;016H[013;016H/[013;017H[013;017HB[013;018H[013;018HO[013;019H[013;019HO[013;020H[013;020HT[013;021H[013;021HX[013;022H[013;022H6[013;023H[013;023H4[013;024H[013;024H
+'[1m[33m[40mEFI/BOOT/BOOTX64[0m[37m[40m' is not recognized as an internal or external command, operable program, or script file.
+[015;001H[1m[33m[40mFS0:\> [0m[37m[40m[015;008H
+[016;001H[1m[33m[40mFS0:\> [0m[37m[40m[016;008Hc[016;009H[016;009Hd[016;010H[016;010H [016;011H[016;011HE[016;012H[016;012HF[016;013H[016;013HI[016;014H[016;014H/[016;015H[016;015HB[016;016H[016;016HO[016;017H[016;017HO[016;018H[016;018HT[016;019H[016;019H
+[017;001H[1m[33m[40mFS0:\EFI\BOOT\> [0m[37m[40m[017;017HB[017;018H[017;018HO[017;019H[017;019HO[017;020H[017;020HT[017;021H[017;021HX[017;022H[017;022H6[017;023H[017;023H4[017;024H[017;024H
+[2J[001;001H[i] WinOS-EFI/main.c/UefiMain()/1531> Detected x86-64 physical address limit: 0x10000000000.
+[i] WinOS-EFI/main.c/UefiMain()/1533> ==> WinOS UEFI Loader v1.4.2 <==
+[i] WinOS-EFI/main.c/UefiMain()/1555> GOP located at 3EA89038, Framebuffer at 80000000. EFI reported resolution [1280 Ã— 800], Pixels per scan line = 1280.
+[i] WinOS-EFI/main.c/UefiMain()/1576> Loaded Image Protocol located. Loaded Image: 3E266040, Device Handle: 3E841998.
+[i] WinOS-EFI/main.c/UefiMain()/1596> Simple File System Protocol located @ 3E833030
+[i] WinOS-EFI/main.c/UefiMain()/1614> Filesystem volume opened. Root @ 3E2666A0
+[i] WinOS-EFI/main.c/UefiMain()/1632> Root directory position reset!
+[i] WinOS-EFI/main.c/UefiMain()/1640> Loading kernel @ \KERNEL
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1305> Opened file @ \KERNEL.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1379> File information retrieved @ \KERNEL, 47616 bytes :D
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1402> Calculated memory requirements - File size: 47616 bytes, Page size: 4096 bytes (hardcoded), Pages required: 12
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1432> Allocated file buffer @ 3E207000, 12 pages and 49152 bytes capacity.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1493> File loaded successfully @ \KERNEL, buffer @ 3E207000, 47616 bytes expected, 47616 bytes loaded and 12 pages used.
+[i] WinOS-EFI/main.c/LoadFileIntoRAM()/1497> LoadedSize output: 47616
+[i] WinOS-EFI/main.c/UefiMain()/1660> Kernel loaded @ 3E207000, 47616 bytes large.
+[i] WinOS-EFI/main.c/UefiMain()/1680> Checking DOS headers...
+[i] WinOS-EFI/main.c/UefiMain()/1723> NT header located @ 3E2070C0, offsetted &u, signature: 0xC0.
+[i] WinOS-EFI/main.c/UefiMain()/1761> PE headers look valid :)
+
+> Kernel memory requirements <
+
+			Preferred ImageBase: 140000000
+			SizeOfImage: 81920 bytes
+			Pages required: 20
+			Sections :  5
+EntryPoint RVA : 0xAA20
+
+[!] WinOS-EFI/main.c/UefiMain()/1823> Preferred kernel address unavailable (140000000, 20 pages requested)! Not Found
+[i] WinOS-EFI/main.c/UefiMain()/1846> Kernel allocated at fallback address.
+[i] WinOS-EFI/main.c/UefiMain()/1853> Kernel base @ 3E1E7000, 20 pages.
+[i] WinOS-EFI/main.c/UefiMain()/1901> Copying kernel sections...
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 0 - Virtual address @ 0x1000, raw offset 0x400 and raw size 40448 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 1 - Virtual address @ 0xB000, raw offset 0xA200 and raw size 4096 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 2 - Virtual address @ 0xC000, raw offset 0xB200 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 3 - Virtual address @ 0x12000, raw offset 0xB400 and raw size 1024 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1906> Section 4 - Virtual address @ 0x13000, raw offset 0xB800 and raw size 512 bytes
+[i] WinOS-EFI/main.c/UefiMain()/1917> Kernel sections copied!
+
+> PE relocation diagnostics <
+
+			Preferred ImageBase: 140000000
+			Actual KernelBase: 3E1E7000
+			Relocation delta: 0xFFFFFFFEFE1E7000
+			NumberOfRvaAndSizes: 16
+			Relocation RVA: 0x13000
+			Relocation size: 12
+			COFF characteristics: 0x22
+			DLL characteristics: 0x60
+
+[i] WinOS-EFI/main.c/UefiMain()/1944> Kernel relocations applied.
+[i] WinOS-EFI/main.c/UefiMain()/1964> Kernel entry point prepared. Kernel base @ 3E1E7000, entry point rva @ 0xAA20 and kernel init 3E1F1A20.
+[i] WinOS-EFI/main.c/UefiMain()/2002> Querying memory map size...
+[i] WinOS-EFI/main.c/UefiMain()/2032> Memory map size obtained - required size 6864 bytes, descriptor size 48 bytes and descriptor version 0x1.
+[i] WinOS-EFI/main.c/UefiMain()/2052> Allocating memory map buffer - buffer size 10960 bytes and safety buffer 4096 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/2126> Memory map buffer allocated @ 3E236018, capacity 10960 bytes.
+[i] WinOS-EFI/main.c/UefiMain()/2161> Memory map retrieved @ 3E236018, 6144 bytes used, descriptor size 48 bytes, descriptor version 0x1 and map key 2749.
+[i] WinOS-EFI/main.c/UefiMain()/2213> Released consumed kernel PE staging allocation (12 pages).
+[i] WinOS-EFI/main.c/UefiMain()/2266> Validated 11 boot resource descriptors; protocol v3 remains active.
+[i] WinOS-EFI/main.c/UefiMain()/2274> Preparing to exit Boot Services...
+KM:KERNELSTART:ENTER\nKM:KERNELSTART:SCALARS:BEFORE\nKM:KERNELSTART:SCALARS:OK\nKM:KERNELSTART:CR3:BEFORE\nKM:KERNELSTART:CR3:OK\nKM:KERNELSTART:HANDOFF:BEFORE\nKM:KERNELSTART:HANDOFF:OK\nKM:BOOTVMM:VERIFIED\nKM:KERNELSTART:STACKSWITCH:BEFORE\nKM:ENTRY
 KM:GRAPHICS:SDK:OK
-KM:GRAPHICS:PASS descriptor-state
-KM:GRAPHICS:PASS x-boundary
-KM:GRAPHICS:PASS y-boundary
 KM:GDT:BEFORE
 KM:GDT:OK
 KM:IDT:BEFORE
@@ -213,268 +89,8 @@ KM:CPU:PERMISSIONS:OK
 KM:PMM:BEFORE
 KM:CPU:PHYSADDR:OK
 KM:PMM:OK
-KM:PMMPREFLIGHT:BEFORE
-KM:PMMPREFLIGHT:PASS valid-map
-KM:PMMPREFLIGHT:PASS valid-map-with-reduced-physical-limit
-KM:PMMPREFLIGHT:PASS zero-physical-address-limit
-KM:PMMPREFLIGHT:PASS memory-map-exceeds-physical-address-limit
-KM:PMMPREFLIGHT:PASS null-regions
-KM:PMMPREFLIGHT:PASS zero-region-count
-KM:PMMPREFLIGHT:PASS short-region-stride
-KM:PMMPREFLIGHT:PASS unaligned-region-stride
-KM:PMMPREFLIGHT:PASS null-bitmap
-KM:PMMPREFLIGHT:PASS unaligned-bitmap-physical
-KM:PMMPREFLIGHT:PASS zero-bitmap-size
-KM:PMMPREFLIGHT:PASS undersized-bitmap
-KM:PMMPREFLIGHT:PASS noncanonical-bitmap-virtual
-KM:PMMPREFLIGHT:PASS reserved-region-field
-KM:PMMPREFLIGHT:PASS unknown-region-attributes
-KM:PMMPREFLIGHT:PASS unknown-region-type
-KM:PMMPREFLIGHT:PASS region-range-overflow
-KM:PMMPREFLIGHT:PASS unaligned-region-base
-KM:PMMPREFLIGHT:PASS unaligned-region-length
-KM:PMMPREFLIGHT:PASS overlapping-regions
-KM:PMMPREFLIGHT:PASS empty-physical-map
-KM:PMMPREFLIGHT:PASS physical-address-out-of-range
-KM:PMMPREFLIGHT:PASS bitmap-not-in-reserved-region
-KM:PMMPREFLIGHT:PASS bitmap-spans-adjacent-nonusable-regions
-KM:PMMPREFLIGHT:PASS bitmap-backing-gap-rejected
-KM:PMMPREFLIGHT:PASS bitmap-backing-usable-page-rejected
-KM:PMMPREFLIGHT:COMPLETE
-KM:PMMTEST:BEFORE
-KM:PMMTEST:OK
 KM:VMM:BEFORE
 KM:VMM:OK
-KM:VMMTEST:BEFORE
-KM:VMMTEST:PHYSADDR:PASS
-KM:VMMTEST:OK
-KM:VMMTEST:ADDRESS:BEFORE
-KM:VMMTEST:PASS upper-half-canonical-map
-KM:VMMTEST:PASS upper-half-first-byte
-KM:VMMTEST:PASS upper-half-last-byte
-KM:VMMTEST:PASS upper-half-unmap
-KM:VMMTEST:PASS failed-translate-preserves-output
-KM:VMMTEST:PASS recursive-slot-map-rejected
-KM:VMMTEST:PASS recursive-slot-translate-rejected
-KM:VMMTEST:PASS recursive-slot-unmap-rejected
-KM:VMMTEST:PASS address-edge-double-unmap-rejected
-KM:VMMTEST:PASS address-edge-unaligned-virtual-rejected
-KM:VMMTEST:PASS address-edge-noncanonical-virtual-rejected
-KM:VMMTEST:PASS address-edge-unaligned-physical-rejected
-KM:VMMTEST:PASS address-edge-out-of-range-physical-rejected
-KM:VMMTEST:PASS address-edge-present-required
-KM:VMMTEST:PASS address-edge-unknown-flag-rejected
-KM:VMMTEST:PASS address-edge-writable-executable-rejected
-KM:VMMTEST:PASS address-edge-physical-free
-KM:VMMTEST:ADDRESS:COMPLETE
-KM:VMMTEST:RANGEUNMAP:BEFORE
-KM:VMMTEST:PASS range-unmap-setup-map
-KM:VMMTEST:PASS range-unmap-setup-translation
-KM:VMMTEST:PASS range-unmap-wrong-physical-rejected
-KM:VMMTEST:PASS range-unmap-hole-rejected
-KM:VMMTEST:PASS range-unmap-preflight-failure-is-atomic
-KM:VMMTEST:PASS range-unmap-unaligned-virtual-rejected
-KM:VMMTEST:PASS range-unmap-unaligned-size-rejected
-KM:VMMTEST:PASS range-unmap-zero-size-rejected
-KM:VMMTEST:PASS range-unmap-oversized-range-rejected
-KM:VMMTEST:PASS range-unmap-active-stack-rejected
-KM:VMMTEST:PASS range-unmap-caller-continuation-rejected
-KM:VMMTEST:PASS range-unmap-recursive-slot-rejected
-KM:VMMTEST:PASS range-unmap-valid-range-accepted
-KM:VMMTEST:PASS range-unmap-translation-removed
-KM:VMMTEST:PASS range-unmap-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-physical-frame-free
-KM:VMMTEST:PASS range-unmap-multipage-backing-contiguous
-KM:VMMTEST:PASS range-unmap-multipage-first-map
-KM:VMMTEST:PASS range-unmap-multipage-second-map
-KM:VMMTEST:PASS range-unmap-multipage-translations
-KM:VMMTEST:PASS range-unmap-multipage-accepted
-KM:VMMTEST:PASS range-unmap-multipage-both-removed
-KM:VMMTEST:PASS range-unmap-multipage-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-second-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-translations
-KM:VMMTEST:PASS range-unmap-pt-boundary-accepted
-KM:VMMTEST:PASS range-unmap-pt-boundary-both-removed
-KM:VMMTEST:PASS range-unmap-pt-boundary-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-absent
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-still-absent
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-cleanup
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-physical-mismatch-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-cleanup
-KM:VMMTEST:RANGEUNMAP:COMPLETE
-KM:VMMTEST:ALIAS:BEFORE
-KM:VMMTEST:PASS alias-first-map
-KM:VMMTEST:PASS alias-second-map
-KM:VMMTEST:PASS alias-translations-match
-KM:VMMTEST:PASS alias-effective-flags-match
-KM:VMMTEST:PASS alias-first-unmap
-KM:VMMTEST:PASS alias-second-survives-first-unmap
-KM:VMMTEST:PASS alias-first-no-longer-translates
-KM:VMMTEST:PASS alias-second-unmap
-KM:VMMTEST:PASS alias-physical-free
-KM:VMMTEST:ALIAS:COMPLETE
-KM:VMMTEST:LARGEPAGE:BEFORE
-KM:VMMTEST:PASS large-page-test-architecture-state
-KM:VMMTEST:PASS large-page-test-base-map
-KM:VMMTEST:PASS large-page-test-table-addresses
-KM:VMMTEST:PASS large-page-pml4-map-rejected
-KM:VMMTEST:PASS large-page-pml4-unmap-rejected
-KM:VMMTEST:PASS large-page-pml4-translate-rejected
-KM:VMMTEST:PASS large-page-pml4-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pml4-effective-query-rejected
-KM:VMMTEST:PASS large-page-pml4-restored
-KM:VMMTEST:PASS large-page-pdpt-map-rejected
-KM:VMMTEST:PASS large-page-pdpt-unmap-rejected
-KM:VMMTEST:PASS large-page-pdpt-translate-rejected
-KM:VMMTEST:PASS large-page-pdpt-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pdpt-effective-query-rejected
-KM:VMMTEST:PASS large-page-pdpt-restored
-KM:VMMTEST:PASS large-page-pd-map-rejected
-KM:VMMTEST:PASS large-page-pd-unmap-rejected
-KM:VMMTEST:PASS large-page-pd-translate-rejected
-KM:VMMTEST:PASS large-page-pd-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pd-effective-query-rejected
-KM:VMMTEST:PASS large-page-pd-restored
-KM:VMMTEST:PASS large-page-mapping-survives-restoration
-KM:VMMTEST:PASS large-page-base-unmap
-KM:VMMTEST:PASS large-page-physical-free
-KM:VMMTEST:LARGEPAGE:COMPLETE
-KM:VMMTEST:NONPRESENT:BEFORE
-KM:VMMTEST:PASS nonpresent-test-architecture-state
-KM:VMMTEST:PASS nonpresent-test-base-map
-KM:VMMTEST:PASS nonpresent-test-table-addresses
-KM:VMMTEST:PASS nonpresent-pml4-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pml4-translate-rejected
-KM:VMMTEST:PASS nonpresent-pml4-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pml4-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pml4-entry-restored
-KM:VMMTEST:PASS nonpresent-pdpt-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-translate-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-entry-restored
-KM:VMMTEST:PASS nonpresent-pd-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pd-translate-rejected
-KM:VMMTEST:PASS nonpresent-pd-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pd-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pd-entry-restored
-KM:VMMTEST:PASS nonpresent-pt-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pt-translate-rejected
-KM:VMMTEST:PASS nonpresent-pt-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pt-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pt-entry-restored
-KM:VMMTEST:PASS nonpresent-pml4-remap-accepted
-KM:VMMTEST:PASS nonpresent-pml4-remap-translation
-KM:VMMTEST:PASS nonpresent-pml4-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pml4-remap-unmap
-KM:VMMTEST:PASS nonpresent-pml4-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pml4-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pdpt-remap-accepted
-KM:VMMTEST:PASS nonpresent-pdpt-remap-translation
-KM:VMMTEST:PASS nonpresent-pdpt-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pdpt-remap-unmap
-KM:VMMTEST:PASS nonpresent-pdpt-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pdpt-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pd-remap-accepted
-KM:VMMTEST:PASS nonpresent-pd-remap-translation
-KM:VMMTEST:PASS nonpresent-pd-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pd-remap-unmap
-KM:VMMTEST:PASS nonpresent-pd-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pd-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pt-remap-accepted
-KM:VMMTEST:PASS nonpresent-pt-remap-translation
-KM:VMMTEST:PASS nonpresent-pt-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pt-remap-unmap
-KM:VMMTEST:PASS nonpresent-pt-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pt-remap-physical-free
-KM:VMMTEST:PASS nonpresent-original-mapping-survives
-KM:VMMTEST:PASS nonpresent-base-unmap
-KM:VMMTEST:PASS nonpresent-physical-free
-KM:VMMTEST:NONPRESENT:COMPLETE
-KM:VMMTEST:PARENT:BEFORE
-KM:VMMTEST:PASS parent-contract-architecture-state
-KM:VMMTEST:PASS parent-contract-existing-pml4-valid
-KM:VMMTEST:PASS parent-contract-writable-sibling-map
-KM:VMMTEST:PASS parent-contract-writable-parent-restricted
-KM:VMMTEST:PASS parent-contract-writable-map-rejected
-KM:VMMTEST:PASS parent-contract-writable-parent-unchanged
-KM:VMMTEST:PASS parent-contract-readonly-sibling-stays-readonly
-KM:VMMTEST:PASS parent-contract-writable-sibling-unmap
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-map
-KM:VMMTEST:PASS parent-contract-user-parent-restricted
-KM:VMMTEST:PASS parent-contract-user-map-rejected
-KM:VMMTEST:PASS parent-contract-user-parent-unchanged
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-stays-supervisor
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-unmap
-KM:VMMTEST:PASS parent-contract-nx-parent-rejects-executable
-KM:VMMTEST:PASS parent-contract-nx-parent-preserved
-KM:VMMTEST:PASS parent-contract-nx-parent-allows-rw-nx
-KM:VMMTEST:PASS parent-contract-nx-leaf-effective
-KM:VMMTEST:PASS parent-contract-nx-leaf-unmap
-KM:VMMTEST:PASS parent-contract-parent-restored
-KM:VMMTEST:PASS parent-contract-physical-free-a
-KM:VMMTEST:PASS parent-contract-physical-free-b
-KM:VMMTEST:PARENT:COMPLETE
-KM:VMMTEST:DORMANT:BEFORE
-KM:VMMTEST:PASS dormant-permission-architecture-state
-KM:VMMTEST:PASS dormant-permission-existing-pml4-valid
-KM:VMMTEST:PASS dormant-writable-sibling-map
-KM:VMMTEST:PASS dormant-writable-leaf-hidden-by-parent
-KM:VMMTEST:PASS dormant-writable-trigger-rejected
-KM:VMMTEST:PASS dormant-writable-parent-remains-restricted
-KM:VMMTEST:PASS dormant-writable-leaf-remains-hidden
-KM:VMMTEST:PASS dormant-writable-sibling-unmap
-KM:VMMTEST:PASS dormant-user-sibling-map
-KM:VMMTEST:PASS dormant-user-leaf-hidden-by-parent
-KM:VMMTEST:PASS dormant-user-trigger-rejected
-KM:VMMTEST:PASS dormant-user-parent-remains-restricted
-KM:VMMTEST:PASS dormant-user-leaf-remains-hidden
-KM:VMMTEST:PASS dormant-user-sibling-unmap
-KM:VMMTEST:PASS dormant-permission-parent-restored
-KM:VMMTEST:PASS dormant-permission-free-a
-KM:VMMTEST:PASS dormant-permission-free-b
-KM:VMMTEST:DORMANT:COMPLETE
-KM:VMMTEST:PERMISSIONS:BEFORE
-KM:VMMTEST:PASS sibling-rw-nx-map
-KM:VMMTEST:PASS sibling-ro-executable-map
-KM:VMMTEST:PASS sibling-rw-nx-effective
-KM:VMMTEST:PASS sibling-ro-executable-effective
-KM:VMMTEST:PASS sibling-rw-nx-unmap
-KM:VMMTEST:PASS sibling-ro-executable-unmap
-KM:VMMTEST:PASS parent-test-architecture-state
-KM:VMMTEST:PASS parent-test-existing-pml4-entry
-KM:VMMTEST:PASS nx-parent-rejects-executable
-KM:VMMTEST:PASS nx-parent-rejection-preserves-entry
-KM:VMMTEST:PASS nx-parent-rejection-leaves-va-unmapped
-KM:VMMTEST:PASS nx-parent-allows-nx-leaf
-KM:VMMTEST:PASS nx-parent-effective-rw-nx
-KM:VMMTEST:PASS nx-parent-retained-after-nx-map
-KM:VMMTEST:PASS nx-parent-nx-leaf-unmap
-KM:VMMTEST:PASS nx-parent-restored
-KM:VMMTEST:PASS executable-map-after-parent-restore
-KM:VMMTEST:PASS executable-after-restore-unmap
-KM:VMMTEST:PASS supervisor-first-map
-KM:VMMTEST:PASS permission-parent-state-valid
-KM:VMMTEST:PASS user-map-rejected-by-supervisor-parent
-KM:VMMTEST:PASS user-map-preserves-parent
-KM:VMMTEST:PASS supervisor-leaf-remains-supervisor
-KM:VMMTEST:PASS permission-parent-restored
-KM:VMMTEST:PASS supervisor-first-unmap
-KM:VMMTEST:PASS permission-test-physical-a-free
-KM:VMMTEST:PASS permission-test-physical-b-free
-KM:VMMTEST:PERMISSIONS:OK
-KM:VMMTEST:PERMISSIONS:COMPLETE
 KM:MEMPERM:BEFORE
 KM:MEMPERM:PASS kernel-code
 KM:MEMPERM:PASS kernel-read-only-data
@@ -495,246 +111,75 @@ KM:VMM:OWNERSHIP:SWITCH:BEFORE
 KM:VMM:OWNERSHIP:SWITCHED
 KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE
 KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS
-KM:VMM:OWNERSHIP:PASS kernel-code
-KM:VMM:OWNERSHIP:PASS active-stack
-KM:VMM:OWNERSHIP:PASS boot-info
-KM:VMM:OWNERSHIP:PASS framebuffer-policy
-KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:BEFORE
-KM:VMMTEST:PASS upper-half-canonical-map
-KM:VMMTEST:PASS upper-half-first-byte
-KM:VMMTEST:PASS upper-half-last-byte
-KM:VMMTEST:PASS upper-half-unmap
-KM:VMMTEST:PASS failed-translate-preserves-output
-KM:VMMTEST:PASS recursive-slot-map-rejected
-KM:VMMTEST:PASS recursive-slot-translate-rejected
-KM:VMMTEST:PASS recursive-slot-unmap-rejected
-KM:VMMTEST:PASS address-edge-double-unmap-rejected
-KM:VMMTEST:PASS address-edge-unaligned-virtual-rejected
-KM:VMMTEST:PASS address-edge-noncanonical-virtual-rejected
-KM:VMMTEST:PASS address-edge-unaligned-physical-rejected
-KM:VMMTEST:PASS address-edge-out-of-range-physical-rejected
-KM:VMMTEST:PASS address-edge-present-required
-KM:VMMTEST:PASS address-edge-unknown-flag-rejected
-KM:VMMTEST:PASS address-edge-writable-executable-rejected
-KM:VMMTEST:PASS address-edge-physical-free
-KM:VMM:OWNERSHIP:POSTSWITCH:MAPTEST:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:BEFORE
-KM:VMMTEST:PASS range-unmap-setup-map
-KM:VMMTEST:PASS range-unmap-setup-translation
-KM:VMMTEST:PASS range-unmap-wrong-physical-rejected
-KM:VMMTEST:PASS range-unmap-hole-rejected
-KM:VMMTEST:PASS range-unmap-preflight-failure-is-atomic
-KM:VMMTEST:PASS range-unmap-unaligned-virtual-rejected
-KM:VMMTEST:PASS range-unmap-unaligned-size-rejected
-KM:VMMTEST:PASS range-unmap-zero-size-rejected
-KM:VMMTEST:PASS range-unmap-oversized-range-rejected
-KM:VMMTEST:PASS range-unmap-active-stack-rejected
-KM:VMMTEST:PASS range-unmap-caller-continuation-rejected
-KM:VMMTEST:PASS range-unmap-recursive-slot-rejected
-KM:VMMTEST:PASS range-unmap-valid-range-accepted
-KM:VMMTEST:PASS range-unmap-translation-removed
-KM:VMMTEST:PASS range-unmap-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-physical-frame-free
-KM:VMMTEST:PASS range-unmap-multipage-backing-contiguous
-KM:VMMTEST:PASS range-unmap-multipage-first-map
-KM:VMMTEST:PASS range-unmap-multipage-second-map
-KM:VMMTEST:PASS range-unmap-multipage-translations
-KM:VMMTEST:PASS range-unmap-multipage-accepted
-KM:VMMTEST:PASS range-unmap-multipage-both-removed
-KM:VMMTEST:PASS range-unmap-multipage-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-second-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-translations
-KM:VMMTEST:PASS range-unmap-pt-boundary-accepted
-KM:VMMTEST:PASS range-unmap-pt-boundary-both-removed
-KM:VMMTEST:PASS range-unmap-pt-boundary-double-remove-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-absent
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-first-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-second-still-absent
-KM:VMMTEST:PASS range-unmap-pt-boundary-hole-cleanup
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-address
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-map
-KM:VMMTEST:PASS range-unmap-pt-boundary-physical-mismatch-rejected
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-first-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-second-preserved
-KM:VMMTEST:PASS range-unmap-pt-boundary-mismatch-cleanup
-KM:VMM:OWNERSHIP:POSTSWITCH:RANGEUNMAP:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:BEFORE
-KM:VMMTEST:PASS alias-first-map
-KM:VMMTEST:PASS alias-second-map
-KM:VMMTEST:PASS alias-translations-match
-KM:VMMTEST:PASS alias-effective-flags-match
-KM:VMMTEST:PASS alias-first-unmap
-KM:VMMTEST:PASS alias-second-survives-first-unmap
-KM:VMMTEST:PASS alias-first-no-longer-translates
-KM:VMMTEST:PASS alias-second-unmap
-KM:VMMTEST:PASS alias-physical-free
-KM:VMM:OWNERSHIP:POSTSWITCH:ALIASTEST:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:BEFORE
-KM:VMMTEST:PHYSADDR:PASS
-KM:VMM:OWNERSHIP:POSTSWITCH:BASIC:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:BEFORE
-KM:VMMTEST:PASS large-page-test-architecture-state
-KM:VMMTEST:PASS large-page-test-base-map
-KM:VMMTEST:PASS large-page-test-table-addresses
-KM:VMMTEST:PASS large-page-pml4-map-rejected
-KM:VMMTEST:PASS large-page-pml4-unmap-rejected
-KM:VMMTEST:PASS large-page-pml4-translate-rejected
-KM:VMMTEST:PASS large-page-pml4-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pml4-effective-query-rejected
-KM:VMMTEST:PASS large-page-pml4-restored
-KM:VMMTEST:PASS large-page-pdpt-map-rejected
-KM:VMMTEST:PASS large-page-pdpt-unmap-rejected
-KM:VMMTEST:PASS large-page-pdpt-translate-rejected
-KM:VMMTEST:PASS large-page-pdpt-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pdpt-effective-query-rejected
-KM:VMMTEST:PASS large-page-pdpt-restored
-KM:VMMTEST:PASS large-page-pd-map-rejected
-KM:VMMTEST:PASS large-page-pd-unmap-rejected
-KM:VMMTEST:PASS large-page-pd-translate-rejected
-KM:VMMTEST:PASS large-page-pd-leaf-query-rejected
-KM:VMMTEST:PASS large-page-pd-effective-query-rejected
-KM:VMMTEST:PASS large-page-pd-restored
-KM:VMMTEST:PASS large-page-mapping-survives-restoration
-KM:VMMTEST:PASS large-page-base-unmap
-KM:VMMTEST:PASS large-page-physical-free
-KM:VMM:OWNERSHIP:POSTSWITCH:LARGEPAGE:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:BEFORE
-KM:VMMTEST:PASS nonpresent-test-architecture-state
-KM:VMMTEST:PASS nonpresent-test-base-map
-KM:VMMTEST:PASS nonpresent-test-table-addresses
-KM:VMMTEST:PASS nonpresent-pml4-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pml4-translate-rejected
-KM:VMMTEST:PASS nonpresent-pml4-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pml4-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pml4-entry-restored
-KM:VMMTEST:PASS nonpresent-pdpt-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-translate-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pdpt-entry-restored
-KM:VMMTEST:PASS nonpresent-pd-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pd-translate-rejected
-KM:VMMTEST:PASS nonpresent-pd-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pd-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pd-entry-restored
-KM:VMMTEST:PASS nonpresent-pt-unmap-rejected
-KM:VMMTEST:PASS nonpresent-pt-translate-rejected
-KM:VMMTEST:PASS nonpresent-pt-leaf-query-rejected
-KM:VMMTEST:PASS nonpresent-pt-effective-query-rejected
-KM:VMMTEST:PASS nonpresent-pt-entry-restored
-KM:VMMTEST:PASS nonpresent-pml4-remap-accepted
-KM:VMMTEST:PASS nonpresent-pml4-remap-translation
-KM:VMMTEST:PASS nonpresent-pml4-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pml4-remap-unmap
-KM:VMMTEST:PASS nonpresent-pml4-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pml4-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pdpt-remap-accepted
-KM:VMMTEST:PASS nonpresent-pdpt-remap-translation
-KM:VMMTEST:PASS nonpresent-pdpt-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pdpt-remap-unmap
-KM:VMMTEST:PASS nonpresent-pdpt-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pdpt-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pd-remap-accepted
-KM:VMMTEST:PASS nonpresent-pd-remap-translation
-KM:VMMTEST:PASS nonpresent-pd-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pd-remap-unmap
-KM:VMMTEST:PASS nonpresent-pd-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pd-remap-physical-free
-KM:VMMTEST:PASS nonpresent-pt-remap-accepted
-KM:VMMTEST:PASS nonpresent-pt-remap-translation
-KM:VMMTEST:PASS nonpresent-pt-remap-effective-flags
-KM:VMMTEST:PASS nonpresent-pt-remap-unmap
-KM:VMMTEST:PASS nonpresent-pt-remap-original-restored
-KM:VMMTEST:PASS nonpresent-pt-remap-physical-free
-KM:VMMTEST:PASS nonpresent-original-mapping-survives
-KM:VMMTEST:PASS nonpresent-base-unmap
-KM:VMMTEST:PASS nonpresent-physical-free
-KM:VMM:OWNERSHIP:POSTSWITCH:NONPRESENT:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:BEFORE
-KM:VMMTEST:PASS parent-contract-architecture-state
-KM:VMMTEST:PASS parent-contract-existing-pml4-valid
-KM:VMMTEST:PASS parent-contract-writable-sibling-map
-KM:VMMTEST:PASS parent-contract-writable-parent-restricted
-KM:VMMTEST:PASS parent-contract-writable-map-rejected
-KM:VMMTEST:PASS parent-contract-writable-parent-unchanged
-KM:VMMTEST:PASS parent-contract-readonly-sibling-stays-readonly
-KM:VMMTEST:PASS parent-contract-writable-sibling-unmap
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-map
-KM:VMMTEST:PASS parent-contract-user-parent-restricted
-KM:VMMTEST:PASS parent-contract-user-map-rejected
-KM:VMMTEST:PASS parent-contract-user-parent-unchanged
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-stays-supervisor
-KM:VMMTEST:PASS parent-contract-supervisor-sibling-unmap
-KM:VMMTEST:PASS parent-contract-nx-parent-rejects-executable
-KM:VMMTEST:PASS parent-contract-nx-parent-preserved
-KM:VMMTEST:PASS parent-contract-nx-parent-allows-rw-nx
-KM:VMMTEST:PASS parent-contract-nx-leaf-effective
-KM:VMMTEST:PASS parent-contract-nx-leaf-unmap
-KM:VMMTEST:PASS parent-contract-parent-restored
-KM:VMMTEST:PASS parent-contract-physical-free-a
-KM:VMMTEST:PASS parent-contract-physical-free-b
-KM:VMM:OWNERSHIP:POSTSWITCH:PARENT:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:BEFORE
-KM:VMMTEST:PASS dormant-permission-architecture-state
-KM:VMMTEST:PASS dormant-permission-existing-pml4-valid
-KM:VMMTEST:PASS dormant-writable-sibling-map
-KM:VMMTEST:PASS dormant-writable-leaf-hidden-by-parent
-KM:VMMTEST:PASS dormant-writable-trigger-rejected
-KM:VMMTEST:PASS dormant-writable-parent-remains-restricted
-KM:VMMTEST:PASS dormant-writable-leaf-remains-hidden
-KM:VMMTEST:PASS dormant-writable-sibling-unmap
-KM:VMMTEST:PASS dormant-user-sibling-map
-KM:VMMTEST:PASS dormant-user-leaf-hidden-by-parent
-KM:VMMTEST:PASS dormant-user-trigger-rejected
-KM:VMMTEST:PASS dormant-user-parent-remains-restricted
-KM:VMMTEST:PASS dormant-user-leaf-remains-hidden
-KM:VMMTEST:PASS dormant-user-sibling-unmap
-KM:VMMTEST:PASS dormant-permission-parent-restored
-KM:VMMTEST:PASS dormant-permission-free-a
-KM:VMMTEST:PASS dormant-permission-free-b
-KM:VMM:OWNERSHIP:POSTSWITCH:DORMANT:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:BEFORE
-KM:VMMTEST:PASS sibling-rw-nx-map
-KM:VMMTEST:PASS sibling-ro-executable-map
-KM:VMMTEST:PASS sibling-rw-nx-effective
-KM:VMMTEST:PASS sibling-ro-executable-effective
-KM:VMMTEST:PASS sibling-rw-nx-unmap
-KM:VMMTEST:PASS sibling-ro-executable-unmap
-KM:VMMTEST:PASS parent-test-architecture-state
-KM:VMMTEST:PASS parent-test-existing-pml4-entry
-KM:VMMTEST:PASS nx-parent-rejects-executable
-KM:VMMTEST:PASS nx-parent-rejection-preserves-entry
-KM:VMMTEST:PASS nx-parent-rejection-leaves-va-unmapped
-KM:VMMTEST:PASS nx-parent-allows-nx-leaf
-KM:VMMTEST:PASS nx-parent-effective-rw-nx
-KM:VMMTEST:PASS nx-parent-retained-after-nx-map
-KM:VMMTEST:PASS nx-parent-nx-leaf-unmap
-KM:VMMTEST:PASS nx-parent-restored
-KM:VMMTEST:PASS executable-map-after-parent-restore
-KM:VMMTEST:PASS executable-after-restore-unmap
-KM:VMMTEST:PASS supervisor-first-map
-KM:VMMTEST:PASS permission-parent-state-valid
-KM:VMMTEST:PASS user-map-rejected-by-supervisor-parent
-KM:VMMTEST:PASS user-map-preserves-parent
-KM:VMMTEST:PASS supervisor-leaf-remains-supervisor
-KM:VMMTEST:PASS permission-parent-restored
-KM:VMMTEST:PASS supervisor-first-unmap
-KM:VMMTEST:PASS permission-test-physical-a-free
-KM:VMMTEST:PASS permission-test-physical-b-free
-KM:VMMTEST:PERMISSIONS:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:PERMISSIONS:OK
-KM:VMM:OWNERSHIP:POSTSWITCH:OK
 KM:FB:BEFORE
 KM:FB:OK
 KM:PIXEL:BEFORE
 KM:PIXEL:AFTER
-KM:CPU:FAULTTEST:BEFORE
-KM:CPU:FAULTTEST:PASS CR0-WP
-KM:CPU:FAULTTEST:PASS EFER-NXE
-KM:CPU:FAULTTEST:COMPLETE
+KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
+BdsDxe: starting Boot0000 "BootManagerMenuApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(EEC25BDC-67F2-4D95-B1D5-F81B2039D11D)
+[2J[001;001H[1m[37m[44m[016;063H┌[016;064H─[016;065H─[016;066H─[016;067H─[016;068H─[016;069H─[016;070H─[016;071H─[016;072H─[016;073H─[016;074H─[016;075H─[016;076H─[016;077H─[016;078H─[016;079H─[016;080H─[016;081H─[016;082H─[016;083H─[016;084H─[016;085H─[016;086H─[016;087H─[016;088H─[016;089H─[016;090H─[016;091H─[016;092H─[016;093H─[016;094H─[016;095H─[016;096H─[016;097H┐[017;063H│[017;064H                                 [017;097H│[018;063H├[018;064H─[018;065H─[018;066H─[018;067H─[018;068H─[018;069H─[018;070H─[018;071H─[018;072H─[018;073H─[018;074H─[018;075H─[018;076H─[018;077H─[018;078H─[018;079H─[018;080H─[018;081H─[018;082H─[018;083H─[018;084H─[018;085H─[018;086H─[018;087H─[018;088H─[018;089H─[018;090H─[018;091H─[018;092H─[018;093H─[018;094H─[018;095H─[018;096H─[018;097H┤[019;063H│[019;064H                                 [019;097H│[020;063H│[020;064H                                 [020;097H│[021;063H│[021;064H                                 [021;097H│[022;063H├[022;064H─[022;065H─[022;066H─[022;067H─[022;068H─[022;069H─[022;070H─[022;071H─[022;072H─[022;073H─[022;074H─[022;075H─[022;076H─[022;077H─[022;078H─[022;079H─[022;080H─[022;081H─[022;082H─[022;083H─[022;084H─[022;085H─[022;086H─[022;087H─[022;088H─[022;089H─[022;090H─[022;091H─[022;092H─[022;093H─[022;094H─[022;095H─[022;096H─[022;097H┤[023;063H│[023;064H                                 [023;097H│[024;063H│[024;064H                                 [024;097H│[025;063H│[025;064H                                 [025;097H│[026;063H└[026;064H─[026;065H─[026;066H─[026;067H─[026;068H─[026;069H─[026;070H─[026;071H─[026;072H─[026;073H─[026;074H─[026;075H─[026;076H─[026;077H─[026;078H─[026;079H─[026;080H─[026;081H─[026;082H─[026;083H─[026;084H─[026;085H─[026;086H─[026;087H─[026;088H─[026;089H─[026;090H─[026;091H─[026;092H─[026;093H─[026;094H─[026;095H─[026;096H─[026;097H┘[017;067HPlease select boot device:[019;064HEFI Firmware Setup[020;064HEFI Internal Shell[021;064HUEFI QEMU HARDDISK QM00001 [023;068H↑ and ↓ to move selection[024;067HENTER to select boot device[025;075HESC to exit[0m[37m[40m[1m[37m[40m[019;064HEFI Firmware Setup[0m[37m[40m[1m[37m[44m[019;064HEFI Firmware Setup[1m[37m[40m[020;064HEFI Internal Shell[0m[37m[40m[2J[001;001H[2J[001;001H[001;001HUEFI Interactive Shell v2.2
+EDK II
+UEFI v2.70 (EDK II, 0x00010000)
+[1m[33m[40mMapping table[0m[37m[40m
+[1m[33m[40m      FS0:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40mHD0a65535a1:;BLK1:
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)/HD(1,MBR,0xBE1AFDFA)
+[1m[33m[40m     BLK0:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40m
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+[1m[33m[40m     BLK2:[0m[37m[40m [1m[37m[40mAlias(s):[0m[37m[40m
+          PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+[011;001HPress [1m[37m[40mESC[0m[37m[40m in 5 seconds to skip [1m[33m[40mstartup.nsh[0m[37m[40m or any other key to continue.
+[012;001H[1m[33m[40mShell> [0m[37m[40m[012;008Hf[012;009H[012;009Hs[012;010H[012;010H0[012;011H[012;011H:[012;012H[012;012H
+[013;001H[1m[33m[40mFS0:\> [0m[37m[40m[013;008HE[013;009H[013;009HF[013;010H[013;010HI[013;011H[013;011H/[013;012H[013;012HW[013;013H[013;013Hi[013;014H[013;014Hn[013;015H[013;015HO[013;016H[013;015H [013;015H[013;015HO[013;016H[013;016HS[013;017H[013;017HA[013;018H[013;018Hl[013;019H[013;019Ht[013;020H[013;020H
+'[1m[33m[40mEFI/WinOSAlt[0m[37m[40m' is not recognized as an internal or external command, operable program, or script file.
+[015;001H[1m[33m[40mFS0:\> [0m[37m[40m[015;008Hc[015;009H[015;009Hd[015;010H[015;010H [015;011H[015;011HE[015;012H[015;012HF[015;013H[015;013HI[015;014H[015;014H
+[016;001H[1m[33m[40mFS0:\EFI\> [0m[37m[40m[016;012Hl[016;013H[016;013Hs[016;014H[016;014H
+[017;001HDirectory of: [1m[37m[40mFS0:\EFI\[0m[37m[40m
+12/21/2026  15:00 <DIR>         8,192  [1m[34m[40m.[0m[37m[40m
+12/21/2026  15:00 <DIR>             0  [1m[34m[40m..[0m[37m[40m
+12/13/2026  18:28 <DIR>         8,192  [1m[34m[40mBOOT[0m[37m[40m
+12/21/2026  15:00 <DIR>         8,192  [1m[34m[40mWinOSAlt[0m[37m[40m
+          0 File(s)           0 bytes
+          4 Dir(s)
+[024;001H[1m[33m[40mFS0:\EFI\> [0m[37m[40m[024;012Hc[024;013H[024;013Hd[024;014H[024;014H [024;015H[024;015HW[024;016H[024;016Hi[024;017H[024;017Hn[024;018H[024;018HO[024;019H[024;019HS[024;020H[024;020HA[024;021H[024;021Hl[024;022H[024;022Ht[024;023H[024;023H
+[025;001H[1m[33m[40mFS0:\EFI\WinOSAlt\> [0m[37m[40m[025;021HB[025;022H[025;022HO[025;023H[025;023HP[025;024H[025;024HT[025;025H[025;024H [025;024H[025;023H [025;023H[025;023HO[025;024H[025;024HT[025;025H[025;025HX[025;026H[025;026H6[025;027H[025;027H4[025;028H[025;028H
+KM:KERNELSTART:ENTER\nKM:KERNELSTART:SCALARS:BEFORE\nKM:KERNELSTART:SCALARS:OK\nKM:KERNELSTART:CR3:BEFORE\nKM:KERNELSTART:CR3:OK\nKM:KERNELSTART:HANDOFF:BEFORE\nKM:KERNELSTART:HANDOFF:OK\nKM:BOOTVMM:VERIFIED\nKM:KERNELSTART:STACKSWITCH:BEFORE\nKM:ENTRY
+KM:GRAPHICS:SDK:OK
+KM:GDT:BEFORE
+KM:GDT:OK
+KM:IDT:BEFORE
+KM:IDT:OK
+KM:CPU:PERMISSIONS:BEFORE
+KM:CPU:PERMISSIONS:PASS CR0.WP
+KM:CPU:PERMISSIONS:PASS EFER.NXE
+KM:CPU:PERMISSIONS:OK
+KM:PMM:BEFORE
+KM:CPU:PHYSADDR:OK
+KM:PMM:OK
+KM:VMM:BEFORE
+KM:VMM:OK
+KM:MEMPERM:BEFORE
+KM:MEMPERM:PASS kernel-code
+KM:MEMPERM:PASS kernel-read-only-data
+KM:MEMPERM:PASS kernel-writable-data
+KM:MEMPERM:PASS active-kernel-stack
+KM:MEMPERM:PASS boot-info
+KM:MEMPERM:PASS memory-map
+KM:MEMPERM:PASS architecture-state
+KM:MEMPERM:PASS bootstrap-arena
+KM:MEMPERM:PASS firmware-stack
+KM:MEMPERM:PASS dedicated-kernel-stack
+KM:MEMPERM:PASS framebuffer
+KM:MEMPERM:OK
+KM:VMM:OWNERSHIP:BEFORE
+KM:VMM:OWNERSHIP:BUILT
+KM:VMM:OWNERSHIP:VALIDATED
+KM:VMM:OWNERSHIP:SWITCH:BEFORE
+KM:VMM:OWNERSHIP:SWITCHED
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:BEFORE
+KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS
+KM:FB:BEFORE
+KM:FB:OK
+KM:PIXEL:BEFORE
+KM:PIXEL:AFTER
+KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED
