@@ -156,3 +156,29 @@ For the current Phase 1 startup path:
 This narrows the remaining uncertainty: a future-driver quota is a future kernel policy question, not a demonstrated Phase 1 boot requirement. It should not be silently charged to the current independent producer.
 
 **Still do not change the constant in this audit.** Before changing it, inspect the exact allocation and page-table-builder call ordering around WinOSAltBuildAndVerifyPageTables, confirm no producer mappings are appended after the final analyzer invocation, and run the focused Debug/Release plan and EFI-Alt QEMU gates after any eventual code change.
+
+## 11. Final producer call-order audit and driver scope
+
+The current `EFI-Alt/main.c` call order was traced from the continuation:
+
+1. Kernel PE mappings, producer PE mappings, and the usable transition stack are assembled and analyzed.
+2. Initial memory-map sizing and protocol-v3 handoff allocation occur.
+3. Handoff-resource and framebuffer mappings are appended; the mapping plan is analyzed again.
+4. The bootstrap arena is sized and allocated using that analyzed table budget plus the selected pool reserve.
+5. The complete bootstrap arena is appended as an identity mapping; the mapping plan is analyzed again.
+6. `WinOSAltBuildAndVerifyPageTables` allocates the external table store and builds/verifies the producer hierarchy from the final `Load->MappingRanges` and `Load->TableBudget`.
+7. The kernel source-file buffer is released, then final memory-map and owned-range validation runs.
+8. EBS orchestration obtains fresh snapshots and validates the existing hierarchy and handoff. It does not append mapping ranges or rebuild/grow the producer hierarchy.
+
+No mapping range is appended after the final analyzer invocation in step 5. The page-table builder re-runs the analyzer and requires the external store's page count to equal the resulting capacity. Thus the external store's exact hierarchy demand is already represented by E; the additional 64 pages are not needed to cover a later producer mapping append in the current flow.
+
+The AudioDriver `MapPage` occurrence is not part of this Phase 1 boot workload. The audio driver is not integrated or initialized by the current startup path, and no audio-driver mapping is appended to the EFI-Alt producer plan. Future driver integration must define its own kernel mapping-growth policy and must not be silently treated as a Phase 1 producer requirement.
+
+### 11.1 Refined allocation finding
+
+- **Bootstrap arena:** the arena is sized after handoff and framebuffer mappings are included, then the arena itself is appended and the plan is re-analyzed before page-table construction. The 64-page addition is therefore not needed to cover omitted boot-time mapping ranges. The only currently source-derived additional bootstrap demand is the 30-page Debug preflight/clone reserve; Release's declared early-growth reserve is zero.
+- **External table store:** the final producer hierarchy is built from the fully analyzed mapping plan. Its documented reserve is already `max(4, ceil(E/4))`. No post-analysis producer hierarchy growth path was found. The additional 64 pages are not justified by the current producer call order.
+- **Policy boundary:** this is a source-derived finding for the current Phase 1 startup configuration. It does not establish future runtime driver quotas or a general-purpose kernel VMM growth policy.
+
+**Decision remains unchanged in this audit:** do not modify the 64-page constant until the proposed allocation change is treated as a code change with focused Debug/Release validation and end-to-end EFI-Alt QEMU acceptance. The call-order question is now closed; the remaining question is whether the project wants to remove the unjustified policy allowance or retain it as deliberate unused headroom. No source or allocator policy was changed by this audit update.
+
