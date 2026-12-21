@@ -55,7 +55,7 @@ echo Default EFI in Build\VirtualDrive is untouched.
 echo AltEFI is installed at: EFI\WinOSAlt\BOOTX64.EFI
 echo The existing EFI\BOOT\BOOTX64.EFI is preserved.
 echo At the UEFI Shell, launch: fs0:\EFI\WinOSAlt\BOOTX64.EFI
-echo QEMU should boot it directly from the separate drive.
+echo If the UEFI Shell appears, launch the alternate EFI with the command above..
 echo Post-EBS diagnostic log: "%RUN_ROOT%\kernel-debug.log"
 echo After the VM halts, close QEMU and inspect that log for WINOS_ALT_EBS_SUCCESS.
 echo.
