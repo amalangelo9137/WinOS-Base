@@ -1,6 +1,6 @@
 # WinOS-Base Development Context
 
-Last updated: 2026-12-05
+Last updated: 2026-12-21
 
 This document records the current architecture, implementation boundaries, and development workflow. Repository code remains the source of truth for what is implemented.
 
@@ -976,3 +976,12 @@ These are known scope limitations, not Phase 0 blockers:
 - The solution Debug configuration is not a valid fresh-boot validation configuration. Use Release | x64 and verify the resulting boot/log.
 
 **Disposition:** Phase 0 — Repository audit and release baseline — complete. Proceed to Phase 1 — Bootloader-independent architecture — without claiming that future-phase capabilities above are already implemented.
+
+
+## Phase 2 architecture rule — no in-kernel device drivers — 2026-12-21
+
+- WinOS-Kernel must not contain device-specific driver implementations. All device drivers are separate WDLL modules managed through the kernel's Driver Manager and the WDLL runtime.
+- Kernel-resident code may provide hardware-independent infrastructure required by drivers, including memory mapping, interrupt infrastructure, bus/device enumeration, resource arbitration, and authorization. Such infrastructure must not implement a specific device driver.
+- Removed the dormant `Kernel/Drivers/Audio/AudioDriver.h` HDA driver header and its `Kernel/WinOS-Kernel.vcxproj` project entry. The header was not included by any translation unit and was not validated as a working driver.
+- `Kernel/CrucialInternals/PCI.h` was referenced only by the removed HDA header in the audited source search. Its remaining status and whether PCI enumeration belongs in a generic kernel hardware service are Phase 2 audit items; do not silently classify it as a device driver or remove it without reviewing consumers.
+- Historical Phase 0 notes describing the dormant HDA header are retained as historical audit records; this entry supersedes their statements about current repository state.
