@@ -12,7 +12,6 @@
     <ClCompile Include="Architecture\x86_64\IDT.cpp" />
     <ClCompile Include="CrucialInternals\MathFunctions.cpp" />
     <ClCompile Include="Graphics\Graphics.cpp" />
-    <ClCompile Include="HIDs\Drivers.cpp" />
     <ClCompile Include="Memory\PhysicalMemoryManager.cpp" />
     <ClCompile Include="Architecture\x86_64\VirtualMemoryManager.cpp" />
     <ClCompile Include="Boot\KernelEntryV2.cpp" />
@@ -28,7 +27,6 @@
     <ClInclude Include="CrucialInternals\MathFunctions.h" />
     <ClInclude Include="CrucialInternals\PCI.h" />
     <ClInclude Include="Graphics\Graphics.h" />
-    <ClInclude Include="HIDs\HIDs.h" />
     <ClInclude Include="Memory\PhysicalMemoryManager.h" />
     <ClInclude Include="Architecture\x86_64\VirtualMemoryManager.h" />
     <ClInclude Include="Architecture\x86_64\PhysicalAddressPolicy.h" />
