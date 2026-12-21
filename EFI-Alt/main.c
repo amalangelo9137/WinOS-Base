@@ -442,30 +442,6 @@ static EFI_STATUS WinOSAltAcquireInitialMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT*
         required_bytes = Load->InitialMapBuffer.Active.CapacityBytes;
         descriptor_size = Load->InitialMapBuffer.Active.DescriptorSize;
         status = Load->BootServices->GetMemoryMap(&required_bytes, (EFI_MEMORY_DESCRIPTOR*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, &map_key, &descriptor_size, &descriptor_version);
-#if defined(WINOS_ALT_TEST_FORCE_MEMORY_MAP_GROWTH)
-        /*
-         * Exercise the real pre-EBS replacement path once. The successful
-         * snapshot and its key are deliberately discarded; the next loop
-         * iteration must obtain a fresh map and key from firmware.
-         */
-        if (status == EFI_SUCCESS && !gMemoryMapGrowthTestInjected) {
-            if (Load->InitialMapBuffer.Active.CapacityBytes >
-                    (UINTN)~(UINTN)0 - descriptor_size)
-                return EFI_COMPROMISED_DATA;
-            required_bytes =
-                Load->InitialMapBuffer.Active.CapacityBytes + descriptor_size;
-            status = EFI_BUFFER_TOO_SMALL;
-            gMemoryMapGrowthTestInjected = TRUE;
-            WinOSAltWriteDebugCon(
-                "WINOS_ALT_TEST_MEMORY_MAP_GROWTH: INJECTED");
-        } else if (status == EFI_SUCCESS &&
-                   gMemoryMapGrowthTestInjected &&
-                   !gMemoryMapGrowthTestCompleted) {
-            gMemoryMapGrowthTestCompleted = TRUE;
-            WinOSAltWriteDebugCon(
-                "WINOS_ALT_TEST_MEMORY_MAP_GROWTH: FRESH_MAP_CONFIRMED");
-        }
-#endif
         if (status == EFI_BUFFER_TOO_SMALL) {
             status = WinOSAltCalculateMapBufferPlan(required_bytes, descriptor_size, 32, &plan);
             if (EFI_ERROR(status)) return status;
@@ -501,6 +477,30 @@ static EFI_STATUS WinOSAltRefreshMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
         descriptor_size = Load->InitialMapBuffer.Active.DescriptorSize;
         descriptor_version = 0;
         status = Load->BootServices->GetMemoryMap(&required_bytes, (EFI_MEMORY_DESCRIPTOR*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, &map_key, &descriptor_size, &descriptor_version);
+#if defined(WINOS_ALT_TEST_FORCE_MEMORY_MAP_GROWTH)
+        /*
+         * Exercise the real pre-EBS replacement path once. The successful
+         * snapshot and its key are deliberately discarded; the next loop
+         * iteration must obtain a fresh map and key from firmware.
+         */
+        if (status == EFI_SUCCESS && !gMemoryMapGrowthTestInjected) {
+            if (Load->InitialMapBuffer.Active.CapacityBytes >
+                    (UINTN)~(UINTN)0 - descriptor_size)
+                return EFI_COMPROMISED_DATA;
+            required_bytes =
+                Load->InitialMapBuffer.Active.CapacityBytes + descriptor_size;
+            status = EFI_BUFFER_TOO_SMALL;
+            gMemoryMapGrowthTestInjected = TRUE;
+            WinOSAltWriteDebugCon(
+                "WINOS_ALT_TEST_MEMORY_MAP_GROWTH: INJECTED");
+        } else if (status == EFI_SUCCESS &&
+                   gMemoryMapGrowthTestInjected &&
+                   !gMemoryMapGrowthTestCompleted) {
+            gMemoryMapGrowthTestCompleted = TRUE;
+            WinOSAltWriteDebugCon(
+                "WINOS_ALT_TEST_MEMORY_MAP_GROWTH: FRESH_MAP_CONFIRMED");
+        }
+#endif
         if (status == EFI_BUFFER_TOO_SMALL) {
             status = WinOSAltCalculateMapBufferPlan(required_bytes, descriptor_size, 32, &plan);
             if (EFI_ERROR(status)) return status;
