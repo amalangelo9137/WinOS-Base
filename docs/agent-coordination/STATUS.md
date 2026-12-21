@@ -12,12 +12,15 @@ Last updated: 2026-12-21
 
 ## Current Phase 1 checkpoint — 2026-12-21
 
-- 11F-3M-2 framebuffer MMIO coverage/mapping/v3 descriptor population: **CLOSED**. Owner Debug/Release host harnesses and integrated QEMU runtime passed; independent source review found no blocker.
-- 11F-3M-3 post-EBS kernel PE entry: **CLOSED** for owner Debug/Release builds and the checked-in QEMU/OVMF run. Debugcon proves EBS success and kernel transfer; serial proves CR3/handoff, kernel/VMM, PMM, ownership/permission, framebuffer/pixel, and CPU fault-test completion.
-- Original EFI SHA-256 investigation: **RESOLVED**. Commit `d3a78229525c599ef7ef8a03e799c42ce214e778` updates generated EFI outputs. Its build records show the MSVC toolset moving from 14.51.36231 to 14.52.37025; the current tracked binary hash matches the owner's local `1066B52A...` hash. `EFI/WinOS-EFI.vcxproj` has a post-build copy into the default virtual-drive path, so a full solution build can replace that artifact. The isolated `Build-AltEFI.cmd` retains a before/after hash guard.
-- EFI-Alt controlled map-growth injection: implemented in `WinOSAltRefreshMemoryMap`, guarded by `WinOSAltForceMemoryMapGrowth=true`. It deliberately discards one successful map snapshot/key, executes the existing buffer-growth branch, then requires a fresh successful `GetMemoryMap`. Both markers and the validation boundary are documented in `docs/architecture/PHASE1-MEMORY-MAP-GROWTH-VALIDATION.md`. Source/build commits: `ed5cb87f2ea9bf97fb166467892a46ea98c03a00`, `b65050af54c6e7fe0aa6bb7fe12fc259be995851`, `07a0e2214d8f95cc1f92c3172ddfcdf2198e9d95`, `58d0e4a2e71eb5bae24aa12d07163f249b7462f4`, `3167054e6d86e0f28914e6209e6136a1f6409592`, `6de4a6b04bcc29982bd0d2e4f4500f4b6282eab2`.
-- Overall independent-producer design acceptance remains **OPEN**: the owner-confirmed Release QEMU boot and six-pixel readback are recorded; EFI-Alt now has an opt-in one-shot pre-EBS map-buffer growth injection (`Build-AltEFI.cmd Debug GrowthTest` / `Release GrowthTest`), but its forced Debug/Release QEMU validation is pending. The live `EFI_INVALID_PARAMETER` EBS retry, runtime relocation trace, justified bootstrap-pool and external-store capacity worksheets, recorded QEMU/OVMF and same-kernel-hash evidence, resolution of the trampoline launch-method deviation, and final evidence-complete second-architect review remain open. Physical-machine validation is also outstanding.
-- Preserve protocol v3, v4 validation-only, and current PMM policy. No physical-machine test is authorized by this checkpoint.
+- Hydrogen Phase 1 architecture review: **APPROVED**, zero blockers. The independent source audit and final second-architect review are complete.
+- EFI-Alt independent producer: **QEMU/OVMF acceptance CLOSED**. Owner-reported Debug/Release builds and test runs cover kernel handoff, PMM/VMM ownership and permission audits, controlled memory-map growth, live OVMF stale-key rejection/retry, and framebuffer output. Retained Debug/Release PPM captures were independently pixel-inspected.
+- Capacity correction: **CLOSED**. The fixed 64-page addition was removed; the current worksheets define Release bootstrap capacity as `2 + E`, Debug as `32 + E`, and external store capacity as `E + max(4, ceil(E/4))`.
+- Original EFI implementation remains unchanged. Protocol v3 remains active; v4 is validation-only; PMM reclamation policy is unchanged.
+- OVMF upstream release provenance remains unknown; the exact tested firmware image bytes are pinned in the current tracker.
+- Physical-machine qualification is separate, has not been performed, and has not been authorized.
+- No further Phase 1 source changes, rebuilds, or QEMU runs are currently requested. Any later physical-machine work requires explicit authorization and a separate procedure.
+
+The remaining entries in this file are retained as chronological coordination history. Their “open”, “pending”, “next”, and owner-action statements describe their original dates and are not current instructions. For the current Phase 1 disposition, use `docs/agent-coordination/CURRENT-TASK.md`.
 
 ## Independent producer design approval and source audit — 2026-12-13
 
