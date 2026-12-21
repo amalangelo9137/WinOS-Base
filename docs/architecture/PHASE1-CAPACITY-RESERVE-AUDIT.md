@@ -1,6 +1,6 @@
 # Phase 1 — Capacity Reserve Audit
 
-**Status:** Source audit in progress. No capacity constant or allocator policy is changed by this document.
+**Status: SUPERSEDED HISTORICAL AUDIT — capacity correction CLOSED.** This document preserves the staged reasoning and provisional decisions made during the reserve investigation. Its earlier conclusions to retain the fixed 64-page addition and its intermediate “validation pending” statements are historical snapshots, not current policy or instructions. The final source-derived formulas, correction, and owner-reported Debug/Release validation are recorded in `docs/architecture/PHASE1-PAGE-TABLE-CAPACITY-WORKSHEETS.md` and `docs/agent-coordination/CURRENT-TASK.md`, closeout gate 6.
 
 ## 1. Scope
 
@@ -93,7 +93,7 @@ The external table store holds the producer's non-root page-table pages and has 
 
 The source inspected here does not show that the additional 64 external pages are consumed by kernel cloning or by post-activation `MapPage` growth. A defensible external-store reserve must instead be derived from producer-side hierarchy construction and any documented producer allocations beyond the analyzed mapping plan. No such 64-page workload derivation was found in the inspected paths.
 
-## 7. Capacity conclusion
+## 7. Historical capacity conclusion (superseded by §13 and the owner-facing worksheet)
 
 | Item | Source-backed conclusion |
 |---|---|
@@ -106,9 +106,9 @@ The source inspected here does not show that the additional 64 external pages ar
 | Maximum per new PML4 region | At most 3 intermediate table pages, if all three levels are absent |
 | Total future-growth requirement | Not derivable until the post-activation mapping workload/region limit is specified |
 
-**Decision:** retain the existing 64-page behavior for now; do not reduce or increase it based on guesswork. It remains an open acceptance item, not a proven reserve. A change requires (a) a bounded post-activation mapping workload for the bootstrap pool and (b) a separate producer-side justification for the external-store addition.
+**Historical decision at this audit stage:** retain the existing 64-page behavior pending a bounded workload analysis. This provisional decision was later superseded by the source call-order audit and owner-facing worksheet in §13; the fixed addition was removed and validated.
 
-## 8. Evidence still required
+## 8. Evidence required at the time (historical; later closed)
 
 1. Enumerate all non-test post-activation mapping call paths reachable in the intended Phase 1 kernel configuration.
 2. Identify which paths are actually initialized in the current entry flow versus merely declared or implemented.
@@ -191,7 +191,7 @@ EFI-Alt now emits explicit debugcon records immediately before kernel transfer:
 - `WINOS_ALT_KERNEL_RELOCATION` (`NOT_REQUIRED`, `APPLIED_POSITIVE`, or `APPLIED_NEGATIVE`)
 - `WINOS_ALT_KERNEL_RELOCATION_DELTA` (unsigned magnitude)
 
-This makes the live relocation result directly auditable rather than inferred by subtracting the logged entry point from the PE entry-point RVA. The instrumentation is source-committed, but it is **not runtime-validated yet**: the EFI-Alt Debug and Release builds and QEMU runs must confirm the records appear and the delta agrees with the loaded entry point. The prior inferred relocation observation remains historical evidence only until that run.
+This makes the live relocation result directly auditable rather than inferred by subtracting the logged entry point from the PE entry-point RVA. **Historical status at the time of this entry:** runtime confirmation was pending. The retained Debug QEMU trace later confirmed the nonpreferred load base and negative relocation delta, as recorded in §14 and CURRENT-TASK.md closeout gate 5.
 
 
 
@@ -207,7 +207,7 @@ The source-derived current-startup capacities are:
 
 The unexplained fixed 64-page increment was removed from both bootstrap and external-store sizing in commit `abd2532a73ea1ba33d1579dd5efe0b2d855d7367`. This keeps the Debug-only 30-page test allowance separate from the external store's 25%/minimum-four-page guard reserve. No future-driver quota is implied.
 
-**Validation remains pending.** Owner Debug/Release harnesses, EFI-Alt builds, and QEMU boots must pass with the corrected capacity before this acceptance gate is closed.
+**Historical status at the time of this entry:** validation was pending. The focused Debug/Release harnesses, EFI-Alt builds, and QEMU runs subsequently passed; closeout gate 6 is closed as recorded in the current tracker.
 
 ## 14. Relocation trace runtime confirmation
 
