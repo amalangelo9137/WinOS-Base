@@ -102,6 +102,8 @@ if /I "%TEST_MODE%"=="EbsRetryTest" (
     echo WINOS_ALT_TEST_EBS_STALE_KEY: FRESH_KEY_RETRY_SUCCEEDED
 )
 if "%TEST_MODE%"=="" (
-    echo NOTE: This is the owned transition-stack integration checkpoint; runtime validation is still required.
+    echo NOTE: Build success alone is not runtime validation.
+    echo This does not reopen the completed Phase 1 QEMU acceptance.
+    echo Validate any new or changed build in QEMU/OVMF before relying on it.
 )
 exit /b 0

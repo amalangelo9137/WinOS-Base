@@ -30,8 +30,12 @@ if not exist "%ALT_EFI%" (
     exit /b 2
 )
 
-if exist "%RUN_ROOT%" rmdir /s /q "%RUN_ROOT%"
-if exist "%RUN_DRIVE%" rmdir /s /q "%RUN_DRIVE%"
+rem Preserve prior run output and disposable drive instead of deleting them.
+call :backup_existing "%RUN_ROOT%"
+if errorlevel 1 exit /b 1
+call :backup_existing "%RUN_DRIVE%"
+if errorlevel 1 exit /b 1
+
 mkdir "%RUN_ROOT%"
 mkdir "%RUN_DRIVE%"
 if errorlevel 1 exit /b 1
@@ -56,8 +60,27 @@ echo AltEFI is installed at: EFI\WinOSAlt\BOOTX64.EFI
 echo The existing EFI\BOOT\BOOTX64.EFI is preserved.
 echo If the UEFI Shell appears, launch: fs0:\EFI\WinOSAlt\BOOTX64.EFI.
 echo Post-EBS diagnostic log: "%RUN_ROOT%\kernel-debug.log"
+echo Previous run folders are retained as .bak, .bak.1, etc.
 echo After the VM halts, close QEMU and inspect that log for WINOS_ALT_EBS_SUCCESS.
 echo.
 
 "%QEMU%" -machine q35 -m 1024 -bios "%RUN_ROOT%\OVMF_X64.fd" -drive "format=raw,file=fat:rw:%RUN_DRIVE%" -boot order=c,menu=on -debugcon "file:%RUN_ROOT%\kernel-debug.log" -global isa-debugcon.iobase=0xe9 -serial "file:%RUN_ROOT%\kernel-serial.log"
 exit /b %errorlevel%
+
+:backup_existing
+if not exist "%~1" exit /b 0
+set "BACKUP_PATH=%~1.bak"
+set "BACKUP_INDEX=1"
+:backup_find_free
+if not exist "%BACKUP_PATH%" goto :backup_move
+set "BACKUP_PATH=%~1.bak.%BACKUP_INDEX%"
+set /a BACKUP_INDEX+=1
+goto :backup_find_free
+:backup_move
+move "%~1" "%BACKUP_PATH%" >nul
+if errorlevel 1 (
+    echo ERROR: Could not preserve previous directory "%~1".
+    exit /b 1
+)
+echo Preserved previous directory as "%BACKUP_PATH%"
+exit /b 0

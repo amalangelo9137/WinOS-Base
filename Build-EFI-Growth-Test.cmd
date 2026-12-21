@@ -49,6 +49,11 @@ if not defined MSBUILD (
 )
 
 echo.
+echo WARNING: This builds the original WinOS-EFI project, not EFI-Alt.
+echo Its post-build step overwrites:
+echo Build\VirtualDrive\EFI\BOOT\BOOTX64.EFI
+echo Back up the current default EFI artifact first if you need to preserve it.
+echo.
 echo Building WinOS-EFI.vcxproj - Debug x64
 echo EFI memory-map growth test: ENABLED
 echo Kernel build: SKIPPED (existing Release image will be reused)

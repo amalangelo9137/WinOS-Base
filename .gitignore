@@ -1,7 +1,6 @@
-/.vs/*
-WinOS.zip
-
-# Generated build outputs
+# Generated build outputs and IDE state
+/Build/
+**/.vs/
 **/bin/
 **/obj/
 **/x64/
@@ -9,8 +8,3 @@ WinOS.zip
 
 # User-specific Visual Studio settings
 *.user
-
-# Local QEMU firmware and debug output
-/Build/OVMF_X64.fd
-/Build/StackTrampolineTest/
-/Build/VirtualDrive/kernel-debug.log

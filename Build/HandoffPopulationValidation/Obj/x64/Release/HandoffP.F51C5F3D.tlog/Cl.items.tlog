@@ -1,6 +1,0 @@
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Tests\HandoffPopulationValidation\HandoffPopulationValidation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\HandoffPopulationValidation.obj
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\HandoffPopulation.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\HandoffPopulation.obj
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\GopSnapshot.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\GopSnapshot.obj
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\HandoffResources.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\HandoffResources.obj
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\BootstrapRoot.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\BootstrapRoot.obj
-C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\EFI-Alt\MemoryMapSizing.c;C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\HandoffPopulationValidation\Obj\x64\Release\MemoryMapSizing.obj
