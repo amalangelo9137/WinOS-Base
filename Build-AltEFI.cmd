@@ -94,12 +94,14 @@ if /I "%TEST_MODE%"=="GrowthTest" (
     echo QEMU/OVMF must show both:
     echo WINOS_ALT_TEST_MEMORY_MAP_GROWTH: INJECTED
     echo WINOS_ALT_TEST_MEMORY_MAP_GROWTH: FRESH_MAP_CONFIRMED
-) else if /I "%TEST_MODE%"=="EbsRetryTest" (
+)
+if /I "%TEST_MODE%"=="EbsRetryTest" (
     echo EFI-Alt forced stale ExitBootServices key test: ENABLED
     echo QEMU/OVMF must show both:
     echo WINOS_ALT_TEST_EBS_STALE_KEY: REAL_FIRMWARE_REJECTED
     echo WINOS_ALT_TEST_EBS_STALE_KEY: FRESH_KEY_RETRY_SUCCEEDED
-) else (
+)
+if "%TEST_MODE%"=="" (
     echo NOTE: This is the owned transition-stack integration checkpoint; runtime validation is still required.
 )
 exit /b 0
