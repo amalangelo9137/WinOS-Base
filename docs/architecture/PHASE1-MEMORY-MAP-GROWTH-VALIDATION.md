@@ -30,7 +30,7 @@ From the repository root, build the Debug test image:
 Build-AltEFI.cmd Debug GrowthTest
 ```
 
-Place the packaged file at `EFI\\WinOSAlt\\BOOTX64.EFI` on the separate FAT test disk and launch it explicitly from the UEFI Shell (for example, `fs0:\\EFI\\WinOSAlt\\BOOTX64.EFI`, using the actual mapped test-disk handle). Do not boot it through the default `EFI\\BOOT` path or create a persistent Boot Manager entry. Confirm both growth markers appear in debugcon output, followed by the normal EBS-success and kernel-entry sequence, including `KM:PIXEL:AFTER` and `KM:CPU:FAULTTEST:COMPLETE` where those existing build gates are enabled.
+Place the packaged file at `EFI\\WinOSAlt\\BOOTX64.EFI` on the separate FAT test disk and launch it explicitly from the UEFI Shell (for example, `fs0:\\EFI\\WinOSAlt\\BOOTX64.EFI`, using the actual mapped test-disk handle). Do not boot it through the default `EFI\\BOOT` path or create a persistent Boot Manager entry. Confirm both growth markers appear in debugcon output, followed by the normal EBS-success and kernel-entry sequence, including `KM:PIXEL:AFTER`. `KM:CPU:FAULTTEST:COMPLETE` is not part of this GrowthTest's acceptance criteria; the supplied GrowthTest runs reported `KM:CPU:FAULTTEST:SKIPPED:NOT_ENABLED`.
 
 Repeat with:
 
