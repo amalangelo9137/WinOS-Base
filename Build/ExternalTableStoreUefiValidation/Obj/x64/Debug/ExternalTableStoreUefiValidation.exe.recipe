@@ -2,7 +2,7 @@
 <Project>
   <ProjectOutputs>
     <ProjectOutput>
-      <FullPath>C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\ExternalTableStoreUefiValidation\Out\x64\debug\ExternalTableStoreUefiValidation.exe</FullPath>
+      <FullPath>C:\Users\AJXS\Documents\VisualUefi\WinOS-Base\Build\ExternalTableStoreUefiValidation\Out\x64\Debug\ExternalTableStoreUefiValidation.exe</FullPath>
     </ProjectOutput>
   </ProjectOutputs>
   <ContentFiles />
