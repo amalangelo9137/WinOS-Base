@@ -1659,6 +1659,34 @@ static EFI_STATUS EFIAPI WinOSAltStackContinuation(VOID* Context)
                     "WINOS_ALT_KERNEL_ENTRY=0x",
                     load->LoadedImage.EntryPoint);
                 WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_LOAD_BASE=0x",
+                    (UINT64)load->LoadedImage.AllocationBase);
+                WinOSAltWriteDebugHex(
+                    "WINOS_ALT_KERNEL_PREFERRED_BASE=0x",
+                    load->LoadedImage.PreferredImageBase);
+                if ((UINT64)load->LoadedImage.AllocationBase ==
+                    load->LoadedImage.PreferredImageBase) {
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_KERNEL_RELOCATION=NOT_REQUIRED");
+                    WinOSAltWriteDebugHex(
+                        "WINOS_ALT_KERNEL_RELOCATION_DELTA=0x", 0);
+                } else if ((UINT64)load->LoadedImage.AllocationBase >
+                    load->LoadedImage.PreferredImageBase) {
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_KERNEL_RELOCATION=APPLIED_POSITIVE");
+                    WinOSAltWriteDebugHex(
+                        "WINOS_ALT_KERNEL_RELOCATION_DELTA=0x",
+                        (UINT64)load->LoadedImage.AllocationBase -
+                            load->LoadedImage.PreferredImageBase);
+                } else {
+                    WinOSAltWriteDebugCon(
+                        "WINOS_ALT_KERNEL_RELOCATION=APPLIED_NEGATIVE");
+                    WinOSAltWriteDebugHex(
+                        "WINOS_ALT_KERNEL_RELOCATION_DELTA=0x",
+                        load->LoadedImage.PreferredImageBase -
+                            (UINT64)load->LoadedImage.AllocationBase);
+                }
+                WinOSAltWriteDebugHex(
                     "WINOS_ALT_KERNEL_BOOT_INFO=0x",
                     (UINT64)gHandoffResources.BootInfo.PhysicalBase);
                 WinOSAltWriteDebugHex(
