@@ -3,25 +3,39 @@
 **Repository:** `amalangelo9137/WinOS-Base`
 **Branch:** `main`
 **Phase:** Hydrogen Phase 1 — Boot Architecture
-**Status:** Design APPROVED. EFI-Alt source primitives through 11E-7 are owner-validated. 11F-2's returning owned-stack trampoline passed owner validation and disassembly review. 11F-3A same-volume kernel discovery/read passed owner Debug/Release builds. 11F-3B owner-validated: Debug/Release builds and disposable QEMU confirmed the kernel PE was loaded and retained. 11F-3C owner-validated: Debug/Release and disposable QEMU confirmed the PE mapping plan. 11F-3D owner-validated: Debug/Release and disposable QEMU confirmed the combined PE + transition-stack mapping plan. 11F-3E owner-validated: producer, kernel, and transition-stack mapping plan passed disposable QEMU. 11F-3F owner-validated: Debug/Release sizing harnesses and EFI builds passed; disposable QEMU confirmed the preliminary memory-map sizing marker. 11F-3G owner-validated: bootstrap arena allocation and bitmap coverage passed Debug/Release harnesses, EFI builds, and disposable QEMU. 11F-3H owner-validated: external page-table store allocation, refreshed-map reservation checks, hierarchy construction, and independent verification passed Debug/Release builds and disposable QEMU. 11F-3I-1 final no-grow map and retained-allocation proof is owner-validated. 11F-3L-1 through 11F-3L-4 are closed; 11F-3L-4 mapping inventory passed owner Debug/Release, EFI-Alt Debug/Release, unchanged-default-EFI-hash, and disposable QEMU/OVMF EBS-marker validation. 11F-3L-5 protocol-v3 metadata population and 11F-3M-1 GOP discovery/snapshot are closed and owner-validated. 11F-3M-2 framebuffer MMIO coverage, PCD mapping, and v3 descriptor population are implemented; owner validation is pending. EFI-Alt still halts after successful ExitBootServices; no CR3 activation or kernel entry has occurred.
+**Status (2026-12-21):** The independent EFI-Alt producer has completed 11F-3M-2 framebuffer handoff integration and 11F-3M-3 one-way kernel entry. Owner Debug/Release host validation and EFI-Alt builds are reported passed; the checked-in QEMU/OVMF debug run passed EBS, kernel entry/CR3 handoff, PMM/VMM, ownership/permission audits, framebuffer, pixel markers, and CPU fault tests. Independent source audit: APPROVED. The SHA-256 change in the original EFI artifact is explained by the December 21 full-solution rebuild and is reconciled to the current tracked binary. **Hydrogen Phase 1 is not yet closed:** the remaining design-level acceptance evidence and physical-machine validation are tracked below.
 
-## Current authorization and immediate next step
+## Current authorization and next gate
 
-- Approved design: `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md`, commit `fea0ac39d21810f9bb41e9d6d9ddf4a2f09c88ae`.
-- Source/build audit: `docs/architecture/INDEPENDENT-PRODUCER-SOURCE-AUDIT.md`, commit `f645e29eb212e750383b316db45da58af0af13bd`.
-- Tracked repository EFI baseline SHA-256: `33dd7104b1d2da32f76c5e45eb169cb283eb24121eebebf4f3ee09564f15dc0a` (`Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`, 74,720 bytes).
-- Tracked repository kernel PE SHA-256: `af27d0065ea27d2c9c61d6e5e791eda180a9ade5750e6d0428c95e740862a5c1` (`Build/VirtualDrive/KERNEL`, 135,680 bytes).
-- These are GitHub-tracked baselines, not yet verified hashes of the owner's local working files.
-- The alternate project must not import `WinOS.props`, reuse the current EFI project's output/intermediate paths, or execute its post-build copy to the default boot path.
-- Isolated test harness: `Tests/UEFIStackTrampoline/StackTrampolineTest.c`, `StackTrampolineTest.asm`, and `UEFIStackTrampolineTest.vcxproj`; build with `Build-StackTrampoline-Test.cmd`. The harness switches to a 256 KiB owned stack, calls AllocatePages/GetMemoryMap through explicit ABI wrappers, records call-site RSP values, verifies shadow/stack-argument/local-frame bounds, and checks RBX/RBP/RDI/RSI/R12–R15 sentinels. The wrappers carry unwind metadata; the test-only stack-switch interval is explicitly non-unwindable and contains no exception path.
-- The build script captures the local default EFI SHA-256 before/after the isolated build and emits linked disassembly when `dumpbin` is available. After runtime testing, run `Verify-StackTrampoline-DefaultEFI.cmd` to compare against the pre-build baseline.
-- The PE loader and mapping-plan work are closed at their current source/test gates. Do not repeat the standalone stack-trampoline test.
-- **Closed: Bootstrap Arena Integration 11C-1.** The pure `WinOSAltPlanBootstrapArena` planner and `Tests/X64PageTablePlanValidation` passed owner-reported Debug and Release validation. The planner performs no UEFI allocation.
-- **Closed: 11C-2 — UEFI arena allocation wrapper.** Added `EFI-Alt/BootstrapArenaUefi.h/.c` and `Tests/BootstrapArenaUefiValidation/`. The wrapper validates the supplied plan, allocates exactly `TotalPages` contiguous `EfiLoaderData` pages with `AllocateMaxAddress`, bounds the complete extent by the validated physical-address limit and lower-canonical boundary, zeroes the complete allocation, and tracks its base/pages/layout. It has a pre-ExitBootServices release helper. Owner reported Debug and Release validation passed.
-- **Current task: 11C-3 — final EFI memory-map reservation proof.** Added `WinOSAltValidateBootstrapArenaMemoryMap` to the UEFI arena module. It validates descriptor-array sizing/stride and checked descriptor extents, then requires the complete arena to be contained by exactly one `EfiLoaderData` descriptor. Missing, partial, split, duplicate, overlapping, or wrong-type coverage is rejected. The expanded mocked harness now tests exact reservation, wrong type, partial/split/missing/duplicate coverage, and malformed descriptor-array sizing.
-- **Owner action:** build and run `Tests\\BootstrapArenaUefiValidation\\BootstrapArenaUefiValidation.vcxproj` in Debug and Release. On success, 11C-3 can close. This validator does not select the producer root, consume the pool, or publish v3 metadata.
-- Keep the current EFI producer untouched; keep protocol v3 active; keep v4 validation-only and PMM reclamation disabled.
+- Approved design: `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md`; implementation remains within its staged scope.
+- Current tracked original EFI artifact: `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`, SHA-256 `1066B52AB5917315749D888914CD83EF82D1DD4BB3353A3395073199BED6AF32`.
+- Previous tracked artifact at parent commit `bd60bdae0d3d07d00920bf2cac9d1849a8de1674`: SHA-256 `8B3F6CD38099EB1B224947091EFCE8D3CE00AA938882947D0C659232D380C83C`.
+- The old `33DD7104...` value in the 2026-12-13 status snapshot is obsolete. The owner's local `1066B52A...` hash exactly matches the current GitHub-tracked binary.
+- The December 21 artifact update is commit `d3a78229525c599ef7ef8a03e799c42ce214e778`. It updates generated EFI outputs and build artifacts; no source/project files were changed in that commit. Its build records show MSVC toolset `14.51.36231` changing to `14.52.37025`.
+- `EFI/WinOS-EFI.vcxproj` has a post-build copy from `$(OutDir)WinOS-EFI.efi` to the default virtual-drive `BOOTX64.EFI`. A full solution build can therefore replace the tracked boot artifact. `Build-AltEFI.cmd` separately hashes the default artifact before/after its isolated build and fails if that build changes it. Do not restore the older binary merely to recover the old hash.
+- Current tracked kernel PE SHA-256: `B4D58D97ABFB1C407D774770226203E354809F045D86FF3C3645977F78E08968`.
 
+### Completed implementation gates
+
+- 11F-3M-2: CLOSED — framebuffer MMIO coverage, PCD mapping, v3 descriptor population, owner Debug/Release host harnesses, integrated QEMU runtime, and independent source review.
+- 11F-3M-3: CLOSED — owner Debug/Release EFI-Alt builds and QEMU/OVMF runtime reached the existing kernel through the post-EBS entry contract. See the detailed evidence below.
+- Preserve protocol v3 as the only active handoff. Keep v4 validation-only; do not change the v3 ABI or PMM reclamation policy. The original EFI producer source remains unchanged.
+
+### Remaining Phase 1 acceptance gates
+
+The approved design requires more than one successful Debug kernel boot. The checked-in evidence does not yet close all of these items:
+
+1. Record a Release EFI-Alt QEMU/OVMF boot reaching the normal kernel, PMM/VMM, ownership, permission, and framebuffer markers. The currently checked-in serial log is a Debug run.
+2. Capture QEMU screendump or equivalent framebuffer readback proving all six expected pixels for both Debug and Release. `KM:PIXEL:AFTER` alone is not the visual proof required by the design.
+3. Demonstrate a live EFI-Alt pre-EBS `EFI_BUFFER_TOO_SMALL` map-buffer growth path, not only host-harness sizing/growth coverage.
+4. Demonstrate a live EFI-Alt `EFI_INVALID_PARAMETER` ExitBootServices retry with a fresh map/key and the same frozen buffer. The Debug/Release mocked orchestration harness is closed, but it is not a live firmware retry.
+5. Preserve explicit evidence of the forced PE fallback/relocation. The current QEMU entry address implies the kernel was loaded away from its preferred base; add a clear relocation/base/delta marker or retain an equivalent trace with the acceptance package.
+6. Complete the final second-architect review against the actual alternate source, Debug/Release runtime evidence, retry/relocation evidence, and visual readback.
+7. Physical-machine validation remains a separate Phase 1 closeout gate; do not run it until the QEMU acceptance set is complete and explicitly authorized.
+
+Do not repeat already-passed host harnesses or the successful Debug QEMU run unless a specific new finding requires it. The next work is evidence closure and any narrowly scoped test instrumentation needed to satisfy the approved acceptance criteria.
+
+Historical task records follow. Their old “next” and “pending” statements describe the state at the time and are not the current authorization.
 ## 11F-3G — bootstrap arena allocation and bitmap-coverage validation
 
 Implemented on `main`; owner Debug/Release and QEMU validation pending.
@@ -1551,7 +1565,7 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 ## 11F-3M-2 — framebuffer memory-map coverage, mapping-plan integration, and v3 descriptor population
 
-**Status: IMPLEMENTED — Debug/Release owner host validation passed; integrated QEMU runtime gates passed; original EFI hash confirmation pending.**
+**Status: CLOSED — owner Debug/Release host validation and integrated QEMU runtime passed; original EFI artifact hash reconciled on 2026-12-21.**
 
 - Added `EFI-Alt/FramebufferMap.h/.c`. The validator proves the complete page-rounded GOP framebuffer extent is covered by one or more `EfiMemoryMappedIO` descriptors in the exact EFI memory-map snapshot.
 - The validator rejects gaps, invalid/overflowing descriptors, non-MMIO overlaps, and page overlap with any supplied independently owned producer range.
@@ -1564,11 +1578,11 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 - The subsequent integrated EFI-Alt QEMU serial run reached kernel entry, PMM/VMM initialization, VMM ownership switch and active audit, framebuffer/pixel checks, and `KM:CPU:FAULTTEST:COMPLETE`.
 - The original EFI producer remains unchanged by design. The user has not yet supplied a post-run SHA-256 comparison against the recorded baseline.
 
-**Owner validation:** host harness validation and integrated QEMU runtime validation reported passed. Remaining evidence: compare the original EFI binary against its recorded SHA-256 baseline. Do not run on physical hardware.
+**Owner validation: CLOSED.** The owner reported Debug and Release passes for both framebuffer-map and handoff-population harnesses, plus integrated EFI-Alt QEMU runtime through kernel entry, PMM/VMM, ownership audit, framebuffer/pixel checks, and CPU fault tests. The independent source audit found no blocker. SHA reconciliation: the prior tracked binary at parent `bd60bdae...` hashes to `8B3F6CD3...`; current GitHub `main` and the owner's local artifact both hash to `1066B52A...`. The current hash change is accounted for by commit `d3a7822`, which updates generated outputs and records the MSVC toolset update. The original EFI source was not changed in that commit.
 
 **Independent source audit:** reviewed framebuffer memory-map validation, GCD/MMIO evidence, producer-range overlap rejection, framebuffer mapping flags, protocol-v3 descriptor population, recursive NX policy, and kernel-side handoff verification. No blocking defect identified. A harmless duplicate failure-stage assignment was observed; no source change warranted.
 
-**Next:** obtain the original EFI SHA-256 comparison, then proceed with the scheduled independent major-change review before closing the broader 11F-3M integration.
+**Closure:** 11F-3M-2 is closed. The remaining design-level acceptance gates are listed in the current authorization section above; no physical-machine test is authorized yet.
 
 
 
@@ -1576,7 +1590,7 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 
 ## 11F-3M-3 — one-way post-EBS kernel PE entry transfer
 
-**Status: IMPLEMENTED — owner build and QEMU validation pending.**
+**Status: CLOSED — owner Debug/Release builds and integrated QEMU/OVMF kernel-entry validation passed.**
 
 - Audited the live kernel PE entry: the configured PE entry is KernelMain, which forwards the four Microsoft x64 ABI arguments to KernelStartV2 without dereferencing boot-info.
 - Added a typed EFIAPI kernel-entry function pointer in EFI-Alt/main.c. No second assembly trampoline is needed; the compiler emits the normal Microsoft x64 call with the required home space and alignment.
@@ -1585,14 +1599,8 @@ The validation runner must pass in Debug and Release. Confirm the default EFI SH
 - Added WINOS_ALT_KERNEL_TRANSFER: BEGIN immediately before the call and WINOS_ALT_KERNEL_RETURNED_UNEXPECTEDLY if the specified non-returning kernel entry ever returns. No UEFI service, console, allocation, free, or separate CR3 write is introduced after EBS.
 - Updated docs/architecture/POST-EBS-EXECUTION-BOUNDARY-AUDIT.md with the implemented transfer and validation gate.
 
-**Owner action:** run:
+**Owner validation: CLOSED.** Owner-reported Debug and Release EFI-Alt builds passed. The checked-in `Build/AltEFI/QemuRun/kernel-debug.log` records `WINOS_ALT_EBS_SUCCESS: BOOT_SERVICES_EXITED`, the loaded kernel entry address, boot-info/root/stack values, recursive index 509, and `WINOS_ALT_KERNEL_TRANSFER: BEGIN`. The corresponding serial log reaches `KM:KERNELSTART:CR3:OK`, `KM:KERNELSTART:HANDOFF:OK`, `KM:BOOTVMM:VERIFIED`, `KM:ENTRY`, `KM:PMM:OK`, `KM:VMM:OWNERSHIP:ACTIVEAUDIT:PASS`, `KM:FB:OK`, `KM:PIXEL:AFTER`, and `KM:CPU:FAULTTEST:COMPLETE`. No unexpected kernel-return marker is present.
 
-```bat
-Build-AltEFI.cmd Debug
-Build-AltEFI.cmd Release
-Run-AltEFI-QEMU.cmd
-```
+The logged PE entry is `0x3E1F3F40`. The tracked kernel PE has preferred ImageBase `0x140000000` and entry RVA `0x1AF40`, implying an actual load base of `0x3E1D9000` and a nonzero relocation delta. The boot therefore exercised a non-preferred load address; the final acceptance package should still retain an explicit relocation/delta trace.
 
-On success, capture the log from WINOS_ALT_EBS_SUCCESS onward. Acceptance requires the existing kernel boot/VMM verification, PMM/VMM initialization, memory-permission audit, framebuffer/graphics initialization, and final six-pixel completion marker. KM:ENTRY alone is not sufficient. If it fails, paste the complete post-EBS log. Do not run on physical hardware.
-
-**Next:** owner build/QEMU validation, then independent major-change review. Original EFI producer and protocol-v3 ABI remain unchanged; protocol-v4 stays validation-only.
+The checked-in QEMU serial log is the Debug run (it includes Debug startup-fixture and CPU-fault-test markers). Release runtime and six-pixel visual readback remain separate overall design acceptance gates. No physical-machine test was performed.
