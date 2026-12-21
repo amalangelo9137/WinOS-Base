@@ -607,15 +607,35 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     WINOS_ALT_X64_VERIFY_STATUS verify_status;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
 
-    if (Load == NULL || Load->BootServices == NULL ||
+    WinOSAltWriteDebugCon("WINOS_ALT_TABLE_DIAG: BUILD_AND_VERIFY_ENTERED");
+    if (Load == NULL) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: INPUT_STATUS=0x",
+            EFI_INVALID_PARAMETER);
+        return EFI_INVALID_PARAMETER;
+    }
+    WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: MAPPING_RANGE_COUNT=0x",
+        Load->MappingRangeCount);
+    WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: BOOTSTRAP_ALLOCATION_PAGES=0x",
+        gBootstrapArena.AllocationPages);
+    if (Load->BootServices == NULL ||
         Load->MappingRangeCount == 0 ||
         Load->MappingRangeCount > WINOS_ALT_X64_MAX_MAPPING_RANGES ||
-        gBootstrapArena.AllocationPages == 0)
+        gBootstrapArena.AllocationPages == 0) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: INPUT_STATUS=0x",
+            EFI_INVALID_PARAMETER);
         return EFI_INVALID_PARAMETER;
+    }
 
+    WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: BOOTSTRAP_POOL_REQUIRED_PAGES=0x",
+        Load->TableBudget.BootstrapPoolMinimumPages);
+    WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: BOOTSTRAP_POOL_CAPACITY_PAGES=0x",
+        gBootstrapArena.Plan.PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE);
     if (Load->TableBudget.BootstrapPoolMinimumPages >
-        gBootstrapArena.Plan.PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE)
+        gBootstrapArena.Plan.PageTablePoolSize / WINOS_ALT_X64_PAGE_SIZE) {
+        WinOSAltWriteDebugCon(
+            "WINOS_ALT_TABLE_DIAG: BOOTSTRAP_POOL_CAPACITY_FAILED");
         return EFI_OUT_OF_RESOURCES;
+    }
 
     status = WinOSAltAllocateExternalTableStore(
         Load->BootServices,
@@ -661,6 +681,8 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
 
     status = WinOSAltSelectProducerRootPage(
         &gBootstrapArena, &gPageTableRoot);
+    WinOSAltWriteDebugHex(
+        "WINOS_ALT_TABLE_DIAG: ROOT_SELECT_EFI_STATUS=0x", status);
     if (EFI_ERROR(status))
         return status;
 
@@ -731,10 +753,17 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
      */
     gTransitionStackHighWaterBytes =
         WinOSAltMeasureTransitionStackHighWater(&gTransitionStack);
+    WinOSAltWriteDebugHex(
+        "WINOS_ALT_TABLE_DIAG: STACK_HIGH_WATER_BYTES=0x",
+        gTransitionStackHighWaterBytes);
     if (gTransitionStackHighWaterBytes >
-        WINOS_ALT_STACK_MAX_MEASURED_USE)
+        WINOS_ALT_STACK_MAX_MEASURED_USE) {
+        WinOSAltWriteDebugCon(
+            "WINOS_ALT_TABLE_DIAG: STACK_HIGH_WATER_LIMIT_FAILED");
         return EFI_OUT_OF_RESOURCES;
+    }
 
+    WinOSAltWriteDebugCon("WINOS_ALT_TABLE_DIAG: BUILD_AND_VERIFY_SUCCEEDED");
     return EFI_SUCCESS;
 }
 
