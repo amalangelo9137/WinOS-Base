@@ -2,6 +2,8 @@
 
 Status: first implementation milestone. The pure 4 KiB mapping-plan capacity analyzer and its isolated synthetic test project are committed. This is **not** the page-table writer, allocation tracker, or integrated producer.
 
+**Current implementation checkpoint (2026-12-21):** The analyzer, table writer, independent verifier, UEFI external-store allocation, and integrated mapping inventory are now present under `EFI-Alt/`. The producer currently adds a fixed 64-page extra reserve to both the bootstrap pool and external store. This is an implementation over-allocation, not a completed kernel VMM capacity derivation. The bootstrap pool's final reserve worksheet and the external mapping/capacity worksheet remain required by approved design §7.3. Keep this document's original milestone history below; do not read its earlier “not yet implemented” wording as current source status.
+
 ## Scope and independence
 
 Implemented:
