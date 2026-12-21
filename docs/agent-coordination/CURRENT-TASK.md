@@ -48,6 +48,12 @@ The numbered items below are the Phase 1 closeout checklist, not the historical 
 
 The QEMU/OVMF acceptance evidence and architecture review are complete. Do not repeat already-passed host harnesses, rebuilds, or QEMU runs unless a specific new finding requires them. Any later physical-machine validation requires explicit authorization and a separately defined procedure.
 
+## Repository hygiene and toolchain consistency audit (2026-12-21)
+
+- Generated IDE/build state outside `Build/` was removed from tracking, and `Build/` is ignored for future generated output. Retained boot artifacts, OVMF images, QEMU logs, framebuffer captures, and focused test executables remain tracked as evidence or reusable test outputs.
+- The repository's EFI-Alt and Kernel projects explicitly select MSVC platform toolset `v145`. The original `EFI/WinOS-EFI.vcxproj` inherits `$(DefaultPlatformToolset)` through `WinOS.default.props`; it is therefore not independently hard-pinned in that project. This is consistent with the owner-reported Visual Studio 2026/MSVC `14.52.37025` environment, but the inherited setting should not be described as an explicit project-level pin.
+- No mismatch was found between the recorded QEMU `10.2.0.0`, MSBuild `18.13.2-1.26607.2+b9476667e`, MSVC `14.52.37025`, EFI-Alt/Kernel `v145` settings, and the artifact/OVMF identities already recorded above. No project toolchain settings were changed.
+
 ## Historical implementation record
 
 The task entries below are retained as a chronological engineering record. Their task identifiers (for example, `11F-3G`) are implementation-slice identifiers, not the numbered closeout gates above. Old “next”, “pending”, and owner-action statements describe the state at the time of each entry; they are not current instructions or authorization.
