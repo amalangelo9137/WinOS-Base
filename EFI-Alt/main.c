@@ -484,7 +484,9 @@ static EFI_STATUS WinOSAltRefreshMemoryMap(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
          * iteration must obtain a fresh map and key from firmware.
          */
         if (status == EFI_SUCCESS && !gMemoryMapGrowthTestInjected) {
-            if (Load->InitialMapBuffer.Active.CapacityBytes >
+            if (descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
+                (descriptor_size % sizeof(UINT64)) != 0 ||
+                Load->InitialMapBuffer.Active.CapacityBytes >
                     (UINTN)~(UINTN)0 - descriptor_size)
                 return EFI_COMPROMISED_DATA;
             required_bytes =
