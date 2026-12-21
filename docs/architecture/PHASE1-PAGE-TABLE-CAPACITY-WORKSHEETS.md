@@ -55,6 +55,20 @@ The 30-page Debug increment is a source-derived test reserve, not a future-growt
 - The arena planner must reject arithmetic overflow or a pool extent that cannot be represented/allocated.
 - Unused pool pages remain reserved; they are not external producer capacity.
 
+### A5. Arena self-mapping convergence
+
+The initial mapping analysis runs before the bootstrap arena has a physical allocation, so it cannot yet include the arena's identity mapping. The final pool budget must include that mapping because the arena maps its own bitmap and page-table-pool storage.
+
+EFI-Alt therefore uses a bounded sizing-convergence loop:
+
+1. Plan and allocate an arena using the current mapping budget.
+2. Refresh and validate the memory map and arena ownership.
+3. Temporarily append the candidate arena's complete identity range to the mapping inventory and re-run the pure x64 mapping analyzer.
+4. Compare the candidate pool capacity against the resulting final bootstrap minimum.
+5. If insufficient, release the candidate and re-plan using the newly derived budget. If sufficient, retain the allocation and let the normal final inventory append/re-analysis proceed.
+
+The temporary range is removed from the live inventory before returning; the caller appends it exactly once through the normal path. Each retry recalculates the budget from the candidate's actual physical base and complete allocation length. The loop is bounded and fails closed if it cannot converge. The Debug-only 30-page test reserve remains additive to the final derived minimum; Release keeps its existing zero-page extra reserve.
+
 ## Worksheet B — External producer page-table store
 
 ### B1. Exact live hierarchy count
