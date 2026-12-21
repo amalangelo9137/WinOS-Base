@@ -603,6 +603,8 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
 static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
 {
     EFI_STATUS status;
+    WINOS_ALT_X64_BUILD_STATUS build_status;
+    WINOS_ALT_X64_VERIFY_STATUS verify_status;
     WINOS_ALT_X64_PAGE_TABLE_VERIFY_REQUEST verify_request;
 
     if (Load == NULL || Load->BootServices == NULL ||
@@ -623,27 +625,39 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
         gExternalTableInventory,
         WINOS_ALT_EXTERNAL_INVENTORY_CAPACITY,
         &gExternalTableAllocation);
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: EXTERNAL_ALLOC_EFI_STATUS=0x", status);
         return status;
+    }
+    WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: EXTERNAL_ALLOC_PAGES=0x",
+        gExternalTableAllocation.AllocationPages);
 
     status = WinOSAltRefreshMemoryMap(Load);
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: REFRESH_MAP_EFI_STATUS=0x", status);
         return status;
+    }
     if (!WinOSAltBootstrapArenaCoversMemoryMap(
-            &gBootstrapArena.Plan, &Load->MemoryMapSizing))
+            &gBootstrapArena.Plan, &Load->MemoryMapSizing)) {
+        WinOSAltWriteDebugCon("WINOS_ALT_TABLE_DIAG: BOOTSTRAP_ARENA_MAP_COVERAGE_FAILED");
         return EFI_COMPROMISED_DATA;
+    }
     status = WinOSAltValidateBootstrapArenaMemoryMap(
         (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
         Load->InitialMapSize, Load->InitialDescriptorSize,
         &gBootstrapArena);
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: BOOTSTRAP_MAP_VALIDATE_EFI_STATUS=0x", status);
         return status;
+    }
     status = WinOSAltValidateExternalTableStoreMemoryMap(
         (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
         Load->InitialMapSize, Load->InitialDescriptorSize,
         &gBootstrapArena, &gExternalTableAllocation);
-    if (EFI_ERROR(status))
+    if (EFI_ERROR(status)) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: EXTERNAL_MAP_VALIDATE_EFI_STATUS=0x", status);
         return status;
+    }
 
     status = WinOSAltSelectProducerRootPage(
         &gBootstrapArena, &gPageTableRoot);
@@ -664,10 +678,17 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     gPageTableBuildRequest.ExternalStore = &gPageTableExternalStore;
 
     gFailureStage = L"producer page-table hierarchy construction";
-    if (WinOSAltBuildPageTableHierarchy(
-            &gPageTableBuildRequest, &gPageTableBuildResult) !=
-        WINOS_ALT_X64_BUILD_OK)
+    build_status = WinOSAltBuildPageTableHierarchy(
+        &gPageTableBuildRequest, &gPageTableBuildResult);
+    if (build_status != WINOS_ALT_X64_BUILD_OK) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: BUILDER_STATUS=0x",
+            (UINT64)build_status);
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: REQUIRED_PAGES=0x",
+            Load->TableBudget.ExternalPagesRequired);
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: CAPACITY_PAGES=0x",
+            gPageTableExternalStore.PageCount);
         return EFI_COMPROMISED_DATA;
+    }
 
     gPageTableForbiddenRanges[0].VirtualBase =
         (UINT64)gTransitionStack.LowerGuardPhysicalBase;
@@ -692,9 +713,16 @@ static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT
     verify_request.OwnershipBitmapSize = sizeof(gPageTableOwnershipBitmap);
 
     gFailureStage = L"independent producer page-table verification";
-    if (WinOSAltVerifyPageTableHierarchy(&verify_request) !=
-        WINOS_ALT_X64_VERIFY_OK)
+    verify_status = WinOSAltVerifyPageTableHierarchy(&verify_request);
+    if (verify_status != WINOS_ALT_X64_VERIFY_OK) {
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: VERIFIER_STATUS=0x",
+            (UINT64)verify_status);
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: REQUIRED_PAGES=0x",
+            Load->TableBudget.ExternalPagesRequired);
+        WinOSAltWriteDebugHex("WINOS_ALT_TABLE_DIAG: CAPACITY_PAGES=0x",
+            gPageTableExternalStore.PageCount);
         return EFI_COMPROMISED_DATA;
+    }
 
     /*
      * This callback runs inside the live EBS orchestration frame, immediately
