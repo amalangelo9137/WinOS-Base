@@ -571,33 +571,116 @@ static EFI_STATUS WinOSAltAllocateAndVerifyBootstrapArena(WINOS_ALT_KERNEL_LOAD_
     additional_reserve_pages = WINOS_ALT_X64_BOOTSTRAP_RELEASE_EARLY_GROWTH_RESERVE_PAGES;
 #endif
     if (Load == NULL) return EFI_INVALID_PARAMETER;
-    for (attempt = 0; attempt < 3; ++attempt) {
+
+    /*
+     * The arena must map itself. Its physical placement and full allocation
+     * length are known only after AllocateBootstrapArena succeeds, so analyze
+     * that candidate mapping and retry with the newly derived pool budget
+     * when the first plan was too small.
+     */
+    for (attempt = 0; attempt < 8; ++attempt) {
         WINOS_ALT_BOOTSTRAP_ARENA_PLAN plan;
-        status = WinOSAltCalculateBootstrapArenaPlan(&Load->MemoryMapSizing, &Load->TableBudget, additional_reserve_pages, &plan);
+        UINTN original_mapping_count;
+        WINOS_ALT_X64_PLAN_STATUS mapping_status;
+
+        status = WinOSAltCalculateBootstrapArenaPlan(
+            &Load->MemoryMapSizing, &Load->TableBudget,
+            additional_reserve_pages, &plan);
         if (EFI_ERROR(status)) return status;
-        status = WinOSAltAllocateBootstrapArena(Load->BootServices, gCpuState.PhysicalAddressLimitExclusive, &plan, &gBootstrapArena);
+
+        status = WinOSAltAllocateBootstrapArena(
+            Load->BootServices, gCpuState.PhysicalAddressLimitExclusive,
+            &plan, &gBootstrapArena);
         if (EFI_ERROR(status)) {
             if (gBootstrapArena.AllocationPages != 0) {
-                EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+                EFI_STATUS cleanup_status =
+                    WinOSAltReleaseBootstrapArena(
+                        Load->BootServices, &gBootstrapArena);
                 if (EFI_ERROR(cleanup_status)) return cleanup_status;
             }
             return status;
         }
+
         status = WinOSAltRefreshMemoryMap(Load);
         if (EFI_ERROR(status)) {
-            EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
+            EFI_STATUS cleanup_status =
+                WinOSAltReleaseBootstrapArena(
+                    Load->BootServices, &gBootstrapArena);
+            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
         }
-        if (WinOSAltBootstrapArenaCoversMemoryMap(&gBootstrapArena.Plan, &Load->MemoryMapSizing)) {
-            status = WinOSAltValidateBootstrapArenaMemoryMap((const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase, Load->InitialMapSize, Load->InitialDescriptorSize, &gBootstrapArena);
-            if (!EFI_ERROR(status)) return EFI_SUCCESS;
-            {
-                EFI_STATUS cleanup_status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
-                return EFI_ERROR(cleanup_status) ? cleanup_status : status;
-            }
+
+        if (!WinOSAltBootstrapArenaCoversMemoryMap(
+                &gBootstrapArena.Plan, &Load->MemoryMapSizing)) {
+            status = WinOSAltReleaseBootstrapArena(
+                Load->BootServices, &gBootstrapArena);
+            if (EFI_ERROR(status)) return status;
+            continue;
         }
-        status = WinOSAltReleaseBootstrapArena(Load->BootServices, &gBootstrapArena);
+
+        status = WinOSAltValidateBootstrapArenaMemoryMap(
+            (const VOID*)(UINTN)Load->InitialMapBuffer.Active.PhysicalBase,
+            Load->InitialMapSize, Load->InitialDescriptorSize,
+            &gBootstrapArena);
+        if (EFI_ERROR(status)) {
+            EFI_STATUS cleanup_status =
+                WinOSAltReleaseBootstrapArena(
+                    Load->BootServices, &gBootstrapArena);
+            return EFI_ERROR(cleanup_status) ? cleanup_status : status;
+        }
+
+        original_mapping_count = Load->MappingRangeCount;
+        if (original_mapping_count >= WINOS_ALT_X64_MAX_MAPPING_RANGES) {
+            status = WinOSAltReleaseBootstrapArena(
+                Load->BootServices, &gBootstrapArena);
+            return EFI_ERROR(status) ? status : EFI_OUT_OF_RESOURCES;
+        }
+
+        Load->MappingRanges[original_mapping_count].VirtualBase =
+            (UINT64)gBootstrapArena.PhysicalBase;
+        Load->MappingRanges[original_mapping_count].PhysicalBase =
+            (UINT64)gBootstrapArena.PhysicalBase;
+        Load->MappingRanges[original_mapping_count].Length =
+            gBootstrapArena.Plan.TotalSize;
+        Load->MappingRanges[original_mapping_count].LeafFlags =
+            WINOS_ALT_X64_PTE_PRESENT |
+            WINOS_ALT_X64_PTE_WRITABLE |
+            WINOS_ALT_X64_PTE_NX;
+        Load->MappingRangeCount = original_mapping_count + 1;
+
+        mapping_status = WinOSAltX64AnalyzeMappingPlan(
+            Load->MappingRanges, Load->MappingRangeCount,
+            gCpuState.PhysicalAddressLimitExclusive,
+            WINOS_ALT_X64_RECURSIVE_INDEX, &Load->TableBudget);
+
+        Load->MappingRangeCount = original_mapping_count;
+
+        if (mapping_status != WINOS_ALT_X64_PLAN_OK) {
+            status = WinOSAltReleaseBootstrapArena(
+                Load->BootServices, &gBootstrapArena);
+            return EFI_ERROR(status) ? status : EFI_COMPROMISED_DATA;
+        }
+
+        WinOSAltWriteDebugHex(
+            "WINOS_ALT_ARENA_DIAG: FINAL_POOL_REQUIRED_PAGES=0x",
+            Load->TableBudget.BootstrapPoolMinimumPages);
+        WinOSAltWriteDebugHex(
+            "WINOS_ALT_ARENA_DIAG: CANDIDATE_POOL_CAPACITY_PAGES=0x",
+            gBootstrapArena.Plan.PageTablePoolSize /
+                WINOS_ALT_X64_PAGE_SIZE);
+
+        if (WinOSAltBootstrapArenaPoolCoversBudget(
+                &gBootstrapArena.Plan, &Load->TableBudget))
+            return EFI_SUCCESS;
+
+        WinOSAltWriteDebugCon(
+            "WINOS_ALT_ARENA_DIAG: SELF_MAP_CAPACITY_RETRY");
+        status = WinOSAltReleaseBootstrapArena(
+            Load->BootServices, &gBootstrapArena);
         if (EFI_ERROR(status)) return status;
     }
+
+    WinOSAltWriteDebugCon(
+        "WINOS_ALT_ARENA_DIAG: SELF_MAP_SIZING_DID_NOT_CONVERGE");
     return EFI_ABORTED;
 }
 static EFI_STATUS WinOSAltBuildAndVerifyPageTables(WINOS_ALT_KERNEL_LOAD_CONTEXT* Load)
