@@ -7,7 +7,7 @@
 | Evidence | Location | What it establishes |
 |---|---|---|
 | Approved independent-producer design | `docs/architecture/INDEPENDENT-BOOT-PRODUCER-DESIGN.md` | Intended producer independence boundary, v3 handoff contract, transition requirements, and acceptance scope. |
-| Final second-architect review | `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md` | Final APPROVE verdict, zero blockers, and non-blocking maintenance/evidence observations. |
+| Earlier second-architect review report | `docs/architecture/PHASE1-SECOND-ARCHITECT-REVIEW.md` | Historical review report; its earlier APPROVE WITH CONDITIONS verdict is not the final Phase 1 verdict. The final 2026-12-21 APPROVE / zero-blocker disposition and non-blocking observations are summarized in `docs/agent-coordination/CURRENT-TASK.md`. |
 | Review follow-up and source cross-check | `docs/architecture/PHASE1-REVIEW-FOLLOWUP.md` | Historical review reconciliation and source-level clarifications. |
 | Independent source audit | `docs/architecture/INDEPENDENT-PRODUCER-SOURCE-AUDIT.md` | Evidence for implementation independence and preserved boundaries. |
 | Current closeout tracker | `docs/agent-coordination/CURRENT-TASK.md` | Authoritative gate status, artifact hashes, owner-reported results, limitations, and authorization boundary. |
