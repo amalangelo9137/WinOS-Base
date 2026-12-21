@@ -182,3 +182,14 @@ The AudioDriver `MapPage` occurrence is not part of this Phase 1 boot workload. 
 
 **Decision remains unchanged in this audit:** do not modify the 64-page constant until the proposed allocation change is treated as a code change with focused Debug/Release validation and end-to-end EFI-Alt QEMU acceptance. The call-order question is now closed; the remaining question is whether the project wants to remove the unjustified policy allowance or retain it as deliberate unused headroom. No source or allocator policy was changed by this audit update.
 
+## 12. Runtime relocation observability added
+
+EFI-Alt now emits explicit debugcon records immediately before kernel transfer:
+
+- `WINOS_ALT_KERNEL_LOAD_BASE`
+- `WINOS_ALT_KERNEL_PREFERRED_BASE`
+- `WINOS_ALT_KERNEL_RELOCATION` (`NOT_REQUIRED`, `APPLIED_POSITIVE`, or `APPLIED_NEGATIVE`)
+- `WINOS_ALT_KERNEL_RELOCATION_DELTA` (unsigned magnitude)
+
+This makes the live relocation result directly auditable rather than inferred by subtracting the logged entry point from the PE entry-point RVA. The instrumentation is source-committed, but it is **not runtime-validated yet**: the EFI-Alt Debug and Release builds and QEMU runs must confirm the records appear and the delta agrees with the loaded entry point. The prior inferred relocation observation remains historical evidence only until that run.
+
