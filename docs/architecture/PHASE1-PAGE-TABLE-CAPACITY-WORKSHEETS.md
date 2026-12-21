@@ -1,6 +1,6 @@
 # Phase 1 — Page-table capacity worksheets
 
-**Status:** Source-derived capacity policy documented; owner Debug/Release validation of the reserve correction is pending.
+**Status:** CLOSED — the reserve correction and self-mapping convergence implementation were owner-validated in Debug and Release, including focused harnesses and EFI-Alt QEMU runs. See `docs/agent-coordination/CURRENT-TASK.md`, closeout gate 6, for the retained validation summary.
 
 **Scope:** Current Phase 1 x86-64 startup path only. This worksheet does not define a future driver quota or a general-purpose VMM growth policy. Protocol v3, PMM reclamation policy, and the original EFI producer remain unchanged.
 
@@ -114,7 +114,7 @@ The unexplained WINOS_ALT_HANDOFF_MAPPING_RESERVE_PAGES = 64 addition is removed
 - Bootstrap pool now uses the source-derived Debug increment (30) or Release increment (0), in addition to 2 + E.
 - External store now uses exactly the analyzer's E + max(4, ceil(E/4)) capacity, subject to the existing 512-entry limit.
 
-This is a capacity-policy correction, not a protocol or mapping change. It requires focused Debug/Release test and QEMU validation before the gate can be closed.
+This is a capacity-policy correction, not a protocol or mapping change. The focused Debug/Release test and QEMU validation passed; the corresponding closeout gate is closed.
 
 ## Source basis
 
