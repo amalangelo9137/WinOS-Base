@@ -1,6 +1,6 @@
 # Agent Coordination Status
 
-Last updated: 2026-12-13
+Last updated: 2026-12-21
 
 ## Repository baseline
 
@@ -10,14 +10,23 @@ Last updated: 2026-12-13
 - Kernel v4 consumer, v4 handoff emission, and resource reclamation are not implemented.
 - Human owner has no Git CLI; GitHub `main` is the shared source of truth.
 
+## Current Phase 1 checkpoint — 2026-12-21
+
+- 11F-3M-2 framebuffer MMIO coverage/mapping/v3 descriptor population: **CLOSED**. Owner Debug/Release host harnesses and integrated QEMU runtime passed; independent source review found no blocker.
+- 11F-3M-3 post-EBS kernel PE entry: **CLOSED** for owner Debug/Release builds and the checked-in QEMU/OVMF run. Debugcon proves EBS success and kernel transfer; serial proves CR3/handoff, kernel/VMM, PMM, ownership/permission, framebuffer/pixel, and CPU fault-test completion.
+- Original EFI SHA-256 investigation: **RESOLVED**. Commit `d3a78229525c599ef7ef8a03e799c42ce214e778` updates generated EFI outputs. Its build records show the MSVC toolset moving from 14.51.36231 to 14.52.37025; the current tracked binary hash matches the owner's local `1066B52A...` hash. `EFI/WinOS-EFI.vcxproj` has a post-build copy into the default virtual-drive path, so a full solution build can replace that artifact. The isolated `Build-AltEFI.cmd` retains a before/after hash guard.
+- Overall independent-producer design acceptance remains **OPEN**: Release QEMU boot evidence, Debug/Release six-pixel visual readback, live forced map-buffer growth, live `EFI_INVALID_PARAMETER` EBS retry, explicit relocation trace, and final evidence-complete second-architect review remain to be closed. Physical-machine validation is also outstanding.
+- Preserve protocol v3, v4 validation-only, and current PMM policy. No physical-machine test is authorized by this checkpoint.
+
 ## Independent producer design approval and source audit — 2026-12-13
 
 - Claude's focused second-architect re-review returned **APPROVE** for design commit `fea0ac39d21810f9bb41e9d6d9ddf4a2f09c88ae`. Gemini's four blockers (page-granular handoff isolation, separate page-table budgets, ExitBootServices latch/retry rules, and CPU-state fail-closed checks) are closed.
 - The source/build audit is recorded in `docs/architecture/INDEPENDENT-PRODUCER-SOURCE-AUDIT.md` (commit `f645e29eb212e750383b316db45da58af0af13bd`).
 - Tracked GitHub artifact baselines:
-  - EFI `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`: 74,720 bytes; SHA-256 `33dd7104b1d2da32f76c5e45eb169cb283eb24121eebebf4f3ee09564f15dc0a`.
-  - Kernel `Build/VirtualDrive/KERNEL`: 135,680 bytes; SHA-256 `af27d0065ea27d2c9c61d6e5e791eda180a9ade5750e6d0428c95e740862a5c1`.
-  - These are tracked-repository baselines; local file hashes still need owner verification before the first local alternate build.
+  - EFI `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`: current tracked SHA-256 `1066b52ab5917315749d888914cd83ef82d1dd4bb3353a3395073199bed6af32`.
+  - Previous tracked version at parent `bd60bdae0d3d07d00920bf2cac9d1849a8de1674`: SHA-256 `8b3f6cd38099eb1b224947091efce8d3ce00aa938882947d0c659232d380c83c`.
+  - Kernel `Build/VirtualDrive/KERNEL`: current tracked SHA-256 `b4d58d97abfb1c407d774770226203e354809f045d86ff3c3645977f78e08968`.
+  - The owner's local EFI hash `1066B52A...` matches the current tracked artifact. The former `33DD7104...` baseline was stale.
 - Build-isolation finding: the current EFI project imports `WinOS.props`, which sets shared output/intermediate paths, adds the `vshacks.h` forced include and inherited EFI libraries, and the project post-build copies over `Build/VirtualDrive/EFI/BOOT/BOOTX64.EFI`. The alternate test/project must not import `WinOS.props` or reuse that post-build flow.
 - Kernel source audit reconfirmed the PE entry `KernelMain`, the four-register private envelope, 4 KiB page size, CPUID physical-address policy, CR0/CR4/EFER checks, page-rounded seven-range disjointness, and framebuffer cache-disable requirement.
 - No `EFI-Alt/` implementation has begun. Existing EFI producer, kernel source, v3 ABI, PMM policy, and v4 validation-only gate remain unchanged.
