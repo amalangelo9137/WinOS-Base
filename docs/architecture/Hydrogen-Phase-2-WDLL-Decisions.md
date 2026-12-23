@@ -335,3 +335,23 @@ Garbage collection is a runtime operation performed during framework execution, 
 
 This preserves framework memory isolation and prevents one framework's collector from reclaiming or manipulating another framework's managed objects.
 
+### DEC-78 — Managed garbage-collection strategy
+
+**Accepted: A.** The managed language runtime associated with each framework chooses and implements its own garbage-collection strategy, such as stop-the-world, concurrent, or incremental collection, according to the language and runtime's capabilities. Hydrogen does not prescribe a universal GC algorithm. Hydrogen continues to enforce framework isolation and applicable resource boundaries. This decision concerns the language runtime's GC, not the WDLL Runtime's scheduling or execution responsibilities.
+
+### DEC-79 — Managed-heap memory limits
+
+**Accepted: C.** Managed-heap limits use a hybrid policy. A framework may declare a preferred managed-heap budget, while Hydrogen establishes system-enforced limits that bound the effective budget. The managed heap is distinct from the framework's total memory consumption: the framework-wide memory limit also covers other memory use, such as native allocations, thread stacks, runtime metadata, and mappings. The managed heap must remain within the framework-wide memory boundary. Exact metadata fields, units, defaults, and limit-adjustment rules remain open.
+
+### DEC-80 — Allocation when the managed-heap budget is reached
+
+**Accepted: C.** When the managed-heap budget is reached, the language runtime first attempts garbage collection. If allocation still cannot proceed, the runtime may request additional managed-heap capacity through WDLL Runtime. The request is subject to the framework's effective limits and system resource availability. This request does not authorize exceeding the framework-wide memory limit.
+
+### DEC-81 — Managed-heap expansion policy
+
+**Accepted: A.** WDLL Runtime may automatically grant a managed-heap expansion request when resources are available and the request remains within the applicable system-enforced and framework-wide memory limits. The managed heap must never exceed the framework's overall memory boundary. No separate approval is required for an ordinary expansion that satisfies these constraints.
+
+### DEC-82 — Allocation at the framework-wide memory limit
+
+**Accepted: B, then A.** When the framework reaches its framework-wide memory limit, the system first requests resource reclamation from the framework. If reclamation does not make sufficient capacity available, the new allocation is rejected. Existing valid allocations remain valid; reaching the limit does not by itself invalidate or discard them. The framework-wide memory limit must never be exceeded.
+
