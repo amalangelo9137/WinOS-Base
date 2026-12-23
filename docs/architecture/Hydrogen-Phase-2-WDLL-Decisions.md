@@ -320,3 +320,7 @@ Assembly-language frameworks and components are also permitted to interact with 
 ### DEC-75 — Future language and toolchain support
 
 **Accepted: C.** Any programming language may be used to implement a framework if its toolchain can produce code that conforms to the documented WDLL ABI and framework contracts. Optional official language bindings, libraries, and toolchain support may be provided to make framework development easier. The kernel and WDLL Runtime do not need to understand each source language; language-specific conveniences belong in bindings and development tooling above the stable ABI. Requirements for runtime-managed languages, foreign-function interfaces, exception handling, and language-specific startup/shutdown support remain open.
+
+### DEC-76 — Managed-language runtime placement
+
+**Accepted: C.** A framework may bring its own language runtime and associated memory-management or garbage-collection services. Optional shared language-runtime services may also be provided through frameworks, allowing compatible consumers to reuse a runtime where its ABI, version, isolation, and lifecycle contracts permit. Hydrogen Base does not provide a universal managed-language runtime as a kernel responsibility. Runtime sharing must not bypass framework isolation or create implicit compatibility assumptions. Exact runtime-provider interfaces, version compatibility, process-wide versus per-framework runtime instances, and garbage-collection coordination remain open.
