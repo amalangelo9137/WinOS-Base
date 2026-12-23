@@ -294,3 +294,9 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-70 — CPU affinity across framework dependencies
 
 **Accepted: A.** Each framework enforces its own CPU-affinity policy independently, regardless of dependency relationships. A dependent and its provider may execute on different eligible cores, and a dependency relationship does not implicitly impose affinity inheritance or require compatible core sets. Runtime coordinates interface calls and execution-context transitions while respecting each framework's own affinity constraints. Exact cross-core call and scheduling mechanics remain part of the execution-context design.
+
+### DEC-71 — Interface calls across CPU-affinity domains
+
+**Accepted: C.** When a caller requests an interface call to a provider whose strict CPU-affinity policy excludes the caller's currently executing core, WDLL Runtime schedules the provider-side call on an eligible core and suspends the caller until the synchronous call completes and its result is returned. Runtime must not execute provider code on a core forbidden by the provider's strict affinity policy.
+
+This can add latency compared with an in-context call, particularly for frequent small calls, because execution must be coordinated across cores and the caller waits for completion. The architecture accepts that cost to preserve strict affinity and isolation semantics. Implementations should avoid unnecessary transitions and may use batching or other ABI-compatible optimizations where appropriate, without violating the provider's affinity policy. Exact call transport, wake-up, and scheduling mechanics remain open.
