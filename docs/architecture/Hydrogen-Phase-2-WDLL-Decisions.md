@@ -239,3 +239,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-59 — Framework scheduling priority
 
 **Accepted: B.** Scheduling priority is developer-declared in framework metadata and should reflect the framework's type and role. Priority is not one universal value for every framework; the appropriate priority depends on what kind of framework it is. The framework-type taxonomy, permitted priority levels, and validation rules remain open.
+
+
+### DEC-60 — Runtime priority changes
+
+**Accepted: A.** A framework's scheduling priority is fixed from its metadata when loaded. The framework cannot change its own priority at runtime or request a priority change through WDLL Runtime. Any future system-level policy for changing priorities would require a separate architecture decision.
