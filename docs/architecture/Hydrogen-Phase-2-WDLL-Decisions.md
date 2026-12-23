@@ -501,3 +501,23 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-118 — Settings notification scope
 
 **Accepted: A, with explicit component-to-component communication.** A component receives notifications only for settings registered to it; Hydrogen does not broadcast unrelated setting changes system-wide. If one component genuinely needs to know about another component's setting change, the component that owns or receives that change explicitly informs the interested component through their defined communication mechanism. No automatic cross-component settings dependency or broadcast mechanism is required.
+
+### DEC-119 — Runtime-bound settings registration
+
+**Accepted: A — Settings are registered for the lifetime of the owning framework.** A framework's settings become active in the Settings Database when that framework loads and are removed from the active registry when it unloads. Persisted values remain the responsibility of mainstream WinOS, outside Hydrogen Base. When a framework loads, mainstream WinOS makes its saved settings available through the Settings Database; the framework itself retrieves and applies the settings relevant to its behaviour.
+
+### DEC-120 — Defaults when no saved setting exists
+
+**Accepted: A — Use the registered default.** If no saved value exists for a registered setting, the framework uses the default value declared when registering that setting. A missing saved value does not prevent framework initialization.
+
+### DEC-121 — Availability of saved settings during framework loading
+
+**Accepted: A — Make saved settings available before initialization.** When a framework loads, its registered settings and applicable saved values are made available before its initialization entry point runs. The framework itself retrieves and applies its relevant values during its initialization.
+
+### DEC-122 — Failure to apply a saved setting during initialization
+
+**Accepted: B — Continue initialization using defaults for settings that could not be applied.** If the framework cannot apply a saved setting during initialization, it continues initialization using the registered default for that setting. Failure to apply an individual saved setting does not, by itself, fail the framework's initialization.
+
+### DEC-123 — Handling a saved value that cannot be applied
+
+**Accepted: B — Replace the unusable saved value with the registered default.** If a framework cannot apply a saved value, that saved value is replaced with the setting's registered default. Mainstream WinOS remains responsible for persisting the resulting value outside Hydrogen Base.
