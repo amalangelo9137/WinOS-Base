@@ -282,3 +282,7 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-67 — CPU hotplug and affinity
 
 **Accepted: A.** If a CPU core becomes unavailable, a framework using strict affinity may execute only on its remaining declared eligible cores. If no declared eligible core is available, its execution is paused until an eligible core becomes available again. A framework using preferred affinity may be migrated to another available core when its preferred cores are unavailable. Runtime must preserve the framework's declared affinity mode; strict affinity is not silently relaxed during CPU hotplug. Handling of in-flight execution, core reactivation, and topology-change notifications remains to be specified.
+
+### DEC-68 — In-flight execution during CPU removal
+
+**Accepted: C.** The kernel owns CPU hotplug handling and preserves execution safety through generic CPU and execution-context mechanisms. WDLL Runtime does not manage hardware CPU removal or perform low-level execution migration itself. Runtime responds to the resulting generic execution-state and topology notifications, applying the framework's existing affinity policy when deciding whether and where execution may resume. Strict affinity must remain strict; preferred affinity may use another available core. Exact notification contracts and treatment of interrupted operations remain open.
