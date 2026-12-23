@@ -521,3 +521,23 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-123 — Handling a saved value that cannot be applied
 
 **Accepted: B — Replace the unusable saved value with the registered default.** If a framework cannot apply a saved value, that saved value is replaced with the setting's registered default. Mainstream WinOS remains responsible for persisting the resulting value outside Hydrogen Base.
+
+### DEC-124 — Validation of saved setting values
+
+**Accepted: A — Reject invalid saved values and use the registered default.** The Settings Database validates saved values against the setting's registered data type and permitted values or range. If a saved value is invalid, it is rejected and the registered default is used rather than failing framework initialization.
+
+### DEC-125 — Saved-value compatibility after a setting type change
+
+**Accepted: C, with A as the fallback when migration is unavailable.** Framework-managed migration may be implemented for settings whose registered type or representation changes. If migration is not implemented or cannot handle the saved value, the incompatible value is rejected and replaced with the newly registered default.
+
+### DEC-126 — Unknown saved setting identifiers
+
+**Accepted: A — Ignore unknown saved settings at runtime.** If the saved database contains a setting identifier that no currently loaded framework registers, Hydrogen Base ignores it for the active runtime. It does not delete or modify the persisted entry; persistent-data cleanup remains the responsibility of mainstream WinOS.
+
+### DEC-127 — Framework-qualified setting identifiers
+
+**Accepted: Framework-qualified identifiers.** Setting identifiers are namespaced by their owning framework, for example `frameworka.setting` and `frameworkb.setting`. This prevents collisions between settings registered by different frameworks. Settings categorization in mainstream WinOS is separate from identifier ownership and naming.
+
+### DEC-128 — Settings category metadata
+
+**Accepted: A — Framework-provided category metadata.** A framework may provide category metadata when registering a setting. Mainstream WinOS may use that metadata to organize and present settings in its Settings application, while retaining responsibility for the UI and final presentation. Categories are presentation metadata and do not form part of the setting's unique identifier.
