@@ -462,3 +462,22 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: B — Standard runtime logging API.** Hydrogen provides a standard logging interface for frameworks, including severity levels, structured log messages, and configurable output. This establishes a common logging contract across frameworks and gives WinOS Editor a consistent foundation for collecting and presenting runtime logs. The concrete API shape and output backends remain implementation details to be specified.
 
+### DEC-109 — Global logging configuration
+
+**Accepted: A — System-wide logging configuration.** Hydrogen controls logging configuration globally. Frameworks use the standard logging API and do not define independent logging configuration overrides.
+
+### DEC-110 — Log retention
+
+**Accepted: C — Configurable retention policy.** Hydrogen provides a configurable system-wide log-retention policy. Log retention and cleanup behaviour are determined by that policy rather than being fixed to temporary or permanent storage.
+
+### DEC-111 — Log output destinations
+
+**Accepted: B — System-managed storage and live diagnostic stream.** The standard logging API supports system-managed log storage and a live diagnostic stream for tools such as WinOS Editor. Storage retention follows DEC-110. Developer-defined output backends are not part of this decision.
+
+### DEC-112 — Log message structure
+
+**Accepted: C — Extended structured log entries.** Each log entry includes standard fields for severity, message, timestamp, framework identifier, and execution/thread context. Developers may also attach optional custom structured fields for framework-specific diagnostic information.
+
+### DEC-113 — Logging execution mode
+
+**Accepted: Configurable synchronous/asynchronous execution.** System configuration selects whether logging operates synchronously or asynchronously. The execution mode is configurable rather than fixed globally to one behaviour. Exact configuration representation and asynchronous queue limits remain to be specified.
