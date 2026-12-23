@@ -481,3 +481,23 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-113 — Logging execution mode
 
 **Accepted: Configurable synchronous/asynchronous execution.** System configuration selects whether logging operates synchronously or asynchronously. The execution mode is configurable rather than fixed globally to one behaviour. Exact configuration representation and asynchronous queue limits remain to be specified.
+
+### DEC-114 — Settings Database foundation
+
+**Accepted: A — Generic settings registration infrastructure in Hydrogen Base.** Hydrogen Base provides a generic Settings Database foundation and registration mechanism. Components register settings with metadata such as identifier, data type, default value, permitted values or range, and description. Base provides generic retrieval, validation, and runtime-update mechanisms. Mainstream WinOS is responsible for its Settings application and any automatic UI generation; Hydrogen Base does not implement desktop-specific settings or a Settings UI.
+
+### DEC-115 — Settings persistence ownership
+
+**Accepted: C — Persistence is controlled outside Hydrogen Base by mainstream WinOS.** Hydrogen Base provides the settings infrastructure and runtime APIs but does not own settings files or persist settings to disk. The mainstream WinOS Settings application discovers settings, presents them to the user, and saves user changes to disk itself.
+
+### DEC-116 — Runtime setting-change notification
+
+**Accepted: A — Immediate notification.** When a setting is successfully updated through the Settings API, the affected component receives an immediate notification so it can apply the change at runtime. Components do not need to poll the Settings Database periodically.
+
+### DEC-117 — Runtime setting update failure and rollback
+
+**Accepted: Conditional rollback with explicit failure reporting.** If a component cannot apply a setting update, it reports failure and the Settings Database rolls the value back to its previous value. If the Settings Database itself cannot access or complete the update, it reports `APPLY_FAILED` and rolls back the attempted change. Rollback should restore the previous stored value and, where possible, the component's previous effective state. Exact transactional and recovery mechanics remain to be specified.
+
+### DEC-118 — Settings notification scope
+
+**Accepted: A, with explicit component-to-component communication.** A component receives notifications only for settings registered to it; Hydrogen does not broadcast unrelated setting changes system-wide. If one component genuinely needs to know about another component's setting change, the component that owns or receives that change explicitly informs the interested component through their defined communication mechanism. No automatic cross-component settings dependency or broadcast mechanism is required.
