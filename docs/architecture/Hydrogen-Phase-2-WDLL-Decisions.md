@@ -254,3 +254,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-62 — Scheduling quantum policy
 
 **Accepted: C.** WDLL Runtime uses a runtime-adaptive scheduling quantum. The effective time slice may be adjusted according to system workload and scheduling conditions rather than remaining a single fixed duration. The adaptation policy must preserve preemptive scheduling and the equal-time-slice fairness rule among runnable frameworks at the same priority, as defined by DEC-61. Exact adaptation signals, bounds, and tuning parameters remain open.
+
+
+### DEC-63 — Multicore framework scheduling
+
+**Accepted: C.** WDLL Runtime automatically load-balances runnable frameworks across available CPU cores by default. Framework metadata may optionally declare CPU-affinity constraints for a framework. Runtime must respect valid declared constraints while scheduling within the eligible core set. The exact affinity representation, validation rules, and behaviour when requested cores are unavailable remain open.
