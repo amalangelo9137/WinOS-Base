@@ -274,3 +274,7 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-65 — CPU-affinity scope
 
 **Accepted: C.** Framework metadata declares a framework-wide default CPU-affinity policy. Individual execution threads may additionally declare their own affinity constraints. A thread-level declaration is evaluated together with the framework-wide policy; it must not silently bypass a strict framework-wide restriction. Runtime validates the resulting eligible core set before scheduling. Exact combination rules for conflicting or empty constraints remain open.
+
+### DEC-66 — Conflicting CPU-affinity constraints
+
+**Accepted: C.** WDLL Runtime combines framework-wide and thread-level CPU-affinity constraints by intersecting their eligible core sets. If the intersection is non-empty, the thread is scheduled according to the combined constraints and the applicable affinity mode. If the intersection is empty, Runtime rejects the thread-level affinity declaration and retains the framework-wide default for that thread. The conflict does not, by itself, prevent the entire framework from initializing. Runtime should report the rejected declaration through the applicable diagnostic mechanism. Exact diagnostic codes and metadata encoding remain open.
