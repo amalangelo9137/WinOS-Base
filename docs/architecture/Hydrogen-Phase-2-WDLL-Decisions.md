@@ -602,3 +602,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Central Runtime timeout management with operation-specific policies.** Hydrogen Runtime provides a shared timeout-management service rather than implementing unrelated timeout mechanisms for each operation. Individual operations define their applicable timeout requirements and expiration behaviour. The shared service manages timeout tracking and expiration, while operation-specific policies determine the appropriate response. Generic execution termination remains a kernel-provided mechanism where required.
 
+### DEC-144 — Timeout duration configuration
+
+**Accepted: A — Operation-preferred timeout with Runtime bounds.** Each operation may declare its preferred timeout duration. Hydrogen Runtime applies system-defined minimum and maximum bounds and determines the effective timeout. An operation cannot bypass those bounds.
+
+### DEC-145 — Timeout deadline monitoring
+
+**Accepted: A — Shared deadline-monitoring mechanism.** Hydrogen Runtime uses one shared deadline-monitoring mechanism for registered operations. Individual operations do not need to implement their own timeout-monitoring loops.
+
+### DEC-146 — Processing simultaneous expired deadlines
+
+**Accepted: A — Earliest deadline first.** When multiple registered deadlines have expired, the timeout service processes them in deadline order, with the earliest deadline first.
+
+### DEC-147 — Timeout expiration-handler execution
+
+**Accepted: B — Queue handlers for Runtime scheduler execution.** When a deadline expires, the timeout service queues the operation's registered expiration handler for execution by the Runtime scheduler. The deadline-monitoring mechanism does not execute the handler directly, so a slow handler cannot block deadline monitoring.
+
+### DEC-148 — Expiration-handler failure
+
+**Accepted: A — Record failure and defer to operation-specific policy.** If an expiration handler fails, Runtime records the failure and leaves subsequent handling to the operation's own failure policy. The central timeout service does not automatically retry the handler or terminate the owning framework.
+
