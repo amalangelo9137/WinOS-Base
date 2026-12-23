@@ -249,3 +249,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-61 — Same-priority scheduling fairness
 
 **Accepted: A.** Runnable frameworks at the same scheduling priority receive equal scheduling time slices under the baseline policy. This provides predictable fairness without developer-defined scheduling weights. Equal time slices do not guarantee equal wall-clock completion times or equal total CPU consumption when frameworks block, yield, or become runnable at different times. The scheduler's quantum length, accounting granularity, and multicore balancing policy remain open.
+
+
+### DEC-62 — Scheduling quantum policy
+
+**Accepted: C.** WDLL Runtime uses a runtime-adaptive scheduling quantum. The effective time slice may be adjusted according to system workload and scheduling conditions rather than remaining a single fixed duration. The adaptation policy must preserve preemptive scheduling and the equal-time-slice fairness rule among runnable frameworks at the same priority, as defined by DEC-61. Exact adaptation signals, bounds, and tuning parameters remain open.
