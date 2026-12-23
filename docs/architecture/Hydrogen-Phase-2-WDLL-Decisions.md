@@ -259,3 +259,13 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-63 — Multicore framework scheduling
 
 **Accepted: C.** WDLL Runtime automatically load-balances runnable frameworks across available CPU cores by default. Framework metadata may optionally declare CPU-affinity constraints for a framework. Runtime must respect valid declared constraints while scheduling within the eligible core set. The exact affinity representation, validation rules, and behaviour when requested cores are unavailable remain open.
+
+
+### DEC-64 — CPU-affinity enforcement mode
+
+**Accepted: C.** Framework metadata may declare CPU affinity as either:
+
+- **Strict affinity:** the framework may execute only on the declared eligible cores. If none of those cores is currently available, its execution waits until an eligible core becomes available.
+- **Preferred affinity:** Runtime attempts to schedule the framework on the declared cores, but may use another available core when necessary to keep execution progressing.
+
+The affinity mode and core set are fixed from metadata when the framework is loaded. Runtime validates the declaration against the system's available CPU topology. Exact metadata encoding and behaviour for invalid or unavailable core identifiers remain open.
