@@ -441,3 +441,24 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-103 — Debug-symbol storage locations
 
 **Accepted: C — Both supported.** External debug-symbol files may be stored beside their WDLL binary or in a centralized debug-symbol directory managed by WinOS Editor. The Editor supports both layouts and locates the matching symbol file using the binary's SHA-256 identity. The storage location does not change the symbol-matching requirement.
+
+### DEC-104 — Debug-symbol generation
+
+**Accepted: C — Compiler + post-build processing.** The compiler generates the debug information required for source-level debugging. A post-build tool extracts and packages that information into an external symbol file. WinOS Editor automates the workflow. The symbol file is matched to the final WDLL binary using the SHA-256 identity defined in DEC-102.
+
+### DEC-105 — Debug-build optimization
+
+**Accepted: C — Configurable optimization levels.** Debug builds support configurable optimization levels, with a debugging-friendly default. Developers may select higher optimization levels when they need to investigate performance or reproduce optimization-sensitive behaviour. The selected level does not change the mandatory runtime safety guarantees.
+
+### DEC-106 — Runtime checks in Debug builds
+
+**Accepted: C — Hybrid runtime checks.** Mandatory safety and isolation checks remain enabled and cannot be disabled. Additional diagnostic runtime checks are configurable by the developer. Disabling optional diagnostics must not weaken Hydrogen's mandatory safety guarantees.
+
+### DEC-107 — Runtime checks in Release builds
+
+**Accepted: A — Mandatory safety checks only.** Release builds retain all mandatory safety and isolation checks. Diagnostic runtime checks are disabled. Developers cannot override or disable mandatory checks.
+
+### DEC-108 — Runtime logging
+
+**Accepted: B — Standard runtime logging API.** Hydrogen provides a standard logging interface for frameworks, including severity levels, structured log messages, and configurable output. This establishes a common logging contract across frameworks and gives WinOS Editor a consistent foundation for collecting and presenting runtime logs. The concrete API shape and output backends remain implementation details to be specified.
+
