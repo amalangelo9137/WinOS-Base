@@ -147,7 +147,7 @@ The following are not settled by the decisions above and should be handled befor
 3. Framework invocation and communication semantics: calls, asynchronous work, handles, ownership, cancellation, and error propagation.
 4. Initialization, shutdown, suspend/resume, crash, and recovery state machines.
 5. Dependency graph validation, reference accounting, and rollback details.
-6. Scheduling/preemption and the unresolved non-returning initialization problem.
+6. Scheduling/preemption and initialization timeout enforcement details.
 7. Security boundaries: capabilities, permissions, handle validation, and cross-framework isolation.
 8. Debug information format, symbol/source mapping, breakpoint semantics, and debugger protocol.
 9. QEMU/OVMF management details and the distinction between architecture support and 1.0.0b implementation scope.
@@ -206,7 +206,7 @@ The interface's callable functions are public entry points only where their decl
 - WDLL Runtime interprets the metadata, resolves interfaces, and enforces visibility.
 - The kernel enforces address-space isolation, execution permissions, and resource boundaries. It does not need to understand framework contents or interpret framework-level function visibility.
 
-Hydrogen Base's kernel therefore remains independent of framework-specific interface semantics. Mainstream WinOS may later provide richer function discovery and function mangling. Function mangling helps identify functions and avoid naming collisions; it is not a substitute for access-control enforcement.
+Hydrogen Base's kernel therefore remains independent of framework-specific interface semantics. Function naming and discovery conventions do not replace access-control enforcement.
 
 ### DEC-50 — Restricted Public permissions
 
@@ -214,20 +214,13 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 
 ### DEC-51 — Allowlist identity
 
-**Accepted: C.** An allowlist entry identifies an authorized consumer using both its unique framework identifier and its publisher identity. Both must match. Publisher identity must be derived from a verified signing identity, not merely from a self-asserted metadata string.
+**Accepted in part; publisher identity integration deferred.** A Restricted Public allowlist identifies an authorized consumer by its unique framework identifier. Any additional publisher-identity requirement depends on a higher-level identity/trust service and is outside this Hydrogen Base decision record. The Base Runtime must not invent or independently establish publisher trust.
 
-### DEC-52 — Publisher identity verification
 
-**Accepted: A.** For the current design, publisher identity is established through cryptographic signatures on WDLL files, verified by WDLL Runtime. A future system-managed publisher trust registry is not part of this decision.
+### DEC-56 — Non-returning initialization timeout
 
-### DEC-53 — Unsigned WDLL handling
+**Accepted: A.** WDLL Runtime applies an initialization timeout. If a framework's initialization exceeds the applicable timeout, Runtime requests termination through the generic execution-termination mechanism provided by the kernel. The kernel does not interpret WDLL initialization rules; it enforces the generic termination operation. A timeout is a wall-clock limit and does not, by itself, prove that the framework has stopped making progress.
 
-**Accepted: B.** Unsigned WDLLs may be loaded only when an explicit developer/debug mode is enabled, with a clear security warning. Production mode rejects unsigned WDLLs. An unsigned WDLL cannot establish a verified publisher identity and does not bypass other isolation or permission checks.
+### DEC-57 — Initialization timeout configuration
 
-### DEC-54 — Signature algorithm
-
-**Accepted: A.** Ed25519 is the standard WDLL signing algorithm for the current design. Runtime verifies the signature, and the verified signing key supplies the publisher identity used by allowlist checks. The metadata/design may be extended to support additional algorithms in the future.
-
-### DEC-55 — Signature trust storage
-
-**Accepted: A.** Trusted publisher public keys are stored in a dedicated system trust store managed by the operating system. WDLL metadata may identify the signing key used, but it does not establish trust merely by embedding or declaring a public key. Runtime verifies the WDLL signature against keys trusted by the system trust store.
+**Accepted: D.** Framework metadata may declare a preferred initialization timeout. WDLL Runtime applies system-defined minimum and maximum bounds and selects/enforces the effective timeout within those bounds. Framework metadata cannot demand an unlimited timeout or override the system's upper bound. Exact defaults, units, and policy configuration remain open.
