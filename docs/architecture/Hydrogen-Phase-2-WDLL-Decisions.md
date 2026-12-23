@@ -158,3 +158,76 @@ The following are not settled by the decisions above and should be handled befor
 The QEMU and debugger decisions are cross-cutting WinOS-Editor/developer-tooling decisions discussed during Phase 2. They do not, by themselves, define the WDLL runtime ABI or prove that the full debugger must ship in Hydrogen 1.0.0b.
 
 This file records decisions and open questions; it is not an implementation specification. New decisions should be appended with a decision number, accepted choice, and release-scope note where relevant.
+
+
+### DEC-42 — WDLL public interface representation
+
+**Accepted: B.** Frameworks expose structured interface tables containing function pointers and interface metadata. Consumers obtain interface tables through WDLL Runtime. Runtime validates interface compatibility before making a table available. A consumer does not receive direct access to the provider's private address space.
+
+### DEC-43 — Interface table versioning
+
+**Accepted: A.** Each interface table has an independent version. A framework may expose multiple interfaces at different versions. Compatibility is evaluated per interface rather than relying only on a framework-wide version.
+
+### DEC-44 — Interface discovery
+
+**Accepted: C.** Hydrogen supports both predeclared imports and dynamic interface lookup:
+- Required and optional interfaces may be declared in WDLL metadata and resolved before initialization.
+- Frameworks may also request interfaces dynamically through WDLL Runtime.
+- A dynamically requested interface may be required or optional. If a required dynamic request cannot be satisfied, the request fails and the framework must handle that failure. An optional request may be unavailable, in which case the framework uses its fallback behaviour.
+- A dynamically requested required interface does not automatically become a startup dependency unless it is also declared as one in metadata.
+
+### DEC-45 — Interface table lifetime
+
+**Accepted: A.** Once acquired, an interface table remains valid for the lifetime of the consumer framework. The consumer does not manually release it. Provider shutdown/unloading must not invalidate a table while an active consumer still relies on it. During consumer shutdown, Runtime coordinates dependency cleanup and invalidates the table when it is no longer usable.
+
+### DEC-46 — Interface call execution
+
+**Accepted: A.** Interface calls use direct execution: a call enters the provider framework's isolated execution context, with the Runtime managing the execution-context transition. Ordinary interface calls do not require a message-based request queue.
+
+The interface's callable functions are public entry points only where their declared visibility permits access. Visibility levels are:
+- **Private:** accessible only within the defining framework.
+- **Restricted Public:** publicly identifiable/discoverable, but callable only by explicitly authorized consumers.
+- **Public:** available to other frameworks, subject to compatibility and applicable system permissions.
+
+"Public" does not mean unrestricted access to private memory or bypass of Runtime checks.
+
+### DEC-47 — Concurrent interface calls
+
+**Accepted: A.** Multiple frameworks may call the same provider concurrently. Runtime does not automatically serialize ordinary interface calls. Framework developers are responsible for thread safety and synchronization, including protection of shared mutable state. Runtime and kernel still enforce address-space isolation and safe execution-context management.
+
+### DEC-48 — Interface call failure handling
+
+**Accepted: C.** Runtime returns ordinary interface errors to the caller; it does not automatically restart a provider or retry a call. Framework developers handle recoverable errors. If the provider suffers an execution fault, the kernel remains responsible for isolation and cleanup, and Runtime must prevent further calls into a provider that is no longer operational. Developer-managed recovery does not mean a framework developer is responsible for recovering a crashed execution context.
+
+### DEC-49 — Visibility enforcement
+
+**Accepted: C, refined.** Visibility is declared by the WDLL, interpreted and enforced by WDLL Runtime, and protected by kernel-enforced execution isolation:
+- The WDLL contains interface metadata, visibility declarations, and access restrictions.
+- WDLL Runtime interprets the metadata, resolves interfaces, and enforces visibility.
+- The kernel enforces address-space isolation, execution permissions, and resource boundaries. It does not need to understand framework contents or interpret framework-level function visibility.
+
+Hydrogen Base's kernel therefore remains independent of framework-specific interface semantics. Mainstream WinOS may later provide richer function discovery and function mangling. Function mangling helps identify functions and avoid naming collisions; it is not a substitute for access-control enforcement.
+
+### DEC-50 — Restricted Public permissions
+
+**Accepted: A.** Restricted Public functions use explicit consumer allowlists declared in WDLL metadata. WDLL Runtime checks the requesting framework against the allowlist and denies unauthorized access. An allowlist declaration is not itself proof of requester identity; Runtime must authenticate the requesting framework before evaluating the entry.
+
+### DEC-51 — Allowlist identity
+
+**Accepted: C.** An allowlist entry identifies an authorized consumer using both its unique framework identifier and its publisher identity. Both must match. Publisher identity must be derived from a verified signing identity, not merely from a self-asserted metadata string.
+
+### DEC-52 — Publisher identity verification
+
+**Accepted: A.** For the current design, publisher identity is established through cryptographic signatures on WDLL files, verified by WDLL Runtime. A future system-managed publisher trust registry is not part of this decision.
+
+### DEC-53 — Unsigned WDLL handling
+
+**Accepted: B.** Unsigned WDLLs may be loaded only when an explicit developer/debug mode is enabled, with a clear security warning. Production mode rejects unsigned WDLLs. An unsigned WDLL cannot establish a verified publisher identity and does not bypass other isolation or permission checks.
+
+### DEC-54 — Signature algorithm
+
+**Accepted: A.** Ed25519 is the standard WDLL signing algorithm for the current design. Runtime verifies the signature, and the verified signing key supplies the publisher identity used by allowlist checks. The metadata/design may be extended to support additional algorithms in the future.
+
+### DEC-55 — Signature trust storage
+
+**Accepted: A.** Trusted publisher public keys are stored in a dedicated system trust store managed by the operating system. WDLL metadata may identify the signing key used, but it does not establish trust merely by embedding or declaring a public key. Runtime verifies the WDLL signature against keys trusted by the system trust store.
