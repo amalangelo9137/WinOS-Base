@@ -541,3 +541,23 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-128 — Settings category metadata
 
 **Accepted: A — Framework-provided category metadata.** A framework may provide category metadata when registering a setting. Mainstream WinOS may use that metadata to organize and present settings in its Settings application, while retaining responsibility for the UI and final presentation. Categories are presentation metadata and do not form part of the setting's unique identifier.
+
+### DEC-129 — Runtime updates to registered settings
+
+**Accepted: B — Frameworks may update their own registered settings at runtime.** A framework may update a setting it owns through the Settings Database API, provided the setting is currently registered and the new value satisfies its registered data type, permitted values, and range constraints. The owning framework is notified and must successfully apply the update. If application fails, the previous value is restored in accordance with DEC-117. Frameworks cannot update settings owned by other frameworks.
+
+### DEC-130 — Runtime changes to setting validation rules
+
+**Accepted: B — Frameworks may change their own setting validation rules at runtime.** A framework may update the validation constraints declared for its registered settings. Hydrogen validates the new rules and ensures the current setting value remains valid. Framework-declared constraints, such as a numeric range or permitted-value list, are authoritative for validation and can also be consumed by higher-level tooling to present appropriate controls. These constraints apply to the registered setting and its updates; they do not automatically constrain unrelated ordinary variables inside the framework.
+
+### DEC-131 — Current value excluded by changed validation rules
+
+**Accepted: B — Clamp the current value to the nearest valid value.** If a framework changes a setting's validation rules and the current value falls outside the new permitted range, Hydrogen clamps the current value to the nearest valid value under the new constraints.
+
+### DEC-132 — Applying a value changed by validation-rule updates
+
+**Accepted: A — Treat the rule change and resulting value change as one transactional update.** If changing validation rules requires clamping the current value, Hydrogen notifies the owning framework and requires it to apply the new value. If application fails, Hydrogen rolls back both the validation-rule change and the value change, preserving the previous effective and registered state in accordance with the transactional behaviour established by DEC-117.
+
+### DEC-133 — Notification of runtime validation-rule changes
+
+**Accepted: A — Automatically notify registered metadata consumers.** When a setting's validation constraints change, Hydrogen notifies registered metadata consumers so they can refresh their view of the setting's current constraints. This allows higher-level tooling, such as the mainstream WinOS Settings UI, to update controls that depend on those constraints. This notification does not transfer UI or persistence responsibility to Hydrogen Base.
