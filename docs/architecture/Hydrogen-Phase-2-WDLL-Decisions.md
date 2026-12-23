@@ -224,3 +224,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-57 — Initialization timeout configuration
 
 **Accepted: D.** Framework metadata may declare a preferred initialization timeout. WDLL Runtime applies system-defined minimum and maximum bounds and selects/enforces the effective timeout within those bounds. Framework metadata cannot demand an unlimited timeout or override the system's upper bound. Exact defaults, units, and policy configuration remain open.
+
+
+### DEC-58 — Framework scheduling model
+
+**Accepted: B.** Framework execution uses preemptive scheduling. The execution system may interrupt a running framework and schedule another eligible framework, so a framework cannot retain execution indefinitely merely by refusing to yield cooperatively. Frameworks may still yield voluntarily as an optimization, but correctness and system responsiveness do not depend on cooperative yielding. Scheduling policy, priorities, time-slice rules, and the exact preemption mechanism remain open.
