@@ -324,3 +324,14 @@ Assembly-language frameworks and components are also permitted to interact with 
 ### DEC-76 — Managed-language runtime placement
 
 **Accepted: C.** A framework may bring its own language runtime and associated memory-management or garbage-collection services. Optional shared language-runtime services may also be provided through frameworks, allowing compatible consumers to reuse a runtime where its ABI, version, isolation, and lifecycle contracts permit. Hydrogen Base does not provide a universal managed-language runtime as a kernel responsibility. Runtime sharing must not bypass framework isolation or create implicit compatibility assumptions. Exact runtime-provider interfaces, version compatibility, process-wide versus per-framework runtime instances, and garbage-collection coordination remain open.
+
+## DEC-77 — Managed heap and garbage-collector isolation
+
+**Decision: A — One isolated managed heap and one garbage-collector instance per framework.**
+
+When a framework uses a managed language runtime, its managed objects belong to that framework's own heap, and its garbage collector manages only that heap. Frameworks may use the same runtime implementation or compatible runtime services, but this does not imply a shared managed heap.
+
+Garbage collection is a runtime operation performed during framework execution, not a post-compilation step. Compilation may emit metadata or code that supports runtime memory management, but it does not perform the framework's ordinary runtime collection.
+
+This preserves framework memory isolation and prevents one framework's collector from reclaiming or manipulating another framework's managed objects.
+
