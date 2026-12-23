@@ -234,3 +234,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-59 — Framework scheduling priority source
 
 **Accepted: B.** Framework scheduling priority is declared by the framework developer in WDLL metadata. Runtime uses the declared priority when scheduling the framework. Priority levels, valid ranges, tie-breaking, and whether any system-reserved priority classes are needed remain open.
+
+
+### DEC-59 — Framework scheduling priority
+
+**Accepted: B.** Scheduling priority is developer-declared in framework metadata and should reflect the framework's type and role. Priority is not one universal value for every framework; the appropriate priority depends on what kind of framework it is. The framework-type taxonomy, permitted priority levels, and validation rules remain open.
