@@ -286,3 +286,7 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-68 — In-flight execution during CPU removal
 
 **Accepted: C.** The kernel owns CPU hotplug handling and preserves execution safety through generic CPU and execution-context mechanisms. WDLL Runtime does not manage hardware CPU removal or perform low-level execution migration itself. Runtime responds to the resulting generic execution-state and topology notifications, applying the framework's existing affinity policy when deciding whether and where execution may resume. Strict affinity must remain strict; preferred affinity may use another available core. Exact notification contracts and treatment of interrupted operations remain open.
+
+### DEC-69 — CPU reactivation and framework scheduling
+
+**Accepted: C.** When a CPU core comes back online, WDLL Runtime automatically resumes strict-affinity frameworks that were paused because none of their declared eligible cores was available, once an eligible core is available again. Preferred-affinity frameworks that remained runnable are not unnecessarily paused or restarted; the newly available core simply becomes eligible under their preferred-affinity policy during normal scheduling. The kernel remains responsible for generic CPU reactivation and execution-state safety. Exact resume ordering and notification details remain open.
