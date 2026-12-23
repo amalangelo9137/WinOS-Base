@@ -278,3 +278,7 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-66 — Conflicting CPU-affinity constraints
 
 **Accepted: C.** WDLL Runtime combines framework-wide and thread-level CPU-affinity constraints by intersecting their eligible core sets. If the intersection is non-empty, the thread is scheduled according to the combined constraints and the applicable affinity mode. If the intersection is empty, Runtime rejects the thread-level affinity declaration and retains the framework-wide default for that thread. The conflict does not, by itself, prevent the entire framework from initializing. Runtime should report the rejected declaration through the applicable diagnostic mechanism. Exact diagnostic codes and metadata encoding remain open.
+
+### DEC-67 — CPU hotplug and affinity
+
+**Accepted: A.** If a CPU core becomes unavailable, a framework using strict affinity may execute only on its remaining declared eligible cores. If no declared eligible core is available, its execution is paused until an eligible core becomes available again. A framework using preferred affinity may be migrated to another available core when its preferred cores are unavailable. Runtime must preserve the framework's declared affinity mode; strict affinity is not silently relaxed during CPU hotplug. Handling of in-flight execution, core reactivation, and topology-change notifications remains to be specified.
