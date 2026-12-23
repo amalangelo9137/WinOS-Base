@@ -290,3 +290,7 @@ The affinity mode and core set are fixed from metadata when the framework is loa
 ### DEC-69 — CPU reactivation and framework scheduling
 
 **Accepted: C.** When a CPU core comes back online, WDLL Runtime automatically resumes strict-affinity frameworks that were paused because none of their declared eligible cores was available, once an eligible core is available again. Preferred-affinity frameworks that remained runnable are not unnecessarily paused or restarted; the newly available core simply becomes eligible under their preferred-affinity policy during normal scheduling. The kernel remains responsible for generic CPU reactivation and execution-state safety. Exact resume ordering and notification details remain open.
+
+### DEC-70 — CPU affinity across framework dependencies
+
+**Accepted: A.** Each framework enforces its own CPU-affinity policy independently, regardless of dependency relationships. A dependent and its provider may execute on different eligible cores, and a dependency relationship does not implicitly impose affinity inheritance or require compatible core sets. Runtime coordinates interface calls and execution-context transitions while respecting each framework's own affinity constraints. Exact cross-core call and scheduling mechanics remain part of the execution-context design.
