@@ -312,3 +312,7 @@ The framework development model must remain approachable to developers with basi
 **Accepted: C, with assembly interoperability.** The WDLL Runtime exposes a stable C ABI as the foundational framework interface. A beginner-friendly C++ wrapper is provided on top, using familiar C++ patterns while preserving the underlying ABI contract.
 
 Assembly-language frameworks and components are also permitted to interact with the Runtime through the documented ABI directly. Assembly callers must follow the target architecture's defined calling convention, parameter and return-value layout, stack alignment, register-preservation rules, and any required transition/entry contract. Runtime services should not require assembly developers to use the C++ wrapper. Architecture-specific assembly details and supported toolchain/linker formats remain to be specified. The C ABI remains the interoperability boundary; C++ convenience features do not become mandatory runtime ABI requirements.
+
+### DEC-74 — Assembly support scope
+
+**Accepted: C.** Assembly may be used both for individual functions or components within a C/C++ framework and for complete standalone frameworks. Both forms use the documented C ABI as the interoperability boundary. Standalone assembly frameworks must satisfy the same framework lifecycle, isolation, metadata, dependency, and Runtime contracts as frameworks written in other languages. Architecture-specific entry, calling-convention, object-format, and toolchain requirements remain to be specified.
