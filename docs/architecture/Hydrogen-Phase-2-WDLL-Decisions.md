@@ -399,3 +399,24 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A.** Framework developers have maximum practical control over framework configuration and implementation behaviour, subject to mandatory Hydrogen safety, isolation, execution, and resource boundaries. Hydrogen should expose flexible configuration and APIs rather than dictate implementation details unnecessarily. Runtime provides safe defaults, while mandatory system-enforced boundaries cannot be overridden by framework configuration. The exact set of configurable properties and their interfaces remains defined by subsequent architecture decisions.
 
+
+
+### DEC-94 — Framework configuration declaration and access
+
+**Accepted: C — Metadata + Runtime API.** Framework configuration is declared through WDLL metadata and accessed through the WDLL Runtime API. Metadata defines the framework's configuration before loading; the Runtime API provides the framework with access to its configuration during its lifecycle. The API does not create a separate developer-defined configuration system.
+
+### DEC-95 — Configuration mutability
+
+**Accepted: A — Fully immutable configuration.** Once configuration is established before framework loading, its values cannot be modified at runtime. This applies to metadata-defined configuration and values exposed through the Runtime API. The API provides access to configuration but does not provide a mechanism to mutate it.
+
+### DEC-96 — Configuration API access
+
+**Accepted: C — Initialization and execution access.** Frameworks may read their configuration during initialization and throughout normal execution. Configuration remains read-only at all times.
+
+### DEC-97 — Configuration inheritance
+
+**Accepted: A — No inheritance.** Each framework manages its own configuration independently. Parent frameworks do not implicitly pass or impose configuration values on their dependencies. Any necessary exchange of configuration-related information must use explicitly defined framework interfaces rather than implicit configuration inheritance.
+
+### DEC-98 — Configuration validation
+
+**Accepted: A — Load-time configuration validation.** Declared configuration is validated before framework initialization. Invalid configuration prevents the framework from loading. Runtime API calls retain their ordinary argument and contract validation; no separate, continuously running configuration-validation mechanism is required.
