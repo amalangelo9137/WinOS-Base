@@ -561,3 +561,24 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-133 — Notification of runtime validation-rule changes
 
 **Accepted: A — Automatically notify registered metadata consumers.** When a setting's validation constraints change, Hydrogen notifies registered metadata consumers so they can refresh their view of the setting's current constraints. This allows higher-level tooling, such as the mainstream WinOS Settings UI, to update controls that depend on those constraints. This notification does not transfer UI or persistence responsibility to Hydrogen Base.
+
+### DEC-134 — Supported setting data types
+
+**Accepted: Any variable type.** Hydrogen's Settings Database supports any data type a framework can register, including primitive and custom structured types. The framework provides the necessary type information and validation rules. Hydrogen handles registration, retrieval, updates, and validation without restricting settings to a predefined list of types.
+
+### DEC-135 — Serialization of custom setting types
+
+**Accepted: A — Framework-provided serialization and deserialization.** For custom setting types, the owning framework provides the functions needed to serialize and deserialize its values. Hydrogen does not impose a universal serialization implementation for every custom type.
+
+### DEC-136 — Access to custom-type serialization functions
+
+**Accepted: B — Expose the functions through the Hydrogen Settings API.** Hydrogen exposes the owning framework's serialization and deserialization functions through its Settings API. The higher-level persistence system invokes them through that API; persistence itself remains outside Hydrogen Base.
+
+### DEC-137 — Serialized custom-setting representation
+
+**Accepted: A — Opaque byte sequence.** Hydrogen treats serialized custom-setting data as an opaque byte sequence. Hydrogen handles the data and its size without interpreting its contents or imposing a standardized serialization format. The owning framework defines and understands the format.
+
+### DEC-138 — Serialization failure while saving a setting
+
+**Accepted: Retry once, then report failure and roll back.** If a framework-provided serialization function fails during a save operation, the caller retries the operation once. If the retry also fails, the caller is informed and the attempted save is undone: the previously persisted value is preserved. Partial or invalid serialized data must not replace the previous value.
+
