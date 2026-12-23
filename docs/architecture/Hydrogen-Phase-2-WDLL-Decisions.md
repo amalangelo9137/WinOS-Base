@@ -316,3 +316,7 @@ Assembly-language frameworks and components are also permitted to interact with 
 ### DEC-74 — Assembly support scope
 
 **Accepted: C.** Assembly may be used both for individual functions or components within a C/C++ framework and for complete standalone frameworks. Both forms use the documented C ABI as the interoperability boundary. Standalone assembly frameworks must satisfy the same framework lifecycle, isolation, metadata, dependency, and Runtime contracts as frameworks written in other languages. Architecture-specific entry, calling-convention, object-format, and toolchain requirements remain to be specified.
+
+### DEC-75 — Future language and toolchain support
+
+**Accepted: C.** Any programming language may be used to implement a framework if its toolchain can produce code that conforms to the documented WDLL ABI and framework contracts. Optional official language bindings, libraries, and toolchain support may be provided to make framework development easier. The kernel and WDLL Runtime do not need to understand each source language; language-specific conveniences belong in bindings and development tooling above the stable ABI. Requirements for runtime-managed languages, foreign-function interfaces, exception handling, and language-specific startup/shutdown support remain open.
