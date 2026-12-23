@@ -244,3 +244,8 @@ Hydrogen Base's kernel therefore remains independent of framework-specific inter
 ### DEC-60 — Runtime priority changes
 
 **Accepted: A.** A framework's scheduling priority is fixed from its metadata when loaded. The framework cannot change its own priority at runtime or request a priority change through WDLL Runtime. Any future system-level policy for changing priorities would require a separate architecture decision.
+
+
+### DEC-61 — Same-priority scheduling fairness
+
+**Accepted: A.** Runnable frameworks at the same scheduling priority receive equal scheduling time slices under the baseline policy. This provides predictable fairness without developer-defined scheduling weights. Equal time slices do not guarantee equal wall-clock completion times or equal total CPU consumption when frameworks block, yield, or become runnable at different times. The scheduler's quantum length, accounting granularity, and multicore balancing policy remain open.
