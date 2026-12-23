@@ -420,3 +420,24 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-98 — Configuration validation
 
 **Accepted: A — Load-time configuration validation.** Declared configuration is validated before framework initialization. Invalid configuration prevents the framework from loading. Runtime API calls retain their ordinary argument and contract validation; no separate, continuously running configuration-validation mechanism is required.
+
+
+### DEC-99 — Framework lifecycle state visibility
+
+**Accepted: D — Build-dependent visibility.** Release builds expose minimal lifecycle visibility, limited to essential operational information such as whether a framework is operational or has failed. Debug builds expose the full lifecycle state and transition details for inspection. Both build types use the same underlying lifecycle model. Additional Debug visibility does not grant additional lifecycle control or permissions.
+
+### DEC-100 — Runtime diagnostic information
+
+**Accepted: B — Build-dependent diagnostics.** Debug builds provide detailed diagnostic information, including relevant failure context, lifecycle state, and execution details. Release builds provide concise error information sufficient to identify the failure and its status. Both build types retain the same underlying error-handling contracts; diagnostic verbosity does not change execution semantics.
+
+### DEC-101 — Debug information availability
+
+**Accepted: B — External debug-symbol files.** Debug information is stored separately from the WDLL binary in external symbol files. WinOS Editor and the debugging infrastructure may load the matching symbol file when needed. Debug symbols do not need to be embedded in the WDLL binary or shipped alongside Release artifacts.
+
+### DEC-102 — Debug-symbol matching
+
+**Accepted: C — Cryptographic hash matching.** The final, unmodified WDLL binary is identified using a SHA-256 hash. The corresponding external debug-symbol file stores that hash. Before using the symbols, the debugger verifies the hash of the target WDLL against the stored value and rejects mismatches. This identifies the exact binary associated with the symbols; it does not establish publisher identity or trust.
+
+### DEC-103 — Debug-symbol storage locations
+
+**Accepted: C — Both supported.** External debug-symbol files may be stored beside their WDLL binary or in a centralized debug-symbol directory managed by WinOS Editor. The Editor supports both layouts and locates the matching symbol file using the binary's SHA-256 identity. The storage location does not change the symbol-matching requirement.
