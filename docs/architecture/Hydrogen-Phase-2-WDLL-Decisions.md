@@ -375,3 +375,27 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: C.** Framework developers may assign priorities to registered reclamation callbacks. Runtime executes callbacks in priority order and may stop once sufficient memory has been reclaimed. This provides a predictable way to release less essential resources before more valuable ones. Exact priority representation, tie-breaking, and behaviour when a callback fails or times out remain open.
 
+### DEC-88 — Handling individual reclamation callback failures
+
+**Accepted: C.** If a reclamation callback fails, Runtime records the failure and continues with the remaining callbacks in priority order. After the eligible callbacks have been attempted, Runtime reports the overall reclamation result, including whether sufficient memory was recovered. A single callback failure does not automatically fail the entire reclamation operation or framework.
+
+### DEC-89 — Repeated reclamation callback failures
+
+**Accepted: B.** Runtime tracks repeated failures for each reclamation callback. After a configurable failure threshold is reached, the callback is temporarily suspended to avoid repeatedly spending resources on a callback that is not succeeding. Other callbacks remain available. The suspended callback may become eligible for retry after a cooldown period. Exact thresholds and cooldown policy remain open.
+
+### DEC-90 — Reclamation callback reactivation
+
+**Accepted: C.** Runtime automatically makes a temporarily suspended callback eligible for reactivation after its cooldown period. The framework may also request earlier reactivation. Runtime checks callback eligibility before reactivation, and failure tracking continues after the callback resumes. Exact eligibility checks and reactivation API remain open.
+
+### DEC-91 — Reclamation callback fault isolation
+
+**Accepted: C.** Ordinary callback errors are isolated and reported; they do not by themselves terminate the framework, and other eligible callbacks may continue. An unrecoverable execution fault is handled through the existing framework fault-containment mechanism and may result in framework termination and cleanup. Runtime distinguishes ordinary callback-reported failure from an execution fault.
+
+### DEC-92 — Reclamation callback execution context
+
+**Accepted: C.** Framework developers may choose whether reclamation callbacks execute using normal framework threads or an optional dedicated reclamation execution context managed through Runtime. Runtime provides safe defaults and enforces framework isolation, execution safety, and applicable resource limits. Exact context creation, scheduling, and metadata/API representation remain open.
+
+### DEC-93 — General framework configuration principle
+
+**Accepted: A.** Framework developers have maximum practical control over framework configuration and implementation behaviour, subject to mandatory Hydrogen safety, isolation, execution, and resource boundaries. Hydrogen should expose flexible configuration and APIs rather than dictate implementation details unnecessarily. Runtime provides safe defaults, while mandatory system-enforced boundaries cannot be overridden by framework configuration. The exact set of configurable properties and their interfaces remains defined by subsequent architecture decisions.
+
