@@ -355,3 +355,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: B, then A.** When the framework reaches its framework-wide memory limit, the system first requests resource reclamation from the framework. If reclamation does not make sufficient capacity available, the new allocation is rejected. Existing valid allocations remain valid; reaching the limit does not by itself invalidate or discard them. The framework-wide memory limit must never be exceeded.
 
+### DEC-83 — Framework resource-reclamation mechanisms
+
+**Accepted: C.** Resource reclamation combines automatic runtime-managed reclamation with optional developer-defined reclamation callbacks. The language runtime may perform its normal memory-management work, while framework developers may register callbacks to release expendable resources such as caches or other reclaimable framework-owned resources. Callback execution remains subject to framework isolation and memory limits. Exact callback registration, resource classification, and reporting interfaces remain open.
+
+### DEC-84 — Reclamation callback execution modes
+
+**Accepted: C.** Reclamation callbacks may use either synchronous or asynchronous execution, depending on the reclamation request and the callback's declared contract. Synchronous callbacks support reclamation that must complete before the requesting allocation or operation can proceed. Asynchronous callbacks support reclamation work that can proceed while ordinary framework execution continues. Runtime coordinates both modes without bypassing isolation or memory limits. Exact callback API and completion semantics remain open.
+
+### DEC-85 — Reclamation callback timeout
+
+**Accepted: C.** Reclamation callbacks are subject to configurable timeouts. If a callback exceeds its effective timeout, Runtime cancels the callback and treats that reclamation attempt as unsuccessful. Cancellation must be implemented through a safe, defined mechanism; Runtime must not assume that arbitrary code can be interrupted at any instruction without consequences. The framework remains subject to its existing memory limits after an unsuccessful reclamation attempt.
+
+### DEC-86 — Reclamation callback timeout configuration
+
+**Accepted: A.** Framework metadata may declare a preferred reclamation callback timeout. Hydrogen applies system-enforced minimum and maximum bounds, and Runtime determines the effective timeout within those bounds. A framework cannot disable timeout enforcement or select a value outside the permitted system range. Exact units, defaults, and bound values remain open.
+
+### DEC-87 — Ordering multiple reclamation callbacks
+
+**Accepted: C.** Framework developers may assign priorities to registered reclamation callbacks. Runtime executes callbacks in priority order and may stop once sufficient memory has been reclaimed. This provides a predictable way to release less essential resources before more valuable ones. Exact priority representation, tie-breaking, and behaviour when a callback fails or times out remain open.
+
