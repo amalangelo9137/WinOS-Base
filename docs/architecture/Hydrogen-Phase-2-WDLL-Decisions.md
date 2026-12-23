@@ -582,3 +582,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: Retry once, then report failure and roll back.** If a framework-provided serialization function fails during a save operation, the caller retries the operation once. If the retry also fails, the caller is informed and the attempted save is undone: the previously persisted value is preserved. Partial or invalid serialized data must not replace the previous value.
 
+### DEC-139 — Validation of custom setting types
+
+**Accepted: A — Framework-provided validation function.** For custom setting types, the owning framework provides a validation function through the Hydrogen Settings API. Hydrogen invokes that function when a custom setting value is registered or updated. Hydrogen manages the validation process, while the framework defines what constitutes a valid value for its custom type.
+
+### DEC-140 — Custom setting validation failure
+
+**Accepted: A — Reject the update and preserve the previous value.** If a framework-provided custom validation function rejects a value, Hydrogen rejects the attempted update, preserves the previous valid value, and reports the validation failure to the caller. It does not silently replace the value with the registered default.
+
+### DEC-141 — Custom validation execution context
+
+**Accepted: A — Owning framework's isolated execution context.** A custom setting validation function executes inside the isolated execution context of the framework that provides it. WDLL Runtime manages the execution-context transition, and the function remains subject to the framework's applicable execution and resource limits.
+
+### DEC-142 — Custom validation timeout
+
+**Accepted: A — Bounded timeout.** Custom validation functions execute under a bounded timeout. If the timeout expires, Hydrogen rejects the attempted setting update and reports a timeout failure. Timeout enforcement uses the shared timeout-management foundation established by DEC-143.
+
+### DEC-143 — Central timeout-management service
+
+**Accepted: A — Central Runtime timeout management with operation-specific policies.** Hydrogen Runtime provides a shared timeout-management service rather than implementing unrelated timeout mechanisms for each operation. Individual operations define their applicable timeout requirements and expiration behaviour. The shared service manages timeout tracking and expiration, while operation-specific policies determine the appropriate response. Generic execution termination remains a kernel-provided mechanism where required.
+
