@@ -622,3 +622,22 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Record failure and defer to operation-specific policy.** If an expiration handler fails, Runtime records the failure and leaves subsequent handling to the operation's own failure policy. The central timeout service does not automatically retry the handler or terminate the owning framework.
 
+### DEC-149 — Cancellation of completed-operation timeouts
+
+**Accepted: A — Automatically cancel and remove the deadline.** When an operation completes successfully before its registered deadline, Runtime automatically cancels and removes that deadline. Completed operations do not remain registered for timeout processing.
+
+### DEC-150 — Cancellation of queued expiration handlers
+
+**Accepted: A — Cancel the queued handler when the operation completes.** If an operation completes successfully after its deadline expires but before its queued expiration handler executes, Runtime cancels the queued handler. Expiration handling is no longer needed for an operation that has already completed.
+
+### DEC-151 — Race between operation completion and timeout handling
+
+**Accepted: A — Runtime synchronizes the competing outcomes.** Runtime synchronizes operation completion and timeout handling so that exactly one outcome wins. The losing path is ignored; framework developers do not need to implement this race handling themselves.
+
+### DEC-152 — Operation completion after timeout wins
+
+**Accepted: A — Reject subsequent normal completion.** Once timeout handling wins, Runtime marks the operation as timed out and prevents subsequent normal completion attempts from being accepted.
+
+### DEC-153 — Cleanup of timed-out operation resources
+
+**Accepted: A — Runtime performs standard operation cleanup.** When an operation times out, Runtime performs standard cleanup of resources registered to that operation. Operation-specific failure handling remains governed by the operation's own failure policy.
