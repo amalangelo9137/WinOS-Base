@@ -893,3 +893,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Preserve existing records and discard incoming records.** When the dynamically allocated diagnostic buffer reaches its configured maximum, Runtime preserves existing pending records and discards new incoming records until space becomes available. It does not overwrite older records or disable diagnostic buffering entirely.
 
+### DEC-214 — Tracking discarded diagnostic records
+
+**Accepted: A — Maintain a dropped-record counter.** Runtime maintains a counter for diagnostic records discarded because the pending diagnostic buffer reached its configured memory limit. The counter is exposed through diagnostics so developers can identify diagnostic-history loss.
+
+### DEC-215 — Persisting the dropped-record counter
+
+**Accepted: B — Persist alongside the next successful diagnostic flush.** Runtime persists the pending dropped-record counter alongside the next successful diagnostic-record flush. It does not perform a separate disk write for every discarded record. If storage is unavailable, the pending count remains in memory until persistence succeeds.
+
+### DEC-216 — Resetting the dropped-record counter after persistence
+
+**Accepted: A — Reset after successful persistence.** Runtime resets the pending dropped-record counter only after its value has been successfully persisted. Failed persistence does not reset the counter, preventing loss of unreported counts.
+
+### DEC-217 — Separate lifetime dropped-record total
+
+**Accepted: B — No separate lifetime total.** Runtime maintains only the pending dropped-record counter. It does not introduce a second lifetime-total counter.
+
+### DEC-218 — Pending dropped-record counter during shutdown
+
+**Accepted: A — Best-effort shutdown persistence.** During shutdown, Runtime makes a best-effort attempt to persist the pending dropped-record counter. Shutdown and cleanup must not block waiting for diagnostic persistence. If storage remains unavailable, the counter may be lost when the system stops.
+
