@@ -770,3 +770,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-183 — Diagnostic logging during shutdown
 
 **Accepted: A — Standard logging API remains available.** Shutdown callbacks may write diagnostic logs using Hydrogen's standard logging API, including cleanup progress, warnings, errors, and other useful shutdown information.
+
+
+
+### DEC-184 — Hardware-facing resources during shutdown
+
+**Accepted: A — Release existing resources through authorized mechanisms.** A shutdown callback may release or clean up hardware-facing resources already owned by its framework, using existing authorized mechanisms. It cannot acquire new hardware access or bypass normal authorization. Runtime retains responsibility for final resource reclamation.
+
+### DEC-185 — Hardware cleanup failure during shutdown
+
+**Accepted: A — Record failure and continue Runtime cleanup.** If hardware cleanup fails, Runtime records the failure in diagnostics and continues framework unloading. Runtime handles remaining cleanup through its normal resource-management mechanisms and does not force-release resources still in use.
+
+### DEC-186 — Explicit shutdown cleanup result
+
+**Accepted: C — Status plus optional diagnostics.** A shutdown callback returns a `WINOS_STATUS` indicating success or failure and may provide optional detailed diagnostic information. Runtime uses the status for lifecycle handling and diagnostics for troubleshooting.
+
+### DEC-187 — Partial shutdown success
+
+**Accepted: B — Binary status with detailed diagnostics.** Shutdown status remains success or failure. Diagnostics describe individual cleanup failures; no separate partial-success status is introduced.
+
+### DEC-188 — Runtime detects unreleased resources after callback success
+
+**Accepted: A — Runtime always performs final cleanup.** Runtime performs final cleanup regardless of the shutdown callback's reported success. Callback success does not guarantee that every resource was released. Runtime independently checks resource ownership and usage, then handles unreleased resources through the established reclamation process.
