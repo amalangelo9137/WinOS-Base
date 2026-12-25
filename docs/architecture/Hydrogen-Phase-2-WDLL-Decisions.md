@@ -853,3 +853,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: B — Preserve older records and discard new incoming records.** When the diagnostic buffer reaches its memory limit, Runtime discards new incoming records while preserving older pending records. The maximum buffer memory is configurable through Hydrogen's Settings Database and may be changed at runtime subject to the existing Settings Database validation and update rules.
 
+### DEC-204 — Reducing the diagnostic buffer limit below current usage
+
+**Accepted: B — Preserve existing records and stop accepting new ones.** If the diagnostic buffer's configured memory limit is reduced below its current usage, Runtime preserves existing pending records and stops accepting new records until usage falls below the new limit. It does not immediately discard existing diagnostic evidence. Runtime warns the user through another available output channel, not through the diagnostic log itself.
+
+### DEC-205 — Diagnostic flush order after storage recovery
+
+**Accepted: A — Flush pending records chronologically.** When diagnostic storage becomes available again, Runtime automatically flushes pending records in chronological order, oldest first. Existing memory limits remain enforced, and flushing does not block normal framework execution.
+
+### DEC-206 — Storage failure during a diagnostic flush
+
+**Accepted: A — Stop flushing and preserve unstored records.** If storage fails again during a flush, Runtime stops flushing immediately. All records not yet successfully stored remain pending; Runtime does not skip ahead to newer records. Automatic flushing resumes when storage becomes available again.
+
+### DEC-207 — Tracking failed diagnostic flush attempts
+
+**Accepted: A — Track retry count and last failure details in all builds.** Runtime tracks failed diagnostic flush attempts in both Debug and Release, including retry count and last failure details. Basic tracking is always enabled; verbose diagnostic detail follows existing Debug/Release diagnostic-verbosity rules.
+
+### DEC-208 — Resetting the diagnostic flush retry counter
+
+**Accepted: A — Reset after all pending records are successfully stored.** Runtime resets the retry counter when the pending diagnostic records have been successfully flushed. The counter therefore represents the current unresolved storage problem rather than lifetime historical failures.
+
