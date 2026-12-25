@@ -660,3 +660,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-158 — Retrying pending resource cleanup
 
 **Accepted: A — Event-driven automatic retry.** Runtime automatically retries pending cleanup when relevant resource-usage or ownership changes indicate that reclamation may now be safe. Framework release notifications may trigger these retries; frameworks are not required to issue separate cleanup requests.
+
+
+
+### DEC-159 — Priority among pending cleanup operations
+
+**Accepted: B — Prioritize the greatest expected memory recovery.** When multiple cleanup operations are pending and resources become reclaimable gradually, Runtime prioritizes the operation expected to release the most memory. Reclamation safety always takes precedence; Runtime must not release resources that are still in use.
+
+### DEC-160 — Tie-breaking for equal memory recovery
+
+**Accepted: A — Oldest request first.** When pending cleanup operations are expected to release the same amount of memory, Runtime processes the older request first.
+
+### DEC-161 — Repeated cleanup failures
+
+**Accepted: A — Continue event-driven retries.** Runtime continues retrying pending cleanup whenever relevant resource-usage or ownership changes indicate that reclamation may now be safe. There is no fixed retry-attempt limit. A future extension may introduce progressively longer delays if repeated retries create unnecessary overhead.
+
+### DEC-162 — Pending cleanup across system restart
+
+**Accepted: A — Runtime-only tracking.** Pending cleanup records are not persisted across system restarts. Restart clears the Runtime's pending cleanup tracking; resources are handled through normal initialization in the new runtime session.
+
+### DEC-163 — Cleanup record after successful reclamation
+
+**Accepted: A — Remove the record immediately.** Once reclamation succeeds, Runtime removes the pending cleanup record from active tracking. Diagnostic logging may retain a record of the successful cleanup; the active cleanup queue does not serve as diagnostic history.
