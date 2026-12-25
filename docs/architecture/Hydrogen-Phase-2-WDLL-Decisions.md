@@ -704,3 +704,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-168 — Interface discovery after revocation
 
 **Accepted: A — Remove from discovery and retain internal tracking.** Runtime immediately removes a revoked interface from discovery, preventing new consumers from finding or acquiring it. Internal tracking remains until existing calls finish, after which the remaining tracking can be removed.
+
+
+
+### DEC-169 — Framework unload with active consumers
+
+**Accepted: B — Revoke interfaces, drain active calls, then unload.** When a framework is requested to unload, Runtime immediately revokes its exposed interfaces and rejects new calls. Calls already in progress are allowed to finish safely. Once all active calls finish, Runtime proceeds with framework cleanup and unload.
+
+### DEC-170 — Active call does not finish during framework unload
+
+**Accepted: A — Apply the existing operation timeout policy.** If an active call does not finish during framework unload, the existing operation timeout policy handles it. Once timeout handling completes and cleanup is safe, Runtime continues unloading the framework. No separate unload timeout is introduced.
+
+### DEC-171 — Multiple active consumers during framework unload
+
+**Accepted: A — Drain all active calls before teardown.** Runtime waits until every active call has finished or timed out before beginning framework teardown. No partial teardown occurs while calls may still be executing.
+
+### DEC-172 — New calls during framework unload
+
+**Accepted: A — Reject all new calls immediately.** Once framework unload begins, Runtime rejects all new interface calls. Existing calls may finish or time out under the established policy; no new work enters the framework during shutdown.
+
+### DEC-173 — Cross-framework calls when multiple frameworks are unloading
+
+**Accepted: A — Independent unload waiting.** Each framework independently waits for its own active calls to finish or time out before unloading. Hydrogen 1.0 does not introduce a global unload coordinator or forced cancellation of cross-framework calls.
