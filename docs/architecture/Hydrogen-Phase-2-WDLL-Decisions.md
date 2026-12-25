@@ -748,3 +748,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-178 — Resource allocation during shutdown callback
 
 **Accepted: A — Prohibit new Runtime-managed allocations.** A shutdown callback cannot allocate new Runtime-managed resources. It may release resources it already owns, but cannot increase its resource footprint during shutdown.
+
+
+
+### DEC-179 — Shutdown callback execution context
+
+**Accepted: A — Existing framework execution context.** The shutdown callback executes inside the framework's existing isolated execution context, using the same address space and framework resource limits. Runtime manages the execution transition; no separate shutdown environment is introduced.
+
+### DEC-180 — Thread creation during shutdown
+
+**Accepted: A — No new threads.** A shutdown callback cannot create new threads. It executes using the framework's existing execution context without introducing additional threads.
+
+### DEC-181 — Asynchronous shutdown work
+
+**Accepted: A — Synchronous completion.** Shutdown callbacks must complete synchronously. They cannot leave asynchronous or background work running after callback completion. Existing timeout management applies.
+
+### DEC-182 — Settings updates during shutdown
+
+**Accepted: B — Allow updates to the owning framework's settings.** A shutdown callback may update its own registered settings before unloading, subject to the existing Settings Database validation and update rules. It cannot modify another framework's settings.
+
+### DEC-183 — Diagnostic logging during shutdown
+
+**Accepted: A — Standard logging API remains available.** Shutdown callbacks may write diagnostic logs using Hydrogen's standard logging API, including cleanup progress, warnings, errors, and other useful shutdown information.
