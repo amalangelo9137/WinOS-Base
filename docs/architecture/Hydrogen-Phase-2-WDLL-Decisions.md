@@ -813,3 +813,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Preserve system-managed diagnostic records.** Shutdown diagnostics remain accessible after the framework is unloaded. Runtime preserves them in system-managed diagnostic records so that shutdown history remains available for later troubleshooting.
 
+### DEC-194 — Retention of shutdown diagnostics
+
+**Accepted: A — Follow the system-wide diagnostic log retention policy.** Shutdown diagnostics follow Hydrogen's existing system-wide configurable diagnostic log retention policy (DEC-110). No separate shutdown-specific retention configuration is introduced.
+
+### DEC-195 — Framework identity in shutdown diagnostics
+
+**Accepted: A — Include framework ID and instance identity.** Shutdown diagnostics identify both the framework and the specific framework instance that produced them. This distinguishes separate loads of the same framework, including after earlier instances have been unloaded.
+
+### DEC-196 — Execution context in shutdown diagnostics
+
+**Accepted: A — Include execution/thread context.** Shutdown diagnostics identify the responsible execution context, in addition to framework ID and instance identity. This applies to successful and failed callbacks.
+
+### DEC-197 — Shutdown callback entry point identity
+
+**Accepted: A — Record the executed entry point.** Shutdown diagnostics identify the shutdown callback entry point that executed, alongside the framework, instance and execution-context information.
+
+### DEC-198 — Unique shutdown-operation diagnostic ID
+
+**Accepted: B — Use existing diagnostic context.** Runtime does not assign a separate unique ID to each shutdown operation. Existing framework ID, instance identity, execution context and callback identity provide sufficient correlation without additional identifiers or bookkeeping.
+
