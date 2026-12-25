@@ -792,3 +792,24 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-188 — Runtime detects unreleased resources after callback success
 
 **Accepted: A — Runtime always performs final cleanup.** Runtime performs final cleanup regardless of the shutdown callback's reported success. Callback success does not guarantee that every resource was released. Runtime independently checks resource ownership and usage, then handles unreleased resources through the established reclamation process.
+
+### DEC-189 — Overall unload result after shutdown callback failure
+
+**Accepted: A — Report successful unload when cleanup completes.** If the shutdown callback reports failure but Runtime successfully completes cleanup and unloads the framework, the overall unload operation reports success. The callback failure remains available in diagnostics; it does not turn a successfully completed unload into an operation failure.
+
+### DEC-190 — Separate shutdown callback and unload results
+
+**Accepted: A — Expose both results independently.** Runtime exposes the overall unload result separately from the shutdown callback's result. The unload result indicates whether the framework was successfully unloaded; the callback result indicates whether the callback completed successfully. Additional failure details remain available through diagnostics.
+
+### DEC-191 — Shutdown callback execution duration
+
+**Accepted: A — Record execution duration.** Runtime records the shutdown callback's execution duration in diagnostics for both successful and failed callbacks. Timeout information remains separately available through the existing timeout-management system.
+
+### DEC-192 — Diagnostics for slow or timed-out shutdown callbacks
+
+**Accepted: A — Record timeout status and available execution diagnostics.** Runtime records whether the callback timed out, its execution duration, and available diagnostic context explaining the failure or delay. This does not introduce a separate performance-monitoring subsystem.
+
+### DEC-193 — Shutdown diagnostics after framework unload
+
+**Accepted: A — Preserve system-managed diagnostic records.** Shutdown diagnostics remain accessible after the framework is unloaded. Runtime preserves them in system-managed diagnostic records so that shutdown history remains available for later troubleshooting.
+
