@@ -833,3 +833,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: B — Use existing diagnostic context.** Runtime does not assign a separate unique ID to each shutdown operation. Existing framework ID, instance identity, execution context and callback identity provide sufficient correlation without additional identifiers or bookkeeping.
 
+### DEC-199 — Diagnostic storage unavailable during shutdown
+
+**Accepted: A — Diagnostics are best-effort.** If Runtime cannot preserve shutdown diagnostics because diagnostic storage is unavailable, framework unloading and cleanup continue. Diagnostic persistence must not block cleanup or compromise resource safety.
+
+### DEC-200 — Reporting diagnostic-storage failures
+
+**Accepted: A — Report through another available diagnostic channel.** Runtime reports diagnostic-storage failures through any alternative diagnostic channel that remains available. If no alternative channel is available, unloading still proceeds; the storage failure does not block cleanup.
+
+### DEC-201 — Retrying diagnostic storage
+
+**Accepted: A — Retry when storage becomes available.** Runtime retries storing pending diagnostic records when storage becomes available again. Retries run without blocking normal execution or cleanup. Successfully stored records follow the existing diagnostic retention policy.
+
+### DEC-202 — Memory limit for pending diagnostic records
+
+**Accepted: A — System-configured memory limit.** Runtime applies a system-configured memory limit to diagnostic records waiting for storage, preventing unbounded memory consumption during storage outages. Background retries remain non-blocking.
+
+### DEC-203 — Buffer behaviour at the memory limit
+
+**Accepted: B — Preserve older records and discard new incoming records.** When the diagnostic buffer reaches its memory limit, Runtime discards new incoming records while preserving older pending records. The maximum buffer memory is configurable through Hydrogen's Settings Database and may be changed at runtime subject to the existing Settings Database validation and update rules.
+
