@@ -873,3 +873,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Reset after all pending records are successfully stored.** Runtime resets the retry counter when the pending diagnostic records have been successfully flushed. The counter therefore represents the current unresolved storage problem rather than lifetime historical failures.
 
+### DEC-209 — Diagnostic buffer allocation strategy
+
+**Accepted: A — Preallocate the configured maximum at startup.** Runtime reserves the configured maximum diagnostic-buffer memory during startup. This provides predictable capacity and avoids allocation delays when diagnostic records arrive. The maximum is controlled through the Settings Database. The tradeoff is that reserved memory remains unavailable for other uses even when the buffer is mostly empty.
+
+### DEC-210 — Fallback when startup buffer reservation fails
+
+**Accepted: B — Fall back to dynamic allocation.** If Runtime cannot reserve the full configured diagnostic-buffer capacity at startup, it falls back to allocating buffer memory dynamically as records arrive. Dynamic allocation remains subject to the configured maximum. Diagnostic buffering stays enabled, and Hydrogen startup continues. If dynamic allocation also fails, incoming records are discarded according to the established full-buffer policy.
+
+### DEC-211 — Returning to preallocated mode after fallback
+
+**Accepted: B — Remain in dynamic mode until restart.** Once Runtime falls back to dynamic allocation because startup reservation failed, it remains in dynamic mode for the rest of that system run. It does not repeatedly attempt to reserve the full buffer during runtime.
+
+### DEC-212 — Dynamic buffer growth when memory becomes available
+
+**Accepted: A — Keep the configured maximum as a hard limit.** Additional available memory does not cause Runtime to increase the diagnostic buffer's configured maximum. Runtime allocates dynamically only as records arrive and only within the configured limit.
+
+### DEC-213 — Dynamic buffer behaviour at its maximum
+
+**Accepted: A — Preserve existing records and discard incoming records.** When the dynamically allocated diagnostic buffer reaches its configured maximum, Runtime preserves existing pending records and discards new incoming records until space becomes available. It does not overwrite older records or disable diagnostic buffering entirely.
+
