@@ -682,3 +682,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-163 — Cleanup record after successful reclamation
 
 **Accepted: A — Remove the record immediately.** Once reclamation succeeds, Runtime removes the pending cleanup record from active tracking. Diagnostic logging may retain a record of the successful cleanup; the active cleanup queue does not serve as diagnostic history.
+
+
+
+### DEC-164 — Default ownership of Runtime-managed resources
+
+**Accepted: A — Framework-instance ownership.** A Runtime-managed resource allocated by a framework belongs to the framework instance that requested it. Ownership lasts until explicit release or framework cleanup; it is not tied to the lifetime of an individual thread or operation.
+
+### DEC-165 — Cross-framework resource access
+
+**Accepted: C — Access through framework interfaces.** Resources remain owned by their framework. Other frameworks access resource-backed functionality through explicitly exposed WDLL interfaces. Hydrogen does not introduce a direct cross-framework resource-sharing mechanism.
+
+### DEC-166 — Revoking access to an exposed interface
+
+**Accepted: A — Immediate revocation with safe in-flight completion.** A framework may revoke access to an exposed interface at any time. Runtime immediately prevents new calls while allowing calls already in progress to finish safely. Resources are not reclaimed while still in use.
+
+### DEC-167 — Active calls after interface revocation
+
+**Accepted: A — Use the existing operation timeout policy.** If an active call does not finish after access is revoked, the existing operation timeout policy handles it. Revocation does not introduce a separate timeout mechanism.
+
+### DEC-168 — Interface discovery after revocation
+
+**Accepted: A — Remove from discovery and retain internal tracking.** Runtime immediately removes a revoked interface from discovery, preventing new consumers from finding or acquiring it. Internal tracking remains until existing calls finish, after which the remaining tracking can be removed.
