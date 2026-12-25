@@ -641,3 +641,22 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-153 — Cleanup of timed-out operation resources
 
 **Accepted: A — Runtime performs standard operation cleanup.** When an operation times out, Runtime performs standard cleanup of resources registered to that operation. Operation-specific failure handling remains governed by the operation's own failure policy.
+### DEC-154 — Deferred cleanup of resources still in use
+
+**Accepted: A — Defer reclamation until safe.** If a timed-out operation owns a resource that is still in use, Runtime defers releasing it, continues tracking it, and reclaims it once it is safe to do so. Timeout does not justify unsafe release.
+
+### DEC-155 — Determining when deferred resources are safe to release
+
+**Accepted: C — Runtime tracking with framework release signals.** Runtime tracks resource usage and ownership. Frameworks may provide explicit release signals where necessary, while Runtime retains final responsibility for determining whether reclamation is safe.
+
+### DEC-156 — Missing framework release signal
+
+**Accepted: C — Bounded waiting followed by Runtime safety checks.** If a framework does not provide an expected release signal, Runtime applies a bounded waiting period. After that period, Runtime uses its own resource-usage and safety checks to determine whether reclamation is possible. The waiting period does not authorize unsafe release.
+
+### DEC-157 — Reclamation remains unsafe after the waiting period
+
+**Accepted: A — Keep cleanup pending.** If reclamation is still unsafe after the waiting period, Runtime keeps the resource allocated, marks cleanup as pending, and retries when resource usage changes. It does not force-release an actively used resource or terminate the owning framework merely because cleanup is pending.
+
+### DEC-158 — Retrying pending resource cleanup
+
+**Accepted: A — Event-driven automatic retry.** Runtime automatically retries pending cleanup when relevant resource-usage or ownership changes indicate that reclamation may now be safe. Framework release notifications may trigger these retries; frameworks are not required to issue separate cleanup requests.
