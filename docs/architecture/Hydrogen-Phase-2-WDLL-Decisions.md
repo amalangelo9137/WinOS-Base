@@ -726,3 +726,25 @@ This preserves framework memory isolation and prevents one framework's collector
 ### DEC-173 — Cross-framework calls when multiple frameworks are unloading
 
 **Accepted: A — Independent unload waiting.** Each framework independently waits for its own active calls to finish or time out before unloading. Hydrogen 1.0 does not introduce a global unload coordinator or forced cancellation of cross-framework calls.
+
+
+
+### DEC-174 — Optional framework shutdown callback
+
+**Accepted: C — Optional shutdown entry point.** A framework may provide a dedicated shutdown entry point. Runtime invokes it after active calls have finished and before final resource reclamation. Frameworks without a shutdown entry point skip this step; Runtime still performs final cleanup.
+
+### DEC-175 — Shutdown callback timeout
+
+**Accepted: A — Use centralized timeout management.** The shutdown callback uses Hydrogen's existing centralized timeout-management service. Framework metadata may declare a preferred timeout, subject to Runtime-enforced system minimum and maximum bounds.
+
+### DEC-176 — Shutdown callback failure
+
+**Accepted: A — Record failure and continue cleanup.** If the shutdown callback fails, Runtime records the failure in diagnostics and continues the unload process. Runtime performs normal cleanup while preserving the established resource-safety and reclamation rules.
+
+### DEC-177 — Interface access during shutdown callback
+
+**Accepted: A — Revoke all interfaces before shutdown.** All framework interfaces are revoked before the shutdown callback begins. The callback cannot make normal interface calls or receive new consumers; it performs designated cleanup work within its own execution context.
+
+### DEC-178 — Resource allocation during shutdown callback
+
+**Accepted: A — Prohibit new Runtime-managed allocations.** A shutdown callback cannot allocate new Runtime-managed resources. It may release resources it already owns, but cannot increase its resource footprint during shutdown.
