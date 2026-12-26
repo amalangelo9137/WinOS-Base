@@ -1173,3 +1173,23 @@ Callback diagnostics use Hydrogen's existing severity levels. No separate callba
 
 **Accepted: A — Use the existing callback timeout.** A cancellation request does not start a separate timer. If the callback ignores cancellation and exceeds its existing timeout, Runtime marks it timed out and applies the established timeout and cleanup rules.
 
+### DEC-269 — Diagnostics during cancellation
+
+**Accepted: A — Keep normal diagnostics available.** The callback retains access to the normal diagnostics API until it exits, including while finishing cleanup after cancellation is requested.
+
+### DEC-270 — Reclamation work after cancellation
+
+**Accepted: A — Do not start new reclamation work.** After cancellation is requested, the callback must not begin additional reclamation work. A currently executing safe cleanup step may finish, after which the callback should exit cooperatively.
+
+### DEC-271 — Cancellation checkpoints
+
+**Accepted: A — Developer-controlled checks.** The callback checks `IsCancellationRequested()` before starting each new cleanup step. Runtime maintains the cancellation state; the developer chooses appropriate checkpoints.
+
+### DEC-272 — Callback ignores cancellation
+
+**Accepted: A — Rely on the existing callback timeout.** No additional warning, suspension, or cancellation-specific enforcement mechanism is introduced. The existing callback timeout remains the enforcement boundary.
+
+### DEC-273 — Cancellation result status
+
+**Accepted: A — Distinct cancellation status.** A callback that exits cooperatively after cancellation returns `WINOS_STATUS_CANCELLED`, allowing Runtime to distinguish cancellation from ordinary success. Cancellation is not treated as callback failure, and other eligible callbacks may continue.
+
