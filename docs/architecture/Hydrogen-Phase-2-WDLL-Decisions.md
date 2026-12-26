@@ -1093,3 +1093,33 @@ Multiple threads may register callbacks concurrently. Runtime synchronizes acces
 
 When registration and removal operations target the same callback concurrently, Runtime serializes them in a well-defined order. The operation that takes effect first determines the state observed by the next operation. Registration state remains consistent.
 
+### DEC-254 — Reclamation callback API design
+
+**Accepted: A — Simple function registration with sensible defaults; advanced configuration optional.**
+
+The basic reclamation callback API uses straightforward function registration and sensible defaults. Advanced configuration is available when needed, but is not required for ordinary use.
+
+### DEC-255 — Callback registration API forms
+
+**Accepted: C — Simple registration and optional configuration overload.**
+
+Developers may register a callback directly with a function, using defaults, or use an optional configuration form to customize supported settings such as priority and timeout. The simple form remains the default path.
+
+### DEC-256 — Default callback priority
+
+**Accepted: A — Equal default priority for all callbacks.**
+
+All callbacks receive the same default priority. Registration order resolves ties. Developers may specify a different priority through the advanced API; priorities remain fixed for the loaded framework instance.
+
+### DEC-257 — Default callback timeout
+
+**Accepted: A — Hydrogen system-configured default timeout.**
+
+When no timeout is specified, the callback uses Hydrogen's system-configured default, subject to the existing system minimum and maximum timeout boundaries. Developers do not need to configure timeouts for ordinary callback registration.
+
+### DEC-258 — Default callback execution context
+
+**Accepted: A — Hydrogen selects a safe execution context automatically.**
+
+When the developer does not specify an execution context, Hydrogen automatically selects a safe supported context. Advanced control may be exposed where appropriate, while framework isolation and resource limits remain enforced.
+
