@@ -953,3 +953,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: C — All Runtime-managed resources.** Framework resource accounting covers all Runtime-managed resources, using resource-appropriate accounting measurements rather than limiting accounting to memory, CPU execution time or thread count.
 
+### DEC-229 — Authority for defining framework resource limits
+
+**Accepted: C — Developer-defined limits with mandatory Hydrogen safety boundaries.** Framework developers define their framework's resource limits. Hydrogen enforces mandatory safety and isolation boundaries, without imposing unnecessary centrally defined resource policies.
+
+### DEC-230 — Runtime modification of framework resource limits
+
+**Accepted: B — Limits are fixed at framework load.** Resource limits are established when a framework instance loads and remain fixed for that instance's lifetime. Updated limits can take effect on a subsequent load.
+
+### DEC-231 — Resource request exceeding a framework limit
+
+**Accepted: A — Reject and return a resource-limit status.** Runtime rejects a resource request that would exceed the framework's applicable limit and returns a resource-limit status. Availability of additional system resources does not override the framework's configured limit.
+
+### DEC-232 — Detail returned for rejected resource requests
+
+**Accepted: A — Return as much relevant detail as possible.** Runtime provides verbose, relevant information for a rejected resource request, including the resource type, requested amount, current usage, configured framework limit, remaining permitted capacity, amount exceeding the limit, accounting unit, framework and instance identity, requesting execution/thread context, request status, failure reason, applicable allocation constraints, and whether reclamation could potentially make the request succeed. Information is limited to what is applicable and authorized for the requesting framework; diagnostics do not expose another framework's private data or unrestricted system internals.
+
+### DEC-233 — Automatic reclamation after a resource-limit rejection
+
+**Accepted: C — Configurable per framework.** Whether Runtime automatically attempts reclamation before rejecting a resource request is configurable per framework. This reuses the existing framework reclamation architecture and preserves developer control.
+
