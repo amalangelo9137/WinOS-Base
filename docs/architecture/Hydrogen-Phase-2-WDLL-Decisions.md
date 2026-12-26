@@ -1193,3 +1193,23 @@ Callback diagnostics use Hydrogen's existing severity levels. No separate callba
 
 **Accepted: A — Distinct cancellation status.** A callback that exits cooperatively after cancellation returns `WINOS_STATUS_CANCELLED`, allowing Runtime to distinguish cancellation from ordinary success. Cancellation is not treated as callback failure, and other eligible callbacks may continue.
 
+### DEC-274 — Cancellation and partial reclamation
+
+**Accepted: A — Keep already-reclaimed resources.** Resources reclaimed before cancellation remain reclaimed. Cancellation prevents further reclamation work; completed cleanup is not rolled back, and Runtime accounting reflects the actual result.
+
+### DEC-275 — Cancellation and callback priority
+
+**Accepted: A — Preserve existing priority order.** If a higher-priority callback is cancelled, Runtime continues with the next eligible callback in the established priority order. Cancellation does not trigger priority recalculation or change equal-priority registration order.
+
+### DEC-276 — Cancellation and reclamation sufficiency
+
+**Accepted: A — Stop when the original request is satisfied.** If enough resources have already been reclaimed, Runtime stops the reclamation operation. Otherwise, it continues with eligible callbacks in priority order.
+
+### DEC-277 — Cancellation scope
+
+**Accepted: A — Current callback execution only.** A cancellation request affects only the currently executing callback. Other callbacks in the reclamation operation remain unaffected and may still execute.
+
+### DEC-278 — Repeated cancellation requests
+
+**Accepted: A — Repeated requests are harmless.** Once cancellation is requested for a callback execution, its cancellation state remains requested. Further requests do not change the state and are harmless.
+
