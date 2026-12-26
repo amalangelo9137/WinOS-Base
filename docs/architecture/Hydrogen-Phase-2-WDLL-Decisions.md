@@ -1213,3 +1213,23 @@ Callback diagnostics use Hydrogen's existing severity levels. No separate callba
 
 **Accepted: A — Repeated requests are harmless.** Once cancellation is requested for a callback execution, its cancellation state remains requested. Further requests do not change the state and are harmless.
 
+### DEC-279 — Cancellation before callback execution
+
+**Accepted: A — Skip the callback.** If cancellation is already requested before a callback begins, Runtime skips that callback, records the cancellation, and proceeds to the next eligible callback.
+
+### DEC-280 — Cancellation state isolation
+
+**Accepted: A — Separate state per callback execution.** Each callback execution has independent cancellation state. A cancellation request from an earlier execution cannot affect a later execution.
+
+### DEC-281 — Cancellation after callback completion
+
+**Accepted: A — Ignore late cancellation requests.** Once callback completion has been finalized, a later cancellation request does not change the result or create a separate cancellation event.
+
+### DEC-282 — Who can initiate reclamation?
+
+**Accepted: C — Runtime initiation and framework-requested initiation, with configurable permissions.** Runtime can initiate reclamation when needed. Frameworks may also request Runtime-coordinated execution of their registered reclamation callbacks, subject to developer-configurable permissions. Frameworks can still perform their own cleanup directly.
+
+### DEC-283 — Reclamation callback resource access
+
+**Accepted: A — Own resources only.** Runtime enforces resource ownership. A framework's reclamation callback may release resources owned by its own framework instance, but cannot reclaim another framework's resources. Framework cooperation continues through the established interface mechanism.
+
