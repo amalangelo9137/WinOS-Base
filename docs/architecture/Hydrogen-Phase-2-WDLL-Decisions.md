@@ -913,3 +913,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: A — Best-effort shutdown persistence.** During shutdown, Runtime makes a best-effort attempt to persist the pending dropped-record counter. Shutdown and cleanup must not block waiting for diagnostic persistence. If storage remains unavailable, the counter may be lost when the system stops.
 
+### DEC-219 — Maximum individual diagnostic-record size
+
+**Accepted: B — No separate per-record maximum.** Diagnostic records have no separate system-configured individual size limit. Their allocation remains subject to the total configured diagnostic-buffer memory limit.
+
+### DEC-220 — Partial preservation of diagnostic records
+
+**Accepted: B — Full record or discard.** Runtime either buffers a diagnostic record in full or discards it. It does not preserve a partial record or mark a record as truncated when allocation cannot accommodate the complete record.
+
+### DEC-221 — Warning when diagnostic records are discarded
+
+**Accepted: A — Warn through another available output channel.** When diagnostic records are discarded because the buffer is full, Runtime emits a warning through another available diagnostic output channel. Warning delivery is rate-limited to avoid creating a second diagnostic flood.
+
+### DEC-222 — Rate limiting dropped-record warnings
+
+**Accepted: B — One warning per continuous buffer-full episode.** Runtime emits one warning when a buffer-full episode begins. It does not repeat the warning while records continue to be discarded. Once buffer capacity becomes available and the episode ends, a later buffer-full episode may emit a new warning.
+
+### DEC-223 — Alternative warning channel unavailable
+
+**Accepted: B — Drop the warning.** If no alternative diagnostic output channel is available, Runtime drops the warning. The dropped-record counter remains the mechanism for tracking discarded diagnostic records; Runtime does not add a separate warning-retry queue.
+
