@@ -933,3 +933,23 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: B — Drop the warning.** If no alternative diagnostic output channel is available, Runtime drops the warning. The dropped-record counter remains the mechanism for tracking discarded diagnostic records; Runtime does not add a separate warning-retry queue.
 
+### DEC-224 — Exposure of the dropped-record counter
+
+**Accepted: B — Runtime diagnostics API only.** Runtime exposes the dropped-record counter exclusively through the Runtime diagnostics API. It is not registered as a Settings Database setting because it is diagnostic state, not a user-configurable setting.
+
+### DEC-225 — Diagnostic storage permanently unavailable during a system session
+
+**Accepted: A — Retain pending records in memory and continue operation.** If diagnostic storage is permanently unavailable during the current system session, Runtime keeps pending diagnostic records in memory, subject to the configured buffer limit, and continues normal operation. Diagnostic storage remains best-effort and is not a dependency for Runtime operation.
+
+### DEC-226 — Distinguishing temporary and permanent storage failures
+
+**Accepted: A — Expose the failure state through existing diagnostics.** Runtime distinguishes temporary diagnostic-storage failures from permanent failures and exposes that state through its existing diagnostics. This does not require a separate subsystem.
+
+### DEC-227 — Resource accounting scope
+
+**Accepted: A — Per-framework-instance accounting.** Hydrogen independently tracks resource usage for each framework instance and enforces its applicable per-framework resource limits. This decision does not require a separate system-wide accounting layer.
+
+### DEC-228 — Resources included in framework accounting
+
+**Accepted: C — All Runtime-managed resources.** Framework resource accounting covers all Runtime-managed resources, using resource-appropriate accounting measurements rather than limiting accounting to memory, CPU execution time or thread count.
+
