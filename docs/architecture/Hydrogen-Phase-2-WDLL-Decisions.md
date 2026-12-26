@@ -1263,3 +1263,23 @@ The default result is a straightforward `WINOS_STATUS`. Developers may opt into 
 
 A framework may cancel its own pending or active reclamation request. If cancellation occurs during callback execution, the existing cooperative callback-cancellation mechanism applies. Cancellation does not undo resources already reclaimed, and it does not bypass Runtime's normal cleanup and safety rules.
 
+### DEC-289 — Targeted callback identification
+
+**Accepted: C — Support both registration handles and callback names.** Each callback can be targeted using its unique registration handle or registered name.
+
+### DEC-290 — Registration handle lifetime
+
+**Accepted: A — Current framework instance only.** Registration handles remain valid only for the lifetime of their framework instance. Reloading creates new handles.
+
+### DEC-291 — Missing targeted callback
+
+**Accepted: A — Reject the targeted request.** If the requested callback is missing or unavailable, Runtime returns a specific status and does not execute other callbacks.
+
+### DEC-292 — Targeted callback safety rules
+
+**Accepted: A — Reuse all existing rules.** Targeted callbacks use the same timeout, cancellation, execution-context and resource-limit rules as normal reclamation.
+
+### DEC-293 — Insufficient reclamation by targeted callback
+
+**Accepted: A — Stop after the targeted callback.** Runtime reports the callback result and whether the reclamation target was satisfied. It does not automatically continue with normal reclamation.
+
