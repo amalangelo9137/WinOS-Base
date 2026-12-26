@@ -1033,3 +1033,33 @@ A callback that completes successfully but reclaims zero resources is still cons
 
 The callback API does not define a separate `NO_RESOURCES_AVAILABLE` result. A successful callback reporting zero reclaimed resources communicates the outcome without an additional status.
 
+### DEC-244 — Reclamation callback execution order
+
+**Accepted: A — Developer-defined priority, highest first.**
+
+When multiple reclamation callbacks are eligible, Runtime executes them according to developer-defined priority, highest priority first. This reuses the existing callback-priority mechanism.
+
+### DEC-245 — Ordering callbacks with equal priority
+
+**Accepted: A — Registration order for 1.0; parallel execution as a future extension.**
+
+Callbacks with equal priority execute sequentially in registration order in Hydrogen 1.0. Parallel execution may be introduced in a future extension as an optional capability; it is not required for the 1.0 implementation.
+
+### DEC-246 — Runtime changes to callback priority
+
+**Accepted: A — Priorities fixed at framework load.**
+
+A callback's priority remains fixed for the lifetime of the loaded framework instance. Changing priorities requires reloading the framework.
+
+### DEC-247 — Runtime callback removal
+
+**Accepted: B — Allow removal when the callback is not executing.**
+
+Developers may remove a registered reclamation callback at runtime if it is not currently executing. Removal prevents future execution; an active callback is allowed to complete normally and is not forcibly interrupted.
+
+### DEC-248 — Runtime callback registration
+
+**Accepted: B — Allow registration while running.**
+
+Developers may register new reclamation callbacks while the framework is running. Newly registered callbacks become eligible for subsequent reclamation scheduling; existing registrations and any currently executing callback remain unaffected.
+
