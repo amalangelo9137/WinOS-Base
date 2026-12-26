@@ -1153,3 +1153,23 @@ Callbacks may submit informational diagnostics even when they complete successfu
 
 Callback diagnostics use Hydrogen's existing severity levels. No separate callback-specific severity system is introduced.
 
+### DEC-264 — Reclamation callback cancellation
+
+**Accepted: B — Cooperative cancellation.** A developer can request cancellation while a reclamation callback is executing. The callback checks for cancellation and decides when it is safe to stop; Runtime manages cancellation state and timeout enforcement. Forced termination is not used.
+
+### DEC-265 — Cancellation check API
+
+**Accepted: A — Simple cancellation-check function.** Callbacks use a simple function such as `IsCancellationRequested()` to check whether cancellation has been requested. Runtime manages the underlying state; no cancellation token is required in the callback signature.
+
+### DEC-266 — Handling callback cancellation
+
+**Accepted: A — Treat cancellation as callback completion and continue.** Runtime records the callback as cancelled and proceeds to the next eligible reclamation callback. Cancelling one callback does not cancel the entire reclamation operation.
+
+### DEC-267 — Cancellation diagnostics
+
+**Accepted: C — Standard cancellation diagnostics with optional reason.** Runtime records cancellation status, callback identity, and execution context. Developers may optionally provide a cancellation reason through the existing diagnostics API.
+
+### DEC-268 — Cancellation timeout
+
+**Accepted: A — Use the existing callback timeout.** A cancellation request does not start a separate timer. If the callback ignores cancellation and exceeds its existing timeout, Runtime marks it timed out and applies the established timeout and cleanup rules.
+
