@@ -1003,3 +1003,33 @@ When reclamation frees some, but not enough, resources for the original request,
 
 If reclamation releases more resources than the original request requires, the excess remains available to the system. Hydrogen does not attempt to restore the excess to previous owners; reclamation is a release operation, not a temporary loan.
 
+### DEC-239 — Callback reclamation amount reporting
+
+**Accepted: C — Callback reports, Runtime independently validates.**
+
+Reclamation callbacks report the amount of resources they reclaimed. Runtime independently validates reported amounts against its own resource accounting; callback-reported values are not authoritative.
+
+### DEC-240 — Mismatch between callback report and Runtime accounting
+
+**Accepted: A — Runtime accounting wins; record the discrepancy and continue.**
+
+When a callback's reported amount differs from Runtime's accounting, Runtime uses its own measured value, records the discrepancy in diagnostics, and continues reclamation normally. A mismatch alone does not automatically penalize or terminate the framework.
+
+### DEC-241 — Resource-type reporting by callbacks
+
+**Accepted: C — Report only resource types managed by that callback.**
+
+Each callback reports reclamation amounts only for the resource types it actually manages. Runtime validates each reported amount against its own accounting. Callbacks are not required to report unrelated resource types.
+
+### DEC-242 — Successful callback that reclaims zero resources
+
+**Accepted: A — Treat it as successful and continue if needed.**
+
+A callback that completes successfully but reclaims zero resources is still considered successful. It does not incur a failure penalty or automatic suspension. Runtime may continue to the next eligible callback when additional reclamation is required.
+
+### DEC-243 — Explicit no-resources-available callback result
+
+**Accepted: B — No separate result; successful zero is sufficient.**
+
+The callback API does not define a separate `NO_RESOURCES_AVAILABLE` result. A successful callback reporting zero reclaimed resources communicates the outcome without an additional status.
+
