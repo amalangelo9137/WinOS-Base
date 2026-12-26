@@ -1233,3 +1233,33 @@ Callback diagnostics use Hydrogen's existing severity levels. No separate callba
 
 **Accepted: A — Own resources only.** Runtime enforces resource ownership. A framework's reclamation callback may release resources owned by its own framework instance, but cannot reclaim another framework's resources. Framework cooperation continues through the established interface mechanism.
 
+### DEC-284 — Reclamation request execution
+
+**Accepted: C — Support both normal and targeted callback invocation.**
+
+A framework reclamation request may invoke the normal reclamation process or target a specific registered callback. Both paths must use the established callback execution safeguards, including authorization, isolation, timeout, cancellation, diagnostics, and resource accounting. Targeted invocation does not bypass those safeguards.
+
+### DEC-285 — Permission for framework-requested reclamation
+
+**Accepted: B — Permission declared in framework metadata.**
+
+Framework metadata declares whether the framework may initiate reclamation requests. The permission is disabled by default. Hydrogen Runtime enforces the declaration; system-wide policy and user-facing permission management remain outside Hydrogen Base.
+
+### DEC-286 — Concurrent reclamation requests
+
+**Accepted: C — Merge compatible requests; otherwise handle them separately.**
+
+When a request arrives while reclamation is already running, Runtime merges it with the active request when their requirements are compatible, avoiding duplicate work. Requests with distinct requirements remain separate and are handled independently. Runtime must preserve each request's completion status and reporting.
+
+### DEC-287 — Reclamation request result
+
+**Accepted: C — Simple status by default, optional detailed result.**
+
+The default result is a straightforward `WINOS_STATUS`. Developers may opt into a detailed result containing useful information such as completion state, reclaimed resource amounts, callback outcomes, and whether the request's requirements were satisfied. This keeps the common API approachable without removing advanced visibility.
+
+### DEC-288 — Cancelling a framework reclamation request
+
+**Accepted: A — Cooperative cancellation.**
+
+A framework may cancel its own pending or active reclamation request. If cancellation occurs during callback execution, the existing cooperative callback-cancellation mechanism applies. Cancellation does not undo resources already reclaimed, and it does not bypass Runtime's normal cleanup and safety rules.
+
