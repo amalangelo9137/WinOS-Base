@@ -1063,3 +1063,33 @@ Developers may remove a registered reclamation callback at runtime if it is not 
 
 Developers may register new reclamation callbacks while the framework is running. Newly registered callbacks become eligible for subsequent reclamation scheduling; existing registrations and any currently executing callback remain unaffected.
 
+### DEC-249 — Reclamation callback count limit
+
+**Accepted: C — No dedicated callback-count limit.**
+
+Hydrogen does not impose a separate explicit callback-count limit per framework. Existing framework resource limits and mandatory Runtime safety boundaries apply.
+
+### DEC-250 — Callback registration failure
+
+**Accepted: A — Reject registration and preserve existing callbacks.**
+
+If Runtime cannot complete callback registration, it rejects the new registration, returns a detailed error, and leaves all existing registrations untouched. Registration failure does not itself terminate the framework.
+
+### DEC-251 — Atomic callback registration
+
+**Accepted: A — All-or-nothing registration.**
+
+Callback registration is atomic from the API's perspective. If any required registration step fails, the entire attempt is rolled back and no partially registered callback remains. Existing registrations are unaffected.
+
+### DEC-252 — Concurrent callback registration
+
+**Accepted: A — Runtime synchronizes concurrent registration internally.**
+
+Multiple threads may register callbacks concurrently. Runtime synchronizes access to registration state and guarantees consistent, atomic registration without requiring developers to implement their own synchronization.
+
+### DEC-253 — Simultaneous registration and removal
+
+**Accepted: A — Runtime serializes the operations.**
+
+When registration and removal operations target the same callback concurrently, Runtime serializes them in a well-defined order. The operation that takes effect first determines the state observed by the next operation. Registration state remains consistent.
+
