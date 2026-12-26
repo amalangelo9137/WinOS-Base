@@ -1123,3 +1123,33 @@ When no timeout is specified, the callback uses Hydrogen's system-configured def
 
 When the developer does not specify an execution context, Hydrogen automatically selects a safe supported context. Advanced control may be exposed where appropriate, while framework isolation and resource limits remain enforced.
 
+### DEC-259 — Reclamation callback return value
+
+**Accepted: B — Return `WINOS_STATUS`.**
+
+A basic reclamation callback returns `WINOS_STATUS` to indicate whether it completed successfully or encountered an error. Runtime independently measures reclaimed resources through its own accounting; developers do not need to report reclaimed amounts manually.
+
+### DEC-260 — Optional callback diagnostic details
+
+**Accepted: A — Allow optional additional diagnostic information on failure.**
+
+Callbacks may provide additional diagnostic information when they fail. Basic callbacks only need to return `WINOS_STATUS`; supplying extra details is optional.
+
+### DEC-261 — Supplying callback diagnostic details
+
+**Accepted: B — Use the existing diagnostics API.**
+
+Callbacks submit optional diagnostic details through Hydrogen's existing diagnostics API rather than adding diagnostic output parameters to the callback signature.
+
+### DEC-262 — Informational diagnostics from successful callbacks
+
+**Accepted: A — Allow informational diagnostics on success.**
+
+Callbacks may submit informational diagnostics even when they complete successfully, including useful status or non-critical warning information. The existing diagnostics API handles these messages.
+
+### DEC-263 — Callback diagnostic severity
+
+**Accepted: A — Reuse existing Hydrogen severity levels.**
+
+Callback diagnostics use Hydrogen's existing severity levels. No separate callback-specific severity system is introduced.
+
