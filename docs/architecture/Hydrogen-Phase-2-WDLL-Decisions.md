@@ -1283,3 +1283,25 @@ A framework may cancel its own pending or active reclamation request. If cancell
 
 **Accepted: A — Stop after the targeted callback.** Runtime reports the callback result and whether the reclamation target was satisfied. It does not automatically continue with normal reclamation.
 
+### DEC-294 — Callback name uniqueness
+
+**Accepted: A — Names must be unique per framework instance.** Runtime rejects registration when another callback in the same framework instance already uses that name.
+
+### DEC-295 — Registration handle reuse
+
+**Accepted: A — Never reuse handles during the same instance.** Each new registration receives a fresh handle, even after an earlier callback is removed.
+
+### DEC-296 — Targeting an executing callback
+
+**Accepted: A — Reject the second request.** If the requested callback is already executing, Runtime returns a busy status and leaves the existing execution unaffected.
+
+**Note:** The user flagged that this behavior had already been covered. Treat this decision as redundant confirmation, not as a new independent architectural requirement; avoid asking the same question again.
+
+### DEC-297 — Concurrent targeted reclamation requests
+
+**Accepted: B — Queue requests sequentially.** Valid targeted requests are accepted and executed one at a time.
+
+### DEC-298 — Targeted reclamation during framework shutdown
+
+**Accepted: B — Allow requests until interfaces are revoked.** Targeted reclamation requests may be accepted during early shutdown, but not after interface revocation begins.
+
