@@ -973,3 +973,33 @@ This preserves framework memory isolation and prevents one framework's collector
 
 **Accepted: C — Configurable per framework.** Whether Runtime automatically attempts reclamation before rejecting a resource request is configurable per framework. This reuses the existing framework reclamation architecture and preserves developer control.
 
+### DEC-234 — Automatic reclamation configuration location
+
+**Accepted: A — Framework metadata, fixed at load.**
+
+Each framework declares its automatic reclamation policy in its metadata. Runtime reads and validates that configuration during framework loading. The policy remains fixed for the lifetime of the loaded instance; changing it requires a subsequent load. Existing reclamation mechanisms execute the configured policy.
+
+### DEC-235 — Insufficient reclamation result
+
+**Accepted: A — Reject the original resource request and return detailed diagnostics.**
+
+If automatic reclamation cannot free enough resources to satisfy the original request, Hydrogen rejects that request and reports the failure through the established resource diagnostics. The framework remains running; insufficient reclamation does not itself terminate the framework or cause an unbounded retry loop.
+
+### DEC-236 — Reclamation after a previous unsuccessful attempt
+
+**Accepted: A — Each later resource request may independently trigger reclamation.**
+
+A failed reclamation attempt does not permanently disable automatic reclamation for the framework. A later, separate resource request may trigger a new attempt under the framework's configured policy. Existing per-callback failure thresholds and cooldown behavior continue to apply.
+
+### DEC-237 — Partial reclamation
+
+**Accepted: C — Continue through eligible callbacks until the request is satisfiable or reclamation is exhausted.**
+
+When reclamation frees some, but not enough, resources for the original request, Hydrogen retains the successfully reclaimed resources and continues with eligible callbacks. Reclamation stops when the request can be satisfied, all eligible callbacks have been attempted, or an existing timeout or safety boundary stops the operation. Successfully reclaimed resources are not rolled back merely because the original request ultimately fails.
+
+### DEC-238 — Reclamation exceeding the requested amount
+
+**Accepted: A — Keep all successfully reclaimed resources available.**
+
+If reclamation releases more resources than the original request requires, the excess remains available to the system. Hydrogen does not attempt to restore the excess to previous owners; reclamation is a release operation, not a temporary loan.
+
