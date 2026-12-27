@@ -1305,3 +1305,33 @@ A framework may cancel its own pending or active reclamation request. If cancell
 
 **Accepted: B — Allow requests until interfaces are revoked.** Targeted reclamation requests may be accepted during early shutdown, but not after interface revocation begins.
 
+### DEC-299 — Shutdown and accepted reclamation requests
+
+**Accepted: A — Finish accepted requests before the shutdown callback.**
+
+When shutdown begins, Runtime allows reclamation requests already accepted to finish before invoking the shutdown callback. New requests are rejected once unloading begins. Existing operation and callback timeouts continue to apply.
+
+### DEC-300 — Reclamation request deadline start
+
+**Accepted: A — Start the deadline when Runtime accepts the request.**
+
+The request's timeout includes both time spent waiting in a queue and time spent executing callbacks. Queueing does not grant a fresh execution-time budget.
+
+### DEC-301 — Cancellation of merged reclamation requests
+
+**Accepted: A — Cancel only the individual request.**
+
+Cancelling one request in a merged operation does not cancel other participating requests. If every participating request is cancelled, Runtime cooperatively cancels the active callback using the existing cancellation mechanism.
+
+### DEC-302 — Compatibility for merging reclamation requests
+
+**Accepted: C — Merge when the same callback execution can contribute to satisfying both requests.**
+
+Runtime may merge requests when one callback execution can contribute toward satisfying each request. It tracks each request's requirements and completion independently; satisfying one request does not automatically satisfy the others.
+
+### DEC-303 — Completion of merged reclamation requests
+
+**Accepted: B — Continue until all participating requests are satisfied.**
+
+After a merged callback execution, Runtime continues eligible reclamation callbacks in the established priority order while at least one participating request remains unsatisfied. It stops when all participating requests are satisfied, eligible callbacks are exhausted, or an existing timeout or safety boundary is reached.
+
