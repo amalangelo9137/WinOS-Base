@@ -1365,3 +1365,33 @@ Each caller receives its own status and, when requested, its own detailed result
 
 Resources released during reclamation become generally available under Hydrogen's normal resource-allocation rules. Reclamation does not reserve resources for the requests that triggered it, and callbacks do not decide allocation ownership.
 
+### DEC-309 — Concurrent independent reclamation operations
+
+**Accepted: A — Run independently and concurrently.**
+
+Runtime may execute incompatible reclamation operations concurrently, subject to framework isolation, execution-context safety, and existing resource limits.
+
+### DEC-310 — Concurrent callbacks within one framework
+
+**Accepted: B — Allow concurrent callbacks.**
+
+Runtime may execute different reclamation callbacks from the same framework instance concurrently, using separate safe execution contexts and enforcing the established isolation and resource-safety rules.
+
+### DEC-311 — Scheduling order for separate pending operations
+
+**Accepted: B — Highest-priority request first.**
+
+Pending reclamation requests may declare a priority, and Runtime schedules higher-priority requests before lower-priority requests. Equal-priority requests use FIFO order.
+
+### DEC-312 — Merging compatible queued requests
+
+**Accepted: B — Allow compatible merging with queued requests.**
+
+A new request may join a compatible reclamation operation that is waiting in the queue, not only one that is already executing. Runtime preserves each request's independent requirements, deadline, cancellation state, and result.
+
+### DEC-313 — Preventing starvation
+
+**Accepted: B — Allow urgent requests to take priority.**
+
+Runtime may schedule urgent reclamation requests ahead of older lower-priority requests. Existing request deadlines remain in force; no separate starvation-prevention mechanism is introduced.
+
