@@ -1335,3 +1335,33 @@ Runtime may merge requests when one callback execution can contribute toward sat
 
 After a merged callback execution, Runtime continues eligible reclamation callbacks in the established priority order while at least one participating request remains unsatisfied. It stops when all participating requests are satisfied, eligible callbacks are exhausted, or an existing timeout or safety boundary is reached.
 
+### DEC-304 — Resources reclaimed before a request joins
+
+**Accepted: B — Count previously reclaimed resources that remain available.**
+
+When a request joins an active reclamation operation, Runtime may count resources already reclaimed by that operation if those resources are still available. Resources that have since been consumed by allocations do not count toward the joining request's requirement.
+
+### DEC-305 — Request deadline expires during a merged operation
+
+**Accepted: A — Remove only the expired request.**
+
+When an individual request's deadline expires, Runtime times out that request without cancelling the shared operation for other participating requests. The operation continues while at least one valid request remains active and existing execution rules permit it.
+
+### DEC-306 — All requests leave during callback execution
+
+**Accepted: A — Request cooperative cancellation.**
+
+If every participating request is cancelled or otherwise no longer active while a callback is executing, Runtime requests cooperative cancellation through the existing callback-cancellation mechanism. The callback may finish its currently executing safe cleanup step before exiting.
+
+### DEC-307 — Results from a merged operation
+
+**Accepted: A — Provide an independent result for every request.**
+
+Each caller receives its own status and, when requested, its own detailed result. Shared execution information remains available through the existing diagnostics mechanisms.
+
+### DEC-308 — Availability of reclaimed resources
+
+**Accepted: B — Return reclaimed resources to the normal shared resource pool.**
+
+Resources released during reclamation become generally available under Hydrogen's normal resource-allocation rules. Reclamation does not reserve resources for the requests that triggered it, and callbacks do not decide allocation ownership.
+
