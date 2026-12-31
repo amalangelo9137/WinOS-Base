@@ -720,3 +720,34 @@ Hydrogen Editor manages memory, caches, temporary files, and external processes 
 **Accepted: C — Incremental indexing with shared, correctly invalidated caches.**
 
 Project indexing supports incremental updates for IntelliSense, navigation, and search. Reusable information is cached through shared services, and cache entries are invalidated or refreshed when their source inputs change. The Editor must not rely on stale cached data when validity cannot be established.
+
+
+### DEC-438 — Toolchain discovery
+
+**Accepted: C — Discover installed supported toolchains and report their versions.**
+
+Hydrogen Editor detects supported toolchains available in the development environment and identifies their versions. Discovery results are made available to build and framework configuration workflows without assuming that every supported toolchain is installed.
+
+### DEC-439 — Toolchain selection and configuration
+
+**Accepted: C — Automatic selection with manual configuration.**
+
+Hydrogen Editor can select a suitable detected toolchain automatically and allows developers to configure a specific toolchain when needed. Toolchain configuration is explicit and visible rather than silently changing between builds.
+
+### DEC-440 — Multiple toolchain support
+
+**Accepted: C — Toolchains can be selected per framework or target.**
+
+Different frameworks and build targets may use different supported toolchains and versions. The build system resolves the applicable toolchain for each target while preserving the project's explicit configuration.
+
+### DEC-441 — External process management
+
+**Accepted: C — Shared external process service.**
+
+Hydrogen Editor uses a shared service to launch, monitor, cancel where safe, and clean up external tools such as compilers, linkers, debuggers, and QEMU. The service captures standard output, standard error, exit status, and relevant process information for diagnostics. It supplies the configured working directory, arguments, and environment without duplicating process-management logic across subsystems.
+
+### DEC-442 — Toolchain compatibility, failures, and execution safety
+
+**Accepted: C — Validate compatibility and make external execution explicit.**
+
+Hydrogen Editor checks toolchain availability and supported-version compatibility before use where possible. Missing executables, permission failures, process crashes, and unsuccessful exit codes produce actionable diagnostics. Project metadata must not silently cause arbitrary commands to execute; external process execution is governed by explicit, understandable configuration. New toolchain integrations should fit the shared integration model without requiring a rewrite of the build system.
