@@ -782,3 +782,34 @@ Project file operations follow their intended project boundaries and clearly rep
 **Accepted: C — Keep credentials out of ordinary project configuration and report security failures clearly.**
 
 Sensitive credentials are not stored in ordinary project configuration files. Security-related failures are reported with actionable explanations through the existing diagnostic and notification systems, without repetitive or unnecessary prompts.
+
+
+### DEC-448 — Unified Editor diagnostics
+
+**Accepted: C — One shared diagnostic infrastructure.**
+
+Hydrogen Editor uses a shared diagnostics system for compiler errors, framework failures, debugger issues, project problems, and other subsystem-reported issues. Subsystems publish diagnostics through the common infrastructure rather than implementing separate error lists and reporting systems.
+
+### DEC-449 — Diagnostic source navigation
+
+**Accepted: C — Navigate to the exact source location when available.**
+
+Selecting a diagnostic opens its associated file and location when valid source-location information is available. Diagnostics without source locations remain accessible and explain the available context rather than presenting a misleading navigation target.
+
+### DEC-450 — Diagnostic severity and ownership
+
+**Accepted: C — Standard severity with clear origin identity.**
+
+Diagnostics use consistent severity levels: error, warning, information, and message. Each diagnostic identifies its originating project, framework, toolchain, process, or subsystem where that information is available.
+
+### DEC-451 — Diagnostic deduplication and filtering
+
+**Accepted: C — Deduplicate repeated issues and provide practical filters.**
+
+The diagnostics system avoids presenting repeated reports of the same underlying issue as unrelated entries where their identity can be established. Users can filter diagnostics by severity, project, framework, and source without losing access to the original reports.
+
+### DEC-452 — Diagnostic history and original tool output
+
+**Accepted: C — Preserve build/run context and original output.**
+
+Diagnostics remain associated with their relevant build or runtime history. Interpreted diagnostics are presented alongside access to the original compiler, QEMU, debugger, or other external tool output, preserving the underlying evidence for investigation.
