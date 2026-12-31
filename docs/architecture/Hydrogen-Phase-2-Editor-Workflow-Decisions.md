@@ -503,3 +503,34 @@ Reset Layout restores the original default arrangement and removes the workspace
 **Accepted: B — No extra confirmation when there are no unsaved changes.**
 
 When there are no unsaved layout changes, Reset Layout proceeds immediately. When unsaved changes exist, the existing save/discard prompt protects them; no additional reset confirmation is required.
+
+
+### DEC-403 — Hydrogen Editor project model
+
+**Accepted: C — Hybrid project model.**
+
+Hydrogen Editor has one primary project open at a time. Additional projects can be loaded as dependencies or supporting projects. The primary project owns the active build and execution workflow; supporting projects retain their own identity and configuration and do not automatically become primary projects.
+
+### DEC-404 — Project dependency architecture
+
+**Accepted: C — Explicit references with automatic dependency management.**
+
+Developers explicitly add project references. Hydrogen Editor tracks the dependency graph, checks compatibility, detects circular or missing dependencies, and determines the required build order. Dependency resolution should remain predictable and should not silently substitute incompatible projects.
+
+### DEC-405 — Framework organization within projects
+
+**Accepted: A — Frameworks are independently identifiable project build targets.**
+
+A project can contain multiple frameworks. Frameworks retain their own identity, configuration, and build-target boundaries. Project resources may be shared where appropriate without duplicating files.
+
+### DEC-406 — Dependency validation and build preparation
+
+**Accepted: C — Validate dependencies before building and rebuild only when needed.**
+
+Before a build, Hydrogen Editor checks dependency availability and compatibility and resolves the build order. It should avoid rebuilding unchanged dependencies when it can reliably determine that they remain valid. Missing or incompatible dependencies produce actionable errors rather than silent substitutions.
+
+### DEC-407 — Project and dependency navigation
+
+**Accepted: C — Unified project navigation with clear project identity.**
+
+The Project Explorer presents the primary project and its supporting dependencies. Users can navigate and open source files across project boundaries without changing the primary project. Build diagnostics can navigate to source locations in dependencies as well as in the primary project.
