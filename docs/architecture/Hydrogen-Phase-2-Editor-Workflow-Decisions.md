@@ -596,3 +596,34 @@ The debugger displays the available call stack and current execution location. S
 **Accepted: C — Normal and advanced debugging modes, capability-dependent.**
 
 Hydrogen Editor provides normal source-level debugging and an advanced low-level debugging mode for capabilities such as generated-code or execution-state inspection where supported. Optimized-build debugging is available when the toolchain and generated debug information support it. The Editor does not promise capabilities that the active target cannot provide.
+
+
+### DEC-418 — Framework creation workflow
+
+**Accepted: C — Template-based creation with sensible defaults.**
+
+Hydrogen Editor provides framework templates for common starting points. Creating a framework should establish a usable project structure and sensible defaults without requiring extensive manual setup. Developers remain free to modify the generated structure and configuration.
+
+### DEC-419 — Framework project structure
+
+**Accepted: C — Consistent, clearly organized framework structure.**
+
+Frameworks use a recognizable structure for source files, resources, configuration, metadata, and build outputs. The Editor should make these areas easy to navigate while allowing framework-specific requirements where necessary.
+
+### DEC-420 — Framework identity and compatibility metadata
+
+**Accepted: C — Stable identity with explicit compatibility metadata.**
+
+Each framework has a stable identity and explicit metadata for its name, version, and supported target/API compatibility. The Editor uses this information for project navigation, dependency resolution, validation, and diagnostics; display names are not used as the sole identity.
+
+### DEC-421 — Framework lifecycle workflow
+
+**Accepted: C — Unified lifecycle workflow with independent framework state.**
+
+Hydrogen Editor presents a consistent workflow for creating, initializing, building, loading, running, stopping, unloading, and removing frameworks, applying only the operations relevant to the framework and runtime. Multiple frameworks can be managed in one project while retaining independent lifecycle and diagnostic state. A failure in one framework must not incorrectly mark unrelated frameworks as failed.
+
+### DEC-422 — Framework-specific development assistance and validation
+
+**Accepted: C — Framework-aware assistance and testing.**
+
+The Editor provides framework-specific IntelliSense, documentation, and validation where metadata and toolchain support are available. Framework tests can be run independently, with results integrated into the common diagnostics workflow. Live replacement or hot reload is supported only when the runtime and framework can safely provide it; otherwise the Editor clearly indicates that a restart or reload is required. Version and API compatibility are checked before execution where the required information is available.
