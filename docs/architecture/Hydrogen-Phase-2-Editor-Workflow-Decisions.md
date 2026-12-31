@@ -658,3 +658,34 @@ Focus management must behave predictably across pointer, touch, physical keyboar
 **Accepted: C — Dark, Light, and Windows theme modes.**
 
 Hydrogen Editor provides three built-in theme modes: Dark, Light, and Windows. Dark and Light use the Editor's own coordinated color definitions. Windows mode derives its colors directly from the active Windows theme/system color palette, including the applicable accent and system colors, rather than approximating them with a separately hardcoded palette. Theme changes preserve the Editor's established visual identity and are applied consistently through centralized theme resources. The selected theme is persisted in Editor preferences.
+
+
+### DEC-428 — Editor settings architecture
+
+**Accepted: C — Centralized settings with clear scopes.**
+
+Hydrogen Editor uses a centralized settings system with application-wide and project-specific settings scopes. Settings are owned and accessed through the appropriate shared Editor services rather than being independently implemented by individual UI areas.
+
+### DEC-429 — Editor state persistence
+
+**Accepted: C — Persistent local storage for durable Editor state.**
+
+Hydrogen Editor stores durable application and project state locally, including user settings, workspace layouts, recent projects, and applicable Editor state. Transient runtime state is not treated as durable configuration.
+
+### DEC-430 — Session recovery
+
+**Accepted: C — Restore the previous working session where possible.**
+
+After reopening, Hydrogen Editor can restore the previous session, including the active project, open documents, cursor positions, and workspace context where the underlying files and project remain available. Missing or unavailable resources are reported without preventing the rest of the session from opening.
+
+### DEC-431 — Unsaved document protection
+
+**Accepted: C — Automatic recovery protection without changing explicit save behavior.**
+
+Hydrogen Editor protects unsaved source edits through recovery data or equivalent autosave mechanisms. Recovery protection does not silently replace the user's explicit save workflow or treat recovered content as though it had been deliberately saved to the original file.
+
+### DEC-432 — Configuration integrity, migration, and persistence performance
+
+**Accepted: C — Validate, recover, migrate, and keep persistence responsive.**
+
+Editor settings and persisted state are validated when loaded. Corrupted or incompatible configuration is handled with safe recovery and clear feedback rather than preventing the Editor from starting wherever recovery is possible. Configuration format changes are migrated across Editor updates where supported. Loading and saving larger projects or settings must avoid unnecessarily blocking the UI.
