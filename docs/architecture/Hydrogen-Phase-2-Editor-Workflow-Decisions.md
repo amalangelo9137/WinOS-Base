@@ -423,3 +423,10 @@ Hydrogen Editor remembers the user's workspace layout separately for each projec
 **Accepted: A — Restore the saved layout immediately.**
 
 When the user switches to a workspace, Hydrogen Editor automatically restores that workspace's saved layout without asking for confirmation.
+
+
+### DEC-391 — Unsaved workspace layout changes
+
+**Accepted: C — Save layouts manually.**
+
+Hydrogen Editor saves workspace layout changes only when the user explicitly chooses Save Layout. Switching workspaces does not silently save the changed arrangement.
