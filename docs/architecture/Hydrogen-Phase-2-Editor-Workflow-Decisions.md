@@ -472,3 +472,34 @@ Each workspace has at most one saved custom layout. Saving a new arrangement rep
 **Accepted: A — Button/menu only.**
 
 Users save a custom workspace layout through the Save Layout command in the Editor UI. No dedicated keyboard shortcut is added for this command.
+
+
+### DEC-398 — Unsaved workspace layout changes
+
+**Accepted: B — Prompt to save or discard.**
+
+When the user changes a workspace layout after its last explicit save, Hydrogen Editor prompts the user to save or discard those changes before switching workspaces or closing the Editor.
+
+### DEC-399 — Discarding unsaved layout changes
+
+**Accepted: A — Discard immediately.**
+
+When the user chooses Discard, Hydrogen Editor immediately restores the last explicitly saved layout. If the workspace has no saved custom layout, it restores the original default layout.
+
+### DEC-400 — Scope of the unsaved-layout prompt
+
+**Accepted: B — Prompt before any action that replaces the current layout.**
+
+The unsaved-layout prompt applies before workspace switching, closing Hydrogen Editor, or any other action that would replace the current layout, including Reset Layout.
+
+### DEC-401 — Saving after Reset Layout
+
+**Accepted: B — Reset removes the saved custom layout.**
+
+Reset Layout restores the original default arrangement and removes the workspace's saved custom layout. The default arrangement is not saved as a custom layout.
+
+### DEC-402 — Reset confirmation
+
+**Accepted: B — No extra confirmation when there are no unsaved changes.**
+
+When there are no unsaved layout changes, Reset Layout proceeds immediately. When unsaved changes exist, the existing save/discard prompt protects them; no additional reset confirmation is required.
