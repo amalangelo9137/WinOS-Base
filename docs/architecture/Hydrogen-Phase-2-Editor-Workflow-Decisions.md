@@ -968,3 +968,34 @@ Focusing the guest display routes input to the guest, while clicking or otherwis
 **Accepted — Support touch interaction and scale the view without silently changing guest resolution.**
 
 The integrated QEMU view supports touch interaction through the available QEMU input capabilities. Its displayed image adapts to the panel's available space while preserving the guest's configured resolution by default. Changing the guest's actual display resolution remains an explicit guest or developer-controlled operation.
+
+
+### DEC-478 — QEMU as a first-class Editor subsystem
+
+**Accepted — Integrate QEMU throughout the Editor workflow.**
+
+QEMU is treated as a first-class subsystem of Hydrogen Editor rather than as an unrelated external application launched by a button. Its configuration, execution lifecycle, display, input, status, and diagnostics are integrated into the Editor's existing workspace and shared services. This is an integration decision; it does not require replacing or rewriting QEMU.
+
+### DEC-479 — QEMU execution-engine boundary
+
+**Accepted — Retain QEMU as a separately maintained execution engine.**
+
+QEMU remains the underlying emulation and virtualization engine, maintained and versioned according to its own project and compatibility requirements. Hydrogen Editor integrates and manages it as part of the bundled Hydrogen development experience, but does not attempt to compile the entire QEMU engine into the WPF Editor or fork its implementation merely to achieve UI integration.
+
+### DEC-480 — Native QEMU control interface
+
+**Accepted — Use QEMU's supported control interfaces.**
+
+Hydrogen Editor communicates with QEMU through its supported control mechanisms, including QMP where appropriate, to coordinate machine state and supported operations. The Editor should use native QEMU capabilities instead of implementing a parallel emulator-control layer. Unsupported operations are reported clearly rather than simulated by the Editor.
+
+### DEC-481 — Integrated guest-display hosting
+
+**Accepted — Host the guest display inside the Editor through a suitable supported display integration interface.**
+
+The guest display is presented within the Editor's dockable workspace by using a suitable QEMU-supported display integration mechanism. The implementation should preserve QEMU's native rendering and input capabilities as directly as practical, while adapting presentation to the Editor panel. The specific display transport or hosting technology is an implementation choice to be validated against the supported QEMU and Windows versions; this decision does not prematurely mandate an unverified mechanism.
+
+### DEC-482 — Unified QEMU user-facing workflow
+
+**Accepted — No separate QEMU application window in the normal workflow.**
+
+For the normal development workflow, users configure, start, interact with, and manage QEMU from Hydrogen Editor. The Editor owns the user-facing workflow and does not require developers to operate a separate QEMU application window or manually manage emulator processes. Existing detachable-view behavior remains available where already supported, but it does not replace the integrated default.
