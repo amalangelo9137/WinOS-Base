@@ -627,3 +627,34 @@ Hydrogen Editor presents a consistent workflow for creating, initializing, build
 **Accepted: C — Framework-aware assistance and testing.**
 
 The Editor provides framework-specific IntelliSense, documentation, and validation where metadata and toolchain support are available. Framework tests can be run independently, with results integrated into the common diagnostics workflow. Live replacement or hot reload is supported only when the runtime and framework can safely provide it; otherwise the Editor clearly indicates that a restart or reload is required. Version and API compatibility are checked before execution where the required information is available.
+
+
+### DEC-423 — Editor visual identity and application shell
+
+**Accepted: Preserve the current overall Editor look and visual identity.**
+
+Hydrogen Editor's application shell and future UI work should preserve the Editor's current overall appearance and established visual language. New capabilities should fit into the existing design rather than triggering an unnecessary visual redesign. The shell continues to provide the central window, navigation, menus, toolbars, and status bar.
+
+### DEC-424 — Workspace and document interaction
+
+**Accepted: C — Integrated dockable workspace and multi-document editing.**
+
+The Editor supports dockable and resizable panels alongside multiple open documents, tabs, and split views. Workspace layouts follow the accepted per-workspace persistence behavior. Document handling includes unsaved-change tracking and appropriate recovery behavior.
+
+### DEC-425 — Shared command and context system
+
+**Accepted: C — One shared, context-aware command infrastructure.**
+
+Menus, toolbars, context menus, and keyboard shortcuts invoke the same underlying commands rather than maintaining duplicate implementations. Command availability and behavior can respond to the active project, document, framework, and debugging state.
+
+### DEC-426 — Focus, input, notifications, and accessibility
+
+**Accepted: C — Consistent touch-first interaction and shared feedback.**
+
+Focus management must behave predictably across pointer, touch, physical keyboard, and on-screen keyboard use. The Editor provides readable typography, scalable UI, practical touch targets, and keyboard navigation. Notifications use a consistent system for builds, framework operations, errors, and background tasks without unnecessary interruption.
+
+### DEC-427 — Editor theme architecture
+
+**Accepted: C — Dark, Light, and Windows theme modes.**
+
+Hydrogen Editor provides three built-in theme modes: Dark, Light, and Windows. Dark and Light use the Editor's own coordinated color definitions. Windows mode derives its colors directly from the active Windows theme/system color palette, including the applicable accent and system colors, rather than approximating them with a separately hardcoded palette. Theme changes preserve the Editor's established visual identity and are applied consistently through centralized theme resources. The selected theme is persisted in Editor preferences.
