@@ -937,3 +937,34 @@ Session output and diagnostics are presented through the Editor's existing outpu
 **Accepted — Discoverable sessions without toolbar clutter or focus stealing.**
 
 When multiple sessions exist, the Editor provides a compact way to discover and select them without placing every session directly on the main toolbar. Starting a session does not automatically steal focus from the developer's current workspace; the developer remains in control of when to open or focus the QEMU view.
+
+
+### DEC-473 — Guest input forwarding
+
+**Accepted — Forward input to the guest when its display is focused.**
+
+When the integrated QEMU display has input focus, Hydrogen Editor forwards supported keyboard, mouse, and touch input to the guest. Input is not intercepted by unrelated Editor controls while the guest owns focus. Returning focus to the Editor restores normal Editor interaction.
+
+### DEC-474 — Native QEMU input capture
+
+**Accepted — Reuse QEMU's native input capture behavior.**
+
+The integrated display uses QEMU's existing input capture and release behavior wherever supported. Hydrogen Editor does not introduce a competing capture mechanism or duplicate QEMU functionality. Capture state is made clear to the developer through the integrated view.
+
+### DEC-475 — Input release shortcut
+
+**Accepted — Preserve QEMU's existing release shortcut.**
+
+The established QEMU shortcut for releasing captured input is retained in the integrated experience. The Editor does not invent a replacement shortcut or silently remap the native behavior. The shortcut is discoverable from the relevant input-capture UI.
+
+### DEC-476 — Focus transitions between guest and Editor
+
+**Accepted — Predictable focus ownership.**
+
+Focusing the guest display routes input to the guest, while clicking or otherwise moving focus to an Editor control returns input handling to the Editor. Focus transitions must not leave keyboard or pointer input trapped in an unexpected state. The Editor avoids stealing focus when sessions start.
+
+### DEC-477 — Touch interaction and guest display scaling
+
+**Accepted — Support touch interaction and scale the view without silently changing guest resolution.**
+
+The integrated QEMU view supports touch interaction through the available QEMU input capabilities. Its displayed image adapts to the panel's available space while preserving the guest's configured resolution by default. Changing the guest's actual display resolution remains an explicit guest or developer-controlled operation.
