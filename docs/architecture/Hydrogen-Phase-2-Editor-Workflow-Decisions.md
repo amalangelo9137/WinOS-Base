@@ -689,3 +689,34 @@ Hydrogen Editor protects unsaved source edits through recovery data or equivalen
 **Accepted: C — Validate, recover, migrate, and keep persistence responsive.**
 
 Editor settings and persisted state are validated when loaded. Corrupted or incompatible configuration is handled with safe recovery and clear feedback rather than preventing the Editor from starting wherever recovery is possible. Configuration format changes are migrated across Editor updates where supported. Loading and saving larger projects or settings must avoid unnecessarily blocking the UI.
+
+
+### DEC-433 — Background operation execution
+
+**Accepted: C — Run substantial work outside the UI thread.**
+
+Builds, project indexing, dependency analysis, and file operations execute through background operation services so they do not unnecessarily block the Editor UI. Shared operation infrastructure is reused rather than duplicated by individual subsystems.
+
+### DEC-434 — UI thread and responsiveness
+
+**Accepted: A — Keep UI updates on the appropriate UI thread.**
+
+Background operations report results and progress through safe UI-thread dispatch mechanisms. Long-running work must not directly block or manipulate UI elements from worker contexts.
+
+### DEC-435 — Background operation cancellation
+
+**Accepted: C — Support safe cancellation where possible.**
+
+Long-running background operations expose cancellation when the underlying operation can stop safely. Operations that cannot be interrupted safely communicate that limitation and complete or reach a safe cancellation point without corrupting outputs or persisted state.
+
+### DEC-436 — Editor resource management
+
+**Accepted: C — Shared resource ownership and cleanup.**
+
+Hydrogen Editor manages memory, caches, temporary files, and external processes through clear ownership and cleanup rules. Avoid unnecessary duplicate caches and ensure completed, cancelled, or failed operations release resources they no longer need.
+
+### DEC-437 — Project indexing and caching
+
+**Accepted: C — Incremental indexing with shared, correctly invalidated caches.**
+
+Project indexing supports incremental updates for IntelliSense, navigation, and search. Reusable information is cached through shared services, and cache entries are invalidated or refreshed when their source inputs change. The Editor must not rely on stale cached data when validity cannot be established.
