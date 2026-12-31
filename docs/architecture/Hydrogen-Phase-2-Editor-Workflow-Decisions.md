@@ -150,3 +150,133 @@ Users can search across all framework histories or restrict the search to a sele
 **Accepted: A — Integrated diagnostic viewer.**
 
 Saved diagnostics open in a dedicated viewer inside Hydrogen Editor.
+
+### DEC-344 — Default diagnostic viewer view
+
+**Accepted: A — Complete run overview.**
+
+Opening saved run diagnostics shows a complete run overview first, with access to every diagnostic file.
+
+### DEC-345 — Diagnostic presentation
+
+**Accepted: C — Structured and raw views.**
+
+The diagnostic viewer provides a structured, readable presentation while also allowing users to open the original diagnostic files.
+
+### DEC-346 — Diagnostic filtering
+
+**Accepted: C — Basic filters by default, advanced filters when needed.**
+
+The viewer provides straightforward severity filtering by default and makes additional filtering dimensions available when needed.
+
+### DEC-347 — Diagnostic source navigation
+
+**Accepted: C — Viewer inspection and Editor navigation.**
+
+When a diagnostic references a source location, users can inspect it in the diagnostic viewer or navigate directly to the relevant location in Editor.
+
+### DEC-348 — Missing diagnostic files
+
+**Accepted: C — Partial access with detailed warnings.**
+
+The viewer opens the available diagnostics and clearly identifies each missing or unreadable file.
+
+### DEC-349 — Diagnostic package versioning
+
+**Accepted: A — Explicit version.**
+
+Every diagnostic package includes an explicit format/schema version.
+
+### DEC-350 — Newer diagnostic package versions
+
+**Accepted: C — Read-only fallback.**
+
+When a package was created by a newer Hydrogen version, the viewer opens recognizable information in read-only mode and avoids features that could misinterpret unsupported data.
+
+### DEC-351 — Diagnostic package integrity checks
+
+**Accepted: A — No checksum verification.**
+
+Hydrogen does not add checksum or manifest verification to diagnostic packages in this baseline.
+
+### DEC-352 — Diagnostic export contents
+
+**Accepted: A — Preserve original diagnostics.**
+
+Exported diagnostic packages preserve the original diagnostic information without automatic redaction.
+
+### DEC-353 — Diagnostic sharing
+
+**Accepted: A — Manual sharing.**
+
+Hydrogen exports the diagnostic ZIP and leaves sharing to the user's preferred method. No built-in sharing service is required.
+
+### DEC-354 — Live serial monitor placement
+
+**Accepted: C — Editor panel and QEMU-integrated view.**
+
+The live serial output monitor is available as an Editor panel and as part of the integrated QEMU workflow.
+
+### DEC-355 — Live output filtering
+
+**Accepted: C — All output by default, optional severity filtering.**
+
+The monitor displays all output by default and allows optional severity filtering.
+
+### DEC-356 — Live output sources
+
+**Accepted: B — Show all active frameworks.**
+
+The monitor can display output from all active frameworks. Framework identity is available in detailed views; Hydrogen does not need to prepend its own framework labels to developer output.
+
+### DEC-357 — Live output retention
+
+**Accepted: A — Rolling live buffer, saved with run diagnostics.**
+
+The monitor uses a rolling buffer while a run is active and saves the captured output with the run diagnostics afterward.
+
+### DEC-358 — Live output availability
+
+**Accepted: A — Supported runtime streams only; QEMU in the current baseline.**
+
+The monitor is available when a supported runtime/emulator serial stream exists. QEMU is the only supported source in the current Hydrogen baseline; no additional serial backends are introduced now.
+
+### DEC-359 — Output timestamps
+
+**Accepted: A — Timestamp every output entry.**
+
+Every output entry receives a timestamp as monitor metadata.
+
+### DEC-360 — Output presentation
+
+**Accepted: C — Readable presentation with plain-text and structured views.**
+
+The monitor provides a readable default presentation and supports viewing the output as plain text or in a structured layout. This does not require developers to emit special metadata.
+
+### DEC-361 — Clearing live output
+
+**Accepted: A — Clear the visible buffer only.**
+
+Users can clear the visible monitor buffer without deleting saved run diagnostics.
+
+### DEC-362 — Framework output prefixes and labels
+
+**Accepted: C, clarified — Developer-owned text.**
+
+Developers may type any prefixes, labels, or formatting directly into their output strings (for example, `[Framework1] init`). Hydrogen displays the emitted text without automatically adding or rewriting framework prefixes. Framework identification can remain available in detailed monitor views, separately from the developer-written message.
+
+### DEC-363 — Output after QEMU stops
+
+**Accepted: A — Preserve final output.**
+
+When QEMU stops, the final captured output remains available in the run history.
+
+### DEC-364–367 — Redundant output-format decisions
+
+These were intentionally not retained as separate architectural decisions. Their concerns are covered by ordinary developer-authored text output and the accepted monitor behavior. Hydrogen does not need separate prefix APIs, mandatory structured-output metadata, custom severity frameworks, or automatic output conversion for this baseline.
+
+### DEC-368 — Live output interaction
+
+**Accepted: B — Select and copy output entries.**
+
+The live output monitor supports selecting and copying individual entries. It remains a read-only monitor rather than an interactive runtime command console.
