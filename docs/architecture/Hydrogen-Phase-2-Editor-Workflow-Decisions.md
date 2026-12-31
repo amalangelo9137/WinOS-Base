@@ -416,3 +416,10 @@ Shared Editor components are maintained centrally and reused by their consumers.
 **Accepted: C — Persist layouts per workspace.**
 
 Hydrogen Editor remembers the user's workspace layout separately for each project or workspace and restores the corresponding layout when that workspace is reopened.
+
+
+### DEC-390 — Workspace layout switching
+
+**Accepted: A — Restore the saved layout immediately.**
+
+When the user switches to a workspace, Hydrogen Editor automatically restores that workspace's saved layout without asking for confirmation.
