@@ -458,3 +458,10 @@ Custom workspace layouts are stored in the Editor's application settings rather 
 **Accepted: A — Use the default layout.**
 
 When a workspace has no saved custom layout, Hydrogen Editor opens it using the original default workspace layout. It does not inherit the layout of the previously opened workspace.
+
+
+### DEC-396 — Number of saved custom layouts per workspace
+
+**Accepted: A — One custom layout per workspace for now.**
+
+Each workspace has at most one saved custom layout. Saving a new arrangement replaces that workspace's previous custom layout. Multiple named layouts are outside the current scope.
