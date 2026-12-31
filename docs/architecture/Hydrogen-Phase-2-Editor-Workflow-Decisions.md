@@ -999,3 +999,34 @@ The guest display is presented within the Editor's dockable workspace by using a
 **Accepted — No separate QEMU application window in the normal workflow.**
 
 For the normal development workflow, users configure, start, interact with, and manage QEMU from Hydrogen Editor. The Editor owns the user-facing workflow and does not require developers to operate a separate QEMU application window or manually manage emulator processes. Existing detachable-view behavior remains available where already supported, but it does not replace the integrated default.
+
+
+### DEC-483 — Bundled QEMU availability
+
+**Accepted — Include a supported QEMU build with Hydrogen.**
+
+Hydrogen's unified installation includes a supported QEMU build so the integrated emulator workflow is available without requiring users to locate and install QEMU separately. The bundled build is treated as an owned product component and is covered by the existing installation integrity, repair, and update model.
+
+### DEC-484 — QEMU version and capability validation
+
+**Accepted — Validate the available QEMU build before use.**
+
+Hydrogen Editor identifies the QEMU executable and version it is about to use and checks that it is compatible with the Editor's supported integration requirements. Where version strings alone are insufficient, the Editor validates the required capabilities through supported mechanisms. Missing or incompatible capabilities produce actionable diagnostics before an affected workflow is started.
+
+### DEC-485 — QEMU configuration and executable separation
+
+**Accepted — Keep user configuration separate from bundled executable files.**
+
+QEMU executable files and other product-owned runtime components remain separate from user-owned QEMU configuration, machine settings, and framework-specific overrides. Updating, repairing, or replacing the bundled QEMU component must not overwrite user configuration as a side effect.
+
+### DEC-486 — Alternative QEMU executable selection
+
+**Accepted — Allow an explicit alternative QEMU installation.**
+
+Developers may explicitly configure an alternative compatible QEMU installation for development, testing, or troubleshooting. The Editor makes the selected executable and detected version visible, validates its compatibility, and applies the existing project trust and external-execution rules. The bundled supported build remains the default; the Editor does not silently switch installations.
+
+### DEC-487 — QEMU component failure handling
+
+**Accepted — Report component failures through existing diagnostics and repair workflows.**
+
+If the bundled QEMU component is missing, damaged, inaccessible, or incompatible, Hydrogen Editor reports the specific problem through its shared diagnostics infrastructure and directs the user to the existing product repair or configuration workflow where appropriate. A QEMU component failure must not prevent unrelated Editor functionality, such as editing source files or inspecting projects, from remaining available.
