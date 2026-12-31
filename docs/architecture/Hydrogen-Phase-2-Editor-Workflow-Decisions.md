@@ -1,7 +1,7 @@
 # Hydrogen Phase 2 — Editor Workflow and Runtime Decisions
 
 > Status: Accepted decisions
-> Scope: Cross-cutting WinOS-Editor build, emulator, runtime, diagnostics, and run-history workflow decisions made during Hydrogen Phase 2.
+> Scope: Hydrogen Editor application architecture and workflow only. These decisions concern the IDE itself, its UI, shared Editor components/services, build workflow, and its QEMU integration—not the guest WinOS operating system or Hydrogen Base runtime.
 > Note: This supplemental record preserves the recovered decisions below. DEC-315–321 are not included because their exact accepted wording was not available during this update; they are intentionally not reconstructed or guessed.
 
 ## Parallel reclamation clarification
@@ -377,3 +377,35 @@ Show useful session status changes without flooding the user with notifications.
 ### Shared implementation principle — reuse common Editor capabilities
 
 The QEMU workflow should reuse existing Hydrogen Editor components and capabilities wherever they fit. Common functionality that is useful across multiple Editor areas should be implemented once as a shared capability and reused by its consumers. Avoid parallel implementations or duplicated systems. Prefer native QEMU functionality where it already provides the required behavior; add Hydrogen-specific integration only where necessary. This principle does not require forcing unrelated UI elements into one component (for example, the window-management toolbar remains separate).
+
+
+### DEC-384 — Shared Editor functionality
+
+**Accepted: C — Shared UI library and shared services.**
+
+Within Hydrogen Editor, reusable UI components belong in shared UI libraries, while reusable non-UI behavior belongs in shared services. This is an internal Editor organization decision, not a general WinOS component platform.
+
+### DEC-385 — QEMU configuration ownership
+
+**Accepted: C — Editor interface over QEMU-native configuration.**
+
+Hydrogen Editor provides the user-facing configuration workflow while using QEMU's native configuration mechanisms underneath wherever possible.
+
+### DEC-386 — QEMU error presentation
+
+**Accepted: C — Editor explanation with original QEMU output.**
+
+The Editor presents understandable error explanations and keeps the original QEMU output accessible for detailed investigation.
+
+### DEC-387 — QEMU configuration persistence
+
+**Accepted: C — Global Editor defaults with per-framework overrides.**
+
+Hydrogen Editor maintains global QEMU configuration defaults. A framework may override those defaults where a different configuration is needed.
+
+### DEC-388 — Shared Editor component compatibility
+
+**Accepted: C — Central updates with compatibility.**
+
+Shared Editor components are maintained centrally and reused by their consumers. Updates should preserve compatibility with existing consumers where practical, rather than requiring every consumer to independently reimplement or immediately migrate its integration.
+
