@@ -844,3 +844,34 @@ Hydrogen Editor provides internal extension points where they support genuine fu
 **Accepted: C — Preserve practical compatibility and isolate optional failures.**
 
 Changes to shared internal interfaces should preserve compatibility with existing consumers where practical and avoid unnecessary coordinated rewrites. A failure in an optional or independently recoverable subsystem should not take down the entire Editor; the failure is reported through common diagnostics and affected functionality is isolated.
+
+### DEC-458 — Hydrogen Base and Editor distribution
+
+**Accepted — Unified distribution.**
+
+Hydrogen Editor is bundled with Hydrogen Base and is distributed as part of the same product. The architecture does not introduce a standalone Editor distribution, separate Editor installer, or independent Editor product lifecycle. Editor components remain internally organized so they can be maintained cleanly without creating a second installation model.
+
+### DEC-459 — Base and Editor version compatibility
+
+**Accepted — Coordinated version compatibility with clear internal boundaries.**
+
+Hydrogen Base and its bundled Editor are versioned and tested as a compatible product combination. Their internal component boundaries remain explicit so Base and Editor implementations can evolve without requiring an unnecessary rewrite of the other side. Compatibility is checked as part of the unified product's supported version configuration.
+
+### DEC-460 — Updating the bundled installation
+
+**Accepted — Update the unified installation while preserving user state.**
+
+Updates apply to the bundled Hydrogen Base and Editor installation as one coordinated product update. Updating must preserve Editor preferences, workspace layouts, project data, and other user-owned state; application updates must not reset or overwrite those files as a side effect.
+
+### DEC-461 — Component integrity and repair
+
+**Accepted — Verify required components and support non-destructive repair.**
+
+The installation can identify missing, damaged, or incompatible required Base and Editor components. It provides a repair path that restores the required product components while preserving user settings, projects, and other user-owned data. Integrity handling should report actionable problems without adding unnecessary background prompts or notifications.
+
+### DEC-462 — Uninstallation and offline operation
+
+**Accepted — Unified removal with user-data protection and offline capability.**
+
+Hydrogen Base and its bundled Editor are removed through the unified product uninstallation workflow. Uninstallation must distinguish installed application components from user-owned projects and personal Editor data, protecting the latter from accidental deletion. The Editor and its essential development workflows must remain usable offline; network access must not be a prerequisite for ordinary local editing and development.
+
