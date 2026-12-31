@@ -534,3 +534,34 @@ Before a build, Hydrogen Editor checks dependency availability and compatibility
 **Accepted: C — Unified project navigation with clear project identity.**
 
 The Project Explorer presents the primary project and its supporting dependencies. Users can navigate and open source files across project boundaries without changing the primary project. Build diagnostics can navigate to source locations in dependencies as well as in the primary project.
+
+
+### DEC-408 — Build orchestration
+
+**Accepted: A — Central build coordinator.**
+
+Hydrogen Editor uses one central build coordinator to manage build operations across the primary project, its dependencies, and framework targets. It coordinates ordering and status while delegating actual compilation and linking to the appropriate toolchains.
+
+### DEC-409 — Build pipeline stages
+
+**Accepted: C — Structured pipeline with target-appropriate stages.**
+
+The build pipeline follows the applicable sequence of dependency resolution, validation, compilation, linking, packaging, and output verification. Not every target must use every stage; stages are applied when relevant to that target and its toolchain.
+
+### DEC-410 — Compiler and linker integration
+
+**Accepted: C — Native toolchain integration.**
+
+Hydrogen Editor integrates supported compiler, linker, and packaging tools rather than implementing replacements. Different framework targets may use different supported toolchains, with toolchain selection and invocation managed by the build system.
+
+### DEC-411 — Incremental build behavior
+
+**Accepted: C — Safe incremental builds.**
+
+Hydrogen Editor rebuilds affected targets when tracked inputs or dependencies change. It reuses existing outputs only when it can reliably establish that they remain valid; otherwise it performs a full rebuild rather than risking stale artifacts.
+
+### DEC-412 — Build configurations
+
+**Accepted: A — Debug and Release baseline.**
+
+The initial build workflow provides Debug and Release configurations. Framework-specific build settings are supported while retaining sensible project-level defaults. Additional configuration types are outside the current baseline.
