@@ -813,3 +813,34 @@ The diagnostics system avoids presenting repeated reports of the same underlying
 **Accepted: C — Preserve build/run context and original output.**
 
 Diagnostics remain associated with their relevant build or runtime history. Interpreted diagnostics are presented alongside access to the original compiler, QEMU, debugger, or other external tool output, preserving the underlying evidence for investigation.
+
+
+### DEC-453 — Internal Editor API boundaries
+
+**Accepted: C — Clear internal interfaces between subsystems.**
+
+Hydrogen Editor defines clear internal interfaces between major subsystems so they can cooperate without depending on one another's implementation details. Shared interfaces are maintained centrally and remain focused on actual Editor requirements.
+
+### DEC-454 — Shared service registration and reuse
+
+**Accepted: C — Central registration and reuse of shared services.**
+
+Reusable non-UI services are registered and managed through a central Editor service mechanism. Consumers use the shared service rather than creating duplicate instances or parallel implementations of common functionality.
+
+### DEC-455 — Editor service lifecycle
+
+**Accepted: C — Managed initialization and shutdown.**
+
+Editor services follow a predictable lifecycle with defined initialization, availability, and shutdown behavior. Dependencies are initialized in a valid order, and shutdown releases owned resources without leaving dependent services in an invalid state.
+
+### DEC-456 — Future Editor extension points
+
+**Accepted: C — Internal extension points only where justified.**
+
+Hydrogen Editor provides internal extension points where they support genuine future Editor capabilities. The current architecture does not introduce a public third-party plugin ecosystem or a general-purpose application framework.
+
+### DEC-457 — Shared API compatibility and subsystem failure isolation
+
+**Accepted: C — Preserve practical compatibility and isolate optional failures.**
+
+Changes to shared internal interfaces should preserve compatibility with existing consumers where practical and avoid unnecessary coordinated rewrites. A failure in an optional or independently recoverable subsystem should not take down the entire Editor; the failure is reported through common diagnostics and affected functionality is isolated.
