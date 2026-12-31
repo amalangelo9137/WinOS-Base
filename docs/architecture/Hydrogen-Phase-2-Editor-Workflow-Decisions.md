@@ -311,3 +311,34 @@ The current Hydrogen Editor baseline runs one QEMU instance at a time. This is a
 **Accepted: C — Stop by default, optional pause-on-crash mode.**
 
 The default crash workflow stops QEMU and opens the crash diagnostics. An optional pause-on-crash debugging mode allows users to preserve the paused emulator state for inspection.
+
+
+### DEC-374 — QEMU panel layout
+
+**Accepted: C — Flexible, dockable workspace.**
+
+The QEMU display participates in the Editor's flexible workspace: users can resize, dock, and rearrange it like Visual Studio tool windows. The layout should remain practical for touch interaction.
+
+### DEC-375 — QEMU fullscreen
+
+**Accepted: C — Embedded and fullscreen.**
+
+QEMU is embedded in the Editor by default and can be switched to fullscreen, with a workflow comparable to the Unity Editor's Game view.
+
+### DEC-376 — QEMU keyboard and pointer capture
+
+**Accepted: C — Automatic capture with an integrated ungrab shortcut.**
+
+Input capture should use QEMU's existing behavior and capabilities wherever possible rather than introducing a parallel custom input system. The Editor supports automatic capture when interacting with the guest display and exposes QEMU's ungrab shortcut clearly so users can release input capture.
+
+### DEC-377 — Guest display resolution
+
+**Accepted: B — Editor-controlled.**
+
+The Editor controls the guest display resolution rather than leaving resolution selection entirely to the guest. The implementation should use QEMU's existing display and device capabilities where possible.
+
+### DEC-378 — QEMU session behavior when its panel is closed
+
+**Accepted: C — Hide the panel; stop explicitly.**
+
+Closing or hiding the QEMU panel does not stop the running instance. The user must explicitly stop the QEMU session. Switching frameworks or workspace context must not silently terminate the session.
