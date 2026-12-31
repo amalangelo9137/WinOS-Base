@@ -280,3 +280,34 @@ These were intentionally not retained as separate architectural decisions. Their
 **Accepted: B — Select and copy output entries.**
 
 The live output monitor supports selecting and copying individual entries. It remains a read-only monitor rather than an interactive runtime command console.
+
+
+### DEC-369 — QEMU window behavior
+
+**Accepted: C — Embedded by default, detachable.**
+
+QEMU runs inside a Hydrogen Editor panel by default. Users can detach it into a separate window when that is more convenient.
+
+### DEC-370 — QEMU run controls
+
+**Accepted: C — Full controls.**
+
+The integrated QEMU workflow provides start, stop, restart, pause, resume, and reset controls.
+
+### DEC-371 — QEMU display scaling
+
+**Accepted: C — Automatic by default, with manual options.**
+
+The guest display automatically scales to fit the available panel by default. Users can choose manual scaling options when needed.
+
+### DEC-372 — Concurrent QEMU instances
+
+**Accepted: A — One instance at a time for now.**
+
+The current Hydrogen Editor baseline runs one QEMU instance at a time. This is a current-version scope choice and does not establish a permanent restriction on future versions.
+
+### DEC-373 — Debugging after a runtime crash
+
+**Accepted: C — Stop by default, optional pause-on-crash mode.**
+
+The default crash workflow stops QEMU and opens the crash diagnostics. An optional pause-on-crash debugging mode allows users to preserve the paused emulator state for inspection.
