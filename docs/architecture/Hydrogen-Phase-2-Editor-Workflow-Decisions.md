@@ -565,3 +565,34 @@ Hydrogen Editor rebuilds affected targets when tracked inputs or dependencies ch
 **Accepted: A — Debug and Release baseline.**
 
 The initial build workflow provides Debug and Release configurations. Framework-specific build settings are supported while retaining sensible project-level defaults. Additional configuration types are outside the current baseline.
+
+
+### DEC-413 — Debugger architecture
+
+**Accepted: C — Shared debugger core with framework/toolchain adapters.**
+
+Hydrogen Editor provides a shared debugging service and common debugging UI. Framework- and toolchain-specific adapters expose the capabilities available from their respective debugging environments. Debugging remains independent of any one compiler implementation.
+
+### DEC-414 — Breakpoints and execution control
+
+**Accepted: C — Standard source-level controls.**
+
+Where supported, the debugger provides source-line breakpoints with enable, disable, and remove operations, plus continue, pause, step into, step over, and step out. Breakpoint state is visible in the Editor gutter. Unsupported controls are clearly identified rather than presented as functional.
+
+### DEC-415 — Variable and expression inspection
+
+**Accepted: C — Capability-aware variable and expression inspection.**
+
+The debugger supports local and global variable inspection, expandable structures, and watch expressions where the relevant debug information and adapter support them. Low-level memory or address inspection is exposed only when supported. Unavailable information is clearly distinguished from an empty value.
+
+### DEC-416 — Call-stack inspection
+
+**Accepted: A — Integrated call-stack view.**
+
+The debugger displays the available call stack and current execution location. Selecting a frame updates the inspection context and navigates to its source location when source information is available.
+
+### DEC-417 — Debugging modes
+
+**Accepted: C — Normal and advanced debugging modes, capability-dependent.**
+
+Hydrogen Editor provides normal source-level debugging and an advanced low-level debugging mode for capabilities such as generated-code or execution-state inspection where supported. Optimized-build debugging is available when the toolchain and generated debug information support it. The Editor does not promise capabilities that the active target cannot provide.
