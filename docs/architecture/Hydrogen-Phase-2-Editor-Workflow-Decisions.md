@@ -409,3 +409,10 @@ Hydrogen Editor maintains global QEMU configuration defaults. A framework may ov
 
 Shared Editor components are maintained centrally and reused by their consumers. Updates should preserve compatibility with existing consumers where practical, rather than requiring every consumer to independently reimplement or immediately migrate its integration.
 
+
+
+### DEC-389 — Editor workspace layout persistence
+
+**Accepted: C — Persist layouts per workspace.**
+
+Hydrogen Editor remembers the user's workspace layout separately for each project or workspace and restores the corresponding layout when that workspace is reopened.
