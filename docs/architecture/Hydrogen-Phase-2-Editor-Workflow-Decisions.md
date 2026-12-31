@@ -465,3 +465,10 @@ When a workspace has no saved custom layout, Hydrogen Editor opens it using the 
 **Accepted: A — One custom layout per workspace for now.**
 
 Each workspace has at most one saved custom layout. Saving a new arrangement replaces that workspace's previous custom layout. Multiple named layouts are outside the current scope.
+
+
+### DEC-397 — Custom layout saving interaction
+
+**Accepted: A — Button/menu only.**
+
+Users save a custom workspace layout through the Save Layout command in the Editor UI. No dedicated keyboard shortcut is added for this command.
