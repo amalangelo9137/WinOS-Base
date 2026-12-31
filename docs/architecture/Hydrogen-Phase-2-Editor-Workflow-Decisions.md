@@ -751,3 +751,34 @@ Hydrogen Editor uses a shared service to launch, monitor, cancel where safe, and
 **Accepted: C — Validate compatibility and make external execution explicit.**
 
 Hydrogen Editor checks toolchain availability and supported-version compatibility before use where possible. Missing executables, permission failures, process crashes, and unsuccessful exit codes produce actionable diagnostics. Project metadata must not silently cause arbitrary commands to execute; external process execution is governed by explicit, understandable configuration. New toolchain integrations should fit the shared integration model without requiring a rewrite of the build system.
+
+
+### DEC-443 — Project trust model
+
+**Accepted: C — Clear trust state for opened projects.**
+
+Hydrogen Editor distinguishes projects that have been trusted from projects opened for the first time or otherwise not yet trusted. Trust state is presented clearly and is used to govern potentially executable project actions. Merely opening or inspecting project files does not automatically authorize their execution.
+
+### DEC-444 — External execution approval
+
+**Accepted: C — Explicit approval for potentially executable project actions.**
+
+Potentially executable actions originating from project content or metadata are made visible and require appropriate user approval before execution. Approval should be remembered for the relevant trusted project and action where safe, avoiding repeated prompts for the same unchanged, harmless operation while not granting blanket permission to unrelated actions.
+
+### DEC-445 — Toolchain and dependency execution identity
+
+**Accepted: C — Identify the actual executable and version.**
+
+Before executing external tools, Hydrogen Editor uses the configured executable identity and available version information to establish what will run. Dependencies do not silently introduce or execute their own tools or scripts. Any change to the executable or relevant execution configuration is treated as a meaningful trust change.
+
+### DEC-446 — Project file and debugger access boundaries
+
+**Accepted: C — Keep access within explicit project and process boundaries.**
+
+Project file operations follow their intended project boundaries and clearly report operations that require access beyond them. Debugger and external-process access are explicit and limited to the configured target and capabilities; the Editor does not silently broaden access.
+
+### DEC-447 — Credential handling and security notifications
+
+**Accepted: C — Keep credentials out of ordinary project configuration and report security failures clearly.**
+
+Sensitive credentials are not stored in ordinary project configuration files. Security-related failures are reported with actionable explanations through the existing diagnostic and notification systems, without repetitive or unnecessary prompts.
