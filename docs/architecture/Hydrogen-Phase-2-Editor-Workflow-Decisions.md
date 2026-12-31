@@ -1030,3 +1030,34 @@ Developers may explicitly configure an alternative compatible QEMU installation 
 **Accepted — Report component failures through existing diagnostics and repair workflows.**
 
 If the bundled QEMU component is missing, damaged, inaccessible, or incompatible, Hydrogen Editor reports the specific problem through its shared diagnostics infrastructure and directs the user to the existing product repair or configuration workflow where appropriate. A QEMU component failure must not prevent unrelated Editor functionality, such as editing source files or inspecting projects, from remaining available.
+
+
+### DEC-488 — Initial QEMU display integration prototype
+
+**Accepted — Prototype VNC as the first low-complexity embedded display candidate.**
+
+Hydrogen Editor initially evaluates QEMU's VNC display backend for hosting the guest display inside the WPF workspace. This is a prototype direction, not a permanent commitment to VNC as the final transport. The purpose is to establish a working embedded display with minimal custom rendering infrastructure before adopting a more complex integration.
+
+### DEC-489 — Reuse an existing WPF-compatible VNC viewer
+
+**Accepted — Prefer an existing maintained viewer implementation over a custom VNC stack.**
+
+The prototype should evaluate an existing .NET/WPF-compatible VNC viewer or control and reuse it where its maintenance status, licensing, compatibility, and required capabilities are suitable. Hydrogen should not implement a VNC protocol stack or framebuffer decoder from scratch merely to host QEMU's display. Any selected dependency must be reviewed and included in the unified Hydrogen dependency and distribution model.
+
+### DEC-490 — Preserve the QEMU control boundary
+
+**Accepted — Keep display transport separate from QEMU machine control.**
+
+The VNC connection is responsible for guest display presentation and supported guest input forwarding. QEMU machine lifecycle and control operations continue through the established QEMU process/session manager and supported control interface, including QMP where appropriate. The display viewer must not become a second owner of the emulator process or session lifecycle.
+
+### DEC-491 — Defer custom GPU-sharing integration
+
+**Accepted — Do not introduce D3D11 shared-texture or D-Bus rendering infrastructure unless testing demonstrates a need.**
+
+The initial implementation avoids custom shared-texture presentation, keyed-mutex synchronization, and a dedicated native rendering host. These more complex mechanisms may be reconsidered only if measured display latency, frame rate, CPU usage, input responsiveness, or other concrete requirements show that the simpler approach is insufficient.
+
+### DEC-492 — Validate the embedded-display prototype before finalizing the transport
+
+**Accepted — Test the complete Editor interaction before treating VNC as the production solution.**
+
+The prototype must be evaluated in the supported Windows and bundled-QEMU environment for display correctness, resizing and aspect-ratio preservation, keyboard and pointer input, touch behavior where supported, QEMU's input-release shortcut, focus transitions, session shutdown/reconnection, and practical performance. Dependency licensing and redistribution requirements must also be checked. Any blocking limitation is recorded before the final display transport is selected; the Editor's established session-management and diagnostics architecture remains unchanged.
