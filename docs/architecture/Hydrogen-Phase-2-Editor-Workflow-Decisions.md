@@ -430,3 +430,10 @@ When the user switches to a workspace, Hydrogen Editor automatically restores th
 **Accepted: C — Save layouts manually.**
 
 Hydrogen Editor saves workspace layout changes only when the user explicitly chooses Save Layout. Switching workspaces does not silently save the changed arrangement.
+
+
+### DEC-392 — Default workspace layout
+
+**Accepted: A — One fixed default layout.**
+
+Hydrogen Editor provides one sensible default workspace layout. Additional built-in layout presets are not part of the current scope; keep the initial Editor simple.
