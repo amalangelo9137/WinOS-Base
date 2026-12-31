@@ -906,3 +906,34 @@ Run-session output, emulator messages, debugger events, and execution failures a
 **Accepted — Explicit execution with reliable resource cleanup.**
 
 Starting a target remains an explicit user action and follows the established project trust and external-execution approval model. The session manager tracks the processes and resources it owns, supports safe stop and cleanup, and cleans up owned sessions when their project or the Editor closes. A session failure is isolated where possible and must not unnecessarily disrupt unrelated Editor sessions or functionality.
+
+
+### DEC-468 — Context-aware session toolbar
+
+**Accepted — Shared Run, Debug, and Stop controls.**
+
+Hydrogen Editor provides a shared session toolbar whose available actions adapt to the selected target and its current session state. Run, Debug, and Stop use the centralized session manager and the same underlying target context. Controls are enabled only when the requested operation is valid; the toolbar does not expose duplicate or contradictory commands.
+
+### DEC-469 — Compact session status
+
+**Accepted — Show the active target and its current state.**
+
+The Editor presents a compact status indicator for the selected or active target session, including its current lifecycle state. The indicator provides a clear route to the relevant session without requiring a permanently expanded panel or adding unnecessary status notifications.
+
+### DEC-470 — Integrated QEMU workspace view
+
+**Accepted — QEMU view participates in the normal dock layout.**
+
+The QEMU display is integrated into the Editor workspace and follows the existing dockable, resizable, and maximizable panel behavior. It remains part of the Editor's established visual identity and workspace layout system rather than introducing a separate window-management model.
+
+### DEC-471 — Session output and diagnostics access
+
+**Accepted — Reuse existing output and diagnostics panels.**
+
+Session output and diagnostics are presented through the Editor's existing output and diagnostics infrastructure, with the relevant session and target context retained. The session UI does not introduce a parallel console or error-reporting system when existing panels can serve the same purpose.
+
+### DEC-472 — Multiple-session discovery and focus behavior
+
+**Accepted — Discoverable sessions without toolbar clutter or focus stealing.**
+
+When multiple sessions exist, the Editor provides a compact way to discover and select them without placing every session directly on the main toolbar. Starting a session does not automatically steal focus from the developer's current workspace; the developer remains in control of when to open or focus the QEMU view.
