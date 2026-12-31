@@ -875,3 +875,34 @@ The installation can identify missing, damaged, or incompatible required Base an
 
 Hydrogen Base and its bundled Editor are removed through the unified product uninstallation workflow. Uninstallation must distinguish installed application components from user-owned projects and personal Editor data, protecting the latter from accidental deletion. The Editor and its essential development workflows must remain usable offline; network access must not be a prerequisite for ordinary local editing and development.
 
+
+
+### DEC-463 — Centralized run-session ownership
+
+**Accepted — One shared session manager.**
+
+Hydrogen Editor uses one centralized run-session manager to own and coordinate target execution sessions. Build, Run, Debug, Pause, Resume, and Stop workflows interact with sessions through this manager rather than independently creating or controlling emulator processes. This provides one consistent lifecycle and ownership model across Editor subsystems.
+
+### DEC-464 — Per-target session context and lifecycle
+
+**Accepted — Independent target session contexts with explicit states.**
+
+Each active target session maintains its own context, including the selected target, build configuration, and relevant execution information. Session lifecycle is represented through explicit states: Idle, Starting, Running, Paused, Stopping, Stopped, and Failed. State transitions are validated and surfaced consistently so the UI and dependent services do not infer session status from process existence alone.
+
+### DEC-465 — Delegate emulator capabilities to QEMU
+
+**Accepted — Reuse QEMU's existing capabilities.**
+
+For QEMU-backed targets, Hydrogen Editor delegates emulator operations to QEMU's supported interfaces and capabilities, including machine configuration, reset, pause, resume, input handling, and shutdown where supported. The Editor coordinates these operations and presents an integrated workflow; it does not reimplement emulator functionality that QEMU already provides.
+
+### DEC-466 — Session output and diagnostics integration
+
+**Accepted — Integrate session events with shared diagnostics.**
+
+Run-session output, emulator messages, debugger events, and execution failures are connected to the existing Editor diagnostics infrastructure. Session-related diagnostics retain their target and session context and provide access to original tool output where available. Normal output remains available without being promoted into unnecessary warnings or notifications.
+
+### DEC-467 — Session ownership, trust, and cleanup
+
+**Accepted — Explicit execution with reliable resource cleanup.**
+
+Starting a target remains an explicit user action and follows the established project trust and external-execution approval model. The session manager tracks the processes and resources it owns, supports safe stop and cleanup, and cleans up owned sessions when their project or the Editor closes. A session failure is isolated where possible and must not unnecessarily disrupt unrelated Editor sessions or functionality.
