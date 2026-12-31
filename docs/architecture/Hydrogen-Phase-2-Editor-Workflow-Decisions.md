@@ -342,3 +342,38 @@ The Editor controls the guest display resolution rather than leaving resolution 
 **Accepted: C — Hide the panel; stop explicitly.**
 
 Closing or hiding the QEMU panel does not stop the running instance. The user must explicitly stop the QEMU session. Switching frameworks or workspace context must not silently terminate the session.
+
+
+### DEC-379 — QEMU display toolbar
+
+**Accepted: C — Customizable toolbar, reusing the existing Editor toolbar system.**
+
+The QEMU display toolbar uses the standard set of useful controls by default and allows optional controls to be shown or hidden. Reuse the existing Hydrogen Editor toolbar implementation for toolbars wherever applicable; the window-management toolbar is the exception and remains separate.
+
+### DEC-380 — Screenshot capture
+
+**Accepted: A — QEMU-native screenshot functionality.**
+
+Use QEMU's existing screenshot capability rather than implementing a separate screenshot-capture system in Hydrogen.
+
+### DEC-381 — QEMU display aspect ratio
+
+**Accepted: A — Preserve the guest aspect ratio.**
+
+The display preserves the guest's aspect ratio. The baseline does not add a stretching mode.
+
+### DEC-382 — QEMU display interaction
+
+**Accepted: A — Native QEMU display interaction.**
+
+Use QEMU's native display and input interaction as directly as possible. Do not add an Editor-side touch interaction layer without a demonstrated requirement.
+
+### DEC-383 — QEMU session notifications
+
+**Accepted: C — Contextual notifications with event history.**
+
+Show useful session status changes without flooding the user with notifications. Keep the full QEMU session event history available.
+
+### Shared implementation principle — reuse common Editor capabilities
+
+The QEMU workflow should reuse existing Hydrogen Editor components and capabilities wherever they fit. Common functionality that is useful across multiple Editor areas should be implemented once as a shared capability and reused by its consumers. Avoid parallel implementations or duplicated systems. Prefer native QEMU functionality where it already provides the required behavior; add Hydrogen-specific integration only where necessary. This principle does not require forcing unrelated UI elements into one component (for example, the window-management toolbar remains separate).
