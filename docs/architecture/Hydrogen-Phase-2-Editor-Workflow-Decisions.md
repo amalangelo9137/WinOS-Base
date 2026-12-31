@@ -444,3 +444,10 @@ Hydrogen Editor provides one sensible default workspace layout. Additional built
 **Accepted: A — One-command reset to the default layout.**
 
 Hydrogen Editor provides a single Reset Layout command that restores the original default workspace layout. No separate per-panel reset system is added in the current scope.
+
+
+### DEC-394 — Workspace layout save location
+
+**Accepted: B — Store layouts in Hydrogen Editor application settings.**
+
+Custom workspace layouts are stored in the Editor's application settings rather than alongside individual workspace files. The Editor associates each saved layout with its corresponding workspace.
