@@ -1061,3 +1061,34 @@ The initial implementation avoids custom shared-texture presentation, keyed-mute
 **Accepted — Test the complete Editor interaction before treating VNC as the production solution.**
 
 The prototype must be evaluated in the supported Windows and bundled-QEMU environment for display correctness, resizing and aspect-ratio preservation, keyboard and pointer input, touch behavior where supported, QEMU's input-release shortcut, focus transitions, session shutdown/reconnection, and practical performance. Dependency licensing and redistribution requirements must also be checked. Any blocking limitation is recorded before the final display transport is selected; the Editor's established session-management and diagnostics architecture remains unchanged.
+
+
+### DEC-493 — Shared VNC display component
+
+**Accepted — Implement the VNC viewer as a reusable shared Editor UI component.**
+
+The VNC viewer is implemented as a reusable WPF-compatible display component within Hydrogen Editor's shared UI architecture. The QEMU panel hosts and configures this component but does not contain its protocol, framebuffer, or input implementation. This keeps display presentation reusable and prevents QEMU-specific UI from duplicating common display behavior.
+
+### DEC-494 — Initial VNC viewer dependency candidate
+
+**Accepted — Evaluate Lemutec RemoteViewing WPF as the initial implementation candidate.**
+
+The prototype evaluates the existing Lemutec RemoteViewing WPF control as its initial VNC viewer implementation, subject to validation of its current maintenance status, API suitability, licensing, redistribution terms, and compatibility with Hydrogen's supported .NET/Windows targets. The package is not treated as an irreversible dependency until the prototype review is complete. Hydrogen does not implement a VNC protocol stack or framebuffer decoder from scratch unless the candidate proves unsuitable and no appropriate maintained alternative is available.
+
+### DEC-495 — VNC endpoint discovery
+
+**Accepted — Discover the active endpoint through QMP rather than hardcoding a port.**
+
+The Editor obtains the active QEMU VNC endpoint through QEMU's supported management interface, using the available query capability such as `query-vnc`. The implementation must handle unavailable, disabled, or not-yet-ready VNC endpoints as explicit connection states. It must not assume a fixed port or expose the VNC listener externally when a loopback-only connection is sufficient.
+
+### DEC-496 — Display connection and session ownership
+
+**Accepted — Separate display connection lifecycle from QEMU session ownership.**
+
+A shared display connection service manages viewer connection, disconnection, and display-specific state. The centralized run-session manager remains the sole owner of the QEMU process and machine lifecycle. The VNC viewer and connection service must not independently start, stop, restart, or otherwise take ownership of QEMU. Display connection failures are reported separately from build and emulator process status, and must not incorrectly mark a successfully running QEMU session as failed.
+
+### DEC-497 — Input capability and viewer validation
+
+**Accepted — Validate actual input support and display behavior before final dependency adoption.**
+
+The VNC viewer prototype is tested for keyboard and pointer forwarding, input focus and release behavior, resizing, aspect-ratio preservation, scaling, fullscreen hosting, connection recovery, resource cleanup, and responsiveness under representative guest workloads. Touch behavior is supported only to the extent provided by the selected viewer and QEMU's VNC implementation; Hydrogen must not claim native multitouch support without verified end-to-end capability. Any limitations or required workarounds are documented before the viewer dependency and transport are finalized.
