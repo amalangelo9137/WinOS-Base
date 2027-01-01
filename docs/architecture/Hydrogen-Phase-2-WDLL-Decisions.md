@@ -1395,3 +1395,42 @@ A new request may join a compatible reclamation operation that is waiting in the
 
 Runtime may schedule urgent reclamation requests ahead of older lower-priority requests. Existing request deadlines remain in force; no separate starvation-prevention mechanism is introduced.
 
+## DEC-314 — Scheduler priority levels
+
+**Decision:** A — Use 8 scheduler priority levels.
+
+**Rationale:** Eight levels provide useful differentiation without making priority selection unnecessarily complex for framework authors.
+
+**Status:** Accepted.
+
+## DEC-315 — Framework priority classification
+
+**Decision:** C — Use named priority categories by default, with optional advanced numeric priorities.
+
+**Rationale:** Named categories keep the ordinary API approachable; numeric priorities remain available for advanced framework authors. Runtime validates numeric values against the system-defined range.
+
+**Status:** Accepted.
+
+## DEC-316 — Starvation prevention
+
+**Decision:** B — Use priority aging.
+
+**Rationale:** Runnable frameworks that wait for service should gradually gain scheduling consideration, preventing lower-priority work from being indefinitely starved by sustained higher-priority activity.
+
+**Status:** Accepted.
+
+## DEC-317 — Scheduling quantum bounds
+
+**Decision:** A — Scheduling quantum bounds are entirely system-defined for Hydrogen 1.0.0b.
+
+**Rationale:** Runtime and the scheduler retain control over quantum policy. Framework metadata does not tune quantum bounds in this baseline.
+
+**Status:** Accepted.
+
+## DEC-318 — CPU affinity representation
+
+**Decision:** C — Expose abstract affinity policies in the ordinary framework API; Runtime resolves them to processors.
+
+**Rationale:** Framework authors should not need to manage logical processor numbering or processor-group details for normal use. Runtime owns processor resolution and enforcement.
+
+**Status:** Accepted.
