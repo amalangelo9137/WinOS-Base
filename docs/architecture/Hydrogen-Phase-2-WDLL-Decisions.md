@@ -1434,3 +1434,43 @@ Runtime may schedule urgent reclamation requests ahead of older lower-priority r
 **Rationale:** Framework authors should not need to manage logical processor numbering or processor-group details for normal use. Runtime owns processor resolution and enforcement.
 
 **Status:** Accepted.
+
+## DEC-319 — Named priority categories
+
+**Decision:** A — Expose four broad named categories: Background, Normal, Interactive, and Critical.
+
+**Rationale:** Four clear categories provide an approachable default vocabulary while the scheduler retains eight internal priority levels.
+
+**Status:** Accepted.
+
+## DEC-320 — Advanced numeric priority validation
+
+**Decision:** B — Reject framework metadata when an advanced numeric priority is outside the valid range.
+
+**Rationale:** Invalid values should be reported explicitly rather than silently changing the framework's scheduling intent.
+
+**Status:** Accepted.
+
+## DEC-321 — Priority aging behavior
+
+**Decision:** A — Apply a system-defined aging boost after a fixed waiting interval, repeating until the framework receives CPU time.
+
+**Rationale:** This gives waiting work a predictable starvation-prevention path while keeping the timing policy under system control.
+
+**Status:** Accepted.
+
+## DEC-322 — Adaptive scheduling quantum
+
+**Decision:** A — Adapt quantum using system-observed workload and responsiveness, within system-defined minimum and maximum bounds.
+
+**Rationale:** Runtime can tune scheduling behavior without requiring framework authors to provide workload hints or manage timing parameters.
+
+**Status:** Accepted.
+
+## DEC-323 — Abstract CPU affinity policies
+
+**Decision:** B — Expose Default, Performance-oriented, Efficiency-oriented, and Strict placement policies.
+
+**Rationale:** These policies communicate developer intent without exposing processor numbering. Runtime resolves each policy to eligible processors and enforces the previously accepted affinity rules.
+
+**Status:** Accepted.
