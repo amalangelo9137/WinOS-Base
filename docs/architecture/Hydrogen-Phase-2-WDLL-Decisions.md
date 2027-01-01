@@ -1514,3 +1514,43 @@ Runtime may schedule urgent reclamation requests ahead of older lower-priority r
 **Rationale:** Timeout policy follows the provider operation's contract while Runtime retains global safety bounds.
 
 **Status:** Accepted.
+
+## DEC-329 — Shared language-runtime framework ownership
+
+**Decision:** A — Runtime Manager owns one shared runtime instance per compatible runtime version.
+
+**Rationale:** Shared runtime lifecycle is centrally managed, avoiding ownership ambiguity between consumer frameworks.
+
+**Status:** Accepted.
+
+## DEC-330 — Runtime version compatibility
+
+**Decision:** A — A framework declares a compatible runtime version range; Runtime selects an installed compatible provider.
+
+**Rationale:** Version ranges preserve compatibility flexibility while keeping provider selection under Runtime control.
+
+**Status:** Accepted.
+
+## DEC-331 — Managed heap limits
+
+**Decision:** A — Runtime assigns a system-defined managed-heap budget based on available resources and framework class.
+
+**Rationale:** Runtime retains control over memory safety and resource allocation without requiring framework authors to tune budgets.
+
+**Status:** Accepted.
+
+## DEC-332 — Garbage collection under memory pressure
+
+**Decision:** A — Trigger garbage collection, then report allocation failure if the budget remains exhausted.
+
+**Rationale:** The runtime first attempts normal reclamation but does not silently exceed the assigned heap budget.
+
+**Status:** Accepted.
+
+## DEC-333 — Memory reclamation callback contract
+
+**Decision:** A — Return a structured result containing reclaimed amount, status, and optional diagnostic information.
+
+**Rationale:** Structured results let Runtime distinguish successful reclamation, partial results, and failures while retaining useful diagnostics.
+
+**Status:** Accepted.
