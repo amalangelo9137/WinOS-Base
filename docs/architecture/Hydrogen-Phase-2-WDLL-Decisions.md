@@ -1594,3 +1594,43 @@ Runtime may schedule urgent reclamation requests ahead of older lower-priority r
 **Rationale:** A failed reclamation operation should not automatically imply framework termination; the established failure policy remains authoritative.
 
 **Status:** Accepted.
+
+## DEC-339 — Debugger protocol transport
+
+**Decision:** A — Define a transport-independent debugger protocol, with separate transports for local and QEMU sessions.
+
+**Rationale:** The protocol contract remains stable while transport implementations can vary by execution environment.
+
+**Status:** Accepted.
+
+## DEC-340 — Protocol message framing
+
+**Decision:** A — Use length-prefixed binary messages with a versioned header.
+
+**Rationale:** Explicit message lengths support variable-sized messages and reliable framing across stream transports. Payload schemas remain separately defined and need not all use opaque binary structures.
+
+**Status:** Accepted.
+
+## DEC-341 — Protocol version negotiation
+
+**Decision:** A — Negotiate compatible protocol versions during connection and clearly reject incompatible versions.
+
+**Rationale:** Explicit negotiation makes compatibility behavior predictable and avoids silently assuming that peers understand the same protocol.
+
+**Status:** Accepted.
+
+## DEC-342 — Debugger request identifiers
+
+**Decision:** A — Assign every request a unique session-scoped ID and reference it in the response.
+
+**Rationale:** Request identifiers allow responses to be correlated reliably, including when operations complete asynchronously.
+
+**Status:** Accepted.
+
+## DEC-343 — Debugger error reporting
+
+**Decision:** A — Use standardized error codes with optional human-readable diagnostic details.
+
+**Rationale:** Stable codes support programmatic handling while diagnostic details help developers understand failures.
+
+**Status:** Accepted.
