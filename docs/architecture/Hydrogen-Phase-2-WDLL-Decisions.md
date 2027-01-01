@@ -1474,3 +1474,43 @@ Runtime may schedule urgent reclamation requests ahead of older lower-priority r
 **Rationale:** These policies communicate developer intent without exposing processor numbering. Runtime resolves each policy to eligible processors and enforces the previously accepted affinity rules.
 
 **Status:** Accepted.
+
+## DEC-324 — Strict affinity when eligible processors go offline
+
+**Decision:** A — Preserve pending work and resume automatically when an eligible processor returns.
+
+**Rationale:** Temporary processor unavailability should not discard framework work. Runtime retains pending work while the framework is paused under the previously accepted strict-affinity rule.
+
+**Status:** Accepted.
+
+## DEC-325 — CPU topology notifications
+
+**Decision:** B — Provide an optional lifecycle notification callback for CPU availability changes.
+
+**Rationale:** Frameworks that need to react can opt in, while ordinary frameworks remain insulated from processor-topology details. Runtime continues to own CPU hotplug.
+
+**Status:** Accepted.
+
+## DEC-326 — Cross-core framework calls
+
+**Decision:** A — Runtime transparently dispatches cross-core calls to an eligible processor for the provider.
+
+**Rationale:** Framework authors use the normal call interface; Runtime preserves provider affinity and isolation while handling dispatch.
+
+**Status:** Accepted.
+
+## DEC-327 — Cross-core call execution context
+
+**Decision:** A — Execute the provider call in a normal provider-owned execution context, independent of the caller.
+
+**Rationale:** Provider isolation and execution ownership remain intact across processor boundaries.
+
+**Status:** Accepted.
+
+## DEC-328 — Cross-core call timeout
+
+**Decision:** A — Use the provider's declared operation timeout, bounded by Runtime limits.
+
+**Rationale:** Timeout policy follows the provider operation's contract while Runtime retains global safety bounds.
+
+**Status:** Accepted.
