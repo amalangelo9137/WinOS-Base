@@ -1554,3 +1554,43 @@ Runtime may schedule urgent reclamation requests ahead of older lower-priority r
 **Rationale:** Structured results let Runtime distinguish successful reclamation, partial results, and failures while retaining useful diagnostics.
 
 **Status:** Accepted.
+
+## DEC-334 — Managed heap accounting
+
+**Decision:** A — Runtime tracks committed and currently used heap memory separately.
+
+**Rationale:** Separate accounting distinguishes reserved/committed capacity from active usage and supports reliable budget enforcement.
+
+**Status:** Accepted.
+
+## DEC-335 — Memory budget exhaustion
+
+**Decision:** A — Return a recoverable allocation error after collection fails to free sufficient space; the framework decides how to handle it.
+
+**Rationale:** Allocation failure is surfaced without imposing an automatic restart or termination policy on every framework.
+
+**Status:** Accepted.
+
+## DEC-336 — Reclamation callback execution
+
+**Decision:** A — Execute the callback in the owning framework's isolated execution context, under Runtime-controlled scheduling.
+
+**Rationale:** The callback remains within its framework's isolation boundary while Runtime controls execution and resource safety.
+
+**Status:** Accepted.
+
+## DEC-337 — Reclamation callback completion
+
+**Decision:** A — Require a valid structured callback result and independently verify reclaimed resources in Runtime.
+
+**Rationale:** Runtime must not rely solely on a framework's claim that resources were reclaimed.
+
+**Status:** Accepted.
+
+## DEC-338 — Reclamation callback failure
+
+**Decision:** A — Fail the individual reclamation request, preserve framework isolation, and defer further action to Runtime's existing failure policy.
+
+**Rationale:** A failed reclamation operation should not automatically imply framework termination; the established failure policy remains authoritative.
+
+**Status:** Accepted.
