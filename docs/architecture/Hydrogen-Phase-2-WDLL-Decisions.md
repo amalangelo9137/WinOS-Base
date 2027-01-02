@@ -1716,3 +1716,33 @@ Runtime first requests cooperative release of the affected hardware resources. I
 **Decision: A — Resolve using explicit compatibility and priority metadata; ambiguous choices are presented through mainstream WinOS.**
 
 Hydrogen exposes the compatibility and implementation information needed to identify eligible implementations. Where an unambiguous implementation cannot be selected automatically, the user-facing **Implementation Selector** is presented by mainstream WinOS, not by Hydrogen Base. Hydrogen provides the underlying information and mechanisms; it does not own this higher-level UI.
+
+## DEC-359 — Hardware resource discovery
+
+**Decision: A — Standard Runtime discovery API.**
+
+Runtime provides a standard discovery API through which frameworks can query available hardware resources. Frameworks request the resource information relevant to their needs rather than requiring a complete hardware inventory at initialization.
+
+## DEC-360 — Conflicting hardware resource requests
+
+**Decision: B + C — First valid request wins by default; mainstream WinOS may provide user-facing conflict resolution.**
+
+When an exclusive hardware resource is requested by multiple frameworks, the first valid request is granted by default and later conflicting requests are reported as unavailable. Mainstream WinOS may provide a user-facing mechanism for resolving such conflicts. Hydrogen Base does not own that UI; it provides the underlying resource availability and access information.
+
+## DEC-361 — Sharing hardware resources
+
+**Decision: A — Runtime permits sharing when the hardware supports it.**
+
+Runtime allows concurrent framework access when the hardware resource explicitly supports safe sharing. Resources that do not support concurrent access remain subject to exclusive allocation.
+
+## DEC-362 — Hardware operation validation
+
+**Decision: A — Validate every operation against the active lease and permissions.**
+
+Runtime validates each hardware-resource operation against the framework's active lease and applicable permissions. Acquiring a lease does not bypass validation for later operations.
+
+## DEC-363 — Hardware ownership after framework crash
+
+**Decision: A — Kernel cleanup invalidates ownership; Runtime coordinates safe recovery.**
+
+When a framework crashes, kernel cleanup invalidates its execution and resource ownership. Runtime coordinates safe recovery of the affected hardware resources, respecting device and resource safety requirements before making them available again.
