@@ -1842,3 +1842,33 @@ The owning framework manages its device-specific configuration. Hydrogen does no
 **Decision: Device-specific behavior belongs to frameworks.**
 
 Hydrogen provides generic execution, isolation, and resource mechanisms. Device-specific behavior, initialization, configuration, and recovery remain framework responsibilities.
+
+## DEC-380 — Device initialization order
+
+**Decision: Framework-controlled device initialization order.**
+
+A framework chooses the order in which it initializes its devices. Hydrogen does not impose a device initialization sequence.
+
+## DEC-381 — Partial device initialization failure
+
+**Decision: A framework may continue operating when an individual device fails to initialize.**
+
+If one device fails to initialize, the framework may continue operating with its successfully initialized devices. The framework handles the failed device independently.
+
+## DEC-382 — Device availability
+
+**Decision: Framework-owned device readiness and availability reporting.**
+
+Frameworks determine whether their managed devices are ready for their intended operations and report relevant availability changes.
+
+## DEC-383 — Device reinitialization
+
+**Decision: Framework-controlled device reinitialization.**
+
+Frameworks decide when and how to reinitialize their devices after failure or recovery. Hydrogen does not automatically reinitialize devices on their behalf.
+
+## DEC-384 — Framework shutdown with multiple devices
+
+**Decision: Framework-owned shutdown and cleanup of managed devices.**
+
+A framework handles shutdown and cleanup of all its managed devices as part of completing its shutdown lifecycle.
