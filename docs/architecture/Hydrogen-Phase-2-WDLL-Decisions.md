@@ -1812,3 +1812,33 @@ The framework handles recovery from lost device communication and reports releva
 **Decision: Standardized error codes with optional diagnostic information.**
 
 Hardware errors use standardized error codes. Additional diagnostic information may be provided when available.
+
+## DEC-375 — Device initialization failure
+
+**Decision: Framework-owned initialization failure handling.**
+
+The framework handles its own device initialization failures. Hydrogen does not automatically retry initialization or terminate the framework solely because initialization failed.
+
+## DEC-376 — Device-specific shutdown
+
+**Decision: The owning framework handles device-specific shutdown.**
+
+The framework that owns a device is responsible for its device-specific shutdown. Hydrogen enforces the existing lifecycle and isolation rules without taking over device-specific shutdown behavior.
+
+## DEC-377 — Multiple devices per framework
+
+**Decision: A framework may manage multiple hardware devices.**
+
+A single framework may manage multiple hardware devices. No artificial one-device-per-framework restriction is imposed.
+
+## DEC-378 — Device-specific configuration
+
+**Decision: Device-specific configuration belongs to the owning framework.**
+
+The owning framework manages its device-specific configuration. Hydrogen does not introduce a separate universal device-configuration layer.
+
+## DEC-379 — Hardware responsibility boundary
+
+**Decision: Device-specific behavior belongs to frameworks.**
+
+Hydrogen provides generic execution, isolation, and resource mechanisms. Device-specific behavior, initialization, configuration, and recovery remain framework responsibilities.
