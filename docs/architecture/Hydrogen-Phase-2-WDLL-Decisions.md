@@ -1752,3 +1752,33 @@ When a framework crashes, kernel cleanup invalidates its execution and resource 
 **Decision: No dedicated Hydrogen-to-WinOS connector or integration layer.**
 
 Hydrogen must not implement a connector, bridge, dedicated communication protocol, or other special integration mechanism whose purpose is to couple Hydrogen Base to proprietary mainstream WinOS. Hydrogen remains independently usable and does not contain WinOS-specific awareness or dependencies. Mainstream WinOS may consume Hydrogen's ordinary documented interfaces as a higher-level product, but any proprietary integration logic belongs entirely within mainstream WinOS and must not become a responsibility or special feature of Hydrogen.
+
+## DEC-365 — Resource reinitialization after recovery
+
+**Decision: A — Make recovered resources available for fresh discovery and acquisition.**
+
+After a hardware resource becomes available again following recovery, Runtime exposes it through normal resource discovery and acquisition. Frameworks do not automatically regain old leases.
+
+## DEC-366 — Device state ownership
+
+**Decision: B — The framework currently owning the device maintains its device state.**
+
+The owning framework is responsible for maintaining the device state relevant to its operation. This follows the framework-owned driver model rather than introducing an additional Runtime-owned device-state layer.
+
+## DEC-367 — Hardware resource initialization
+
+**Decision: B — The framework handles hardware-resource initialization.**
+
+The framework responsible for the device performs its initialization. Hydrogen does not insert Runtime or kernel initialization orchestration between a framework and the device-specific work it owns.
+
+## DEC-368 — Resource cleanup after normal release
+
+**Decision: B — The framework performs cleanup before notifying Runtime.**
+
+The framework performs the cleanup required for its resource before notifying Runtime that it is releasing the resource. Runtime then processes the release and makes the resource available according to the established lease and safety rules. This preserves framework responsibility without bypassing resource ownership enforcement.
+
+## DEC-369 — Hardware resource state persistence
+
+**Decision: A — Active ownership and leases do not survive system restart.**
+
+Hardware resource ownership and leases are recreated after boot. No active ownership state is restored across a restart.
