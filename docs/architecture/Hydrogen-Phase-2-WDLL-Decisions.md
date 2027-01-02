@@ -1782,3 +1782,33 @@ The framework performs the cleanup required for its resource before notifying Ru
 **Decision: A — Active ownership and leases do not survive system restart.**
 
 Hardware resource ownership and leases are recreated after boot. No active ownership state is restored across a restart.
+
+## DEC-370 — Device operation errors
+
+**Decision: Return device operation errors directly to the owning framework.**
+
+The framework decides how to handle an error returned by a device operation.
+
+## DEC-371 — Repeated hardware failures
+
+**Decision: Framework-owned failure handling.**
+
+The framework remains responsible for handling repeated device failures. Hydrogen does not impose an arbitrary failure-count termination policy.
+
+## DEC-372 — Device operation timeouts
+
+**Decision: Return a timeout error to the framework.**
+
+When a hardware operation exceeds its allowed timeout, the framework receives a timeout error. Hydrogen does not automatically retry the operation.
+
+## DEC-373 — Device communication loss
+
+**Decision: Framework-owned communication recovery.**
+
+The framework handles recovery from lost device communication and reports relevant device availability changes.
+
+## DEC-374 — Hardware error representation
+
+**Decision: Standardized error codes with optional diagnostic information.**
+
+Hardware errors use standardized error codes. Additional diagnostic information may be provided when available.
