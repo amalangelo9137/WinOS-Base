@@ -1686,3 +1686,33 @@ Register and memory inspection requires explicit authorization. Requested memory
 **Decision: A — Source-level stepping operations.**
 
 The debugger supports Step Into, Step Over and Step Out where debug information and execution state permit.
+
+## DEC-354 — Hardware resource allocation ownership
+
+**Decision: B — Individual frameworks manage their own hardware resource allocations.**
+
+Each framework is responsible for managing the hardware resources allocated to it. This does not remove Runtime's role in enforcing the framework's isolation and the system's resource-safety rules.
+
+## DEC-355 — Hardware resource lease lifetime
+
+**Decision: B — Leases remain valid until framework shutdown.**
+
+A hardware resource lease remains valid for the lifetime of the owning framework instance and is ended as part of framework shutdown. Frameworks do not need to renew leases on a timer.
+
+## DEC-356 — Device removal and active leases
+
+**Decision: A — Runtime notifies the framework and invalidates affected leases.**
+
+When a device becomes unavailable, Runtime notifies the affected framework, safely invalidates leases for that device, and reports that the resource is no longer available. Frameworks must handle the resulting unavailability.
+
+## DEC-357 — Hardware resource revocation
+
+**Decision: A — Cooperative revocation followed by privileged forced revocation when necessary.**
+
+Runtime first requests cooperative release of the affected hardware resources. If the framework does not release them when required, the system may use the more-privileged forced-revocation path, subject to the established safety and isolation rules.
+
+## DEC-358 — Selection between compatible hardware implementations
+
+**Decision: A — Resolve using explicit compatibility and priority metadata; ambiguous choices are presented through mainstream WinOS.**
+
+Hydrogen exposes the compatibility and implementation information needed to identify eligible implementations. Where an unambiguous implementation cannot be selected automatically, the user-facing **Implementation Selector** is presented by mainstream WinOS, not by Hydrogen Base. Hydrogen provides the underlying information and mechanisms; it does not own this higher-level UI.
