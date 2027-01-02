@@ -1746,3 +1746,9 @@ Runtime validates each hardware-resource operation against the framework's activ
 **Decision: A — Kernel cleanup invalidates ownership; Runtime coordinates safe recovery.**
 
 When a framework crashes, kernel cleanup invalidates its execution and resource ownership. Runtime coordinates safe recovery of the affected hardware resources, respecting device and resource safety requirements before making them available again.
+
+## DEC-364 — Separation from proprietary mainstream WinOS
+
+**Decision: No dedicated Hydrogen-to-WinOS connector or integration layer.**
+
+Hydrogen must not implement a connector, bridge, dedicated communication protocol, or other special integration mechanism whose purpose is to couple Hydrogen Base to proprietary mainstream WinOS. Hydrogen remains independently usable and does not contain WinOS-specific awareness or dependencies. Mainstream WinOS may consume Hydrogen's ordinary documented interfaces as a higher-level product, but any proprietary integration logic belongs entirely within mainstream WinOS and must not become a responsibility or special feature of Hydrogen.
